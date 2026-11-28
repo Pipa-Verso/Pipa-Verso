@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laje Nova · planta técnica</title>
+<style>
+:root { --fundo:#faf6ef; --texto:#2b2620; --suave:#6d6356; --linha:#e3d9c8; --destaque:#c4572f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fundo:#1d1a16; --texto:#efe8dc; --suave:#b3a796; --linha:#3a342c; --destaque:#e58a5d; } }
+:root[data-theme="dark"] { --fundo:#1d1a16; --texto:#efe8dc; --suave:#b3a796; --linha:#3a342c; --destaque:#e58a5d; }
+body { background:var(--fundo); color:var(--texto); font:16px/1.55 system-ui, sans-serif; margin:0; padding:24px 16px 64px; }
+main { max-width:980px; margin:0 auto; }
+h1 { font-size:28px; margin:0 0 4px; } h2 { font-size:20px; margin:36px 0 10px; border-bottom:1px solid var(--linha); padding-bottom:6px; }
+p.sub { color:var(--suave); margin:0 0 20px; }
+table { border-collapse:collapse; width:100%; font-size:14px; margin:8px 0 4px; }
+th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--linha); vertical-align:top; }
+th { color:var(--suave); font-weight:600; }
+.grade { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:12px; }
+figure { margin:0; } figure img { width:100%; border-radius:6px; border:1px solid var(--linha); } figcaption { font-size:13px; color:var(--suave); }
+code { font-size:13px; }
+.aviso { border-left:3px solid var(--destaque); padding:6px 12px; margin:12px 0; }
+</style>
+</head>
+<body><main>
+<h1>Laje Nova · planta técnica</h1>
+<p class="sub">Base física vazia gerada no Blender em 05/10/2026 a partir da vista superior aprovada. Arquivo: <code>Laje_Nova.blend</code>. Gerador: <code>tools/laje_nova</code>.</p>
+
+<div class="aviso">Primeira versão para aprovação no Blender. Nada foi exportado para o Unity.</div>
+
+<h2>Escala e cotas</h2>
+<p>A vista superior foi digitalizada a 0,15 m por pixel. O norte da imagem é +Y no Blender. A área construída mede cerca de 230 × 156 m, com o morro de mata ao norte.</p>
+<table>
+<tr><th>Nível</th><th>Cota</th><th>Conteúdo</th></tr>
+<tr><td>Baixo · chegada</td><td>0 m</td><td>Rua baixa, viela, rua da direita, praça de chegada, quiosque, comércio térreo.</td></tr>
+<tr><td>Médio · convivência</td><td>6 m</td><td>Rua média, pátio do festival, Loja de Materiais, Venda de Refrescos.</td></tr>
+<tr><td>Alto · duelos</td><td>12 m</td><td>Rua alta e fileira de sobrados do circuito de telhados.</td></tr>
+<tr><td>Laje principal e mirante</td><td>15 m</td><td>Superfície pública de competição com parapeito em todo o contorno.</td></tr>
+<tr><td>Circuito de telhados</td><td>18 m</td><td>Telhados públicos B1, B2, B3, B5 e B6, ligados por pontes curtas.</td></tr>
+</table>
+
+<h2>Medidas de interação</h2>
+<p>As medidas seguem o arquivo <code>02_correcoes_0310.blend</code> e o <code>Jogador.cs</code> da demo.</p>
+<table>
+<tr><th>Item</th><th>Medida</th><th>Origem</th></tr>
+<tr><td>Degrau</td><td>espelho 0,1875 m · piso 0,27 m</td><td>Escadarias 1461–1465 da demo</td></tr>
+<tr><td>Lance</td><td>16 degraus = 3 m · patamar 1,5 m</td><td>Escadarias da demo</td></tr>
+<tr><td>Largura das escadarias</td><td>Central 6 m · Praça e Leste 5 m · Oeste 3,5 m · laje e circuito 3 m</td><td>meia-largura 2,5–3 m da demo</td></tr>
+<tr><td>Guarda-corpo</td><td>1,1 m, mureta 0,25 m + balaústres de ferro</td><td>Padrão do mapa</td></tr>
+<tr><td>Muros de contenção</td><td>6 m e 3 m, sempre com guarda-corpo no topo</td><td>Escalada do avatar vai até 2,4 m</td></tr>
+<tr><td>Pé-direito</td><td>3 m por andar</td><td>Patamares da demo em múltiplos de 3 m</td></tr>
+<tr><td>Rampa em S</td><td>76 m, 6 m de largura, 7,9 % de declividade</td><td>Liga a rua alta à rua média</td></tr>
+<tr><td>Rua de descida</td><td>103 m, 6,5 m de largura, cerca de 8,7 %</td><td>Liga a rua média à rua baixa</td></tr>
+</table>
+
+<h2>Ligações verticais</h2>
+<table>
+<tr><th>Ligação</th><th>De → para</th><th>Degraus</th></tr>
+<tr><td>Escadaria Central</td><td>médio 6 → alto 12</td><td>32, dois lances</td></tr>
+<tr><td>Escadaria da Praça</td><td>baixo 0 → médio 6</td><td>32</td></tr>
+<tr><td>Escadaria Leste</td><td>baixo 0 → médio 6</td><td>32</td></tr>
+<tr><td>Escadaria Oeste</td><td>médio 6 → alto 12</td><td>32</td></tr>
+<tr><td>Escada da Laje</td><td>alto 12 → laje 15</td><td>16</td></tr>
+<tr><td>Escadas do circuito A e B</td><td>alto 12 → telhados 18</td><td>32 cada</td></tr>
+<tr><td>Escada laje → ponte</td><td>laje 15 → telhados 18</td><td>16</td></tr>
+<tr><td>Rampa em S e rua de descida</td><td>alto → médio → baixo</td><td>Sem degraus</td></tr>
+</table>
+
+<h2>Rotas e tempos</h2>
+<p>Os tempos usam a corrida da demo, de 5,2 m/s no plano e 1,35 m/s na escada. Precisam ser conferidos em Play.</p>
+<table>
+<tr><th>Rota</th><th>Percurso</th><th>Tempo estimado</th></tr>
+<tr><td>Escada curta</td><td>Praça → Escadaria da Praça → Escadaria Central → rua alta → laje</td><td>cerca de 35 s</td></tr>
+<tr><td>Rampa suave</td><td>Praça → rua baixa → rua de descida → rua média → rampa em S → rua alta → laje</td><td>cerca de 86 s</td></tr>
+<tr><td>Telhados</td><td>Laje → escada → Ponte Laje–B1 → B1/B2 → Ponte B2–B3 → B3</td><td>Rota alternativa no alto</td></tr>
+</table>
+
+<h2>Acessos públicos e privados</h2>
+<table>
+<tr><th>Tipo</th><th>Onde</th><th>Como se lê no cenário</th></tr>
+<tr><td>Público</td><td>Laje principal, pátio do festival, praça, telhados B1, B2, B3, B5 e B6</td><td>Escada pública, ponte e guarda-corpo de 1,1 m.</td></tr>
+<tr><td>Privado</td><td>Todos os outros telhados, como B4, B7 e M12</td><td>Platibanda baixa de 0,6 m e nenhuma escada pública. Missão de pedir permissão.</td></tr>
+<tr><td>Comércio</td><td>Loja de Materiais no nível médio, Venda de Refrescos junto ao pátio, Quiosque da praça</td><td>Térreo com vitrine e toldo de lona.</td></tr>
+</table>
+<p>Cada prédio é um Empty <code>Predio_&lt;nome&gt;</code> no pé, com corpo, janelas, portas, toldo e caixa d'água como filhos. O Empty guarda andares, cota, uso e acesso ao telhado.</p>
+
+<h2>Pipa e vento</h2>
+<table>
+<tr><th>Zona</th><th>Local</th></tr>
+<tr><td>Lançamento</td><td>Centro e leste da laje principal. A área está livre de fios e árvores, e a caixa d'água fica no canto noroeste.</td></tr>
+<tr><td>Observação</td><td>Mirante no contorno oeste da laje e os telhados públicos do circuito.</td></tr>
+<tr><td>Corredores de vento</td><td>Rua média entre M6, M8 e a Loja de Materiais, a viela leste e a Escadaria Central.</td></tr>
+<tr><td>Queda de mandado</td><td>Telhados privados do nível médio, como M12, M13 e M15, que exigem permissão.</td></tr>
+</table>
+
+<h2>Módulos reutilizáveis</h2>
+<p>Os assets vêm do <code>02_correcoes_0310.blend</code>: janela de casa, porta de prédio, porta de loja, caixa d'água, poste e vasos. As árvores GLB vêm do Parque Solto. São gerados em código o prédio paramétrico, a escada no padrão da demo, a balaustrada, a ponte, a lona tensionada e o poste ornamental de 4 m.</p>
+
+<h2>Capturas do mesmo modelo</h2>
+<div class="grade">
+<figure><img src="capturas/v1_topo.png" alt="Vista superior"><figcaption>Superior</figcaption></figure>
+<figure><img src="capturas/v2_sup_esq.png" alt="Canto superior esquerdo"><figcaption>Canto superior esquerdo</figcaption></figure>
+<figure><img src="capturas/v3_sup_dir.png" alt="Canto superior direito"><figcaption>Canto superior direito</figcaption></figure>
+<figure><img src="capturas/v4_inf_esq.png" alt="Canto inferior esquerdo"><figcaption>Canto inferior esquerdo</figcaption></figure>
+<figure><img src="capturas/v5_inf_dir.png" alt="Canto inferior direito"><figcaption>Canto inferior direito</figcaption></figure>
+<figure><img src="capturas/v6_escada.png" alt="Escadaria central vista da base"><figcaption>Escadaria Central vista da base</figcaption></figure>
+</div>
+
+<h2>Divergências em relação às imagens conceituais</h2>
+<ul>
+<li>As alturas foram arredondadas para múltiplos de 3 m. Assim cada lance tem os 16 degraus da demo.</li>
+<li>Os paredões de pedra viraram muros de contenção verticais de 6 m com guarda-corpo, sem saltos nem atalhos impossíveis.</li>
+<li>Os prédios ainda são volumes simples, com cintas, platibanda, janelas e portas. Varandas, terraços de telha e volumes escalonados ainda não foram modelados.</li>
+<li>Os vasos ficam só no chão, pela regra do mapa. As plantas nos terraços das imagens não foram colocadas.</li>
+<li>A escada da laje desce para a calçada alta. Nas imagens ela parece chegar a um patamar intermediário.</li>
+<li>A rota pelas escadarias leva cerca de 35 s, abaixo da hipótese de 60 a 75 s. A escala pode crescer depois da medição em Play.</li>
+</ul>
+</main></body>
+</html>
