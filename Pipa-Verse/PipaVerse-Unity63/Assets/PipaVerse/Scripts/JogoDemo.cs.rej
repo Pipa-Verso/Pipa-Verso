@@ -1,0 +1,55 @@
+--- JogoDemo.cs	2026-11-12 11:12:28.766423400 -0300
++++ JogoDemo.cs	2026-11-12 11:15:35.325437600 -0300
+@@ -295,12 +295,14 @@
+             if (cam != null)
+             {
+                 var d = cam.GetUniversalAdditionalCameraData();
++                // 12/11/2026 (t36): o antisserrilhado segue a nitidez (escolha dele / máquina), não o nível do Automático — FXAA borra
++                int nit = Mundo.PerfilGrafico.NivelNitidez >= 0 ? Mundo.PerfilGrafico.NivelNitidez : q;
+ #if (UNITY_WEBGL || PV_OTIMIZADO) && !UNITY_EDITOR
+                 d.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;   // 27/10/2026 (Web): SMAA em toda qualidade (FXAA borrava)
+ #else
+-                d.antialiasing = q == 0 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
++                d.antialiasing = nit == 0 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+ #endif
+-                d.antialiasingQuality = q == 2 ? AntialiasingQuality.High : AntialiasingQuality.Medium;
++                d.antialiasingQuality = nit == 2 ? AntialiasingQuality.High : AntialiasingQuality.Medium;
+                 d.renderPostProcessing = true;
+             }
+             // oclusão de ambiente (contato dos pés, cantos, debaixo dos carros): média e alta usam o
+@@ -376,16 +378,34 @@
+         readonly QualidadeAuto.Controlador autoQual = new QualidadeAuto.Controlador();
+         void AjusteAutomatico()
+         {
+-            if (menu == null || Time.timeScale == 0f) return;
++            if (menu == null) return;
++            Mundo.PerfilGrafico.Vigiar();   // 12/11/2026 (t36): toda troca da escala do render/tamanho da tela vai para o log
++            if (Time.timeScale == 0f) return;
+             float dt = Time.unscaledDeltaTime;
+             emJogo += dt;
+             if (emJogo > QualidadeAuto.CONFIRMAR_APOS) QualidadeAuto.Confirmar();   // abriu e rodou: a próxima abertura não recupera
+             if (menu.escolhaManual) return;
+             if (fpsEspera > 0f) { fpsEspera -= dt; autoQual.Zerar(); return; }   // deixa o carregamento/troca assentar
+             int d = autoQual.Quadro(dt, menu.Qualidade, 2);
++            float escAntes = Mundo.PerfilGrafico.EscalaAtual;
+             if (d < 0) { Debug.Log("[Qualidade] Automático desce: " + autoQual.UltimoMotivo); menu.BaixarQualidade(); fpsEspera = 3f; seguroGravado = false; }
+             else if (d > 0) { Debug.Log("[Qualidade] Automático sobe: " + autoQual.UltimoMotivo); menu.SubirQualidade(); fpsEspera = 3f; seguroGravado = false; }
+             else if (!seguroGravado && autoQual.DesdeTroca > QualidadeAuto.ESTAVEL_GRAVAR) { QualidadeAuto.GravarSeguro(menu.Qualidade); seguroGravado = true; }
++            if (d != 0) AvisarResolucao(escAntes);
++        }
++
++        /// <summary>
++        /// 12/11/2026 (t36): depois de uma troca do Automático, registra o que ficou e — se a escala do render mudou (só no "Automático"
++        /// escolhido por ele no menu) — avisa na tela. No Automático padrão a escala não muda: só sombras, distância e densidade.
++        /// </summary>
++        void AvisarResolucao(float antes)
++        {
++            float agora = Mundo.PerfilGrafico.EscalaAtual;
++            string[] nomes = { "Baixa", "Média", "Alta" };
++            bool mudou = Mathf.Abs(agora - antes) >= 0.001f;
++            Debug.Log($"[Qualidade] agora {nomes[Mathf.Clamp(menu.Qualidade, 0, 2)]}: render interno {antes:F2} → {agora:F2}{(mudou ? "" : " (resolução mantida)")}");
++            if (mudou && hud != null)
++                hud.Toast($"Qualidade automática: resolução interna {Mathf.RoundToInt(antes * 100)}% → {Mathf.RoundToInt(agora * 100)}%. Para fixar, escolha a qualidade em Configurações.", "neutro", 5f);
+         }
+ 
+         void OnApplicationQuit() => QualidadeAuto.Confirmar();   // fechou normalmente

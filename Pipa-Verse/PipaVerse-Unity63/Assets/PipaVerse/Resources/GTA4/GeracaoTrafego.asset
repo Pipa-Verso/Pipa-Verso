@@ -1,0 +1,206 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9fc8ae3469f17644acc7748e805f075, type: 3}
+  m_Name: GeracaoTrafego
+  m_EditorClassIdentifier: Assembly-CSharp::PipaVerse.GTA4.GeracaoTrafego
+  linhas:
+  - modelo: Chevette
+    peso: 100
+    maximo: 999
+    soHorarioComercial: 0
+    horaInicio: 7
+    horaFim: 19
+    bairros:
+    - Vila
+    - Morro
+    - LajeNova
+    - Arena
+    - Praca
+    sujeiraMin: 0.5
+    sujeiraMax: 0.9
+    evitaConversoes: 0
+    luxo: 1
+  - modelo: Fusca
+    peso: 100
+    maximo: 999
+    soHorarioComercial: 0
+    horaInicio: 7
+    horaFim: 19
+    bairros:
+    - Vila
+    - Morro
+    - LajeNova
+    - Parque
+    - Praca
+    sujeiraMin: 0.5
+    sujeiraMax: 0.9
+    evitaConversoes: 0
+    luxo: 1
+  - modelo: Kia
+    peso: 100
+    maximo: 999
+    soHorarioComercial: 0
+    horaInicio: 7
+    horaFim: 19
+    bairros: []
+    sujeiraMin: 0
+    sujeiraMax: 0.3
+    evitaConversoes: 0
+    luxo: 3
+  - modelo: Kombi
+    peso: 10
+    maximo: 8
+    soHorarioComercial: 1
+    horaInicio: 7
+    horaFim: 19
+    bairros: []
+    sujeiraMin: 0.5
+    sujeiraMax: 0.8
+    evitaConversoes: 1
+    luxo: 1
+  - modelo: Moto
+    peso: 30
+    maximo: 999
+    soHorarioComercial: 0
+    horaInicio: 7
+    horaFim: 19
+    bairros: []
+    sujeiraMin: 0.3
+    sujeiraMax: 0.6
+    evitaConversoes: 0
+    luxo: 2
+  - modelo: Onibus
+    peso: 10
+    maximo: 25
+    soHorarioComercial: 0
+    horaInicio: 7
+    horaFim: 19
+    bairros: []
+    sujeiraMin: 0.3
+    sujeiraMax: 0.6
+    evitaConversoes: 1
+    luxo: 2
+  - modelo: Sedan86
+    peso: 100
+    maximo: 999
+    soHorarioComercial: 0
+    horaInicio: 7
+    horaFim: 19
+    bairros:
+    - Vila
+    - Morro
+    - LajeNova
+    - Arena
+    - Praca
+    sujeiraMin: 0.4
+    sujeiraMax: 0.8
+    evitaConversoes: 0
+    luxo: 1
+  - modelo: Compacto67
+    peso: 60
+    maximo: 999
+    soHorarioComercial: 0
+    horaInicio: 7
+    horaFim: 19
+    bairros:
+    - Vila
+    - Morro
+    - LajeNova
+    - Parque
+    sujeiraMin: 0.5
+    sujeiraMax: 0.9
+    evitaConversoes: 0
+    luxo: 1
+  - modelo: Perua68
+    peso: 60
+    maximo: 999
+    soHorarioComercial: 0
+    horaInicio: 7
+    horaFim: 19
+    bairros:
+    - Vila
+    - Morro
+    - LajeNova
+    - Praca
+    sujeiraMin: 0.5
+    sujeiraMax: 0.9
+    evitaConversoes: 0
+    luxo: 1
+  - modelo: Sedan94
+    peso: 100
+    maximo: 999
+    soHorarioComercial: 0
+    horaInicio: 7
+    horaFim: 19
+    bairros: []
+    sujeiraMin: 0.2
+    sujeiraMax: 0.5
+    evitaConversoes: 0
+    luxo: 2
+  - modelo: Hatch95
+    peso: 100
+    maximo: 999
+    soHorarioComercial: 0
+    horaInicio: 7
+    horaFim: 19
+    bairros: []
+    sujeiraMin: 0.2
+    sujeiraMax: 0.5
+    evitaConversoes: 0
+    luxo: 2
+  - modelo: Picape89
+    peso: 40
+    maximo: 999
+    soHorarioComercial: 0
+    horaInicio: 7
+    horaFim: 19
+    bairros: []
+    sujeiraMin: 0.5
+    sujeiraMax: 0.9
+    evitaConversoes: 0
+    luxo: 2
+  - modelo: Furgao92
+    peso: 10
+    maximo: 8
+    soHorarioComercial: 1
+    horaInicio: 7
+    horaFim: 19
+    bairros: []
+    sujeiraMin: 0.5
+    sujeiraMax: 0.8
+    evitaConversoes: 1
+    luxo: 1
+  - modelo: CaminhaoGas
+    peso: 10
+    maximo: 4
+    soHorarioComercial: 1
+    horaInicio: 7
+    horaFim: 19
+    bairros:
+    - Vila
+    - Morro
+    - LajeNova
+    sujeiraMin: 0.6
+    sujeiraMax: 0.9
+    evitaConversoes: 1
+    luxo: 1
+  - modelo: CaminhaoBau
+    peso: 10
+    maximo: 6
+    soHorarioComercial: 1
+    horaInicio: 7
+    horaFim: 19
+    bairros: []
+    sujeiraMin: 0.4
+    sujeiraMax: 0.8
+    evitaConversoes: 1
+    luxo: 2

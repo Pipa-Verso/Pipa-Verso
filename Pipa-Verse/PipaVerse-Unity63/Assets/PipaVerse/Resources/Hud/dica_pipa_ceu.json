@@ -1,0 +1,99 @@
+{
+  "comentario": "TAREFA 3 (11/11/2026): dica de soltar/subir a pipa quando o jogador OLHA PARA O CEU (JogoDicaPipaCeu.cs). Mostrada pelo DicaControle (uma por vez, no rodape). Tempos em segundos, angulo em graus (0 = horizonte, 90 = em cima). Marcadores trocados no jogo: {letra} tecla da 1a vaga com manobra, {manobra} nome dela, {vagas} Q E R T, {bag} tecla da bag, {motivo} por que a pipa nao pode subir.",
+  "anguloCeuGraus": 25.0,
+  "segundosOlhandoCeu": 0.6,
+  "passosDepoisDeSoltar": true,
+  "segundosAcaoParaAprender": 0.4,
+  "dicas": [
+    {
+      "id": "pipa_subir",
+      "sobretitulo": "Dica · pipa",
+      "segundosNaTela": 9.0,
+      "vezesPorSessao": 3,
+      "segundosEntreRepeticoes": 60.0,
+      "teclado":  { "tecla": "F",    "linha1": "Aperte <color=#ed7e2e>F</color> para soltar a pipa e ela subir",        "linha2": "Com ela no ar, segure o clique direito para dar linha: ela sobe mais." },
+      "controle": { "tecla": "X",    "linha1": "Aperte <color=#ed7e2e>X</color> para soltar a pipa e ela subir",        "linha2": "Com ela no ar, segure LT para dar linha: ela sobe mais." },
+      "toque":    { "tecla": "Pipa", "linha1": "Toque em <color=#ed7e2e>Pipa</color> para soltar a pipa e ela subir", "linha2": "Com ela no ar, segure Dar linha: ela sobe mais." }
+    },
+    {
+      "id": "pipa_dar_linha",
+      "sobretitulo": "Dica · pipa no ar",
+      "segundosNaTela": 7.0,
+      "vezesPorSessao": 2,
+      "segundosEntreRepeticoes": 90.0,
+      "teclado":  { "tecla": "Clique dir.", "linha1": "Segure o <color=#ed7e2e>clique direito</color> para dar linha", "linha2": "Mais linha, pipa mais alta e mais longe. Com a linha frouxa ela gira." },
+      "controle": { "tecla": "LT",          "linha1": "Segure <color=#ed7e2e>LT</color> para dar linha",              "linha2": "Mais linha, pipa mais alta e mais longe. Com a linha frouxa ela gira." },
+      "toque":    { "tecla": "Dar linha",   "linha1": "Segure <color=#ed7e2e>Dar linha</color> para dar linha",       "linha2": "Mais linha, pipa mais alta e mais longe. Com a linha frouxa ela gira." }
+    },
+    {
+      "id": "pipa_puxar",
+      "sobretitulo": "Dica · pipa no ar",
+      "segundosNaTela": 7.0,
+      "vezesPorSessao": 2,
+      "segundosEntreRepeticoes": 90.0,
+      "teclado":  { "tecla": "Clique esq.", "linha1": "Segure o <color=#ed7e2e>clique esquerdo</color> e mova o mouse", "linha2": "A pipa vai para o lado do mouse e baixa o bico: é assim que se corta outra linha." },
+      "controle": { "tecla": "RT",          "linha1": "Segure <color=#ed7e2e>RT</color> e vire com o analógico direito", "linha2": "A pipa vai para o lado que você virar e baixa o bico: é assim que se corta outra linha." },
+      "toque":    { "tecla": "Puxar",       "linha1": "Segure <color=#ed7e2e>Puxar</color> e vire com o analógico",      "linha2": "A pipa vai para o lado que você virar e baixa o bico: é assim que se corta outra linha." }
+    },
+    {
+      "id": "pipa_recolher",
+      "sobretitulo": "Dica · pipa no ar",
+      "segundosNaTela": 7.0,
+      "vezesPorSessao": 2,
+      "segundosEntreRepeticoes": 90.0,
+      "teclado":  { "tecla": "F",    "linha1": "Segure <color=#ed7e2e>F</color> para recolher a linha",    "linha2": "Soltou o F, a linha para onde estava. O Z também recolhe; as setas giram a câmera." },
+      "controle": { "tecla": "X",    "linha1": "Segure <color=#ed7e2e>X</color> para recolher a linha",    "linha2": "Soltou o X, a linha para onde estava." },
+      "toque":    { "tecla": "Pipa", "linha1": "Segure <color=#ed7e2e>Pipa</color> para recolher a linha", "linha2": "Soltou, a linha para onde estava." }
+    },
+    {
+      "id": "pipa_manobras",
+      "sobretitulo": "Dica · manobras da pipa",
+      "segundosNaTela": 7.0,
+      "vezesPorSessao": 2,
+      "segundosEntreRepeticoes": 120.0,
+      "teclado":  { "tecla": "{letra}", "linha1": "Aperte <color=#ed7e2e>{letra}</color> para fazer {manobra}", "linha2": "As vagas {vagas} ficam em volta do minimapa. Mais manobras na Reelo Pipas; troque pela bag ({bag})." },
+      "controle": { "tecla": "{letra}", "linha1": "No teclado, <color=#ed7e2e>{letra}</color> faz {manobra}",   "linha2": "As manobras ficam nas teclas {vagas}, em volta do minimapa. Mais manobras na Reelo Pipas." },
+      "toque":    { "tecla": "{letra}", "linha1": "No teclado, <color=#ed7e2e>{letra}</color> faz {manobra}",   "linha2": "As manobras ficam nas teclas {vagas}, em volta do minimapa." }
+    },
+    {
+      "id": "pipa_manobras_vazia",
+      "sobretitulo": "Dica · manobras da pipa",
+      "segundosNaTela": 7.0,
+      "vezesPorSessao": 1,
+      "segundosEntreRepeticoes": 120.0,
+      "teclado":  { "tecla": "{bag}", "linha1": "Ponha uma manobra numa das vagas <color=#ed7e2e>{vagas}</color>", "linha2": "Abra a bag ({bag}) para escolher. Mais manobras na Reelo Pipas." },
+      "controle": { "tecla": "{bag}", "linha1": "Ponha uma manobra numa das vagas <color=#ed7e2e>{vagas}</color>", "linha2": "Abra a bag para escolher. Mais manobras na Reelo Pipas." },
+      "toque":    { "tecla": "Bag",   "linha1": "Ponha uma manobra numa das vagas <color=#ed7e2e>{vagas}</color>", "linha2": "Toque em Bag para escolher. Mais manobras na Reelo Pipas." }
+    },
+    {
+      "id": "pipa_sem_pipa",
+      "sobretitulo": "Dica · pipa",
+      "segundosNaTela": 9.0,
+      "vezesPorSessao": 2,
+      "segundosEntreRepeticoes": 120.0,
+      "teclado":  { "tecla": "M",    "linha1": "Você está <color=#ed7e2e>sem pipa</color>: compre uma na Reelo Pipas", "linha2": "Aperte M e marque a Reelo Pipas no mapa para seguir a rota. Já tem outra? Equipe pela bag ({bag})." },
+      "controle": { "tecla": "View", "linha1": "Você está <color=#ed7e2e>sem pipa</color>: compre uma na Reelo Pipas", "linha2": "Aperte View e marque a Reelo Pipas no mapa para seguir a rota. Já tem outra? Equipe pela bag." },
+      "toque":    { "tecla": "Mapa", "linha1": "Você está <color=#ed7e2e>sem pipa</color>: compre uma na Reelo Pipas", "linha2": "Toque em Mapa e marque a Reelo Pipas para seguir a rota. Já tem outra? Equipe pela Bag." }
+    },
+    {
+      "id": "pipa_no_poste",
+      "sobretitulo": "Dica · pipa",
+      "segundosNaTela": 9.0,
+      "vezesPorSessao": 2,
+      "segundosEntreRepeticoes": 120.0,
+      "teclado":  { "tecla": "E",         "linha1": "Sua pipa ficou <color=#ed7e2e>presa no poste</color>", "linha2": "Vá até o pé do poste e aperte E para resgatar, ou compre outra na Reelo Pipas." },
+      "controle": { "tecla": "X",         "linha1": "Sua pipa ficou <color=#ed7e2e>presa no poste</color>", "linha2": "Vá até o pé do poste e aperte X para resgatar, ou compre outra na Reelo Pipas." },
+      "toque":    { "tecla": "Interagir", "linha1": "Sua pipa ficou <color=#ed7e2e>presa no poste</color>", "linha2": "Vá até o pé do poste e toque em Interagir para resgatar, ou compre outra na Reelo Pipas." }
+    },
+    {
+      "id": "pipa_nao_pode",
+      "sobretitulo": "Dica · pipa",
+      "segundosNaTela": 9.0,
+      "vezesPorSessao": 2,
+      "segundosEntreRepeticoes": 120.0,
+      "teclado":  { "tecla": "{bag}", "linha1": "Sua pipa ainda <color=#ed7e2e>não pode subir</color>", "linha2": "{motivo}" },
+      "controle": { "tecla": "Menu",  "linha1": "Sua pipa ainda <color=#ed7e2e>não pode subir</color>", "linha2": "{motivo}" },
+      "toque":    { "tecla": "Bag",   "linha1": "Sua pipa ainda <color=#ed7e2e>não pode subir</color>", "linha2": "{motivo}" }
+    }
+  ]
+}

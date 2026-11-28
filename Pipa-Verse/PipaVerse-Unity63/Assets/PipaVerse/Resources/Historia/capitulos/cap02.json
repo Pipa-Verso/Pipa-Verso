@@ -1,0 +1,587 @@
+{
+  "id": "cap02",
+  "ordem": 2,
+  "titulo": "A nossa primeira",
+  "nivelAoConcluir": 2,
+  "_fonte": "Bíblia Mestra P1, Capítulo 2. Falas entre aspas na Bíblia estão ao pé da letra; as marcadas _nota proposta foram escritas para completar a cena e APROVADAS pelo Eduardo em 17/10/2026 (roteiros da 2.1 a 2.4).",
+  "missoes": [
+    {
+      "id": "2.1",
+      "titulo": "Material emprestado",
+      "passos": [
+        {
+          "tipo": "evento",
+          "nome": "dia_seguinte"
+        },
+        {
+          "tipo": "evento",
+          "nome": "digo_perto"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Digo",
+              "E aí! Bora lá pro quintal, as vareta tão na oficina."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "seguir_digo",
+          "ponto": "oficina_digo",
+          "objetivo": "Vá com o Digo até a oficina do quintal"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Digo",
+              "Olha aí, as vareta. A Bia nem vai perceber."
+            ]
+          ]
+        },
+        {
+          "tipo": "interagir",
+          "ponto": "oficina_varetas",
+          "rotulo": "pegar as varetas",
+          "objetivo": "Pegue as varetas no canto da oficina"
+        },
+        {
+          "tipo": "evento",
+          "nome": "bia_chega"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Bia",
+              "Digo! Quem mandou mexer nas minhas varetas? Eu separei pra uma encomenda."
+            ],
+            [
+              "Digo",
+              "A gente só ia pegar emprestado..."
+            ],
+            [
+              "Bia",
+              "Emprestado é quando pede. Ou vocês devolvem tudo, ou me ajudam na encomenda."
+            ]
+          ]
+        },
+        {
+          "tipo": "escolha",
+          "quem": "Bia",
+          "pergunta": "Devolve ou ajuda?",
+          "chave": "cap2_varetas",
+          "opcoes": [
+            {
+              "texto": "Devolver as varetas",
+              "valor": "devolveu",
+              "passos": [
+                {
+                  "tipo": "interagir",
+                  "ponto": "oficina_varetas",
+                  "rotulo": "devolver as varetas",
+                  "objetivo": "Devolva as varetas no canto"
+                },
+                {
+                  "tipo": "falar",
+                  "_nota": "proposta",
+                  "falas": [
+                    [
+                      "Bia",
+                      "Tá. Mas já que vocês tão aqui, me dá uma mão num conserto rapidinho."
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "texto": "Ajudar na encomenda",
+              "valor": "ajudou",
+              "passos": [
+                {
+                  "tipo": "falar",
+                  "_nota": "proposta",
+                  "falas": [
+                    [
+                      "Bia",
+                      "Então vem. Encomenda do seu Zé: a pipa do neto dele rasgou."
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "bia_perto"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Bia",
+              "Aqui é a oficina. Papel de seda ali, cola, linha... e ninguém mexe sem pedir."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "conserto"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Bia",
+              "Ficou torto, mas segura. Encomenda é encomenda."
+            ]
+          ]
+        },
+        {
+          "tipo": "se",
+          "chave": "cap2_varetas",
+          "valor": "ajudou",
+          "entao": [
+            {
+              "tipo": "falar",
+              "_nota": "proposta",
+              "falas": [
+                [
+                  "Bia",
+                  "Pode ficar com as varetas. Vocês ganharam."
+                ],
+                [
+                  "Digo",
+                  "Fechou!"
+                ]
+              ]
+            }
+          ],
+          "senao": [
+            {
+              "tipo": "falar",
+              "_nota": "proposta",
+              "falas": [
+                [
+                  "Bia",
+                  "Querem fazer pipa? Amanhã eu ensino. Mas quem faz são vocês."
+                ],
+                [
+                  "Digo",
+                  "Fechou!"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "tipo": "gravar",
+          "chave": "cap2_conserto",
+          "valor": "feito"
+        }
+      ]
+    },
+    {
+      "id": "2.2",
+      "titulo": "Mede direito",
+      "_bíblia": "Bia aceita orientar a construção, mas não faz o trabalho. O jogador escolhe vareta, papel, rabiola e formato. Cada etapa é manual e simples. Pequenas imperfeições permanecem.",
+      "passos": [
+        {
+          "tipo": "evento",
+          "nome": "dia_seguinte"
+        },
+        {
+          "tipo": "evento",
+          "nome": "oficina_dia2"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Bia",
+              "Eu falo, vocês fazem. Se eu fizer, a pipa é minha."
+            ],
+            [
+              "Digo",
+              "Deixa a vareta comigo!"
+            ],
+            [
+              "Bia",
+              "Deixa nada. Quem vai soltar não é você, Digo."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "construcao_escolhas"
+        },
+        {
+          "tipo": "evento",
+          "nome": "construcao"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Bia",
+              "Tá torta. Mas é tua."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "primeira_pipa"
+        },
+        {
+          "tipo": "gravar",
+          "chave": "cap2_primeira_pipa",
+          "valor": "feita"
+        }
+      ]
+    },
+    {
+      "id": "2.3",
+      "titulo": "A assinatura",
+      "_bíblia": "Digo quer desenhar algo exagerado. Bia prefere uma marca legível. O jogador cria o primeiro símbolo, que depois pode evoluir para o emblema da equipe. A pipa recebe um nome.",
+      "passos": [
+        {
+          "tipo": "evento",
+          "nome": "pipa_na_bancada"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Digo",
+              "Agora tem que desenhar! Um dragão soltando fogo, com raio e caveira!"
+            ],
+            [
+              "Bia",
+              "Lá de cima ninguém entende nada disso. Marca boa a gente reconhece de longe."
+            ],
+            [
+              "Digo",
+              "Então faz aí. Mas faz brabo."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "editor_simbolo"
+        },
+        {
+          "tipo": "evento",
+          "nome": "colar_simbolo"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Bia",
+              "Pipa boa tem nome."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "nome_pipa"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Digo",
+              "{pipa}... Gostei."
+            ],
+            [
+              "Bia",
+              "Agora sim. Dá pra reconhecer lá de baixo."
+            ]
+          ]
+        },
+        {
+          "tipo": "gravar",
+          "chave": "cap2_assinatura",
+          "valor": "feita"
+        }
+      ]
+    },
+    {
+      "id": "2.4",
+      "titulo": "Corre!",
+      "_bíblia": "O primeiro voo falha. Digo corre, tropeça e culpa o vento. Bia ajusta o cabresto, mas obriga o jogador a entender o problema. Na terceira tentativa, a pipa permanece no ar. A interface desaparece por alguns segundos. Digo fica em silêncio, raro para ele. “Aí. Agora voltou.”",
+      "passos": [
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Digo",
+              "Bora estrear! Na Pracinha o vento é bom."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "ir_pracinha"
+        },
+        {
+          "tipo": "evento",
+          "nome": "tentativa1"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Digo",
+              "Foi o vento! O vento virou do nada!"
+            ],
+            [
+              "Bia",
+              "Vento nada. Olha como ela rodou."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "pergunta_cabresto"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Bia",
+              "Isso. O nó tá muito pra frente, ela não pega o vento."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "ajuste_cabresto"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Bia",
+              "Lembra? Eu disse que depois a gente via."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "tentativa2"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Bia",
+              "Agora o cabresto tá certo. Na calmaria tem que recolher linha, não esperar."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "tentativa3"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "Bíblia (ao pé da letra)",
+          "falas": [
+            [
+              "Digo",
+              "Aí. Agora voltou."
+            ]
+          ]
+        },
+        {
+          "tipo": "gravar",
+          "chave": "cap2_primeiro_voo",
+          "valor": "feito"
+        }
+      ]
+    },
+    {
+      "id": "2.5",
+      "titulo": "Primeiro desafio",
+      "_bíblia": "Bruninho e Os da Vila provocam a dupla. O jogador pode aceitar um amistoso ou apenas empinar. Se aceitar, perde de maneira roteirizada, mas aprende os fundamentos do corte.",
+      "passos": [
+        {
+          "tipo": "evento",
+          "nome": "vila_chega"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Bruninho",
+              "Olha o Digo com pipa nova! Quem fez, a Bia?"
+            ],
+            [
+              "Digo",
+              "Fizemo nós três, tá?"
+            ],
+            [
+              "Bruninho",
+              "Então bora ver se ela aguenta. Amistoso, só pra brincar."
+            ]
+          ]
+        },
+        {
+          "tipo": "escolha",
+          "quem": "Bruninho",
+          "pergunta": "Amistoso, melhor de três?",
+          "chave": "cap2_amistoso",
+          "opcoes": [
+            {
+              "texto": "Aceitar o amistoso",
+              "valor": "aceitou",
+              "passos": [
+                {
+                  "tipo": "evento",
+                  "nome": "amistoso"
+                },
+                {
+                  "tipo": "falar",
+                  "_nota": "proposta",
+                  "falas": [
+                    [
+                      "Bruninho",
+                      "Pipa boa. Falta só o piloto."
+                    ],
+                    [
+                      "Digo",
+                      "Foi o vento!"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "texto": "Só empinar",
+              "valor": "so_empinar",
+              "passos": [
+                {
+                  "tipo": "falar",
+                  "_nota": "proposta",
+                  "falas": [
+                    [
+                      "Bruninho",
+                      "Tá com medo, é? Fica pra próxima."
+                    ]
+                  ]
+                },
+                {
+                  "tipo": "evento",
+                  "nome": "so_empinar"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tipo": "gravar",
+          "chave": "cap2_primeiro_desafio",
+          "valor": "feito"
+        }
+      ]
+    },
+    {
+      "id": "2.R",
+      "titulo": "Resenha na laje",
+      "_bíblia": "Na primeira laje, os três comem, consertam o papel rasgado e discutem montar uma equipe. Bia recusa inicialmente: “Equipe de vocês dois? Um perde a pipa e o outro esquece onde mora.” Gancho: um cartaz anuncia o Campeonato da Vila do Alto. Inscrições para equipes de cinco.",
+      "passos": [
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Digo",
+              "Bora pra laje lá de casa. Tem pão e guaraná."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "subir_laje"
+        },
+        {
+          "tipo": "evento",
+          "nome": "lanche"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Bia",
+              "Agora a pipa. Papel rasgado não segura vento."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "conserto_laje"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Digo",
+              "E se nós montasse uma equipe? De campeonato mesmo."
+            ]
+          ]
+        },
+        {
+          "tipo": "falar",
+          "_nota": "Bíblia (ao pé da letra)",
+          "falas": [
+            [
+              "Bia",
+              "Equipe de vocês dois? Um perde a pipa e o outro esquece onde mora."
+            ]
+          ]
+        },
+        {
+          "tipo": "evento",
+          "nome": "cartaz"
+        },
+        {
+          "tipo": "falar",
+          "_nota": "proposta",
+          "falas": [
+            [
+              "Digo",
+              "Equipe de cinco... Nós é três."
+            ]
+          ]
+        },
+        {
+          "tipo": "gravar",
+          "chave": "cap2_cartaz",
+          "valor": "visto"
+        }
+      ]
+    }
+  ]
+}
