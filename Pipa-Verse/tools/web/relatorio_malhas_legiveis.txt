@@ -1,0 +1,224 @@
+malhas legíveis DESLIGADAS em 1069 s — cenas 1305, raízes de runtime: Resources 3133 + Addressables 0 + campos de script 70
+ANTES: 4938 malhas legíveis na build, 803,7 MB de cópia na CPU (vértices+índices)
+DESLIGADAS: 1648 malhas, 84,8 MB (1648 em .asset, 0 modelos FBX/OBJ)
+DEPOIS: 3290 malhas continuam legíveis, 718,8 MB (exceções + glb)
+glb/gltf (glTFast sem opção de Read/Write; candidatas em malhas_glb_candidatas.txt para o WebGlbNaoLegivel): 414 malhas, 107,9 MB
+religadas (exceções que uma rodada anterior desligou): 0
+malhas da cena sem arquivo (embutidas na cena, não mexidas): 41, 0,4 MB; objetos de rua casados: 1099
+memória (Profiler.GetTotalAllocatedMemoryLong): início 2577 MB, sem a cena 2140 MB, pico medido 2577 MB; lotes de 48 arquivos/384 MB: 320; modelos já sem Read/Write (não carregados): 89
+
+EXCEÇÕES por motivo (qtd / MB):
+    1228     395,1 MB  malha com ossos/blend shapes
+     400      67,8 MB  pasta PipasModelos
+      20      60,4 MB  SkinnedMeshRenderer na cena
+      79      30,8 MB  pasta PipaRealista
+     417      15,6 MB  pasta Veiculos
+     190       7,4 MB  objeto "carro_"
+     159       7,1 MB  objeto de rua "GradeMetal" (InstaladorObjetosRua.cs
+      48       6,6 MB  pasta Otimizado
+      18       3,8 MB  pasta Acessorios
+       3       3,6 MB  objeto de rua "EngradadoPlastico" (InstaladorObjetosRua.cs
+      35       3,2 MB  carregado/instanciado em runtime (Resources, Addressables ou campo de script na cena
+       6       2,4 MB  objeto de rua "Vaso" (InstaladorObjetosRua.cs
+       1       1,4 MB  objeto "Lago_agua"
+     111       1,0 MB  pasta Lojas
+       1       0,9 MB  objeto de rua "PlacaRua" (InstaladorObjetosRua.cs
+      15       0,7 MB  objeto de rua "ConesLinha" (InstaladorObjetosRua.cs
+      54       0,6 MB  objeto de rua "PosteLuz" (InstaladorObjetosRua.cs
+       3       0,5 MB  pasta Resources
+      34       0,5 MB  objeto de rua "Mesa" (InstaladorObjetosRua.cs
+      29       0,4 MB  objeto de rua "BancoParque" (InstaladorObjetosRua.cs
+       4       0,3 MB  objeto de rua "BancoMadeira" (InstaladorObjetosRua.cs
+       3       0,2 MB  objeto de rua "BancoPraca" (InstaladorObjetosRua.cs
+      12       0,2 MB  pasta SkateBoard
+       1       0,2 MB  objeto "Riacho_agua"
+       2       0,1 MB  objeto de rua "EngradadoMadeira" (InstaladorObjetosRua.cs
+       1       0,1 MB  objeto "Quadra_piso_tabelas"
+       1       0,0 MB  objeto "crate_1"
+       1       0,0 MB  objeto de rua "Lixeira" (InstaladorObjetosRua.cs
+
+maiores que CONTINUAM legíveis:
+    41,2 MB  Mesh_0.001  Assets/PipaVerse/Personagens/digo_novo/digo_novo.glb  — SkinnedMeshRenderer na cena: BakeMesh/ossos (SemPenetracao.cs:102, ChuvaNoNpc.cs:354, PesNoChao.cs:159, AvatarJogador.cs:250)
+     5,5 MB  Digo2_cabeca  Assets/PipaVerse/Personagens/digo_genies2/Malhas/Digo2_cabeca.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     4,7 MB  Papel  Assets/PipaVerse/PipaRealistaFonte/Pipa_quadrada_Rasgada.glb  — pasta PipaRealista: pipas: PipaRealista.cs:112,362-439, JogoTrabalhoPipa.cs:436
+     2,0 MB  Papel  Assets/PipaVerse/PipaRealistaFonte/Pipa_quadrada_grossa_Montagem.glb  — pasta PipaRealista: pipas: PipaRealista.cs:112,362-439, JogoTrabalhoPipa.cs:436
+     2,0 MB  Papel  Assets/PipaVerse/PipaRealistaFonte/Pipa_quadrada_grossa_LOD0.glb  — pasta PipaRealista: pipas: PipaRealista.cs:112,362-439, JogoTrabalhoPipa.cs:436
+     2,0 MB  Papel  Assets/PipaVerse/PipaRealistaFonte/Pipa_quadrada_fina_Montagem.glb  — pasta PipaRealista: pipas: PipaRealista.cs:112,362-439, JogoTrabalhoPipa.cs:436
+     2,0 MB  Papel  Assets/PipaVerse/PipaRealistaFonte/Pipa_quadrada_fina_LOD0.glb  — pasta PipaRealista: pipas: PipaRealista.cs:112,362-439, JogoTrabalhoPipa.cs:436
+     1,9 MB  WardrobeGear_recyeVq1qpIcdap0h_m_9  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recyeVq1qpIcdap0h_m_9.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,9 MB  WardrobeGear_recyeVq1qpIcdap0h_9  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recyeVq1qpIcdap0h_9.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,8 MB  cc72183ed7b0fc640bd7d75a41d07c4c_amarracao_feixe_0_125216  Assets/WebGerado/Cirurgia/cc72183ed7b0fc640bd7d75a41d07c4c_amarracao_feixe_0_125216.asset  — pasta Otimizado: objetos na mão/loja: JogoCenasLoja.cs:937-969, PegadaNaMao.cs:247, VitrinePrevia.cs:523-599
+     1,8 MB  WardrobeGear_recrhxNEXz8PEm3Vx_9  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recrhxNEXz8PEm3Vx_9.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,8 MB  WardrobeGear_recrhxNEXz8PEm3Vx_m_9  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recrhxNEXz8PEm3Vx_m_9.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,7 MB  char1  Assets/PipaVerse/Personagens/Jogaveis/jogador_menina_2/jogador_menina_2.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,6 MB  char1  Assets/PipaVerse/Personagens/Npcs/dona_lucia/dona_lucia.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,5 MB  char1  Assets/PipaVerse/Personagens/Npcs/noiado/noiado.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,5 MB  WardrobeGear_recF7muybwIWn4VDg_11  Assets/PipaVerse/AvatarProprio/Baixo/Malhas/WardrobeGear_recF7muybwIWn4VDg_11.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,5 MB  WardrobeGear_recF7muybwIWn4VDg_11  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recF7muybwIWn4VDg_11.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,5 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recF7muybwIWn4VDg_m_11.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,5 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  Assets/PipaVerse/AvatarProprio/Baixo/Malhas/WardrobeGear_recF7muybwIWn4VDg_m_11.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,5 MB  WardrobeGear_rec490NfXTietUJaI_11  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_rec490NfXTietUJaI_11.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,5 MB  WardrobeGear_rec490NfXTietUJaI_m_11  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_rec490NfXTietUJaI_m_11.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,4 MB  Cachorro  Assets/PipaVerse/Personagens/cachorro_animado/cachorro_animado.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,4 MB  WardrobeGear_recLlRILFPrlJGd3e_9  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recLlRILFPrlJGd3e_9.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,4 MB  WardrobeGear_recLlRILFPrlJGd3e_m_9  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recLlRILFPrlJGd3e_m_9.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,4 MB  WardrobeGear_recKntkHSfG03oVbt_11  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recKntkHSfG03oVbt_11.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,4 MB  WardrobeGear_recKntkHSfG03oVbt_m_11  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recKntkHSfG03oVbt_m_11.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,4 MB  Lago_agua_v3  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Lago_v3.asset  — objeto "Lago_agua": AguaMundo.cs:13,25 (vértices/triângulos da superfície da água)
+     1,4 MB  char1  Assets/PipaVerse/Personagens/Jogaveis/jogador_menino_1/jogador_menino_1.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,4 MB  char1  Assets/PipaVerse/Personagens/Npcs/menino_1/menino_1.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,4 MB  char1  Assets/PipaVerse/Personagens/digo2/digo2.gltf  — SkinnedMeshRenderer na cena: BakeMesh/ossos (SemPenetracao.cs:102, ChuvaNoNpc.cs:354, PesNoChao.cs:159, AvatarJogador.cs:250)
+     1,3 MB  char1  Assets/PipaVerse/Personagens/Npcs/menino_2/menino_2.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,3 MB  char1  Assets/PipaVerse/Personagens/Jogaveis/jogador_menino_2/jogador_menino_2.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,3 MB  Papel  Assets/PipaVerse/PipaRealistaFonte/Pipa_quadrada_fina_Montagem.glb  — pasta PipaRealista: pipas: PipaRealista.cs:112,362-439, JogoTrabalhoPipa.cs:436
+     1,3 MB  Papel  Assets/PipaVerse/PipaRealistaFonte/Pipa_quadrada_grossa_Montagem.glb  — pasta PipaRealista: pipas: PipaRealista.cs:112,362-439, JogoTrabalhoPipa.cs:436
+     1,3 MB  Papel  Assets/PipaVerse/PipaRealistaFonte/Pipa_quadrada_fina_LOD0.glb  — pasta PipaRealista: pipas: PipaRealista.cs:112,362-439, JogoTrabalhoPipa.cs:436
+     1,3 MB  Papel  Assets/PipaVerse/PipaRealistaFonte/Pipa_quadrada_grossa_LOD0.glb  — pasta PipaRealista: pipas: PipaRealista.cs:112,362-439, JogoTrabalhoPipa.cs:436
+     1,3 MB  char1  Assets/PipaVerse/Personagens/Npcs/dona_da_venda/dona_da_venda.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,3 MB  char1  Assets/PipaVerse/Personagens/Npcs/menino_3/menino_3.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,3 MB  char1  Assets/PipaVerse/Personagens/Npcs/menina_1/menina_1.gltf  — SkinnedMeshRenderer na cena: BakeMesh/ossos (SemPenetracao.cs:102, ChuvaNoNpc.cs:354, PesNoChao.cs:159, AvatarJogador.cs:250)
+     1,3 MB  char1  Assets/PipaVerse/Personagens/Jogaveis/jogador_menina_1/jogador_menina_1.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,3 MB  char1  Assets/PipaVerse/Personagens/Jogaveis/jogador_menina_3/jogador_menina_3.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,3 MB  char1  Assets/PipaVerse/Personagens/Npcs/menina_3/menina_3.gltf  — SkinnedMeshRenderer na cena: BakeMesh/ossos (SemPenetracao.cs:102, ChuvaNoNpc.cs:354, PesNoChao.cs:159, AvatarJogador.cs:250)
+     1,3 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Raia_raios_rosa_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,3 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Raia_estrela_laranja_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,3 MB  char1  Assets/PipaVerse/Personagens/Jogaveis/jogador_menino_4/jogador_menino_4.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,3 MB  char1  Assets/PipaVerse/Personagens/Npcs/menino_4/menino_4.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,2 MB  char1  Assets/PipaVerse/Personagens/Npcs/rapaz/rapaz.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,2 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Plastico_azul_laranja_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,2 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Raia_estrela_roxa_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,2 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Raia_faixas_azul_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,2 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Raia_cruz_azul_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,2 MB  char1  Assets/PipaVerse/Personagens/Npcs/seu_carlos/seu_carlos.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,2 MB  e962d1127dfeb0641bff2ea723bbc7e0_Movel_engradado_plastico_19054  Assets/WebGerado/Cirurgia/e962d1127dfeb0641bff2ea723bbc7e0_Movel_engradado_plastico_19054.asset  — objeto de rua "EngradadoPlastico" (InstaladorObjetosRua.cs:62-67 → ObjetoDeRua.cs:264-278, ObjetoQuebravel.cs:162, FraturaProcedural.cs:94-102,396,436)
+     1,2 MB  559d808064314ae41bb3b1e7a7585101_e962d1127dfeb0641bff2ea723bbc7e0_Movel_e_17512_q50  Assets/WebGerado/Lod/559d808064314ae41bb3b1e7a7585101_e962d1127dfeb0641bff2ea723bbc7e0_Movel_e_17512_q50.asset  — objeto de rua "EngradadoPlastico" (InstaladorObjetosRua.cs:62-67 → ObjetoDeRua.cs:264-278, ObjetoQuebravel.cs:162, FraturaProcedural.cs:94-102,396,436)
+     1,2 MB  559d808064314ae41bb3b1e7a7585101_e962d1127dfeb0641bff2ea723bbc7e0_Movel_e_17512_q20  Assets/WebGerado/Lod/559d808064314ae41bb3b1e7a7585101_e962d1127dfeb0641bff2ea723bbc7e0_Movel_e_17512_q20.asset  — objeto de rua "EngradadoPlastico" (InstaladorObjetosRua.cs:62-67 → ObjetoDeRua.cs:264-278, ObjetoQuebravel.cs:162, FraturaProcedural.cs:94-102,396,436)
+     1,2 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Plastico_preto_laranja_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,2 MB  88b56d05da48ff44f8c30a657a77d00e_char1_22642  Assets/WebGerado/Cirurgia/88b56d05da48ff44f8c30a657a77d00e_char1_22642.asset  — SkinnedMeshRenderer na cena: BakeMesh/ossos (SemPenetracao.cs:102, ChuvaNoNpc.cs:354, PesNoChao.cs:159, AvatarJogador.cs:250)
+     1,2 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Plastico_rosa_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,2 MB  WardrobeGear_recvT1hSj4h2nFxjb_m_11  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recvT1hSj4h2nFxjb_m_11.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,2 MB  WardrobeGear_recvT1hSj4h2nFxjb_11  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recvT1hSj4h2nFxjb_11.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,2 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Plastico_azul_escuro_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,2 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Raia_chevron_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,2 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Plastico_rosa_preto_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,1 MB  menino1_camiseta_malha  Assets/PipaVerse/Resources/GeniesNpcs/Roupas/menino1_camiseta_malha.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,1 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Plastico_azul_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,1 MB  9629402cfbba00544b75a85845297c32_char1_21923  Assets/WebGerado/Cirurgia/9629402cfbba00544b75a85845297c32_char1_21923.asset  — SkinnedMeshRenderer na cena: BakeMesh/ossos (SemPenetracao.cs:102, ChuvaNoNpc.cs:354, PesNoChao.cs:159, AvatarJogador.cs:250)
+     1,1 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Plastico_verde_preto_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,1 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Plastico_laranja_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,1 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Plastico_amarelo_preto_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,1 MB  char1  Assets/PipaVerse/Personagens/Npcs/menino_6/menino_6.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,1 MB  Vela  Assets/PipaVerse/PipasModelos/FonteGlb/Plastico_amarelo_LOD0.glb  — pasta PipasModelos: pipas: PipaRealista.cs:362-439, SimboloPipa.cs:272, JogoTrabalhoPipa.cs:369-419
+     1,1 MB  WardrobeGear_recbQKS9u7j62lAWi_9  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recbQKS9u7j62lAWi_9.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,1 MB  WardrobeGear_recbQKS9u7j62lAWi_m_9  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recbQKS9u7j62lAWi_m_9.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,1 MB  char1  Assets/PipaVerse/Personagens/Npcs/menino_5/menino_5.gltf  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,1 MB  char1  Assets/PipaVerse/Personagens/Npcs/seu_ze/seu_ze.gltf  — SkinnedMeshRenderer na cena: BakeMesh/ossos (SemPenetracao.cs:102, ChuvaNoNpc.cs:354, PesNoChao.cs:159, AvatarJogador.cs:250)
+     1,1 MB  WardrobeGear_recJ2Vr9oz9iqN05L_m_9  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recJ2Vr9oz9iqN05L_m_9.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,1 MB  WardrobeGear_recJ2Vr9oz9iqN05L_m_11  Assets/PipaVerse/AvatarProprio/Baixo/Malhas/WardrobeGear_recJ2Vr9oz9iqN05L_m_11.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,1 MB  WardrobeGear_recJ2Vr9oz9iqN05L_9  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recJ2Vr9oz9iqN05L_9.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,1 MB  WardrobeGear_recJ2Vr9oz9iqN05L_11  Assets/PipaVerse/AvatarProprio/Baixo/Malhas/WardrobeGear_recJ2Vr9oz9iqN05L_11.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+     1,1 MB  WardrobeGear_recgGV4co6fkT70mz_m_9  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recgGV4co6fkT70mz_m_9.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
+
+maiores DESLIGADAS:
+     8,4 MB  5d6ff9339af4b7c42a7567a5c0678aba_Preenchimento_frestas_t18_133527  Assets/WebGerado/Cirurgia/5d6ff9339af4b7c42a7567a5c0678aba_Preenchimento_frestas_t18_133527.asset
+     8,4 MB  f37be528f2904994783e5495802e65c8_5d6ff9339af4b7c42a7567a5c0678aba_Preench_105751_q20  Assets/WebGerado/Lod/f37be528f2904994783e5495802e65c8_5d6ff9339af4b7c42a7567a5c0678aba_Preench_105751_q20.asset
+     8,4 MB  f37be528f2904994783e5495802e65c8_5d6ff9339af4b7c42a7567a5c0678aba_Preench_105751_q50  Assets/WebGerado/Lod/f37be528f2904994783e5495802e65c8_5d6ff9339af4b7c42a7567a5c0678aba_Preench_105751_q50.asset
+     0,9 MB  B6_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,8 MB  B2_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,7 MB  Casa_G123_Pedras_semPlacas  Assets/PipaVerse/Cenario/ReeloCity/SemPlacasPedra/Casa_G123_Pedras_semPlacas.asset
+     0,7 MB  B1_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,7 MB  B3_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,6 MB  B5_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,6 MB  L11_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,6 MB  L19_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,6 MB  M18_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,6 MB  B7_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,5 MB  L5_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,5 MB  L12_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,5 MB  S8_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,4 MB  f3821f23f40d7c445aa350ec736d06e5_19c09d02c76e6a84093abe05ac1d91ad_Casa_G1_2961_q20  Assets/WebGerado/Lod/f3821f23f40d7c445aa350ec736d06e5_19c09d02c76e6a84093abe05ac1d91ad_Casa_G1_2961_q20.asset
+     0,4 MB  f3821f23f40d7c445aa350ec736d06e5_19c09d02c76e6a84093abe05ac1d91ad_Casa_G1_2961_q50  Assets/WebGerado/Lod/f3821f23f40d7c445aa350ec736d06e5_19c09d02c76e6a84093abe05ac1d91ad_Casa_G1_2961_q50.asset
+     0,4 MB  19c09d02c76e6a84093abe05ac1d91ad_Casa_G126_Pedras_semMolduras_2961_q60  Assets/WebGerado/Lod/19c09d02c76e6a84093abe05ac1d91ad_Casa_G126_Pedras_semMolduras_2961_q60.asset
+     0,4 MB  B4_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,4 MB  M4_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,4 MB  S7_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,4 MB  M13_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,4 MB  S4_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,4 MB  L4_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,4 MB  LD2_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,4 MB  L14_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,4 MB  M9_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,4 MB  AbGLB_porta_loja  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  L8_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  S11_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  a77021e1066ed2149986d4902620c9c0_0d5afc422d413694398c5ee92317dadb_Vila_Ca_2225_q50  Assets/WebGerado/Lod/a77021e1066ed2149986d4902620c9c0_0d5afc422d413694398c5ee92317dadb_Vila_Ca_2225_q50.asset
+     0,3 MB  a77021e1066ed2149986d4902620c9c0_0d5afc422d413694398c5ee92317dadb_Vila_Ca_2225_q20  Assets/WebGerado/Lod/a77021e1066ed2149986d4902620c9c0_0d5afc422d413694398c5ee92317dadb_Vila_Ca_2225_q20.asset
+     0,3 MB  0d5afc422d413694398c5ee92317dadb_Vila_Casas_Casa_G123_Paredes_1f74e9_roda_2225_q60  Assets/WebGerado/Lod/0d5afc422d413694398c5ee92317dadb_Vila_Casas_Casa_G123_Paredes_1f74e9_roda_2225_q60.asset
+     0,3 MB  S5_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  S1_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  M19_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  LD1_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  LE1_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  S9_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  M14_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  S10_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  M10_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  Casa_G131_Pedras_semMolduras  Assets/PipaVerse/Cenario/ReeloCity/SemPlacasPedra/Casa_G131_Pedras_semMolduras.asset
+     0,3 MB  S6_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  ML2_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  Casa_G21_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,3 MB  Loja_Materiais_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,3 MB  Casa_G21_Pedras_semMolduras  Assets/PipaVerse/Cenario/ReeloCity/SemPlacasPedra/Casa_G21_Pedras_semMolduras.asset
+     0,3 MB  Casa_G4_Pedras_s  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  P2_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,2 MB  Casa_G4_Pedras_semMolduras  Assets/PipaVerse/Cenario/ReeloCity/SemPlacasPedra/Casa_G4_Pedras_semMolduras.asset
+     0,2 MB  M16_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,2 MB  M17_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,2 MB  AbGLB_janela_casa  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  LajeNova_v2_LN_Predios  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,2 MB  L18_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
+     0,2 MB  Casa_G44_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G7_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G44_Pedras_semMolduras  Assets/PipaVerse/Cenario/ReeloCity/SemPlacasPedra/Casa_G44_Pedras_semMolduras.asset
+
+glb que continuam legíveis (pendente):
+     9,3 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     5,5 MB  Vinca_branca_LOD0  Assets/PipaVerse/Cenario/PlantasPraca/Vinca_branca.glb
+     5,4 MB  Arbusto_B_LOD0  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_B.glb
+     5,3 MB  Vinca_rosa_LOD0  Assets/PipaVerse/Cenario/PlantasPraca/Vinca_rosa.glb
+     5,2 MB  Vinca_vermelha_LOD0  Assets/PipaVerse/Cenario/PlantasPraca/Vinca_vermelha.glb
+     4,4 MB  MDCNRCTUP740_LOD0_lambert1_0  Assets/PipaVerse/Cenario/Casa/Oficina_Quintal_G125.glb
+     4,0 MB  Arbusto_A_LOD0  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_A.glb
+     4,0 MB  Vinca_branca_LOD1  Assets/PipaVerse/Cenario/PlantasPraca/Vinca_branca.glb
+     3,8 MB  Vinca_rosa_LOD1  Assets/PipaVerse/Cenario/PlantasPraca/Vinca_rosa.glb
+     3,8 MB  Vinca_vermelha_LOD1  Assets/PipaVerse/Cenario/PlantasPraca/Vinca_vermelha.glb
+     2,6 MB  Object_0.001  Assets/PipaVerse/Cenario/Casa/Oficina_Quintal_G125.glb
+     2,5 MB  Arbusto_B_LOD1  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_B.glb
+     2,4 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     2,3 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     1,9 MB  Arbusto_A_LOD1  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_A.glb
+     1,8 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     1,6 MB  Object_8  Assets/PipaVerse/Cenario/Prologo/Quarto_Adulto.glb
+     1,3 MB  Arbusto_B_LOD0  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_B.glb
+     1,3 MB  Arbusto_A_LOD0  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_A.glb
+     1,3 MB  Object_14  Assets/PipaVerse/Cenario/Prologo/Quarto_Adulto.glb
+     1,2 MB  door_handle_0  Assets/PipaVerse/Cenario/Prologo/Quarto_Crianca.glb
+     1,2 MB  PlasticCrate_Crate_0  Assets/PipaVerse/Cenario/Casa/Oficina_Quintal_G125.glb
+     1,1 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     1,1 MB  Arbusto_B_LOD1  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_B.glb
+     1,1 MB  Arbusto_A_LOD1  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_A.glb
+     1,1 MB  gluestick_GEO_M_gluestick_lidandbottom_0  Assets/PipaVerse/Cenario/Casa/Oficina_Quintal_G125.glb
+     1,0 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     1,0 MB  Vinca_branca_LOD2  Assets/PipaVerse/Cenario/PlantasPraca/Vinca_branca.glb
+     1,0 MB  Arbusto_B_LOD2  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_B.glb
+     1,0 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     1,0 MB  Vinca_rosa_LOD2  Assets/PipaVerse/Cenario/PlantasPraca/Vinca_rosa.glb
+     1,0 MB  Vinca_vermelha_LOD2  Assets/PipaVerse/Cenario/PlantasPraca/Vinca_vermelha.glb
+     0,8 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     0,8 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     0,7 MB  Arbusto_A_LOD2  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_A.glb
+     0,7 MB  Object_4.002  Assets/PipaVerse/Cenario/Prologo/Quarto_Adulto.glb
+     0,7 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     0,7 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     0,6 MB  Object_4  Assets/PipaVerse/Cenario/Prologo/Quarto_Adulto.glb
+     0,6 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
