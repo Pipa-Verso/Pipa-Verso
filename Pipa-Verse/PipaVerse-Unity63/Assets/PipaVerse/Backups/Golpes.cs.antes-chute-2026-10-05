@@ -1,0 +1,54 @@
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Socos com as animações aprovadas no Blender em 05/10/2026: "soco_direto_APROVADA" (jab de esquerda, 19 quadros) e
+    /// "soco_cruzado_APROVADA" (cruzado de direita, 22 quadros, sem nenhum membro entrando no corpo). Os clipes são no
+    /// lugar e começam e terminam na guarda. Combo: 1º toque = direto; tocar de novo durante o direto ou logo depois = cruzado.
+    /// Botão: G no teclado, X no controle. O chute e a reação dos NPCs entram depois, quando forem aprovados.
+    /// </summary>
+    public class Golpes : MonoBehaviour
+    {
+        const string DIRETO = "pose_soco_direto", CRUZADO = "pose_soco_cruzado";
+        const float JANELA_COMBO = 0.45f;   // segundos depois do direto em que o próximo toque ainda vira cruzado
+        Jogador j;
+        Quaternion rot; float t, fimDireto = -10f; string clipe; bool ativo, proximo;
+        public bool Ativo => ativo;
+
+        void Awake() { j = GetComponent<Jogador>(); }
+
+        /// <summary>Toque no botão de soco. Começa o direto, ou guarda o cruzado se já estiver socando.</summary>
+        public bool Socar()
+        {
+            if (ativo) { if (clipe == DIRETO) proximo = true; return true; }
+            if (j == null || j.congelado || j.Escalando) return false;
+            bool cruzado = Time.time - fimDireto < JANELA_COMBO;
+            return Comecar(cruzado ? CRUZADO : DIRETO);
+        }
+
+        bool Comecar(string c)
+        {
+            if (PoseCalculadaGenies.Quadros(c) == 0) return false;
+            clipe = c; t = 0f; ativo = true; proximo = false;
+            rot = Tri.Rot(j.facing);
+            j.congelado = true; j.poseFixa = "idle"; j.PesoCena = 1f;
+            j.PoseCena(clipe, 0f, transform.position, rot);
+            return true;
+        }
+
+        void Update()
+        {
+            if (!ativo) return;
+            t += Time.deltaTime;
+            int q = PoseCalculadaGenies.Quadros(clipe);
+            float quadro = Mathf.Min(t * 30f, q - 1);
+            j.PoseCena(clipe, quadro, transform.position, rot);
+            if (quadro < q - 1) return;
+            if (clipe == DIRETO && proximo) { Comecar(CRUZADO); return; }
+            if (clipe == DIRETO) fimDireto = Time.time; else fimDireto = -10f;
+            ativo = false;
+            j.FimPoseCena(); j.PesoCena = 1f; j.poseFixa = null; j.congelado = false;
+        }
+    }
+}

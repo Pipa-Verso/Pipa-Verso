@@ -1,0 +1,342 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Morador de ambiente (AmbientNpcs.ts): pedestre que anda pela rota
+    /// (para quando o jogador está na frente, contorna obstáculos) ou parado
+    /// numa atividade (varrer, beber, telefone, sentado com ciclo de levantar).
+    /// </summary>
+    [DefaultExecutionOrder(100)]
+    public class Morador : MonoBehaviour, IPoseVisual
+    {
+        const float ANIMATE_DIST = 45f;
+        const float SHADOW_DIST = 45f; // sombra some longe o bastante para não "piscar" perto da câmera
+        const float RAIO = 0.36f;
+        const float MEIA_ALTURA = 0.55f;
+        const float GRAVIDADE = 22f;
+
+        public MoradorInfo info;
+        public Personagem model;
+        public readonly List<Objetos.ObjetoPreso> props = new List<Objetos.ObjetoPreso>();
+        /// <summary>Outro componente (VarredorPraca) move e anima este morador.</summary>
+        [System.NonSerialized] public bool rotaPropria;
+
+        CharacterController cc;
+        float centerToFeet;
+        int leg = 1, legDir = 1, tries;
+        float pause, yielding, stuck, avoid, avoidSign = 1f, vy, speedNow, yaw, seatOffset, farAccum;
+        bool grounded = true;
+        string seatPhase;
+        float seatT, seatNext;
+        Vector3 basePos;
+
+        public float Yaw => yaw;
+        bool Varrendo => info != null && info.props.Contains("vassoura");
+        public bool Parado => info != null && info.kind == "parado" && !Varrendo;
+
+        public void Configurar(System.Func<float> rand)
+        {
+            info = GetComponent<MoradorInfo>();
+            model = GetComponent<Personagem>();
+            gameObject.layer = Tri.CamadaMoradores;
+            float s = transform.localScale.x * (0.93f + rand() * 0.12f);
+            transform.localScale = Vector3.one * s;
+            float r = RAIO * s;
+            float hh = MEIA_ALTURA * s;
+            centerToFeet = hh + r;
+            yaw = Tri.YawDe(transform);
+            basePos = transform.position;
+            if (Varrendo)
+            {
+                if (string.IsNullOrEmpty(info.andar)) info.andar = model.Tem("andar") ? "andar" : info.espera;
+                info.velocidade = 0.7f;
+                if (info.rota.Count < 2)
+                {
+                    info.rota.Clear();
+                    info.rota.Add(basePos);
+                    info.rota.Add(basePos + transform.forward * 4f);
+                }
+            }
+
+            if (Parado)
+            {
+                var col = gameObject.AddComponent<CapsuleCollider>();
+                col.radius = r / s;
+                col.height = 2f * centerToFeet / s;
+                col.center = new Vector3(0, centerToFeet / s, 0);
+                model.Tocar(info.espera, 0f);
+                model.DefinirTempo(rand() * 6f);
+            }
+            else
+            {
+                cc = gameObject.AddComponent<CharacterController>();
+                cc.radius = r / s;
+                cc.height = 2f * centerToFeet / s;
+                cc.center = new Vector3(0, centerToFeet / s, 0);
+                cc.stepOffset = 0.35f / s;
+                cc.slopeLimit = 50f;
+                cc.skinWidth = 0.02f;
+                cc.minMoveDistance = 0f;
+                pause = Varrendo ? 0f : rand() * 2f;
+            }
+        }
+
+        /// <summary>Movimento com física (passo fixo).</summary>
+        public void PassoFixo(float dt, Vector3 player)
+        {
+            if (Parado || cc == null || rotaPropria) return;
+            var pos = transform.position;
+            speedNow = 0f;
+            vy = grounded ? 0f : vy - GRAVIDADE * dt;
+
+            float moveX = 0f, moveZ = 0f;
+            var rota = info.rota;
+            if (pause > 0f)
+            {
+                pause -= dt;
+            }
+            else if (rota.Count > 1)
+            {
+                var wp = rota[leg];
+                var dir = new Vector3(wp.x - pos.x, 0f, wp.z - pos.z);
+                float dist = dir.magnitude;
+                if (dist < 0.4f)
+                {
+                    AvancarTrecho(rota.Count);
+                    pause = Varrendo ? 0.05f : Random.value < 0.5f ? 1.5f + Random.value * 3f : 0f;
+                }
+                else
+                {
+                    dir /= dist;
+                    var toPlayer = new Vector3(player.x - pos.x, 0f, player.z - pos.z);
+                    float pd = toPlayer.magnitude;
+                    bool inFront = pd < 1.8f && Vector3.Dot(toPlayer, dir) > pd * 0.5f;
+                    yielding = inFront && Mathf.Abs(player.y - pos.y) < 1.5f ? 0.4f : Mathf.Max(0f, yielding - dt);
+                    if (yielding <= 0f)
+                    {
+                        if (avoid > 0f)
+                        {
+                            avoid -= dt;
+                            // gira a direção 1,1 rad para o lado (mesmo sentido visual do Three: X espelhado)
+                            float a = -avoidSign * 1.1f;
+                            float cs = Mathf.Cos(a), sn = Mathf.Sin(a);
+                            dir = new Vector3(dir.x * cs - dir.z * sn, 0f, dir.x * sn + dir.z * cs);
+                        }
+                        float step = Mathf.Min(dist, info.velocidade * dt);
+                        moveX = dir.x * step;
+                        moveZ = dir.z * step;
+                    }
+                }
+            }
+
+            var desired = new Vector3(moveX, vy * dt, moveZ);
+            if (grounded && vy <= 0f) desired.y = -0.4f;
+            cc.Move(desired);
+            var moved = transform.position - pos;
+            grounded = cc.isGrounded;
+
+            float wanted = new Vector2(moveX, moveZ).magnitude;
+            float got = new Vector2(moved.x, moved.z).magnitude;
+            speedNow = got / dt;
+            // subida suavizada (degraus: o controlador sobe aos trancos)
+            subidaNow = Mathf.Lerp(subidaNow, moved.y / dt, 1f - Mathf.Exp(-8f * dt));
+            if (got > 1e-4f)
+            {
+                yaw = Tri.DampAngle(yaw, Tri.YawDe(new Vector3(moved.x, 0f, moved.z)), 8f, dt);
+            }
+            if (wanted > 1e-4f && got < wanted * 0.3f)
+            {
+                stuck += dt;
+                if (stuck > 0.5f)
+                {
+                    stuck = 0f;
+                    tries++;
+                    avoidSign = tries % 2 == 1 ? 1f : -1f;
+                    avoid = 0.9f;
+                    if (tries > 3)
+                    {
+                        tries = 0;
+                        avoid = 0f;
+                        legDir = -legDir;
+                        AvancarTrecho(rota.Count);
+                    }
+                }
+            }
+            else if (wanted > 1e-4f)
+            {
+                stuck = Mathf.Max(0f, stuck - dt);
+                if (avoid <= 0f) tries = 0;
+            }
+        }
+
+        void AvancarTrecho(int n)
+        {
+            if (n <= 2) { leg = leg == 0 ? 1 : 0; return; }
+            leg = (leg + legDir + n) % n;
+        }
+
+        /// <summary>Posição base e guinada (Three) de quem fica parado.</summary>
+        public Vector3 BasePos => basePos;
+        public float Guinada => yaw;
+
+        /// <summary>Leva o morador para outro lugar (o vendedor que vai para trás do balcão).</summary>
+        public void Reposicionar(Vector3 pos, float guinada)
+        {
+            var c = GetComponent<CharacterController>();
+            bool on = c != null && c.enabled;
+            if (c != null) c.enabled = false;
+            basePos = pos;
+            yaw = guinada;
+            transform.position = pos;
+            SincronizarVisual();
+            if (c != null) c.enabled = on;
+        }
+
+        /// <summary>Copia a física para o visual (giro e objetos de chão).</summary>
+        public void SincronizarVisual()
+        {
+            if (Parado)
+            {
+                var p = basePos + Tri.Frente(yaw) * seatOffset;
+                transform.position = p;
+            }
+            transform.rotation = Tri.Rot(yaw);
+            foreach (var p in props) Objetos.SeguirPes(p, this);
+        }
+
+        void AtualizarCadeira(float dt)
+        {
+            var m = model;
+            const float STAND = 0.42f;
+            if (seatPhase == null) { seatPhase = "sentado"; seatT = 0f; seatNext = 14f + Random.value * 10f; }
+            seatT += dt;
+            if (seatPhase == "sentado")
+            {
+                seatOffset = 0f;
+                // no meio do tempo sentado, conversa um pouco (se tiver a animação)
+                bool conversa = m.Tem("sentado_conversando") && seatT > seatNext * 0.3f && seatT < seatNext * 0.75f;
+                m.Tocar(conversa ? "sentado_conversando" : "sentado", 0.5f);
+                if (seatT > seatNext) { seatPhase = "levantar"; seatT = 0f; }
+            }
+            else if (seatPhase == "levantar")
+            {
+                float d = m.Duracao("levantar");
+                m.Tocar("levantar", 0.2f);
+                seatOffset = STAND * Tri.Smooth(Mathf.Min(1f, seatT / Mathf.Max(0.1f, d * 0.8f)));
+                if (seatT >= d) { seatPhase = "de_pe"; seatT = 0f; seatNext = 6f + Random.value * 6f; }
+            }
+            else if (seatPhase == "de_pe")
+            {
+                seatOffset = STAND;
+                m.Tocar("idle_peso", 0.3f);
+                if (seatT > seatNext) { seatPhase = "sentar"; seatT = 0f; }
+            }
+            else
+            {
+                float d = m.Duracao("sentar");
+                m.Tocar("sentar", 0.2f);
+                seatOffset = STAND * (1f - Tri.Smooth(Mathf.Min(1f, seatT / Mathf.Max(0.1f, d * 0.8f))));
+                if (seatT >= d) { seatPhase = "sentado"; seatT = 0f; seatNext = 18f + Random.value * 12f; }
+            }
+            SincronizarVisual();
+        }
+
+        // variação da espera: de tempos em tempos a pessoa parada faz outra coisa e volta
+        float subidaNow;
+        float varT, varProx = -1f;
+        bool naVariacao;
+
+        /// <summary>Animação alternativa para a espera deste morador (null se não houver).</summary>
+        string Alternativa()
+        {
+            switch (info.espera)
+            {
+                case "espera_forte":
+                case "espera_elegante": return "conversar";
+                case "sentado": return "sentado_conversando";
+                case "espera_adolescente": return Parado ? "dancar" : "espera_b"; // agachar descola a mochila das costas
+                case "espera":
+                case "espera_idoso":
+                case "olhar": return "espera_b";
+            }
+            return null;
+        }
+
+        /// <summary>Animação de espera deste momento (a normal ou a alternativa).</summary>
+        string EsperaAtual()
+        {
+            var alt = Alternativa();
+            return naVariacao && alt != null && model.Tem(alt) ? alt : info.espera;
+        }
+
+        /// <param name="tocar">parado de vez: troca a animação aqui; andando: quem toca é Atualizar</param>
+        void VariarEspera(float dt, bool tocar)
+        {
+            var alt = Alternativa();
+            if (alt == null || !model.Tem(alt)) return;
+            if (varProx < 0f) varProx = 8f + Random.value * 10f;
+            varT += dt;
+            if (varT < varProx) return;
+            varT = 0f;
+            naVariacao = !naVariacao;
+            // na variação fica menos tempo; na espera normal, mais
+            varProx = naVariacao ? 5f + Random.value * 5f : 10f + Random.value * 12f;
+            if (tocar) model.Tocar(naVariacao ? alt : info.espera, 0.6f);
+        }
+
+        /// <summary>Animação (a cada quadro).</summary>
+        public void Atualizar(float dt, Vector3 camera, Vector3 player)
+        {
+            var m = model;
+            float camDist = Vector3.Distance(transform.position, camera);
+            bool far = camDist > ANIMATE_DIST;
+            m.Sombra(camDist < SHADOW_DIST);
+            if (rotaPropria) return;
+            bool near = Vector3.Distance(transform.position, player) < 4f;
+            var look = new Vector3(player.x, player.y + 1.6f, player.z);
+
+            if (Parado)
+            {
+                m.alvoOlhar = near ? look : (Vector3?)null;
+                if (info.espera == "sentado" && m.Tem("levantar") && m.Tem("sentar")) AtualizarCadeira(dt);
+                else VariarEspera(dt, true);
+            }
+            else if (speedNow > 0.15f)
+            {
+                string a = subidaNow > speedNow * 0.3f && m.Tem("escada") ? "escada" : info.andar;
+                float natural = m.VelocidadeNatural(a) ?? 1.5f;
+                m.Tocar(a, 0.35f, Mathf.Clamp(speedNow / natural, 0.6f, 1.8f));
+                m.alvoOlhar = null;
+            }
+            else
+            {
+                VariarEspera(dt, false);
+                m.Tocar(yielding > 0f ? "espera" : EsperaAtual(), 0.4f);
+                m.alvoOlhar = yielding > 0f || near ? look : (Vector3?)null;
+            }
+        }
+
+        /// <summary>Lata e celular passam para a mão do avatar visível (Genies), atualizados depois da cópia de pose.</summary>
+        public void UsarVisual(Transform raizVisual)
+        {
+            if (raizVisual == null) return;
+            foreach (var p in props)
+            {
+                if (p.mao == null) continue;
+                var m = Mao.Medir(raizVisual, p.prop == "lata" ? "LeftHand" : "RightHand");
+                if (m != null) p.mao = m;
+            }
+            var ov = GetComponent<ObjetosNoVisual>();
+            if (ov == null) ov = gameObject.AddComponent<ObjetosNoVisual>();
+            ov.morador = this;
+        }
+
+        /// <summary>Objetos na mão acompanham a pose já animada deste quadro.</summary>
+        void LateUpdate()
+        {
+            foreach (var p in props) Objetos.AtualizarObjeto(p, this);
+        }
+    }
+}

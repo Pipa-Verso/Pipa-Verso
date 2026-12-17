@@ -1,0 +1,261 @@
+﻿using System.Collections.Generic;
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Aplica DIRETO nos ossos do avatar Genies uma animação feita no Blender sobre o mesmo esqueleto
+    /// (Resources/pose_*.json: rotação de cada osso relativa ao repouso, no espaço do Genies, e posição
+    /// do quadril no referencial da cena da animação). Sem retarget Humanoid: o que se vê no jogo é o
+    /// que foi medido no Blender. O referencial (origem, rotação) e o quadro vêm do Jogador, que os
+    /// calcula pela geometria real do lugar (escada, cadeira…). Roda depois do espelho da pose.
+    /// </summary>
+    [DefaultExecutionOrder(20000)]
+    public class PoseCalculadaGenies : MonoBehaviour
+    {
+        [System.Serializable]
+        class Dados { public string acao; public int fps; public int quadros; public string[] ossos; public float[] rot; public float[] quadril; }
+
+        class Clipe
+        {
+            public int quadros; public Transform[] alvo; public Quaternion[] repouso;
+            public Quaternion[] rot; public Vector3[] quadril; public int nOssos;
+        }
+
+        Jogador jogador;
+        Transform raiz;
+        readonly Dictionary<string, Clipe> cache = new Dictionary<string, Clipe>();
+        Dictionary<Transform, Quaternion> repousoRaiz;
+        Transform[] snapshotAlvos;
+        Vector3[] snapshotPosicoes;
+        Quaternion[] snapshotRotacoes;
+        bool temSnapshot;
+
+        [System.Serializable] class Cabecalho { public int quadros; public float altura; public float fim_s; public float[] quadril; }
+        static readonly Dictionary<string, Cabecalho> cabecalhos = new Dictionary<string, Cabecalho>();
+        /// <summary>Número de quadros de uma animação calculada (0 se não existir).</summary>
+        public static int Quadros(string nome) => Cab(nome)?.quadros ?? 0;
+        /// <summary>Quadril no 1º quadro, no referencial da animação (x direita, y cima, z frente).</summary>
+        public static Vector3 QuadrilInicial(string nome)
+        {
+            var c = Cab(nome);
+            return c != null && c.quadril != null && c.quadril.Length >= 3 ? new Vector3(c.quadril[0], c.quadril[1], c.quadril[2]) : Vector3.zero;
+        }
+        /// <summary>Quadril no quadro q (interpolado), no referencial da animação (x direita, y cima, z frente).</summary>
+        public static Vector3 QuadrilEm(string nome, float q)
+        {
+            var c = Cab(nome);
+            if (c == null || c.quadril == null || c.quadril.Length < 3) return Vector3.zero;
+            int n = c.quadril.Length / 3; q = Mathf.Clamp(q, 0f, n - 1);
+            int a = Mathf.FloorToInt(q), b = Mathf.Min(a + 1, n - 1); float w = q - a;
+            var pa = new Vector3(c.quadril[3 * a], c.quadril[3 * a + 1], c.quadril[3 * a + 2]);
+            var pb = new Vector3(c.quadril[3 * b], c.quadril[3 * b + 1], c.quadril[3 * b + 2]);
+            return Vector3.Lerp(pa, pb, w);
+        }
+        /// <summary>Distância (m) à frente da face do muro em que a escalada termina de pé.</summary>
+        public static float FimS(string nome) => Cab(nome)?.fim_s ?? 0.4f;
+        static Cabecalho Cab(string nome)
+        {
+            if (cabecalhos.TryGetValue(nome, out var c)) return c;
+            var ta = Resources.Load<TextAsset>(nome);
+            c = ta != null ? JsonUtility.FromJson<Cabecalho>(ta.text) : null;
+            cabecalhos[nome] = c;
+            return c;
+        }
+
+        public void Configurar(Jogador j, Transform raizGenies)
+        {
+            jogador = j; raiz = raizGenies; cache.Clear(); repousoRaiz = null; localRepouso = null; temSnapshot = false;
+        }
+
+        /// <summary>Rotação de repouso (pose de ligação da pele) de cada osso, no espaço da raiz do Genies.</summary>
+        void MedirRepouso()
+        {
+            repousoRaiz = new Dictionary<Transform, Quaternion>();
+            var inv = Quaternion.Inverse(raiz.rotation);
+            foreach (var smr in raiz.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (smr.sharedMesh == null) continue;
+                var bp = smr.sharedMesh.bindposes; var ossos = smr.bones;
+                var smrRaiz = inv * smr.transform.rotation;
+                for (int i = 0; i < ossos.Length && i < bp.Length; i++)
+                {
+                    if (ossos[i] == null || repousoRaiz.ContainsKey(ossos[i])) continue;
+                    repousoRaiz[ossos[i]] = smrRaiz * bp[i].inverse.rotation;
+                }
+            }
+        }
+
+        Transform Achar(string nome)
+        {
+            foreach (var t in raiz.GetComponentsInChildren<Transform>(true)) if (t.name == nome) return t;
+            return null;
+        }
+
+        /// <summary>
+        /// Repouso de um osso: o da pele, se ele tiver; senão, o do descendente mais próximo que a pele usa
+        /// (…Bind, torções), descontando as rotações locais de repouso do caminho (esqueleto do avatar).
+        /// </summary>
+        bool Repouso(Transform osso, out Quaternion r)
+        {
+            if (repousoRaiz.TryGetValue(osso, out r)) return true;
+            if (localRepouso == null)
+            {
+                localRepouso = new Dictionary<string, Quaternion>();
+                var an = raiz.GetComponentInChildren<Animator>(true);
+                if (an != null && an.avatar != null)
+                    foreach (var b in an.avatar.humanDescription.skeleton) localRepouso[b.name] = b.rotation;
+            }
+            // busca em largura por um descendente com pose de ligação
+            var fila = new Queue<(Transform t, Quaternion caminho)>();
+            foreach (Transform c in osso) fila.Enqueue((c, Local(c)));
+            while (fila.Count > 0)
+            {
+                var (t, q) = fila.Dequeue();
+                if (repousoRaiz.TryGetValue(t, out var rb)) { r = rb * Quaternion.Inverse(q); return true; }
+                foreach (Transform c in t) fila.Enqueue((c, q * Local(c)));
+            }
+            return false;
+        }
+        Dictionary<string, Quaternion> localRepouso;
+        Quaternion Local(Transform t) => localRepouso != null && localRepouso.TryGetValue(t.name, out var q) ? q : t.localRotation;
+
+        Clipe Carregar(string nome)
+        {
+            if (cache.TryGetValue(nome, out var c)) return c;
+            var ta = Resources.Load<TextAsset>(nome);
+            if (ta == null) { cache[nome] = null; return null; }
+            var d = JsonUtility.FromJson<Dados>(ta.text);
+            if (repousoRaiz == null) MedirRepouso();
+            c = new Clipe { quadros = d.quadros, nOssos = d.ossos.Length };
+            c.alvo = new Transform[c.nOssos]; c.repouso = new Quaternion[c.nOssos];
+            for (int i = 0; i < c.nOssos; i++)
+            {
+                c.alvo[i] = Achar(d.ossos[i]);
+                if (c.alvo[i] == null || !Repouso(c.alvo[i], out c.repouso[i])) { Debug.LogWarning($"PoseCalculada: osso sem repouso {d.ossos[i]}"); c.alvo[i] = null; }
+            }
+            c.rot = new Quaternion[d.quadros * c.nOssos];
+            for (int i = 0; i < c.rot.Length; i++) c.rot[i] = new Quaternion(d.rot[4 * i], d.rot[4 * i + 1], d.rot[4 * i + 2], d.rot[4 * i + 3]);
+            c.quadril = new Vector3[d.quadros];
+            for (int i = 0; i < d.quadros; i++) c.quadril[i] = new Vector3(d.quadril[3 * i], d.quadril[3 * i + 1], d.quadril[3 * i + 2]);
+            cache[nome] = c;
+            return c;
+        }
+
+        void Update() => RestaurarPoseAnimada();
+
+        void LateUpdate()
+        {
+            if (jogador == null || raiz == null) return;
+            if (!jogador.PoseAtiva || string.IsNullOrEmpty(jogador.PoseClipe))
+            {
+                RestaurarPoseAnimada();
+                return;
+            }
+            var c = Carregar(jogador.PoseClipe);
+            if (c == null) { RestaurarPoseAnimada(); return; }
+            CapturarPoseAnimada(c);
+            // peso da pose: mistura com a pose da animação normal que já está nos ossos (entrada/saída da escada)
+            float peso = Mathf.Clamp01(jogador.PosePeso);
+            Vector3 quadrilAnim = c.alvo[0] != null ? c.alvo[0].position : Vector3.zero;
+            if (rotAnim == null || rotAnim.Length != c.nOssos) rotAnim = new Quaternion[c.nOssos];
+            for (int i = 0; i < c.nOssos; i++) if (c.alvo[i] != null) rotAnim[i] = c.alvo[i].rotation;
+            float q = Mathf.Clamp(jogador.PoseQuadro, 0f, c.quadros - 1);
+            int a = Mathf.FloorToInt(q), b = Mathf.Min(a + 1, c.quadros - 1); float w = q - a;
+            var R = jogador.PoseRot; var O = jogador.PoseOrigem;
+            // segundo ciclo misturado (diagonais da escada: mesmos pés no degrau, mesma fase; só o lado e o giro mudam)
+            Clipe c2 = null; float m2 = jogador.PoseMistura;
+            if (m2 > 0.001f && !string.IsNullOrEmpty(jogador.PoseClipe2))
+            {
+                c2 = Carregar(jogador.PoseClipe2);
+                if (c2 != null && !jogador.PoseTransicao && (c2.nOssos != c.nOssos || c2.quadros != c.quadros)) c2 = null;
+            }
+            if (jogador.PoseTransicao && c2 != null && c2.nOssos == c.nOssos)
+            {
+                // transição entre duas animações em referenciais diferentes (ex.: ciclo da escada -> virada):
+                // cada uma no seu lugar do mundo, misturadas pelo peso
+                float q2 = Mathf.Clamp(jogador.PoseQuadro2, 0f, c2.quadros - 1);
+                int a2 = Mathf.FloorToInt(q2), b2 = Mathf.Min(a2 + 1, c2.quadros - 1); float w2 = q2 - a2;
+                var R2 = jogador.PoseRot2; var O2 = jogador.PoseOrigem2;
+                var ql = Vector3.Lerp(c.quadril[a], c.quadril[b], w);
+                if (jogador.PoseZerarLateral) ql.x = 0f;
+                var p1 = O + R * ql;
+                var G1 = jogador.PoseGiro;
+                var p2 = O2 + R2 * Vector3.Lerp(c2.quadril[a2], c2.quadril[b2], w2);
+                if (c.alvo[0] != null) c.alvo[0].position = Vector3.Lerp(p1, p2, m2);
+                for (int i = 0; i < c.nOssos; i++)
+                {
+                    if (c.alvo[i] == null) continue;
+                    var r1 = G1 * R * Quaternion.Slerp(c.rot[a * c.nOssos + i], c.rot[b * c.nOssos + i], w) * c.repouso[i];
+                    var r2 = R2 * Quaternion.Slerp(c2.rot[a2 * c.nOssos + i], c2.rot[b2 * c.nOssos + i], w2) * c.repouso[i];
+                    c.alvo[i].rotation = Quaternion.Slerp(r1, r2, m2);
+                }
+                AplicarPeso(c, peso, quadrilAnim);
+                return;
+            }
+            var quadril = Vector3.Lerp(c.quadril[a], c.quadril[b], w);
+            if (c2 != null) quadril = Vector3.Lerp(quadril, Vector3.Lerp(c2.quadril[a], c2.quadril[b], w), m2);
+            // na escada o lado do corpo segue o jogador: o quadril fica na linha dele (os pés vão junto, no mesmo degrau)
+            if (jogador.PoseZerarLateral) quadril.x = 0f;
+            // quadril primeiro (posição), depois as rotações de pai para filho; o giro extra (PoseGiro) é em volta do quadril
+            if (c.alvo[0] != null) c.alvo[0].position = O + R * quadril;
+            var G = jogador.PoseGiro;
+            for (int i = 0; i < c.nOssos; i++)
+            {
+                if (c.alvo[i] == null) continue;
+                // pose completa do Blender (quadril, coluna, pernas, braços)
+                var D = Quaternion.Slerp(c.rot[a * c.nOssos + i], c.rot[b * c.nOssos + i], w);
+                if (c2 != null) D = Quaternion.Slerp(D, Quaternion.Slerp(c2.rot[a * c.nOssos + i], c2.rot[b * c.nOssos + i], w), m2);
+                c.alvo[i].rotation = G * R * D * c.repouso[i];
+            }
+            AplicarPeso(c, peso, quadrilAnim);
+        }
+
+        Quaternion[] rotAnim;
+        /// <summary>Peso &lt; 1: volta parte do caminho para a pose da animação normal (rotações de pai para filho).</summary>
+        void AplicarPeso(Clipe c, float peso, Vector3 quadrilAnim)
+        {
+            if (peso >= 0.999f) return;
+            var alvoRot = new Quaternion[c.nOssos];
+            for (int i = 0; i < c.nOssos; i++) if (c.alvo[i] != null) alvoRot[i] = c.alvo[i].rotation;
+            if (c.alvo[0] != null) c.alvo[0].position = Vector3.Lerp(quadrilAnim, c.alvo[0].position, peso);
+            for (int i = 0; i < c.nOssos; i++)
+                if (c.alvo[i] != null) c.alvo[i].rotation = Quaternion.Slerp(rotAnim[i], alvoRot[i], peso);
+        }
+
+        static bool EhBraco(string nome) => nome == "LeftArm" || nome == "LeftForeArm" || nome == "LeftHand"
+                                            || nome == "RightArm" || nome == "RightForeArm" || nome == "RightHand";
+
+        void CapturarPoseAnimada(Clipe c)
+        {
+            if (snapshotAlvos == null || snapshotAlvos.Length != c.nOssos)
+            {
+                snapshotAlvos = new Transform[c.nOssos];
+                snapshotPosicoes = new Vector3[c.nOssos];
+                snapshotRotacoes = new Quaternion[c.nOssos];
+            }
+            for (int i = 0; i < c.nOssos; i++)
+            {
+                var alvo = c.alvo[i];
+                snapshotAlvos[i] = alvo;
+                if (alvo == null) continue;
+                snapshotPosicoes[i] = alvo.localPosition;
+                snapshotRotacoes[i] = alvo.localRotation;
+            }
+            temSnapshot = true;
+        }
+
+        void RestaurarPoseAnimada()
+        {
+            if (!temSnapshot) return;
+            for (int i = 0; i < snapshotAlvos.Length; i++)
+            {
+                var alvo = snapshotAlvos[i];
+                if (alvo == null) continue;
+                alvo.localPosition = snapshotPosicoes[i];
+                alvo.localRotation = snapshotRotacoes[i];
+            }
+            temSnapshot = false;
+        }
+    }
+}

@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>%%TITULO%%</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;650;800;900&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Lilita One";src:url(%%LILITA%%) format("truetype");font-display:swap}
+:root{--ink:#26253a;--paper:#fffaf0;--sky:#9cddff;--cream:#ffeab1;--green:#63cf79;--orange:#ff9d45;--yellow:#ffd95f;--purple:#9373e6;--blue:#5a93ea;--pink:#ef7cae;--red:#ef6666;--line:#dfd8c8;--muted:#646074;--shadow:0 9px 0 #3f38521b,0 18px 40px #3f385220;--acc:var(--%%COR%%)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:linear-gradient(#92d8ff 0 520px,#f2daa1 520px);font-weight:650;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,.num,.btn,.nav a,.eyebrow,.vaga-pill{font-family:"Lilita One",Inter,sans-serif;font-weight:400;letter-spacing:.01em}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+
+/* topo */
+.hero{position:relative;margin:16px auto 0;border-radius:28px;overflow:hidden;box-shadow:var(--shadow);border:3px solid #26253a12;min-height:420px;background:#3a6fb0 url(%%FUNDO%%) center 40%/cover;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:24px 18px 26px;text-align:center}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(#0000 25%,#26253a99 100%)}
+.hero>*{position:relative}
+.logo{width:min(380px,78%);height:auto;filter:drop-shadow(0 10px 0 #26253a33);animation:balanca 5s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes balanca{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(2deg) translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.logo{animation:none}}
+.vaga-pill{margin-top:8px;display:inline-flex;align-items:center;gap:12px;background:var(--paper);border-radius:22px;padding:12px 20px;box-shadow:0 6px 0 #26253a33;font-size:clamp(20px,4vw,30px);line-height:1.05}
+.vaga-pill .ic{width:48px;height:48px;border-radius:15px;background:var(--acc);display:grid;place-items:center;font-size:26px;box-shadow:0 4px 0 #26253a26;border:3px solid #fff}
+.vaga-pill small{display:block;font-family:Inter,sans-serif;font-weight:900;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#7d788d;text-align:left}
+.hero .chamada{color:#fff;font-weight:800;margin:14px 0 0;text-shadow:0 2px 0 #26253a66;font-size:15px}
+
+/* navegação */
+.nav{position:sticky;top:0;z-index:20;padding:10px 0;margin-top:12px}
+.nav-in{background:#fffaf0f2;border:3px solid #26253a12;border-radius:22px;box-shadow:0 6px 0 #26253a14;padding:8px 10px;display:flex;align-items:center;gap:10px}
+.nav-links{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}
+.nav-links::-webkit-scrollbar{display:none}
+.nav a{white-space:nowrap;text-decoration:none;color:var(--ink);background:#fff;border-radius:13px;padding:7px 11px;box-shadow:0 4px 0 #26253a10;font-size:15px}
+.nav a.ativo{background:var(--yellow)}
+.prog{min-width:96px;text-align:right;font-weight:900;font-size:12px;color:#7d788d}
+.barra{height:10px;border-radius:9px;background:#efe6d2;overflow:hidden;margin-top:4px}
+.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--orange),var(--yellow));border-radius:9px;transition:width .3s}
+
+/* cartões */
+main{padding-bottom:60px}
+.card{background:#fffaf0f7;border:3px solid #26253a0d;border-radius:26px;padding:22px;box-shadow:var(--shadow);margin:18px 0}
+.card-in{background:#fff;border:3px solid #26253a0d;border-radius:20px;padding:16px;box-shadow:0 5px 0 #26253a10;margin:12px 0;position:relative}
+.eyebrow{font-size:14px;text-transform:uppercase;letter-spacing:.14em;color:#7d7688}
+.resumo{font-size:18px;line-height:1.5;margin:8px 0 18px;font-weight:650}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.bloco{background:#fff;border-radius:20px;padding:16px;border:3px solid #26253a0d;box-shadow:0 5px 0 #26253a10}
+.bloco h3{margin:0 0 8px;font-size:20px}
+.bloco ul{margin:0;padding-left:18px;line-height:1.45;font-size:14px}
+.bloco li{margin:6px 0}
+.essencial{border-top:8px solid var(--orange)}
+.desejavel{border-top:8px solid var(--green)}
+.entregas{border-top:8px solid var(--purple)}
+.engine{margin-top:12px;background:#f8f0dc;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.6}
+.aviso-rig{margin:16px 0 0;background:#fff3c7;border:3px dashed #e9b93b;border-radius:18px;padding:12px 14px}
+
+.sec-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.num{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:24px;color:#fff;background:var(--acc);box-shadow:0 4px 0 #26253a26;border:3px solid #fff}
+.num.orange{background:var(--orange)}.num.purple{background:var(--purple)}.num.green{background:var(--green)}.num.blue{background:var(--blue)}
+h2{margin:2px 0 2px;font-size:28px;line-height:1.05}
+.muted{color:var(--muted);margin:0;font-weight:650}
+.pequeno{font-size:13px;margin-top:10px}
+h3.mini{font-size:20px;margin:20px 0 4px}
+
+/* campos */
+.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo.largo,.grade>fieldset{grid-column:1/-1}
+.campo>span{font-weight:900;font-size:14px}
+.campo small{color:#7d788d;font-weight:650}
+.req{color:var(--red);font-style:normal;margin-left:3px}
+input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;border:3px solid #26253a14;background:#fff;border-radius:15px;padding:11px 13px;font-weight:650;outline:none;transition:border-color .15s,box-shadow .15s}
+textarea{resize:vertical;min-height:90px;line-height:1.45}
+input:focus,select:focus,textarea:focus{border-color:var(--orange);box-shadow:0 0 0 4px #ff9d4533}
+.tentou :invalid:not(fieldset){border-color:var(--red);background:#fff4f4}
+.tentou fieldset.faltando legend{color:var(--red)}
+fieldset{border:0;padding:0;margin:16px 0 0;min-width:0}
+legend{font-weight:900;font-size:14px;margin-bottom:8px;padding:0}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip input,.nv input,.chk input{position:absolute;opacity:0;pointer-events:none}
+.chip span{display:inline-block;background:#fff;border-radius:13px;padding:8px 12px;box-shadow:0 4px 0 #26253a12;border:2px solid #26253a10;cursor:pointer;font-weight:800;font-size:14px;transition:transform .1s}
+.chip input:checked+span{background:var(--yellow);border-color:#e9b93b}
+.chip input:focus-visible+span,.nv input:focus-visible+span,.chk input:focus-visible+span:before{outline:3px solid var(--orange);outline-offset:2px}
+.chip span:active,.nv span:active{transform:translateY(2px)}
+
+.lista-chk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chk{display:flex;cursor:pointer;position:relative}
+.chk span{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid #26253a10;border-radius:14px;padding:10px 12px;width:100%;font-size:14px;line-height:1.35;box-shadow:0 3px 0 #26253a0d}
+.chk span:before{content:"";flex:none;width:20px;height:20px;border-radius:7px;border:3px solid #26253a33;background:#fff;margin-top:-1px}
+.chk input:checked+span{background:#fff8d8;border-color:#e9b93b}
+.chk input:checked+span:before{background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 6.5' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--green)}
+.lgpd{margin-top:16px}
+
+.niveis{display:grid;gap:8px;margin-top:8px}
+.nivel{display:grid;grid-template-columns:220px 1fr;gap:10px;align-items:center;background:#fff;border-radius:16px;padding:8px 10px;border:2px solid #26253a0d}
+.nivel.destaque{background:#fff3c7;border:3px solid #e9b93b;padding:14px;margin-bottom:6px}
+.nv-nome{font-weight:900;font-size:14px}
+.tag-ess{font-style:normal;font-size:10px;text-transform:uppercase;letter-spacing:.08em;background:var(--orange);color:#fff;border-radius:7px;padding:2px 6px;margin-left:4px;vertical-align:2px}
+.nv-ops{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.nv{position:relative}
+.nv span{display:block;text-align:center;background:#f6efe0;border-radius:11px;padding:8px 4px;font-size:12px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #26253a10}
+.nv input:checked+span{background:var(--yellow);box-shadow:0 3px 0 #c99a1f55}
+.nv:nth-child(5) input:checked+span{background:var(--green)}
+
+.btn{border:0;border-radius:16px;padding:11px 16px;font-size:17px;box-shadow:0 5px 0 #26253a26;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #26253a26}
+.btn:hover{filter:brightness(1.04)}
+.primary{background:var(--orange);color:#fff}
+.green{background:var(--green)}
+.purple{background:var(--purple);color:#fff}
+.soft{background:#fff}
+.grande{font-size:22px;padding:14px 24px}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.x{position:absolute;right:10px;top:10px;border:0;background:#f6efe0;border-radius:10px;width:32px;height:32px;cursor:pointer;font-weight:900;z-index:2}
+.rep .rep-row .grade{padding-right:34px}
+.rep:empty+button{margin-top:6px}
+
+/* resultado */
+.veu{position:fixed;inset:0;background:#26253acc;display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.veu.on{display:flex}
+.modal{background:var(--paper);border-radius:28px;max-width:560px;width:100%;padding:26px;box-shadow:0 10px 0 #0003;text-align:center;max-height:92vh;overflow:auto}
+.modal img{width:180px}
+.modal h2{font-size:32px;margin:6px 0}
+.modal .acoes{justify-content:center}
+.aviso{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(140%);background:var(--ink);color:#fff;border-radius:16px;padding:12px 18px;font-weight:800;z-index:60;transition:transform .25s;max-width:calc(100% - 32px);box-shadow:0 6px 0 #0003}
+.aviso.on{transform:translateX(-50%) translateY(0)}
+footer{text-align:center;color:#7d788d;font-size:13px;padding:0 16px 40px}
+/* ficha recebida (só leitura) */
+.ficha-topo{border:3px solid var(--green);margin-bottom:16px}
+.ficha-topo h2{margin:0 0 4px}
+.ficha-topo .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ficha-topo .links a{background:#eaf8ee;border-radius:12px;padding:8px 12px;color:var(--ink);font-weight:800;font-size:13px;text-decoration:none;word-break:break-all}
+.ficha-topo .links a:hover{background:#d5f1dd}
+.ficha-topo .tri{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ficha-topo .tri span{background:#fff3c7;border-radius:10px;padding:6px 10px;font-size:13px}
+.ver input:disabled,.ver select:disabled,.ver textarea:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);background:#fffdf7}
+.ver [data-add],.ver [data-del],.ver .acoes,.ver #rascunho-info,.ver .hero .chamada,.ver .prog{display:none!important}
+
+@media (max-width:820px){
+  .cols3{grid-template-columns:1fr}
+  .nivel{grid-template-columns:1fr}
+}
+@media (max-width:620px){
+  .grade,.lista-chk{grid-template-columns:1fr}
+  .card{padding:16px;border-radius:22px}
+  .hero{min-height:340px}
+  .nv span{font-size:11px;padding:8px 2px}
+  .prog{min-width:64px}
+  h2{font-size:24px}
+}
+@media print{
+  body{background:#fff}
+  .nav,.acoes,.x,[data-add],.veu,.aviso,.hero .chamada{display:none!important}
+  .hero{min-height:0;box-shadow:none;padding:10px}
+  .card{box-shadow:none;break-inside:avoid-page}
+  .logo{animation:none;width:220px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <img class="logo" src="%%LOGO%%" alt="Pipa Verse">
+    <div class="vaga-pill"><span class="ic">%%ICONE%%</span><span><small>Trabalhe com a gente</small>%%VTIT%% · %%VSUB%%</span></div>
+    <p class="chamada">Preencha com calma — leva uns 15 minutos e salva sozinho enquanto você escreve.</p>
+  </header>
+
+  <nav class="nav" aria-label="Seções">
+    <div class="nav-in">
+      <div class="nav-links">%%NAV%%</div>
+      <div class="prog"><span id="prog-txt">0%</span><div class="barra"><i id="prog-bar"></i></div></div>
+    </div>
+  </nav>
+
+  <main>
+    <form id="form" novalidate>
+%%CORPO%%
+    </form>
+  </main>
+  <footer>Pipa Verse · Reelo City — processo seletivo. Dados usados só para esta seleção.</footer>
+</div>
+
+<div class="veu" id="veu" role="dialog" aria-modal="true" aria-labelledby="ok-tit">
+  <div class="modal">
+    <img src="%%LOGO%%" alt="">
+    <h2 id="ok-tit">Inscrição pronta! 🪁</h2>
+    <p class="muted" id="ok-txt">Baixe sua ficha e envie para a equipe do Pipa Verse.</p>
+    <div class="acoes">
+      <button type="button" class="btn primary" id="baixar">Baixar ficha (.json)</button>
+      <button type="button" class="btn green" id="email" hidden>Enviar por e-mail</button>
+      <button type="button" class="btn soft" id="imprimir">Salvar em PDF</button>
+    </div>
+    <div class="acoes"><button type="button" class="btn soft" id="fechar">Voltar ao formulário</button></div>
+  </div>
+</div>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  // E-mail que recebe as inscrições. Vazio = esconde o botão "Enviar por e-mail".
+  var EMAIL_RH = "";
+  // Banco (Supabase). Chave pública: o banco só deixa INSERIR inscrições.
+  var SB_URL = "%%SB_URL%%", SB_KEY = "%%SB_KEY%%";
+  var CFG = %%CFG%%;
+  var NIVEIS = ["Nunca usei","Básico","Intermediário","Avançado","Especialista"];
+  var CHAVE = "pipaverse_vaga_" + CFG.slug;
+  var form = document.getElementById("form");
+  var $ = function(s, r){ return (r||document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+
+  function aviso(t){ var a = $("#aviso"); a.textContent = t; a.classList.add("on"); clearTimeout(aviso.t); aviso.t = setTimeout(function(){ a.classList.remove("on"); }, 3200); }
+
+  // ---------- listas repetíveis (projetos, experiências)
+  function addLinha(rep, dados){
+    var max = +rep.dataset.max || 99;
+    if (rep.children.length >= max) { aviso("Máximo de " + max + " itens."); return; }
+    var no = document.getElementById(rep.dataset.tpl).content.firstElementChild.cloneNode(true);
+    if (dados) $$("[data-f]", no).forEach(function(el){ if (dados[el.dataset.f] != null) el.value = dados[el.dataset.f]; });
+    rep.appendChild(no);
+    return no;
+  }
+  $$("[data-add]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var n = addLinha($('[data-rep="' + b.dataset.add + '"]'));
+      if (n) { var f = $("input,textarea", n); if (f) f.focus(); salvar(); }
+    });
+  });
+  form.addEventListener("click", function(ev){
+    var d = ev.target.closest("[data-del]");
+    if (d) { d.closest(".rep-row").remove(); salvar(); }
+  });
+
+  // ---------- coleta
+  function coletar(){
+    var o = {};
+    $$("input[name],select[name],textarea[name]", form).forEach(function(el){
+      var n = el.name;
+      if (el.type === "checkbox") { o[n] = o[n] || []; if (el.checked) o[n].push(el.value); }
+      else if (el.type === "radio") { if (!(n in o)) o[n] = ""; if (el.checked) o[n] = el.value; }
+      else o[n] = el.value.trim();
+    });
+    $$("[data-rep]").forEach(function(rep){
+      o[rep.dataset.rep] = $$(".rep-row", rep).map(function(row){
+        var r = {}; $$("[data-f]", row).forEach(function(el){ r[el.dataset.f] = el.value.trim(); }); return r;
+      }).filter(function(r){ return Object.keys(r).some(function(k){ return r[k]; }); });
+    });
+    return o;
+  }
+
+  // ---------- rascunho (só neste navegador)
+  function salvar(){
+    try { localStorage.setItem(CHAVE, JSON.stringify(coletar())); } catch(e) {}
+    progresso();
+  }
+  function restaurar(){
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(CHAVE) || "null"); } catch(e) {}
+    $$("[data-rep]").forEach(function(rep){
+      var linhas = d && d[rep.dataset.rep];
+      if (linhas && linhas.length) linhas.forEach(function(l){ addLinha(rep, l); });
+      else for (var i = 0; i < (+rep.dataset.inicial || 0); i++) addLinha(rep);
+    });
+    if (!d) return;
+    preencher(d);
+    aviso("Rascunho recuperado 👍");
+  }
+  function preencher(d){
+    $$("input[name],select[name],textarea[name]", form).forEach(function(el){
+      var v = d[el.name]; if (v == null) return;
+      if (el.type === "checkbox") el.checked = Array.isArray(v) && v.indexOf(el.value) >= 0;
+      else if (el.type === "radio") el.checked = (v === el.value);
+      else el.value = v;
+    });
+  }
+
+  // ---------- ficha recebida: ?ver=<token> abre a inscrição preenchida, só leitura
+  var TOKEN_VER = new URLSearchParams(location.search).get("ver");
+  function modoVer(){
+    document.body.classList.add("ver");
+    $("#prog-txt").textContent = "";
+    var topo = document.createElement("section");
+    topo.className = "card ficha-topo";
+    topo.innerHTML = "<h2>Carregando ficha…</h2>";
+    form.insertBefore(topo, form.firstChild);
+    fetch(SB_URL + "/rest/v1/rpc/ver_inscricao", {
+      method: "POST",
+      headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_token: TOKEN_VER })
+    }).then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function(res){
+      if (!res || !res.dados) throw new Error("não encontrada");
+      var f = res.dados, d = JSON.parse(JSON.stringify(f.candidato || {}));
+      // níveis voltam de texto para o índice do botão
+      var kN = CFG.p4 + "_nivel"; if (d[kN]) d[kN] = String(NIVEIS.indexOf(d[kN]));
+      $$(".niveis .nivel").forEach(function(n){
+        var nome = n.querySelector(".nv-nome").childNodes[0].textContent.trim();
+        var v = f.softwares && f.softwares[nome]; if (v) d[$("input", n).name] = String(NIVEIS.indexOf(v));
+      });
+      $$("[data-rep]").forEach(function(rep){ (d[rep.dataset.rep] || []).forEach(function(l){ addLinha(rep, l); }); });
+      preencher(d);
+      $$("input,select,textarea", form).forEach(function(el){ el.disabled = true; el.placeholder = el.value ? "" : "—"; });
+      var esc = function(t){ var x = document.createElement("span"); x.textContent = t == null ? "" : t; return x.innerHTML; };
+      var quando = new Date(res.criado_em).toLocaleString("pt-BR");
+      var links = $$('input[type="url"]', form).filter(function(el){ return /^https?:\/\//i.test(el.value); }).map(function(el){
+        var rot = el.closest("label") ? el.closest("label").querySelector("span").childNodes[0].textContent.trim() : "Link";
+        return '<a href="' + esc(el.value) + '" target="_blank" rel="noopener noreferrer">🔗 ' + esc(rot) + "</a>";
+      });
+      var tri = Object.keys(f.triagem || {}).map(function(k){
+        var v = f.triagem[k]; if (v === true) v = "sim"; if (v === false) v = "não";
+        return "<span><b>" + esc(k.replace(/_/g, " ")) + ":</b> " + esc(v) + "</span>";
+      });
+      topo.innerHTML = '<div class="eyebrow">Ficha recebida · ' + esc(quando) + '</div>' +
+        "<h2>" + esc(d.nome) + "</h2>" +
+        '<p class="muted">' + esc(d.email) + " · " + esc(d.whatsapp) + " · " + esc(d.cidade) + "</p>" +
+        '<div class="tri">' + tri.join("") + "</div>" +
+        (links.length ? '<div class="links">' + links.join("") + "</div>" : "");
+      document.title = "Ficha · " + (d.nome || "") + " · " + CFG.vaga;
+    }).catch(function(){
+      topo.innerHTML = "<h2>Ficha não encontrada</h2><p class=\"muted\">O link está incompleto ou a inscrição foi apagada.</p>";
+      $$("input,select,textarea", form).forEach(function(el){ el.disabled = true; });
+    });
+  }
+
+  // ---------- validação
+  function gruposFaltando(){
+    return $$("fieldset[data-min]").filter(function(fs){
+      var min = +fs.dataset.min;
+      var ok = $$("input:checked", fs).length >= min;
+      fs.classList.toggle("faltando", !ok);
+      return !ok;
+    });
+  }
+  function progresso(){
+    var obrig = $$("[required]", form);
+    var nomes = {}, total = 0, feitos = 0;
+    obrig.forEach(function(el){
+      if (el.type === "radio") { if (nomes[el.name]) return; nomes[el.name] = 1; total++; if ($('input[name="' + el.name + '"]:checked', form)) feitos++; }
+      else { total++; if (el.type === "checkbox" ? el.checked : el.checkValidity() && el.value) feitos++; }
+    });
+    $$("fieldset[data-min]").forEach(function(fs){ total++; if ($$("input:checked", fs).length >= +fs.dataset.min) feitos++; });
+    var p = total ? Math.round(100 * feitos / total) : 0;
+    $("#prog-txt").textContent = p + "%";
+    $("#prog-bar").style.width = p + "%";
+  }
+  form.addEventListener("input", salvar);
+  form.addEventListener("change", salvar);
+
+  // ---------- navegação ativa
+  var links = $$("[data-nav]");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(en){
+        if (!en.isIntersecting) return;
+        links.forEach(function(a){ a.classList.toggle("ativo", a.dataset.nav === en.target.id); });
+        var at = $('[data-nav="' + en.target.id + '"]'); if (at && at.scrollIntoView) at.parentNode.scrollLeft = at.offsetLeft - 20;
+      });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    $$("section[id]").forEach(function(s){ io.observe(s); });
+  }
+
+  // ---------- ficha final
+  function ficha(){
+    var d = coletar();
+    var niv = function(v){ return v === "" || v == null ? "" : NIVEIS[+v]; };
+    var sw = {};
+    $$(".niveis .nivel").forEach(function(n){
+      var nome = n.querySelector(".nv-nome").childNodes[0].textContent.trim();
+      var r = $("input", n).name; sw[nome] = niv(d[r]); delete d[r];
+    });
+    var kN = CFG.p4 + "_nivel", kF = CFG.p4 + "_feito";
+    d[kN] = niv(d[kN]);
+    var essOk = CFG.essenciais_sw.every(function(k){ var el = $('input[name="' + k + '"]:checked'); return el && +el.value >= 2; });
+    var tri = {};
+    tri[CFG.tri_nivel] = d[kN];
+    tri[CFG.tri_itens] = (d[kF] || []).length;
+    tri.softwares_essenciais_intermediario_ou_mais = essOk;
+    return {
+      vaga: CFG.vaga,
+      slug: CFG.slug,
+      enviado_em: new Date().toISOString(),
+      triagem: tri,
+      candidato: d,
+      softwares: sw
+    };
+  }
+  function nomeArquivo(f){
+    var n = (f.candidato.nome || "candidato").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+    return "PipaVerse_" + CFG.slug + "_" + n + ".json";
+  }
+
+  form.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    form.classList.add("tentou");
+    var faltam = gruposFaltando();
+    var invalido = $$("input,select,textarea", form).filter(function(el){ return !el.checkValidity(); });
+    if (invalido.length || faltam.length) {
+      var alvo = invalido[0] || faltam[0];
+      var sec = alvo.closest("section");
+      var nome = sec ? $("h2", sec).textContent : "";
+      aviso("Falta preencher: " + nome);
+      (alvo.closest(".nivel,.chk,.chip,fieldset,.campo") || alvo).scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(function(){ try { alvo.focus({ preventScroll: true }); } catch(e) {} }, 400);
+      return;
+    }
+    var f = ficha();
+    window.__ficha = f;
+    var primeiro = f.candidato.nome.split(" ")[0] || "";
+    function pedirFicha(){
+      $("#ok-tit").textContent = "Inscrição pronta! 🪁";
+      $("#ok-txt").textContent = "Obrigado, " + primeiro + "! Baixe sua ficha e envie para a equipe do Pipa Verse" + (EMAIL_RH ? " (" + EMAIL_RH + ")." : ".");
+      $("#email").hidden = !EMAIL_RH;
+    }
+    if (!SB_URL) { pedirFicha(); $("#veu").classList.add("on"); return; }
+    if (form.dataset.enviando) return;
+    form.dataset.enviando = 1;
+    var btn = $('button[type="submit"]', form), txtBtn = btn.textContent;
+    btn.disabled = true; btn.textContent = "Enviando…";
+    var c = f.candidato;
+    fetch(SB_URL + "/rest/v1/inscricoes", {
+      method: "POST",
+      headers: { "apikey": SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" },
+      body: JSON.stringify({ vaga: f.vaga, slug: f.slug, nome: c.nome, email: c.email, whatsapp: c.whatsapp, cidade: c.cidade, triagem: f.triagem, dados: f })
+    }).then(function(r){
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      try { localStorage.removeItem(CHAVE); } catch(e) {}
+      $("#ok-tit").textContent = "Inscrição recebida! 🪁";
+      $("#ok-txt").textContent = "Valeu, " + primeiro + "! Sua inscrição chegou para a equipe do Pipa Verse. Se quiser, guarde uma cópia.";
+      $("#email").hidden = true;
+    }).catch(function(){
+      pedirFicha();
+      $("#ok-tit").textContent = "Não deu para enviar 😕";
+      $("#ok-txt").textContent = "A internet falhou ao enviar, " + primeiro + ". Tente de novo em instantes ou baixe sua ficha e mande para a equipe do Pipa Verse.";
+    }).then(function(){
+      delete form.dataset.enviando; btn.disabled = false; btn.textContent = txtBtn;
+      $("#veu").classList.add("on");
+    });
+  });
+
+  $("#baixar").addEventListener("click", function(){
+    var f = window.__ficha; if (!f) return;
+    var blob = new Blob([JSON.stringify(f, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nomeArquivo(f);
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    aviso("Ficha baixada: " + a.download);
+  });
+  $("#email").addEventListener("click", function(){
+    var f = window.__ficha; if (!f) return;
+    var c = f.candidato;
+    var corpo = "Vaga: " + f.vaga + "\nNome: " + c.nome + "\nE-mail: " + c.email + "\nWhatsApp: " + c.whatsapp +
+      "\n" + CFG.rot_link + ": " + c.pf_reel + "\nCurrículo: " + c.pf_cv + "\n" + CFG.rot_nivel + ": " + f.triagem[CFG.tri_nivel] +
+      "\n\n(Anexe a ficha .json que você baixou.)";
+    location.href = "mailto:" + EMAIL_RH + "?subject=" + encodeURIComponent("Inscrição " + f.vaga + " — " + c.nome) + "&body=" + encodeURIComponent(corpo);
+  });
+  $("#imprimir").addEventListener("click", function(){ $("#veu").classList.remove("on"); setTimeout(function(){ window.print(); }, 150); });
+  $("#fechar").addEventListener("click", function(){ $("#veu").classList.remove("on"); });
+  document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") $("#veu").classList.remove("on"); });
+  $("#limpar").addEventListener("click", function(){
+    var b = this;
+    if (!b.dataset.confirma) { b.dataset.confirma = 1; b.textContent = "Clique de novo para apagar tudo"; setTimeout(function(){ delete b.dataset.confirma; b.textContent = "Limpar formulário"; }, 3000); return; }
+    try { localStorage.removeItem(CHAVE); } catch(e) {}
+    form.reset(); form.classList.remove("tentou");
+    $$("[data-rep]").forEach(function(r){ r.innerHTML = ""; for (var i = 0; i < (+r.dataset.inicial || 0); i++) addLinha(r); });
+    delete b.dataset.confirma; b.textContent = "Limpar formulário";
+    progresso(); window.scrollTo({ top: 0, behavior: "smooth" }); aviso("Formulário limpo.");
+  });
+
+  if (TOKEN_VER && SB_URL) modoVer();
+  else { restaurar(); progresso(); }
+})();
+</script>
+</body>
+</html>

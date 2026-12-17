@@ -1,0 +1,498 @@
+using System.Collections;
+using PipaVerse.Demo;
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Cenas das lojas enquanto o painel de compra está aberto:
+    /// barbearia — o jogador senta na cadeira do barbeiro;
+    /// roupas — fica dentro do provador; a cortina fecha na troca e abre com ele mostrando a roupa;
+    /// pipas — fica em pé segurando a pipa escolhida, trocada a cada item visto no painel.
+    /// A câmera enquadra o jogador na metade esquerda (o painel fica à direita).
+    /// </summary>
+    public partial class Jogo
+    {
+        string cenaLoja;
+        Transform cenaPonto;
+        GameObject objetoNaMao;
+        string objetoNaMaoId;
+        Cortina cortina;
+        bool trocandoRoupa, trocaPendente;
+        bool camCenaPronta;
+        // posição suavizada da câmera da cena (própria: a câmera normal reescreve a da câmera todo quadro)
+        Vector3 camCenaPos;
+        Quaternion camCenaRot;
+        float fovForaDaCena;
+        Coroutine rotinaCena;
+
+        /// <summary>Começa a cena da loja (chamado ao abrir o painel dentro da sala).</summary>
+        void IniciarCenaLoja(string loja)
+        {
+            if (cenaLoja != null || !DentroDeLoja || !salas.TryGetValue(loja, out var sala)) return;
+            var ponto = sala.Find("cena");
+            if (ponto == null) return;
+            cenaLoja = loja;
+            cenaPonto = ponto;
+            jogador.emote = null;
+            jogador.Teleportar(ponto.position);
+            jogador.facing = Tri.YawDe(ponto.forward);
+            jogador.transform.rotation = Tri.Rot(jogador.facing);
+            jogador.congelado = true;
+            camCenaPronta = false;
+            fovForaDaCena = rig.camera.fieldOfView;
+            if (rotinaCena != null) StopCoroutine(rotinaCena);
+            rotinaCena = null;
+            switch (loja)
+            {
+                case "barbearia":
+                    rotinaCena = StartCoroutine(Sentar());
+                    break;
+                case "roupas":
+                    cortina = sala.GetComponentInChildren<Cortina>(true);
+                    if (cortina != null) cortina.Abrir(true);
+                    jogador.poseFixa = "idle";
+                    break;
+                case "pipas":
+                    jogador.poseFixa = "segurar_alto";
+                    break;
+            }
+        }
+
+        /// <summary>Fim da cena (painel fechado): levanta da cadeira, sai do provador, guarda a pipa.</summary>
+        void EncerrarCenaLoja()
+        {
+            if (cenaLoja == null) return;
+            if (rotinaCena != null) StopCoroutine(rotinaCena);
+            rotinaCena = null;
+            GuardarObjetoNaMao();
+            rig.camera.fieldOfView = fovForaDaCena;
+            // a câmera normal volta para trás do jogador, olhando para onde ele olha
+            rig.yaw = Mathf.Atan2(cenaPonto.forward.x, -cenaPonto.forward.z);
+            if (cenaLoja == "barbearia")
+            {
+                rotinaCena = StartCoroutine(jogador.PoseCenaAtiva ? LevantarCalculado() : Levantar(cenaPonto.position + cenaPonto.forward * 0.7f));
+            }
+            else
+            {
+                if (cenaLoja == "roupas")
+                {
+                    if (cortina != null) cortina.Abrir(true);
+                    jogador.Teleportar(cenaPonto.position + cenaPonto.forward * 1.3f);
+                }
+                jogador.poseFixa = null;
+                jogador.congelado = false;
+            }
+            trocandoRoupa = trocaPendente = false;
+            cenaLoja = null;
+        }
+
+        Vector3 sentadoPos, sentadoFrente;
+        float bordaAssento, alturaBordaAssento;
+        GameObject capaBarbeiro;
+
+        /// <summary>Liga/desliga as pernas por cima da borda do assento no corpo que aparece.</summary>
+        void PernasNaCadeira(bool ligar)
+        {
+            bool genies = avatarJogador != null && avatarJogador.Pronto && avatarJogador.AnimatorVisivel != null && avatarJogador.AnimatorVisivel.isHuman;
+            var raiz = genies ? avatarJogador.Raiz : jogador.transform;
+            var p = raiz.GetComponent<PernasSentadas>();
+            if (!ligar) { if (p != null) p.ativo = false; return; }
+            if (p == null) p = raiz.gameObject.AddComponent<PernasSentadas>();
+            if (genies)
+            {
+                var a = avatarJogador.AnimatorVisivel;
+                p.coxaE = a.GetBoneTransform(HumanBodyBones.LeftUpperLeg); p.joelhoE = a.GetBoneTransform(HumanBodyBones.LeftLowerLeg); p.peE = a.GetBoneTransform(HumanBodyBones.LeftFoot);
+                p.coxaD = a.GetBoneTransform(HumanBodyBones.RightUpperLeg); p.joelhoD = a.GetBoneTransform(HumanBodyBones.RightLowerLeg); p.peD = a.GetBoneTransform(HumanBodyBones.RightFoot);
+            }
+            else
+            {
+                p.coxaE = Tri.Achar(raiz, "LeftUpLeg"); p.joelhoE = Tri.Achar(raiz, "LeftLeg"); p.peE = Tri.Achar(raiz, "LeftFoot");
+                p.coxaD = Tri.Achar(raiz, "RightUpLeg"); p.joelhoD = Tri.Achar(raiz, "RightLeg"); p.peD = Tri.Achar(raiz, "RightFoot");
+            }
+            p.frente = sentadoFrente;
+            p.borda = bordaAssento;
+            p.alturaBorda = alturaBordaAssento;
+            p.chao = cenaPonto != null ? cenaPonto.position.y : raiz.position.y;
+            p.ativo = true;
+        }
+
+        /// <summary>Borda da frente do assento, para a perna passar por cima da cadeira.</summary>
+        void MedirBordaDaCadeira(Vector3 f)
+        {
+            sentadoFrente = f;
+            var sala = cenaPonto != null ? cenaPonto.parent : null;
+            var assento = sala != null ? sala.Find("assento") : null;
+            if (assento == null)
+            {
+                bordaAssento = Vector3.Dot(cenaPonto.position, f) + 0.22f;
+                alturaBordaAssento = cenaPonto.position.y + 0.48f;
+                return;
+            }
+            float assentoY = assento.position.y + 0.5f;
+            var topo = new Vector3(assento.position.x, assento.position.y + 1.6f, assento.position.z);
+            if (Physics.Raycast(topo, Vector3.down, out var h1, 2f, 1 << Tri.CamadaSoCamera, QueryTriggerInteraction.Ignore))
+                assentoY = h1.point.y;
+            bordaAssento = Vector3.Dot(assento.position, f) + 0.2f;
+            alturaBordaAssento = assentoY;
+            for (float d = 0f; d < 0.8f; d += 0.02f)
+            {
+                var p0 = new Vector3(assento.position.x, assentoY + 0.25f, assento.position.z) + f * d;
+                if (Physics.Raycast(p0, Vector3.down, out var hb, 0.45f, 1 << Tri.CamadaSoCamera, QueryTriggerInteraction.Ignore) && hb.point.y > assentoY - 0.06f)
+                {
+                    bordaAssento = Vector3.Dot(hb.point, f);
+                    alturaBordaAssento = hb.point.y;
+                }
+                else if (d > 0.06f) break;
+            }
+        }
+
+        /// <summary>
+        /// Senta de verdade na cadeira do barbeiro: mede o corpo visível na pose sentada (ponto mais
+        /// baixo do quadril e costas, pela malha) e a cadeira (assento e encosto, por raio na colisão
+        /// dela) e põe o corpo com o quadril no assento e as costas no encosto, para qualquer modelo.
+        /// Chega em pé na frente da cadeira e desce até o assento durante a animação de sentar.
+        /// </summary>
+        // ---- cadeira do barbeiro com animação calculada no Blender sobre a malha real da cadeira
+        // (referencial do ponto "cena": frente = para onde a criança olha sentada; ela começa em pé a 0,62 m
+        // à frente, sobe apoiando as mãos na borda do assento e fica com as pernas penduradas)
+        const float FRENTE_CADEIRA = 0.62f, QUADROS_SENTAR = 54f, QUADROS_SENTADO = 120f, QUADROS_LEVANTAR = 54f;
+        bool GeniesComPose => avatarJogador != null && avatarJogador.Pronto && avatarJogador.Raiz != null
+                              && avatarJogador.Raiz.GetComponent<PoseCalculadaGenies>() != null;
+
+        IEnumerator SentarCalculado()
+        {
+            var f = cenaPonto.forward; f.y = 0f; f.Normalize();
+            var o = cenaPonto.position; var rot = Quaternion.LookRotation(f, Vector3.up);
+            jogador.Teleportar(o + f * FRENTE_CADEIRA);
+            jogador.facing = Tri.YawDe(f); jogador.transform.rotation = Tri.Rot(jogador.facing);
+            jogador.poseFixa = "idle";
+            if (bagObj != null) bagObj.SetActive(false);
+            for (float t = 0f; t * 30f < QUADROS_SENTAR; t += Time.deltaTime)
+            {
+                jogador.PoseCena("pose_cadeira_sentar", Mathf.Min(QUADROS_SENTAR, t * 30f), o, rot);
+                yield return null;
+            }
+            CriarCapaBarbeiro();
+            MedirBordaDaCadeira(f);
+            PernasNaCadeira(true);
+            // sentado: pernas penduradas balançando, até o painel fechar (EncerrarCenaLoja)
+            for (float t = 0f; ; t += Time.deltaTime)
+            {
+                jogador.PoseCena("pose_cadeira_sentado", (t * 30f) % QUADROS_SENTADO, o, rot);
+                yield return null;
+            }
+        }
+
+        IEnumerator LevantarCalculado()
+        {
+            PernasNaCadeira(false);
+            var f = cenaPonto.forward; f.y = 0f; f.Normalize();
+            var o = cenaPonto.position; var rot = Quaternion.LookRotation(f, Vector3.up);
+            for (float t = 0f; t * 30f < QUADROS_LEVANTAR; t += Time.deltaTime)
+            {
+                jogador.PoseCena("pose_cadeira_levantar", Mathf.Min(QUADROS_LEVANTAR, t * 30f), o, rot);
+                yield return null;
+            }
+            jogador.Teleportar(o + f * FRENTE_CADEIRA);
+            jogador.FimPoseCena();
+            RemoverCapaBarbeiro();
+            if (bagObj != null) bagObj.SetActive(true);
+            jogador.poseFixa = null;
+            jogador.congelado = false;
+            rotinaCena = null;
+        }
+
+        void CriarCapaBarbeiro()
+        {
+            RemoverCapaBarbeiro();
+            var quadril = avatarJogador != null && avatarJogador.AnimatorVisivel != null
+                ? avatarJogador.AnimatorVisivel.GetBoneTransform(HumanBodyBones.Hips) : null;
+            if (quadril == null)
+            {
+                Debug.LogError("Barbearia: não foi possível localizar o quadril do avatar para vestir a capa.");
+                return;
+            }
+            // tecido simulado (Cloth): disco de uma camada do Blender, preso na gola, caindo sobre corpo e cadeira
+            var modelo = Resources.Load<GameObject>("Visuals/capa_tecido");
+            if (modelo == null) Debug.LogWarning("Barbearia: Resources/Visuals/capa_tecido.fbx ausente; usando o disco gerado em código.");
+            capaBarbeiro = new GameObject("CapaBarbeiro");
+            var preto = Pipa.MaterialLit(new Color(0.025f, 0.025f, 0.03f), 0.12f);
+            preto.SetFloat("_Cull", 0f);   // tecido de uma camada: as duas faces aparecem
+            int layer = avatarJogador.Raiz != null ? avatarJogador.Raiz.gameObject.layer : quadril.root.gameObject.layer;
+            var f = cenaPonto.forward; f.y = 0f; f.Normalize();
+            var cadeira = cenaPonto.parent != null ? cenaPonto.parent.Find("cadeira_barbeiro") : null;
+            capaBarbeiro.AddComponent<PipaVerse.Demo.CapaTecido>().Configurar(modelo, avatarJogador.AnimatorVisivel, cadeira, f, preto, layer);
+        }
+
+        void RemoverCapaBarbeiro()
+        {
+            if (capaBarbeiro == null) return;
+            Destroy(capaBarbeiro);
+            capaBarbeiro = null;
+        }
+
+        IEnumerator Sentar()
+        {
+            if (GeniesComPose) { yield return SentarCalculado(); yield break; }
+            var m = jogador.personagem;
+            var sala = cenaPonto.parent;
+            var assento = sala.Find("assento");
+            var f = cenaPonto.forward;
+            var frente = cenaPonto.position + f * 0.55f;
+            jogador.Teleportar(frente);
+            if (bagObj != null) bagObj.SetActive(false); // sem mochila na cadeira (atravessaria o encosto)
+
+            // 1) medir o corpo na pose sentada (escondido por 2 quadros, sem piscar a pose)
+            var visuais = CorpoVisivelRenderers();
+            foreach (var r in visuais) r.enabled = false;
+            jogador.poseFixa = "sentado";
+            if (m != null && m.Tem("sentado")) m.TocarAgora("sentado");
+            yield return null;
+            yield return null;
+            var medida = MedirSentado(f, visuais);
+            foreach (var r in visuais) if (r != null) r.enabled = true;
+
+            // 2) medir a cadeira e calcular onde o corpo fica
+            sentadoFrente = f;
+            sentadoPos = cenaPonto.position;
+            if (medida.ok && assento != null)
+            {
+                var direita = Vector3.Cross(Vector3.up, f);
+                float assentoY = assento.position.y + 0.5f;
+                var topo = new Vector3(assento.position.x, assento.position.y + 1.6f, assento.position.z);
+                if (Physics.Raycast(topo, Vector3.down, out var h1, 2f, 1 << Tri.CamadaSoCamera, QueryTriggerInteraction.Ignore))
+                    assentoY = h1.point.y;
+                float encosto = Vector3.Dot(assento.position, f) - 0.2f;
+                var meio = new Vector3(assento.position.x, assentoY + 0.28f, assento.position.z) + f * 0.3f;
+                if (Physics.Raycast(meio, -f, out var h2, 1.2f, 1 << Tri.CamadaSoCamera, QueryTriggerInteraction.Ignore))
+                    encosto = Vector3.Dot(h2.point, f);
+                // quadril: fundo no assento (+5 mm), costas no encosto (+1 cm), centrado na cadeira
+                var delta = Vector3.up * (assentoY + 0.005f - medida.fundo)
+                          + f * (encosto + 0.01f - medida.costas)
+                          + direita * Vector3.Dot(assento.position - medida.quadril, direita);
+                sentadoPos = jogador.transform.position + delta;
+                // borda da frente do assento: raios descendo, avançando do centro para a frente
+                bordaAssento = Vector3.Dot(assento.position, f) + 0.2f;
+                alturaBordaAssento = assentoY;
+                for (float d = 0f; d < 0.8f; d += 0.02f)
+                {
+                    var p0 = new Vector3(assento.position.x, assentoY + 0.25f, assento.position.z) + f * d;
+                    if (Physics.Raycast(p0, Vector3.down, out var hb, 0.45f, 1 << Tri.CamadaSoCamera, QueryTriggerInteraction.Ignore) && hb.point.y > assentoY - 0.06f)
+                    {
+                        bordaAssento = Vector3.Dot(hb.point, f);
+                        alturaBordaAssento = hb.point.y;
+                    }
+                    else if (d > 0.06f) break;
+                }
+            }
+
+            // 3) em pé na frente → desce até o assento durante "sentar"
+            float dur = m != null && m.Tem("sentar") ? m.Duracao("sentar") : 0.6f;
+            jogador.poseFixa = "sentar";
+            if (m != null && m.Tem("sentar")) m.TocarAgora("sentar");
+            var ini = jogador.transform.position;
+            for (float t = 0f; t < dur; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / dur);
+                jogador.transform.position = Vector3.Lerp(ini, sentadoPos, k);
+                yield return null;
+            }
+            jogador.transform.position = sentadoPos;
+            jogador.poseFixa = "sentado";
+            PernasNaCadeira(true);
+            rotinaCena = null;
+        }
+
+        IEnumerator Levantar(Vector3 destino)
+        {
+            var m = jogador.personagem;
+            PernasNaCadeira(false);
+            float dur = m != null && m.Tem("levantar") ? m.Duracao("levantar") * 0.9f : 0.5f;
+            jogador.poseFixa = "levantar";
+            if (m != null && m.Tem("levantar")) m.TocarAgora("levantar");
+            var ini = jogador.transform.position;
+            var fim = new Vector3(destino.x, cenaPonto != null ? cenaPonto.position.y : destino.y, destino.z);
+            for (float t = 0f; t < dur; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / dur);
+                if (DentroDeLoja) jogador.transform.position = Vector3.Lerp(ini, fim, k);
+                yield return null;
+            }
+            if (DentroDeLoja) jogador.Teleportar(fim);
+            if (bagObj != null) bagObj.SetActive(true);
+            jogador.poseFixa = null;
+            jogador.congelado = false;
+            rotinaCena = null;
+        }
+
+        /// <summary>Renderers do corpo que aparece (avatar Genies ou modelo do jogador), sem acessórios.</summary>
+        System.Collections.Generic.List<Renderer> CorpoVisivelRenderers()
+        {
+            var raiz = avatarJogador != null && avatarJogador.Pronto ? avatarJogador.Raiz : jogador.transform;
+            var l = new System.Collections.Generic.List<Renderer>();
+            foreach (var r in raiz.GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.enabled) l.Add(r);
+            return l;
+        }
+
+        struct MedidaSentado { public bool ok; public float fundo, costas; public Vector3 quadril; }
+
+        /// <summary>
+        /// Na pose sentada: altura do ponto mais baixo do corpo sob o quadril (onde ele apoia no
+        /// assento) e a posição das costas ao longo de <paramref name="f"/> (o mais para trás entre o
+        /// quadril e a altura do peito). Pela malha deformada, então vale para qualquer proporção.
+        /// </summary>
+        MedidaSentado MedirSentado(Vector3 f, System.Collections.Generic.List<Renderer> corpo)
+        {
+            var r = new MedidaSentado();
+            bool genies = avatarJogador != null && avatarJogador.Pronto && avatarJogador.AnimatorVisivel != null;
+            var quadril = genies ? avatarJogador.AnimatorVisivel.GetBoneTransform(HumanBodyBones.Hips) : Tri.Achar(jogador.transform, "Hips");
+            if (quadril == null) return r;
+            var q = quadril.position;
+            var direita = Vector3.Cross(Vector3.up, f);
+            float fundo = float.MaxValue, costas = float.MaxValue;
+            var malha = new Mesh();
+            foreach (var rr in corpo)
+            {
+                if (!(rr is SkinnedMeshRenderer smr)) continue;
+                smr.BakeMesh(malha, true);
+                var mtx = smr.transform.localToWorldMatrix;
+                foreach (var v0 in malha.vertices)
+                {
+                    var v = mtx.MultiplyPoint3x4(v0);
+                    var d = v - q;
+                    float lat = Vector3.Dot(d, direita), fr = Vector3.Dot(d, f);
+                    // fundo: sob o quadril (nádegas e parte de trás das coxas), não os pés
+                    if (Mathf.Abs(lat) < 0.2f && fr > -0.2f && fr < 0.25f && d.y < 0.05f && d.y > -0.3f && v.y < fundo) fundo = v.y;
+                    // costas: do quadril até a altura do peito, no meio do corpo
+                    if (Mathf.Abs(lat) < 0.15f && d.y > 0.02f && d.y < 0.45f && fr < costas) costas = fr;
+                }
+            }
+            Destroy(malha);
+            if (fundo == float.MaxValue || costas == float.MaxValue) return r;
+            r.ok = true;
+            r.fundo = fundo;
+            r.costas = Vector3.Dot(q, f) + costas;
+            r.quadril = q;
+            return r;
+        }
+
+        // ------------------------------------------------------------ provador
+        /// <summary>
+        /// Equipamento mudou no painel. No provador a troca acontece com a cortina fechada:
+        /// fecha, o tecido balança, troca, abre e o jogador comemora a roupa nova.
+        /// </summary>
+        void AoMudarEquipamentoNaLoja()
+        {
+            if (cenaLoja != "roupas" || cortina == null) { AplicarEquipamento(); return; }
+            if (trocandoRoupa) { trocaPendente = true; return; }
+            StartCoroutine(TrocarNoProvador());
+        }
+
+        IEnumerator TrocarNoProvador()
+        {
+            trocandoRoupa = true;
+            do
+            {
+                trocaPendente = false;
+                cortina.Abrir(false);
+                yield return new WaitForSeconds(0.5f);
+                cortina.Balancar(1.1f);
+                yield return new WaitForSeconds(0.55f);
+                AplicarEquipamento();
+                yield return new WaitForSeconds(0.55f);
+            } while (trocaPendente && cenaLoja == "roupas");
+            if (cenaLoja != "roupas") { trocandoRoupa = false; yield break; }
+            cortina.Abrir(true);
+            var m = jogador.personagem;
+            if (m != null && m.Tem("comemorar"))
+            {
+                jogador.poseFixa = "comemorar";
+                yield return new WaitForSeconds(m.Duracao("comemorar"));
+            }
+            if (cenaLoja == "roupas") jogador.poseFixa = "idle";
+            trocandoRoupa = false;
+        }
+
+        // ------------------------------------------------------------ pipa na mão
+        /// <summary>Item visto no painel: na loja de pipas, é o que o jogador segura.</summary>
+        void AoSelecionarNaLoja(Catalogo.Item it)
+        {
+            if (cenaLoja != "pipas") return;
+            string id = it != null ? it.id : null;
+            if (id == objetoNaMaoId && objetoNaMao != null) return;
+            GuardarObjetoNaMao();
+            objetoNaMaoId = id;
+            if (it == null) return;
+            GameObject g;
+            float altura = 0.34f;
+            bool carretel = it.tipo == "linha" && prefabCarretel != null;
+            if (carretel) { g = Instantiate(prefabCarretel); altura = 0.2f; }
+            else
+            {
+                // rabiola: mostra a pipa equipada (a rabiola vai presa nela)
+                var cor = it.tipo == "pipa" ? it.cor : (Catalogo.De(estado.pipaModelo) ?? Catalogo.De("pipa_branca")).cor;
+                g = Pipa.ConstruirMalha(cor);
+            }
+            foreach (var t in g.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Tri.CamadaJogador;
+            foreach (var r in g.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            g.AddComponent<SeguirMao>().Configurar(MaoQueSegura, () => jogador.transform.forward, altura, carretel);
+            objetoNaMao = g;
+        }
+
+        void GuardarObjetoNaMao()
+        {
+            if (objetoNaMao != null) Destroy(objetoNaMao);
+            objetoNaMao = null;
+            objetoNaMaoId = null;
+        }
+
+        /// <summary>
+        /// Mão que segura a pipa no corpo que aparece (avatar Genies ou modelo do jogador): a
+        /// esquerda, que é a que sobe dobrada à frente do peito na pose "segurar_alto".
+        /// </summary>
+        Transform MaoQueSegura()
+        {
+            if (avatarJogador != null && avatarJogador.Pronto && avatarJogador.AnimatorVisivel != null && avatarJogador.AnimatorVisivel.isHuman)
+            {
+                var h = avatarJogador.AnimatorVisivel.GetBoneTransform(HumanBodyBones.LeftHand);
+                if (h != null) return h;
+            }
+            return Tri.Achar(jogador.transform, "LeftHand");
+        }
+
+        // ------------------------------------------------------------ câmera
+        /// <summary>
+        /// Enquadra o jogador de frente, um pouco de lado, na metade esquerda da tela
+        /// (o painel ocupa a direita). Roda depois da câmera normal e a substitui.
+        /// </summary>
+        void CameraCena(float dt)
+        {
+            if (cenaLoja == null || cenaPonto == null) return;
+            var cam = rig.camera;
+            var f = cenaPonto.forward;
+            float dist, altAlvo, altCam, giro;
+            switch (cenaLoja)
+            {
+                case "barbearia": dist = 2.1f; altAlvo = 0.95f; altCam = 1.25f; giro = 28f; break;
+                case "roupas": dist = 3.6f; altAlvo = 1.0f; altCam = 1.4f; giro = 12f; break;
+                default: dist = 3.1f; altAlvo = 1.05f; altCam = 1.4f; giro = -22f; break;
+            }
+            cam.fieldOfView = 50f;
+            var alvo = cenaPonto.position + Vector3.up * altAlvo;
+            var dir = Quaternion.Euler(0f, giro, 0f) * f;
+            var pos = cenaPonto.position + dir * dist + Vector3.up * altCam;
+            // o jogador fica a ~27% da largura da tela: a câmera mira à direita dele
+            float meiaLarg = dist * Mathf.Tan(Camera.VerticalToHorizontalFieldOfView(cam.fieldOfView, cam.aspect) * 0.5f * Mathf.Deg2Rad);
+            var frenteCam = (alvo - pos).normalized;
+            var direitaCam = Vector3.Cross(Vector3.up, frenteCam).normalized;
+            var mira = alvo + direitaCam * meiaLarg * 0.46f;
+            var rot = Quaternion.LookRotation(mira - pos);
+            if (!camCenaPronta) { camCenaPos = pos; camCenaRot = rot; camCenaPronta = true; }
+            float k = 1f - Mathf.Exp(-dt * 5f);
+            camCenaPos = Vector3.Lerp(camCenaPos, pos, k);
+            camCenaRot = Quaternion.Slerp(camCenaRot, rot, k);
+            cam.transform.SetPositionAndRotation(camCenaPos, camCenaRot);
+        }
+    }
+}
