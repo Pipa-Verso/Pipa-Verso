@@ -1,0 +1,35 @@
+{
+  "schema_version": "2.0",
+  "handoff_id": "HO-20261212-1232-orca-d054af2c",
+  "created_at": "2026-12-12T12:32:00-03:00",
+  "trigger": "manual",
+  "quality": "full",
+  "session": {
+    "session_id": "38a53c61",
+    "lane_id": "orca-d054af2c"
+  },
+  "state": {
+    "summary": "Otavio NPC01 leve (47320 tri) e sem sombra: provado no Play 12/12 12:18-12:30, commit d2459c65f; FINALIZADO reportado ao Eduardo; trava solta, Unity fechado, save devolvido, ProjectSettings restauradas; sessao Instrucoes e corte de linhas avisada para compilar 1.1.27",
+    "numbers": [
+      {
+        "name": "tri_otavio",
+        "value": 47320,
+        "re_derive_cmd": "cat production/qa/evidence/otavio_npc01_2026-12-11/play_12-12.md"
+      }
+    ]
+  },
+  "git": {
+    "head": "d2459c65f",
+    "branch": "otimizacao-cidade-leve",
+    "dirty": true,
+    "untracked": 12520
+  },
+  "next_step": [
+    {
+      "order": 1,
+      "description": "Nada pendente do Otavio; aguardar nova ordem do Eduardo",
+      "verify_first_cmd": "git log --oneline -1 -- production/qa/evidence/otavio_npc01_2026-12-11/play_12-12.md"
+    }
+  ],
+  "valid_until": "2026-12-19T00:00:00-03:00"
+}

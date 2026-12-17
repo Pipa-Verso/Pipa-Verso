@@ -1,0 +1,40 @@
+{
+  "schema_version": "2.0",
+  "handoff_id": "HO-20261213-0230-orca-31c412d4",
+  "created_at": "2026-12-13T02:30:00-03:00",
+  "trigger": "manual",
+  "quality": "full",
+  "session": {
+    "session_id": "61e0d2ba-2274-4cce-9b52-f4a92fea4f7b",
+    "lane_id": "orca-31c412d4"
+  },
+  "state": {
+    "summary": "Reengenharia do ambiente Claude Code CONCLUIDA e commitada em 52db77077 (sem push); relatorio final de 14 secoes entregue ao Eduardo. Mudancas em hooks de plugin valem na proxima sessao.",
+    "numbers": [
+      {
+        "metric": "testes unitarios ambiente",
+        "value": "24 OK",
+        "re_derive_cmd": "python -m unittest discover -s tests/unit/ambiente_claude -p \"*_test.py\""
+      },
+      {
+        "metric": "testes integracao ambiente",
+        "value": "13 OK",
+        "re_derive_cmd": "python -m unittest discover -s tests/integration/ambiente_claude -p \"*_test.py\""
+      }
+    ]
+  },
+  "git": {
+    "head": "52db77077",
+    "branch": "otimizacao-cidade-leve",
+    "dirty": true,
+    "untracked": 12101
+  },
+  "next_step": [
+    {
+      "order": 1,
+      "description": "Numa sessao NOVA: confirmar que plugins_ajuste continua APLICADO e que o Stop nao bloqueia mais (handoff_sem_bloqueio)",
+      "verify_first_cmd": "python tools/claude/plugins_ajuste.py --conferir"
+    }
+  ],
+  "valid_until": "2026-12-20T00:00:00-03:00"
+}

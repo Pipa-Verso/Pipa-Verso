@@ -1,0 +1,122 @@
+# PROJETO PIPA VERSE — índice de tudo o que existe
+
+Gerado em 17/12/2026 09:12. Cada linha aponta para o arquivo completo em `C:\Users\Usuário\.claude\projects\D--Pipa-Verse-Pipa-Verse\memory` (ler quando a tarefa tocar naquele assunto).
+
+## Quem é o Eduardo
+- **user-eduardo** (`user-eduardo.md`) — Who the user is and how they like to communicate
+
+## Referências e ferramentas
+- **pipa-verse-unity-tooling** (`pipa-verse-unity-tooling.md`) — How earlier sessions drove the Unity editor remotely (command queue, RunCommand relay, Editor.log)
+- **ler-sessao-nuvem** (`ler-sessao-nuvem.md`) — How to read a claude.ai/code cloud session transcript the user links (WebFetch gets 403)
+- **reference-trava-unity** (`reference-trava-unity.md`) — 20/10 — trava compartilhada do Unity (tools/.trava_unity, mkdir/rmdir) e regras dos agentes em tools/AGENTES_REGRAS_20-10.md
+
+## Sistemas, conteúdo e estado do jogo
+- **pipa-verse-android-apk** (`pipa-verse-android-apk.md`) — 17/12 — APK Android: referência 2,81 GiB (=3,01 GB) do PipaVerse-Web; otimizado tem que ficar MENOR; causas do inchaço e do Gradle
+- **pipa-verse-sem-capitulos** (`pipa-verse-sem-capitulos.md`) — LEI 12/12/2026: TODOS os capítulos/Modo História e missões com o Digo APAGADOS; Digo só NPC na Praça do Vento; ele já tinha mandado ~10 vezes
+- **pipa-verse-pipas-40** (`pipa-verse-pipas-40.md`) — 12/12 — as 40 pipas PNG (Pipa_Verso_40_Pipas_PNG) entram TODAS, inclusive as de personagens; nunca excluir nem perguntar de novo
+- **pipa-verse-overview** (`pipa-verse-overview.md`) — What Pipa Verse is, where the real project lives, and which engine/version is current
+- **pipa-verse-referencias** (`pipa-verse-referencias.md`) — Reference Unity repos cloned in "Pipa Verse/referencia" (outside the Unity project) and the MCP cleanup done 2026-09-30
+- **pipa-verse-npcs-modulares** (`pipa-verse-npcs-modulares.md`) — 2026-10-01 decision — NPCs rebuilt modular (base body + separate garments), not fused Hunyuan/Meshy shells; pipeline and tools
+- **pipa-verse-tarefas-21-10** (`pipa-verse-tarefas-21-10.md`) — Estado das 27 tarefas de 21/10 (tools/agentes_21-10/T01–T27) + T30/T31 em 29/10 — o que o Eduardo aprovou e o que falta
+- **pipa-verse-escadas-animacoes** (`pipa-verse-escadas-animacoes.md`) — Pipa Verse stair animation set approved on 2026-10-01 (24 _APROVADA actions in varredor_genies.blend); what is still pending (1466 geometry, Unity integration)
+- **pipa-verse-escadas-predios** (`pipa-verse-escadas-predios.md`) — Building-access stairs (01/10): planners, coverage of 133 roofs, what's left (ladders)
+- **pipa-verse-voz-digo** (`pipa-verse-voz-digo.md`) — 01/10: voz gravada do Digo (9 áudios) ligada no Unity via VozDigo.cs; Opus→WAV; cena não tinha AudioListener
+- **pipa-verse-mapa-novo** (`pipa-verse-mapa-novo.md`) — 02/10 (tarde) — Eduardo decidiu RECRIAR o cenário do zero, começando pelo chão; pipeline Unity→Blender do chão e armadilha do static batching
+- **pipa-verse-integracao-unity** (`pipa-verse-integracao-unity.md`) — 03/10 ~16h40 — mapa do Blender (01_chao_bairro_ok_0310_portas.blend) integrado na cena ReeloCity; pipeline Blender→Unity e o que ficou desligado/ajustado
+- **pipa-verse-parque-solto** (`pipa-verse-parque-solto.md`) — 05/10 — Parque Solto (Parque_Solto.blend) gerado por tools/parque/gerar_parque.py; layout APROVADO; depois texturas realistas + escadas de agarrar em todos os prédios
+- **pipa-verse-arena-reelo** (`pipa-verse-arena-reelo.md`) — 05/10 — Arena_Reelo.blend gerado por scripts em tools/arena (fila própria); medidas, coordenadas e o que falta; aguarda aprovação do Eduardo
+- **pipa-verse-centro** (`pipa-verse-centro.md`) — 05/10 — Centro_Reelo.blend por gerador (tools/centro): escadas em todos os prédios altos, árvores dos assets, texturas PBR do Unity, 5 interiores; fila própria do Blender; aguardando aprovação
+- **pipa-verse-laje-nova** (`pipa-verse-laje-nova.md`) — 05/10 — Laje Nova criada do zero em cenarios/Mapa Relo City/Laje nova/Laje_Nova.blend pelo gerador tools/laje_nova (fila própria); aguardando aprovação do Eduardo
+- **pipa-verse-praca-do-vento** (`pipa-verse-praca-do-vento.md`) — 05/10 — Praça do Vento (bairro central de Reelo City) gerada do zero em cenarios/Mapa Relo City/Praça do vento/Praca_do_Vento.blend; pipeline tools/praca_vento; aguardando aprovação do Eduardo
+- **pipa-verse-escalar-laje** (`pipa-verse-escalar-laje.md`) — 05/10 — tarefa 4 (lajes de 2,4–3,2 m): animação escalar_laje_APROVADA (passo na parede + agarra a quina) integrada no Unity; lições do retrabalho
+- **pipa-verse-pipa-planar-recolher** (`pipa-verse-pipa-planar-recolher.md`) — 05/10 — pedido novo: recolher pipa com manivela (corpo parado), planar com a pipa em queda/salto duplo, controle da pipa pelo mouse; uma tarefa por vez com aprovação no Blender
+- **pipa-verse-reelo-city-unida** (`pipa-verse-reelo-city-unida.md`) — 05/10 tarde — Reelo_City.blend junta os 6 bairros pela planta aprovada (Reelo-City-Planta-Geral-Aprovada-para-3D.html); chão único de grama, morro com árvores em volta; Vila por instância; NÃO integrado no Unity (Eduardo vai conferir)
+- **pipa-verse-animais** (`pipa-verse-animais.md`) — 05/10 — ~30 animais: cães do kit Bublisher na cidade (feito, não validado); gato/raposa/lobo serão animados à mão no Blender (escolha do Eduardo)
+- **pipa-verse-reelo-unity-integracao** (`pipa-verse-reelo-unity-integracao.md`) — 05/10 tarde — integração do Reelo_City.blend no Unity (ordem do Eduardo): TROCAR o mapa, apagar o antigo, manter só carros/NPCs/jogo; scripts e estado
+- **pipa-verse-mochilas** (`pipa-verse-mochilas.md`) — Tarefa 7 (05/10): mochilas encaixadas no corpo Genies no Blender (mochilas_genies.blend, fila tools/mochila); azul e preta aprovadas; método e armadilhas
+- **pipa-verse-bikes** (`pipa-verse-bikes.md`) — 05/10 noite — bikes do pacote Simple Bike Control: 5 no mapa (prefab nosso) e animação pedalar à mão no Blender (bike_genies.blend); física/IK do pacote NÃO usados
+- **pipa-verse-natacao** (`pipa-verse-natacao.md`) — 05/10 noite — natação: boiar_APROVADA e nadar_APROVADA (crawl, cabeça fora d'água) em natacao_genies.blend; física da água no Jogador (AguaMundo) testada em Play
+- **pipa-verse-carros-trafego** (`pipa-verse-carros-trafego.md`) — 05-06/10 — carros andando na Laje Nova: rodas animadas aprovadas no Blender (carros_animados.blend), VeiculoRodas + TrafegoCidade no Unity; pendências (junção rampa, asfalto enterrado, desempenho)
+- **pipa-verse-fauna** (`pipa-verse-fauna.md`) — 06/10 — fauna da cidade com #NVJOB Simple Boids: pássaros (matas + bairros), borboletas nas matas, peixes no lago; shaders portados p/ URP
+- **pipa-verse-barbearia** (`pipa-verse-barbearia.md`) — Tarefa 9 (barbearia) — 06/10: ação barbearia_sentado (mãos nos braços + pés balançando) pronta no Blender, aguardando aprovação; toalha (CapaTecido) é o próximo item
+- **pipa-verse-galinhas** (`pipa-verse-galinhas.md`) — 06/10 — galinhas (5–6 na Vila do Relo + 5–6 na Laje Nova): modelo Elementos Cenario/Galinha/galinha.glb, esqueleto pela estrutura do "Rig referencia.glb"; andar calculado aguardando aprovação
+- **pipa-verse-missoes-demo** (`pipa-verse-missoes-demo.md`) — 19/10 — a missão da demo (Arena/Centro/Laje Nova/Parque/Praça) foi APAGADA a pedido do Eduardo; Missao.cs agora é só o mundo vivo
+- **pipa-verse-rig-genies-npcs** (`pipa-verse-rig-genies-npcs.md`) — 06/10 — ordem do Eduardo: pôr o ESQUELETO GENIES do jogador no 3D do Digo e de todos os NPCs para usarem todas as animações do jogador; estado do Digo
+- **pipa-verse-luta-gta** (`pipa-verse-luta-gta.md`) — 06/10 noite — lutas refeitas no estilo GTA V (vídeo dele) com mecânica de kickboxing; esquerdo socos, direito chutes; guarda viva kb_guarda em golpes_genies.blend aguardando aprovação
+- **pipa-verse-motorista** (`pipa-verse-motorista.md`) — 06/10: motorista dentro dos veículos — Chevette e ônibus Busscar APROVADOS no Blender; Fusca/Kia sem motorista (vidro escuro); integração Unity em andamento
+- **pipa-verse-malha-viaria** (`pipa-verse-malha-viaria.md`) — 07/10: proposta de malha viária da Reelo City (planta 2D) — aguarda aprovação do Eduardo; nada mexido no jogo ainda
+- **pipa-verse-ui-pipaverso** (`pipa-verse-ui-pipaverso.md`) — 07–08/10 — UI nova (completa em 08/10) no visual do HTML do Eduardo (pipaverso_ui_completa.html): tela inicial com fundo+logo, tela de carregamento com barra real, pausa e "clique para jogar"; resto da UI ainda no estilo antigo
+- **pipa-verse-desempenho-realismo** (`pipa-verse-desempenho-realismo.md`) — 07/10 noite — plano de streaming (sem excluir nada) e refinamento visual/realismo do Unity; o que já foi feito e o que falta
+- **pipa-verse-fachadas-lojas** (`pipa-verse-fachadas-lojas.md`) — 07/10 — guia Pipaverso_Guia_3D_Fachadas_Estabelecimentos.html (seguir à risca): placas 3D + fachadas Reelo Pipas, Reelo Wear, Barbearia da Quebrada; Blender próprio, aprovação dele antes do Unity
+- **pipa-verse-multidao** (`pipa-verse-multidao.md`) — 08/10 — #7 multidão 5 mil + 200 carros; NPCs só Genies (sem Meshy); arquitetura, ferramentas e pendências
+- **pipa-verse-gatos** (`pipa-verse-gatos.md`) — 08/10 — gato (Elementos Cenario/Gatos/Gato 1.glb) em Animacoes/Blender/gato.blend; 4 pelagens (laranjado=original, branco, preto, siamês) aguardando aprovação; depois esqueleto e animações
+- **pipa-verse-npcs-vida** (`pipa-verse-npcs-vida.md`) — 08/10 — NPCs "humanos de verdade": fichas à mão (53), VidaNpc (cumprimentar/conversar/chamar/xingar/brigar/fugir), NavMesh com desvio; população só Genies persistente
+- **pipa-verse-mapa-gps** (`pipa-verse-mapa-gps.md`) — 08/10 — mapa M/minimapa com 28 lugares (ícones por tipo), lista clicável e rota de verdade pelas ruas (RotaRuas.cs, grafo da rede do trânsito + NavMesh nas vielas)
+- **pipa-verse-fauna-brasileira** (`pipa-verse-fauna-brasileira.md`) — 09/10 — bichos da mata (capivara, quati, gambá, tatu, onça-pintada) em Animacoes/Blender/fauna_brasileira.blend; malhas preparadas; esqueleto/animação um por vez com aprovação; sagui não encontrado
+- **pipa-verse-cabelo-dinamica** (`pipa-verse-cabelo-dinamica.md`) — 09/10 — cabelo quebrado em toda animação que não é andar/parado; causa raiz achada e corrigida em Avatar/CabeloAposPose.cs (medido e fotografado)
+- **pipa-verse-elevadores-torres** (`pipa-verse-elevadores-torres.md`) — 09/10 — elevadores nas 12 torres do Centro APROVADOS no Blender (Elevadores_Centro.blend): entrada de vidro + recepção + elevador do Eduardo + botoeira; escadas de escalar saem; Unity ainda NÃO (só com ordem)
+- **pipa-verse-baloes-fala** (`pipa-verse-baloes-fala.md`) — 09/10 — falas dos NPCs e do Digo em balão de cartoon em cima da cabeça (UI/BalaoCartoon.cs), no visual Pipaverso; aguarda o OK do Eduardo
+- **pipa-verse-luta-objetos-impacto** (`pipa-verse-luta-objetos-impacto.md`) — 09/10 — NPC brigava na pose do celular; gesto_guardar_celular APROVADO + ObjetosNaBriga (lata cai com física); próximo: impacto estilo GTA em etapas
+- **pipa-verse-dia-noite** (`pipa-verse-dia-noite.md`) — 09/10 — ciclo de dia e noite (CicloDiaNoite.cs, 1 h real = 30 min de dia + 30 de noite) e cidade à noite (NoiteCidade.cs: carros 200→24, moradores para casa, +22 cães/+18 gatos); pendências
+- **pipa-verse-sons-cidade** (`pipa-verse-sons-cidade.md`) — 13/10: sons da cidade (pacotes free) — SonsCidade + Resources/BancoSons; build novo 12:51 com os sons
+- **pipa-verse-historia-relo** (`pipa-verse-historia-relo.md`) — 15/10: sair da demo e criar o MODO HISTÓRIA exatamente pela Bíblia Mestra Partes 1–3 + Missões Diárias (pasta Novas alterações); substitui o Relo City.pdf/plano RÉLO
+- **pipa-verse-digo-adulto** (`pipa-verse-digo-adulto.md`) — 20/10 — o Digo agora é ADULTO, não criança (contradiz a Bíblia "Digo criança é parceiro"); prompts/cutscenes já trocados
+- **pipa-verse-genies-offline** (`pipa-verse-genies-offline.md`) — 13/10: Eduardo quer TODOS os avatares/assets Genies 100% offline e locais, com catálogo próprio baseado no Genies; aceitou o risco do EULA
+- **pipa-verse-esportes-rodas** (`pipa-verse-esportes-rodas.md`) — 13/10 — plano "Esportes e rodas" (56 animações, prazo curto): bunny hop BMX e chute de futebol APROVADOS; 3 agentes em Blenders paralelos (bike_pulos, gestos_genies, quadras_genies); estado e caminhos
+- **pipa-verse-re-pes2013** (`pipa-verse-re-pes2013.md`) — 14/10 — engenharia reversa do PES 2013 (tools/re_targets): exe cifrado decifrado por dump, Ghidra em C:\tools, formatos AFS/WESYS, movimentos no dt0e
+- **pipa-verse-re-gta4** (`pipa-verse-re-gta4.md`) — 14/10 engenharia reversa do GTA IV (C:\\gta iv, cópia nosTEAM) — 164 itens em referencia/gta4_re + relatório HTML com checklist
+- **pipa-verse-vozes-npcs-elevenlabs** (`pipa-verse-vozes-npcs-elevenlabs.md`) — 15/10: falas dos 94 NPCs (1028, PipaVerse_Falas_NPCs_Gravacao.html) a gerar no ElevenLabs pela API; limites da conta grátis
+- **pipa-verse-re-nba2k14** (`pipa-verse-re-nba2k14.md`) — 15/10: NBA 2K14 em tools/re_targets é cópia pirata (RELOADED); extração em massa das animações recusada; o que foi oferecido no lugar
+- **pipa-verse-re-171** (`pipa-verse-re-171.md`) — 19/10 — pedido de RE/extração de assets do jogo \"171\" (Unreal, BGG.exe) recusado: cópia em Downloads é release pirata (IGG-GAMES/PCGAMESTORRENTS/OneHack, baixada via FileCR)
+- **pipa-verse-basquete-braco** (`pipa-verse-basquete-braco.md`) — 15/10: causa do punho/braço torcido no basquete (pele só nos *TwistBind*, braco_fk errado, dedos acumulando) e o solucionador novo em basquete.py
+- **pipa-verse-espaco-freio-guarda** (`pipa-verse-espaco-freio-guarda.md`) — DECIDIDO pelo Eduardo — Espaço continua freio de mão no carro e guarda na briga, como já está; não perguntar de novo
+- **pipa-verse-vagas-site** (`pipa-verse-vagas-site.md`) — Site de vagas do Pipa Verse (formulários de contratação) no Vercel — como gerar, publicar e onde ficam as respostas
+- **pipa-verse-landing** (`pipa-verse-landing.md`) — Landing page: design no Figma (bTlaOcRpouyd73HRb0Oy1M); site em D:\\Pipa Verse\\landing_site gerado pelo MCP do Figma; no ar em pipaverse-site.vercel.app (10/11/2026)
+- **pipa-verse-gta4-decisoes** (`pipa-verse-gta4-decisoes.md`) — 16/10 decisões do Eduardo sobre as pendências da extração do GTA IV (bike, tombo, briga, armas, chute, pedestres, polícia) e o plano das ~47 animações
+- **pipa-verse-carros-sem-marca** (`pipa-verse-carros-sem-marca.md`) — 16/10 — carros reais (marca) TROCADOS por fictícios do Sketchfab (DanielZhabotinsky CC-BY + ônibus own.guest); placas brancas, emblema cromado da pipa, viatura PM-SP, caminhão de gás; no Unity com os nomes antigos; motorista do Chevette e do ônibus refeito e no Unity 17/10
+- **pipa-verse-casas-novas** (`pipa-verse-casas-novas.md`) — 16/10 — trocar as casas genéricas pelas baixadas em cenarios/Casas (nome = bairro); decisões do Eduardo e estado
+- **pipa-verse-empinadores-lotados** (`pipa-verse-empinadores-lotados.md`) — 17/10 — 20 a 30 empinadores por lugar (Praça do Vento, Pracinha da Vila, Arena, Laje Nova) + 10 soltos nas ruas da Vila/Laje Nova/Praça; Missao.cs; não testado em Play
+- **pipa-verse-pipa-realista** (`pipa-verse-pipa-realista.md`) — 17/10: pipa realista APROVADA (Blender + texturas); deve substituir TODA pipa do jogo (loja, NPCs, Digo, jogador, inventário, mandado, oficina)
+- **pipa-verse-bicicletaria-skate** (`pipa-verse-bicicletaria-skate.md`) — 17/10 — Reelo Bikes (bicicletaria) e Reelo Skate no estilo da Reelo Pipas; modelos no Blender aguardando aprovação; depois menus e personalizações
+- **pipa-verse-manobras-hud** (`pipa-verse-manobras-hud.md`) — 17/10 botões de manobra em arco sobre o minimapa (print do Eduardo) + manobras de pipa vendidas na Reelo Pipas
+- **pipa-verse-missao-2-4** (`pipa-verse-missao-2-4.md`) — Missão 2.4 \"Corre!\" — tropeço do Digo aprovado (18/10) e integrado; armadilhas do Digo no Unity (Hips duplicado, Olhares da 2.1, lista de clipes na cena)
+- **pipa-verse-marcadores-gta** (`pipa-verse-marcadores-gta.md`) — 18/10 — marcadores de missão estilo GTA no mapa (Cap. 3 + secundárias), decisões do Eduardo e onde está
+- **pipa-verse-chuva** (`pipa-verse-chuva.md`) — 18/10: plano da chuva no jogo APROVADO com mudanças (20% dos dias, 5–12 min reais; pipa impermeável na loja; guarda-chuva); nada no Unity sem ordem
+- **pipa-verse-embaixo-dagua** (`pipa-verse-embaixo-dagua.md`) — 18/10 — visual embaixo d'água do lago (EmbaixoDagua.cs + AguaTela/AguaParticula + passe por baixo no AguaLago) integrado e testado em Play; aguarda OK do Eduardo
+- **pipa-verse-predios-centro** (`pipa-verse-predios-centro.md`) — 19/10 — troca dos 107 Predio_Q* do Centro por prédios do Sketchfab com CARA DE BRASIL; 56 baixados em cenarios/Casas/Predios; como baixar do Sketchfab pelo Chrome
+- **pipa-verse-ruas-texturas** (`pipa-verse-ruas-texturas.md`) — 19/10 — faixas sem sobrepor a faixa de pedestre + texturas ambientCG por bairro no asfalto/calçada (NO UNITY); como foi feito e onde
+- **pipa-verse-lojas-vitrine** (`pipa-verse-lojas-vitrine.md`) — 19/10: vitrine das lojas — peça isolada por cartão, acabamento por nível (grafite/cromado/dourado) também no jogo, baú próprio APROVADO; pendências
+- **pipa-verse-rede-eletrica** (`pipa-verse-rede-eletrica.md`) — 19/10 — rede elétrica da Reelo City: planta nova APROVADA (19/10); próximo = montar no Blender ao vivo; Unity só com ordem
+- **pipa-verse-limpeza-disco** (`pipa-verse-limpeza-disco.md`) — 19/10 — limpeza do disco (14→155 GB livres); o que saiu, o que ficou para decidir; Genies não é mais usado
+- **pipa-verse-fachada-mecanica** (`pipa-verse-fachada-mecanica.md`) — 19/10 — fachada da mecânica (G129, Vila) só por fora, no Blender APROVADA e NO UNITY (PF_Shop_ReeloMecanica), falta Play
+- **pipa-verse-online-plano** (`pipa-verse-online-plano.md`) — Pipa Verse online: VPS Hostinger KVM 8 (já contratada) + Nakama/PG self-hosted + launcher + beta com código; Modo História separado do Online; salas sob demanda
+- **pipa-verse-otimizacao-60fps** (`pipa-verse-otimizacao-60fps.md`) — 20/10 — otimização para 60 fps em PC com placa de 2 GB; o que foi medido e feito, ferramentas e o que falta
+- **pipa-verse-t15-muretas-laje-nova** (`pipa-verse-t15-muretas-laje-nova.md`) — 20/10 T15 — muretas no meio da rua da Laje Nova removidas (Rampa_Guarda_corpos + Guarda_corpos) e guarda-corpo novo na borda real; gerador ln_ruas.py corrigido
+- **pipa-verse-ruas-laje-nova-r1** (`pipa-verse-ruas-laje-nova-r1.md`) — 20/10 — ruas/calçadas da Laje Nova refeitas por gerador único (R1), traçado APROVADO e aplicado no Unity; como regerar/reaplicar
+- **pipa-verse-web-build** (`pipa-verse-web-build.md`) — 26–27/10 — versão Web (WebGL, 2 GB de RAM) feita numa CÓPIA do projeto (Documents/Pipa Verse/PipaVerse-Web); tools/web/sincronizar.py + WebOtimizar/WebMalhas; Windows intocado
+- **pipa-verse-diarias** (`pipa-verse-diarias.md`) — 28/10: missões diárias (10 cortes + Dona Cida, Bíblia Parte 2) no servidor e no jogo; instaladas no Assets sem Play; falta teste em Play e aprovação das fichas das NPCs
+- **pipa-verse-pipas-modelos-ref** (`pipa-verse-pipas-modelos-ref.md`) — 28/10: 49 pipas das referências APROVADAS e integradas no Unity (loja como skin com preço, 1 modelo por NPC empinador); falta teste no Play
+- **pipa-verse-cpu-29-10** (`pipa-verse-cpu-29-10.md`) — 29/10 — perfil da CPU no editor; engasgos de GameObject.Find/FindFirst corrigidos (Jogador.Atual); o que falta para 60 fps no PC fraco (IL2CPP, draws)
+- **pipa-verse-gari-praca** (`pipa-verse-gari-praca.md`) — 29/10 — gari da praça (VarredorPraca) no Genies com a animação aprovada gari_varrer_2026-10-29.blend; como foi integrado e as armadilhas
+- **pipa-verse-roupas-profissoes** (`pipa-verse-roupas-profissoes.md`) — 29/10: fardas de gari e policial no padrão Genies sobre o nosso avatar; formas e texturas aprovadas; faltam pesos, masculino, Unity
+- **pipa-verse-roupas-quebrada** (`pipa-verse-roupas-quebrada.md`) — 29/10 — pedido: modelar roupas de quebrada das lojas Jotaz e Quebrada Store no padrão Genies, para o catálogo dos jogadores
+- **pipa-verse-corpos-menino-menina** (`pipa-verse-corpos-menino-menina.md`) — 29/10: corpos base menino x menina refeitos (eram iguais, ≤8 mm de diferença) em Avatar/Corpos_Menino_Menina.blend; aguarda aprovação; Unity só com ordem
+- **pipa-verse-digo-genies** (`pipa-verse-digo-genies.md`) — 29/10: Digo novo POR CIMA do avatar Genies, quase IDÊNTICO ao Digo Meshy (cabelo, olhos, boca, nariz, bochechas, corpo gordo); Avatar/Digo_Genies.blend, tools/digo_genies
+- **pipa-verse-roupas-meninas** (`pipa-verse-roupas-meninas.md`) — 30/10 — roupas de menina: 5 conjuntos Jotaz Quebrada (blusa baby look gola V + short dolphin) + 5 conjuntos AliExpress; mesmo processo das roupas Quebrada
+- **pipa-verse-pipa-jogabilidade-30-10** (`pipa-verse-pipa-jogabilidade-30-10.md`) — 30/10 pipa (F segurado, linhas engancham/cortam, postes e fios prendem a pipa) + bike sobe em 0,8 s — instalado e testado em Play; NPC enrosca 5/90 s
+- **pipa-verse-manual-identidade** (`pipa-verse-manual-identidade.md`) — 11/11/2026 — Manual de Identidade Visual em HTML editável: design/identidade-visual/manual_identidade_visual.html (+ imagens/, fontes/)
+- **pipa-verse-build-sincronizar-lento** (`pipa-verse-build-sincronizar-lento.md`) — Build do PipaVerse-Web — sincronizar.py completo apaga os grupos Addressables gerados na cópia (80 min) e as ProjectSettings próprias dela; correção pequena = copiar só os arquivos
+- **pipa-verse-quadrada-reu-perseguicao** (`pipa-verse-quadrada-reu-perseguicao.md`) — 11/11: pipa comum = SÓ a quadrada (3 varetas, triângulo aberto) com rabiola; réu resgata pipa do fio (volta rasgada); perseguição da pipa caída e cães atrás do jogador — no Unity
+- **pipa-verse-otimizacao-low-poly** (`pipa-verse-otimizacao-low-poly.md`) — Otimização O12 (12–13/11) para Celeron/4 GB/512 MB — tarefas O12A–I, o que está aprovado e a fila do Unity
+- **pipa-verse-controle-qualidade** (`pipa-verse-controle-qualidade.md`) — 23/11: cérebro (.claude/cerebro) + juiz CQ no hook Stop/SubagentStop que reprova e obriga a corrigir; não depende de agente vivo
+- **pipa-verse-ambiente-claude** (`pipa-verse-ambiente-claude.md`) — Reengenharia do ambiente Claude Code em 12/12/2026 — cq_juiz por risco, plugins ajustados por script, como reaplicar após atualização de plugin
+- **pipa-verse-engine-godot-decisao** (`pipa-verse-engine-godot-decisao.md`) — Decisão de NÃO migrar para Godot (23/11) e o plano de otimizar o peso dentro do Unity
+- **pc-reinicia-tela-azul** (`pc-reinicia-tela-azul.md`) — registro do incidente 25/11 — tela azul 0x1E/0x3B com Unity em Play; pausa da fila foi decisão do Claude, não ordem do Eduardo
+- **pipa-verse-andar-npcs-fica** (`pipa-verse-andar-npcs-fica.md`) — 25/11 — o clipe \"andar\" dos NPCs tem a perna direita fora da biomecânica; Eduardo mandou DEIXAR COMO ESTÁ (não é prioridade, PC pesado)
+- **pipa-verse-github-pipa-verso** (`pipa-verse-github-pipa-verso.md`) — 28/11 o jogo subiu para github.com/Pipa-Verso/Pipa-Verso (privado) — só jogo + assets do Blender; sem engenharia reversa; >100 MB em pedaços
+- **pipa-verse-npc-otavio** (`pipa-verse-npc-otavio.md`) — 12/12 05h: Otávio no Unity leve (47 272 tri, 25 peças) e SEM sombra; Play com foto ainda pendente (CQ de outra sessão estava no Unity)
+- **pipa-verse-basquete-unity** (`pipa-verse-basquete-unity.md`) — 16/10 noite: integração do basquete (49 aprovadas) no Unity — tudo pronto em C:/re_skate/unity_stage/basquete, falta aplicar fora do Play e testar
+- **pipa-verse-digo-avatar** (`pipa-verse-digo-avatar.md`) — 20–21/10 — Digo refeito como avatar estilo Genies (corpo base Genies ajustado ao Digo, 70 expressões, olhos, roupas separadas) no esqueleto Digo_novo_rig; aguarda aprovação no Blender
+- **pipa-verse-digo-novo** (`pipa-verse-digo-novo.md`) — 09/10 — Digo.glb novo do Eduardo (sem rig) com esqueleto Genies no Blender; aguardando aprovação antes do Unity
+- **pipa-verse-reforma-favela** (`pipa-verse-reforma-favela.md`) — 02/10 — tentativa de reforma do bairro (favela/morro/terreno/organização) ABANDONADA por Eduardo após um dia de falhas; o que ele quer e por que falhou
+- **pipa-verse-status** (`pipa-verse-status.md`) — Where the Pipa Verse demo work stood as of 2026-09-30 and what is still pending
