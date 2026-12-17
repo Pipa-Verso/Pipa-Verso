@@ -1,0 +1,25 @@
+T13 — carros passando: nível no AudioListener (dBFS RMS, saída final do jogo, janelas por quadro do editor)
+Faixas de distância (m) do ouvinte ao carro escolhido: nível total; fundo do lugar (motores mudos); carro = total − fundo (potência)
+antes1   fundo  -43,7 natural  -32,8 | 0-5m: -    | 5-10m: -31,2 (carro -31,5) | 10-15m: -32,8 (carro -33,1) | 15-20m: -34,5 (carro -35,0) | 20-30m: -36,0 (carro -36,8) | 30-40m: -39,8 (carro -42,0) | 40-60m: -40,5 (carro -43,3) | SomVeiculos ms_medio=0,0038
+depois1  fundo  -44,1 natural  -42,0 | 0-5m: -    | 5-10m: -28,8 (carro -28,9) | 10-15m: -34,1 (carro -34,6) | 15-20m: -36,4 (carro -37,3) | 20-30m: -38,9 (carro -40,5) | 30-40m: -43,4 (carro -51,2) | 40-60m: -42,9 (carro -49,1) | SomVeiculos ms_medio=0,0186
+antes2   fundo  -47,6 natural  -31,5 | 0-5m: -    | 5-10m: -31,2 (carro -31,3) | 10-15m: -33,6 (carro -33,7) | 15-20m: -33,9 (carro -34,1) | 20-30m: -36,2 (carro -36,6) | 30-40m: -39,9 (carro -40,7) | 40-60m: -39,9 (carro -40,7) | SomVeiculos ms_medio=0,0034
+depois2  fundo  -44,5 natural  -37,7 | 0-5m: -    | 5-10m: -28,7 (carro -28,8) | 10-15m: -33,2 (carro -33,5) | 15-20m: -36,7 (carro -37,5) | 20-30m: -40,2 (carro -42,2) | 30-40m: -43,9 (carro -52,6) | 40-60m: -36,4 (carro -37,1) | SomVeiculos ms_medio=0,0239
+depois3  fundo  -48,2 natural  -41,6 | 0-5m: -    | 5-10m: -28,3 (carro -28,3) | 10-15m: -33,9 (carro -34,1) | 15-20m: -36,7 (carro -37,0) | 20-30m: -39,9 (carro -40,6) | 30-40m: -44,5 (carro -46,9) | 40-60m: -41,5 (carro -42,5) | SomVeiculos ms_medio=0,0134
+lacunas na gravação (quadro > 8192 amostras): 5
+
+audioMasterMute=False listenerVol=1,00 sr=48000 carros=200 FindObjectsByType<Motorista>=2,468 ms | ativo=True vozes=6 tocando=2 escolhas=1421 ms_medio=0,0157 ms_pico=0,1094 ouvinte=CameraPrincipal
+[antes1] Ativo=False carro Trafego_Fusca_164 v=9,0 m/s; jogador em (451.94, 0.02, 139.94)
+[antes1] passagem 9,0 s, dMin=5,1 m, passou | ativo=False vozes=6 tocando=0 escolhas=1421 ms_medio=0,0038 ms_pico=0,0315 ouvinte=CameraPrincipal
+[antes1] fundo -43,7 dBFS, natural (todos os motores) -32,8 dBFS; wav 17,1 s
+[depois1] Ativo=True carro Trafego_Compacto67_166 v=9,0 m/s; jogador em (493.75, 0.02, 84.35)
+[depois1] passagem 9,6 s, dMin=5,3 m, passou | ativo=True vozes=6 tocando=4 escolhas=1459 ms_medio=0,0186 ms_pico=0,0464 ouvinte=CameraPrincipal
+[depois1] fundo -44,1 dBFS, natural (todos os motores) -42,0 dBFS; wav 17,6 s
+[antes2] Ativo=False carro Trafego_Compacto67_166 v=9,0 m/s; jogador em (524.25, 0.02, -51.95)
+[antes2] passagem 12,5 s, dMin=5,2 m, passou | ativo=False vozes=6 tocando=0 escolhas=1490 ms_medio=0,0034 ms_pico=0,0046 ouvinte=CameraPrincipal
+[antes2] fundo -47,6 dBFS, natural (todos os motores) -31,5 dBFS; wav 19,7 s
+[depois2] Ativo=True carro Trafego_Sedan94_136 v=9,0 m/s; jogador em (537.75, 0.02, -2.01)
+[depois2] passagem 10,5 s, dMin=5,2 m, passou | ativo=True vozes=6 tocando=6 escolhas=1533 ms_medio=0,0239 ms_pico=0,0552 ouvinte=CameraPrincipal
+[depois2] fundo -44,5 dBFS, natural (todos os motores) -37,7 dBFS; wav 18,5 s
+[depois3] Ativo=True carro Trafego_Hatch95_175 v=7,8 m/s; jogador em (524.25, 0.02, -19.70)
+[depois3] passagem 9,1 s, dMin=5,2 m, passou | ativo=True vozes=6 tocando=2 escolhas=1603 ms_medio=0,0134 ms_pico=0,0399 ouvinte=CameraPrincipal
+[depois3] fundo -48,2 dBFS, natural (todos os motores) -41,6 dBFS; wav 17,2 s
