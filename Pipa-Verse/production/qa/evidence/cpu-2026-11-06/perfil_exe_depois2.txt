@@ -1,0 +1,452 @@
+perfil exe_depois2 — 06/11 04:14:01, 1500 quadros, quadro médio 27,3 ms, p50 24,6, p95 35,3; tela 1106x503; qualidade Ultra; jogador -
+--- RESUMO (TOTAL ms/quadro, editor; o editor infla o render e o GetComponent)
+   27,19  PlayerLoop
+    5,91  Update.ScriptRunBehaviourUpdate
+    3,19  PreLateUpdate.ScriptRunBehaviourLateUpdate
+    0,22  FixedUpdate.ScriptRunBehaviourFixedUpdate
+    1,32  FixedUpdate.PhysicsFixedUpdate
+    0,89  Physics.Simulate
+    0,06  PreLateUpdate.DirectorUpdateAnimationBegin
+    0,10  PreLateUpdate.DirectorUpdateAnimationEnd
+    0,31  PostLateUpdate.UpdateAllSkinnedMeshes
+    0,80  PostLateUpdate.UpdateAllRenderers
+    4,57  PostLateUpdate.FinishFrameRendering
+    4,38  Inl_UniversalRenderTotal
+    0,18  PostLateUpdate.PlayerUpdateCanvases
+    0,00  PostLateUpdate.PlayerEmitCanvasGeometry
+    1,06  Update.ScriptRunDelayedDynamicFrameRate
+    0,71  PreUpdate.AIUpdate
+    0,35  EarlyUpdate.UpdateTextureStreamingManager
+    0,03  GC.Collect
+    0,04  GC.Alloc
+    0,00  Gfx.WaitForPresentOnGfxThread
+    0,00  Gfx.WaitForRenderThread
+    0,11  PostLateUpdate.UpdateAudio
+    0,04  PreLateUpdate.ParticleSystemBeginUpdateAll
+    0,01  PostLateUpdate.ParticleSystemEndUpdateAll
+    0,00  PreUpdate.PhysicsUpdate
+    0,00  FixedUpdate.DirectorFixedUpdate
+--- SCRIPTS (TOTAL ms/quadro | chamadas/quadro)
+   4,405  UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal
+   1,754  Assembly-CSharp.dll!PipaVerse::Jogo.Update
+   0,927  Assembly-CSharp.dll!PipaVerse::PercursoTeste.Andar
+   0,922  Assembly-CSharp.dll!PipaVerse::LodPersonagens.Update
+   0,876  UnityEngine.CoreModule.dll!::UpdateFunction.Invoke
+   0,546  Assembly-CSharp.dll!PipaVerse.Avatares::PesNoChaoNpc.LateUpdate
+   0,384  Assembly-CSharp.dll!PipaVerse::Motorista.Update
+   0,281  Assembly-CSharp.dll!PipaVerse::NavegacaoNpc.Update
+   0,219  Assembly-CSharp.dll!PipaVerse::CaoDeRua.LateUpdate
+   0,213  Assembly-CSharp.dll!PipaVerse::CaudaFisica.LateUpdate
+   0,191  Assembly-CSharp.dll!PipaVerse.Avatares::AvatarJogador.LateUpdate
+   0,187  Assembly-CSharp.dll!PipaVerse::AgendaNpc.Update
+   0,187  Assembly-CSharp.dll!PipaVerse::PoseCalculadaGenies.LateUpdate
+   0,176  Assembly-CSharp.dll!::NVBoids.LateUpdate
+   0,173  Assembly-CSharp.dll!PipaVerse::CarretelNaMao.LateUpdate
+   0,161  Assembly-CSharp.dll!PipaVerse::PesNoChao.LateUpdate
+   0,148  Assembly-CSharp.dll!PipaVerse.Demo::PersonagemMovel.Update
+   0,131  Assembly-CSharp.dll!PipaVerse.GTA4::SensorImpactoMundo.LateUpdate
+   0,126  Assembly-CSharp.dll!PipaVerse::Personagem.Update
+   0,126  Assembly-CSharp.dll!PipaVerse::Personagem.LateUpdate
+   0,111  Assembly-CSharp.dll!PipaVerse::Galinha.Update
+   0,102  Assembly-CSharp.dll!PipaVerse.AvatarProprio::FormaCorpoOssosLote.LateUpdate
+   0,089  UnityEngine.UIModule.dll!UnityEngine::Canvas.SendWillRenderCanvases
+   0,082  Assembly-CSharp.dll!PipaVerse::Gato.Update
+   0,080  Assembly-CSharp.dll!PipaVerse::TrafegoCidade.Update
+   0,070  Assembly-CSharp.dll!PipaVerse.GTA4::CerebroNpc.Update
+   0,066  Assembly-CSharp.dll!PipaVerse::VeiculoRodas.LateUpdate
+   0,063  Assembly-CSharp.dll!PipaVerse.Audio::SonsCidade.Update
+   0,061  Assembly-CSharp.dll!PipaVerse::EmpinarComoJogador.Update
+   0,060  UnityEngine.UI.dll!UnityEngine.EventSystems::EventSystem.Update
+   0,059  Assembly-CSharp.dll!PipaVerse.Avatares::ExpressaoFacial.LateUpdate
+   0,058  Assembly-CSharp.dll!PipaVerse.Avatares::NpcsGenies.Update
+   0,056  Assembly-CSharp.dll!PipaVerse.Centro::ElevadorTorre.Update
+   0,055  Assembly-CSharp.dll!PipaVerse::PoseCalculadaGenies.Update
+   0,055  UnityEngine.InputLegacyModule.dll!UnityEngine::SendMouseEvents.DoSendMouseEvents
+   0,053  Assembly-CSharp.dll!PipaVerse.GTA4::AtropelamentoTrafego.FixedUpdate
+   0,052  Assembly-CSharp.dll!PipaVerse::VidaNpc.Update
+   0,051  Assembly-CSharp.dll!PipaVerse.GTA4::VeiculosGTA4.Update
+   0,046  Assembly-CSharp.dll!PipaVerse.GTA4::CorpoAtivo.LateUpdate
+   0,044  Assembly-CSharp.dll!PipaVerse.GTA4::InstaladorObjetosRua.Start
+   0,044  Assembly-CSharp.dll!PipaVerse::CaoDeRua.Update
+   0,042  Assembly-CSharp.dll!PipaVerse::GestosNpc.LateUpdate
+   0,040  Assembly-CSharp.dll!PipaVerse.Mundo::DiagnosticoDesempenho.Update
+   0,038  Assembly-CSharp.dll!PipaVerse::CicloDiaNoite.Update
+   0,038  Assembly-CSharp.dll!PipaVerse.GTA4::DesvioNpc.Update
+   0,037  Assembly-CSharp.dll!PipaVerse.GTA4::LuzesVeiculo.Update
+   0,035  Assembly-CSharp.dll!PipaVerse.GTA4::AmbienteNpc.Update
+   0,035  Assembly-CSharp.dll!PipaVerse::PercursoTeste.Volta
+   0,031  Assembly-CSharp.dll!PipaVerse.Avatares::SemPenetracao.LateUpdate
+   0,030  Assembly-CSharp.dll!PipaVerse.GTA4::ClimaHorario.LateUpdate
+   0,028  Assembly-CSharp.dll!PipaVerse.GTA4::MontagemCorpo.Update
+   0,028  Assembly-CSharp.dll!PipaVerse.GTA4::EntradaLuta.Update
+   0,028  Assembly-CSharp.dll!PipaVerse::Bebendo.LateUpdate
+   0,027  Assembly-CSharp.dll!PipaVerse::Telefonando.LateUpdate
+   0,027  Assembly-CSharp.dll!PipaVerse::TatuagensVazias.Start
+   0,025  Assembly-CSharp.dll!PipaVerse.GTA4::InstaladorIaNpc.Update
+   0,025  Assembly-CSharp.dll!PipaVerse.Historia::FolhasNoVento.Update
+   0,025  Assembly-CSharp.dll!PipaVerse::GestosNpc.Update
+   0,022  Assembly-CSharp.dll!PipaVerse.GTA4::DinamicaTrafego.LateUpdate
+   0,022  Assembly-CSharp.dll!PipaVerse.GTA4::AplicadorMovimento.Update
+--- QUEM CHAMA (ms/quadro | chamadas/quadro)
+  0,335      95,8x  Assembly-CSharp.dll!PipaVerse.Avatares::PesNoChaoNpc.LateUpdate() [Invoke]  ->  Physics.Raycast
+  0,174      17,9x  Assembly-CSharp.dll!PipaVerse::CaoDeRua.LateUpdate() [Invoke]  ->  Physics.Raycast
+  0,131      29,0x  Assembly-CSharp.dll!PipaVerse::Motorista.Update() [Invoke]  ->  Physics.RaycastNonAlloc
+  0,095      53,0x  Assembly-CSharp.dll!PipaVerse::Motorista.Update() [Invoke]  ->  Physics.OverlapBoxNonAlloc
+  0,053       5,0x  Assembly-CSharp.dll!PipaVerse::Gato.Update() [Invoke]  ->  Physics.Raycast
+  0,052      11,6x  Assembly-CSharp.dll!PipaVerse.Demo::PersonagemMovel.Update() [Invoke]  ->  Physics.Raycast
+  0,038       6,3x  Assembly-CSharp.dll!PipaVerse::Galinha.Update() [Invoke]  ->  Physics.SphereCast
+  0,034       6,3x  Assembly-CSharp.dll!PipaVerse.GTA4::SensorImpactoMundo.LateUpdate() [Invoke]  ->  Physics.BoxCastNonAlloc
+  0,031       6,4x  Assembly-CSharp.dll!PipaVerse::Galinha.Update() [Invoke]  ->  Physics.Raycast
+  0,031       1,0x  (motor)  ->  Physics.Raycast
+  0,026       6,0x  Assembly-CSharp.dll!PipaVerse::CaudaFisica.LateUpdate() [Invoke]  ->  Physics.Raycast
+  0,022       5,7x  Assembly-CSharp.dll!PipaVerse::Galinha.Update() [Invoke]  ->  Physics.OverlapSphereNonAlloc
+  0,017       3,6x  Assembly-CSharp.dll!PipaVerse::PesNoChao.LateUpdate() [Invoke]  ->  Physics.RaycastNonAlloc
+  0,016      20,8x  PV.Missao.Pipas  ->  Physics.Raycast
+  0,015       5,0x  Assembly-CSharp.dll!PipaVerse::Gato.Update() [Invoke]  ->  Physics.SphereCast
+  0,013       3,0x  PV.Camera  ->  Physics.SphereCastNonAlloc
+  0,013     239,6x  (motor)  ->  GC.Alloc
+  0,012       1,0x  Assembly-CSharp.dll!PipaVerse::VarredorPraca.Update() [Invoke]  ->  Physics.Raycast
+  0,010       1,5x  PV.JogadorFixo  ->  Physics.Raycast
+  0,009       0,5x  Assembly-CSharp.dll!PipaVerse::PercursoTeste.Andar() [Coroutine: MoveNext] [Invoke]  ->  Physics.Raycast
+  0,007     192,0x  Assembly-CSharp.dll!PipaVerse.Avatares::AvatarJogador.LateUpdate() [Invoke]  ->  GC.Alloc
+  0,006       0,5x  Assembly-CSharp.dll!PipaVerse::Motorista.Update() [Invoke]  ->  Physics.OverlapSphereNonAlloc
+  0,005     128,7x  PV.DemoQuadro  ->  GC.Alloc
+  0,004      36,4x  PV.EmpinadoresFixo  ->  GC.Alloc
+  0,003       0,2x  Assembly-CSharp.dll!PipaVerse.GTA4::AtropelamentoTrafego.FixedUpdate() [Invoke]  ->  Physics.OverlapBoxNonAlloc
+  0,003      82,3x  Assembly-CSharp.dll!PipaVerse.Avatares::PesNoChaoNpc.LateUpdate() [Invoke]  ->  GC.Alloc
+  0,003      84,5x  Assembly-CSharp.dll!PipaVerse.Avatares::NpcsGenies.Update() [Invoke]  ->  GC.Alloc
+  0,002      43,6x  Assembly-CSharp.dll!PipaVerse::NavegacaoNpc.Update() [Invoke]  ->  GC.Alloc
+  0,002      54,8x  Assembly-CSharp.dll!PipaVerse.GTA4::AmbienteNpc.Update() [Invoke]  ->  GC.Alloc
+  0,002       0,1x  Assembly-CSharp.dll!PipaVerse.GTA4::PegadasMaterial.Update() [Invoke]  ->  Physics.Raycast
+  0,001      25,8x  PV.MoradoresAtualizar  ->  GC.Alloc
+  0,001       0,1x  Assembly-CSharp.dll!PipaVerse.Audio::SonsCidade.Update() [Invoke]  ->  Physics.Raycast
+  0,001      27,6x  PV.Mapa  ->  GC.Alloc
+  0,001       0,2x  Assembly-CSharp.dll!PipaVerse.GTA4::EsbarraoJogador.Update() [Invoke]  ->  Physics.OverlapSphereNonAlloc
+  0,001      23,9x  Assembly-CSharp.dll!PipaVerse::CaudaFisica.LateUpdate() [Invoke]  ->  GC.Alloc
+  0,001      22,2x  Assembly-CSharp.dll!PipaVerse::PoseCalculadaGenies.LateUpdate() [Invoke]  ->  GC.Alloc
+  0,001       0,2x  Assembly-CSharp.dll!PipaVerse.GTA4::ChuvaClima.Update() [Invoke]  ->  Physics.Raycast
+  0,001      17,9x  PV.Lod.Busca  ->  GC.Alloc
+  0,001      17,4x  Assembly-CSharp.dll!PipaVerse::PesNoChao.LateUpdate() [Invoke]  ->  GC.Alloc
+  0,001       0,1x  Assembly-CSharp.dll!PipaVerse.GTA4::CorpoAtivo.LateUpdate() [Invoke]  ->  Physics.Raycast
+  0,001      12,0x  Assembly-CSharp.dll!PipaVerse.Centro::ElevadorTorre.Update() [Invoke]  ->  GC.Alloc
+  0,001       5,0x  Assembly-CSharp.dll!PipaVerse.GTA4::AplicadorMovimento.Update() [Invoke]  ->  GC.Alloc
+  0,001      13,0x  Assembly-CSharp.dll!PipaVerse.Avatares::SemPenetracao.LateUpdate() [Invoke]  ->  GC.Alloc
+  0,000       9,1x  Assembly-CSharp.dll!PipaVerse.GTA4::ReguladorTransito.Update() [Invoke]  ->  GC.Alloc
+  0,000       5,0x  Assembly-CSharp.dll!PipaVerse.Quadras::PartidaBasquete.Update() [Invoke]  ->  GC.Alloc
+  0,000       8,1x  Assembly-CSharp.dll!PipaVerse::TatuagensVazias.Start() [Coroutine: MoveNext] [Invoke]  ->  GC.Alloc
+  0,000       8,0x  Assembly-CSharp.dll!PipaVerse.GTA4::Atributos.Update() [Invoke]  ->  GC.Alloc
+  0,000       7,5x  Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  ->  GC.Alloc
+  0,000       5,2x  Assembly-CSharp.dll!PipaVerse::PercursoTeste.Volta() [Coroutine: MoveNext] [Invoke]  ->  GC.Alloc
+  0,000       2,0x  PV.JogadorAnimar  ->  GC.Alloc
+  0,000       1,5x  PV.Missao.Combate  ->  GC.Alloc
+  0,000       1,0x  Assembly-CSharp.dll!PipaVerse.GTA4::GolpeObjetosRua.Update() [Invoke]  ->  GC.Alloc
+  0,000       1,0x  Assembly-CSharp.dll!PipaVerse.GTA4::DesfoqueSituacao.LateUpdate() [Invoke]  ->  GC.Alloc
+  0,000       1,3x  Assembly-CSharp.dll!PipaVerse.GTA4::GerenteFarois.LateUpdate() [Invoke]  ->  GC.Alloc
+  0,000       0,5x  Assembly-CSharp.dll!PipaVerse::PercursoTeste.Andar() [Coroutine: MoveNext] [Invoke]  ->  GC.Alloc
+  0,000       2,0x  PV.Hud  ->  GC.Alloc
+  0,000       2,4x  Assembly-CSharp.dll!PipaVerse.GTA4::LuzesVeiculo.Update() [Invoke]  ->  GC.Alloc
+  0,000       2,0x  PV.Atalhos  ->  GC.Alloc
+  0,000       2,0x  PV.Manobras  ->  GC.Alloc
+  0,000       0,0x  Assembly-CSharp.dll!PipaVerse::TrafegoCidade.Update() [Invoke]  ->  Physics.RaycastNonAlloc
+--- TEMPO PRÓPRIO (ms/quadro | pico | chamadas/quadro)
+  4,666  pico    12,2       1,0x  Profiler.FlushMemoryCounters
+  1,141  pico  1565,4       1,0x  PlayerLoop
+  1,006  pico     2,1      81,0x  WaitForJobGroupID
+  0,891  pico     4,6       0,5x  Assembly-CSharp.dll!PipaVerse::PercursoTeste.Andar() [Coroutine: MoveNext] [Invoke]
+  0,751  pico     2,1     168,0x  Physics.Raycast
+  0,557  pico     1,6       1,0x  BehaviourUpdate
+  0,522  pico     4,1       5,2x  Idle
+  0,502  pico     1,1       1,0x  LateBehaviourUpdate
+  0,487  pico     1,3      58,6x  TransformChangeSystem
+  0,418  pico     2,0       1,5x  PV.MoradoresFixo
+  0,397  pico     1,8       1,5x  FinalizeUpdateTask
+  0,379  pico     0,9       1,0x  Inl_RenderPipeline.BeginCameraRendering
+  0,354  pico     3,1       1,5x  PV.Missao.Pipas
+  0,333  pico     1,1       1,0x  TextureStreamingManager.UpdateRenderers
+  0,332  pico     0,7       1,0x  PV.Lod.AnimarPorDistancia
+  0,276  pico     1,2       1,5x  Physics.SwapPhysXBuffersJob
+  0,275  pico     0,8      38,0x  Assembly-CSharp.dll!PipaVerse::NavegacaoNpc.Update() [Invoke]
+  0,271  pico     2,1       1,0x  GUI.Repaint
+  0,269  pico     1,7       2,0x  Profiler.CollectAudioStats
+  0,254  pico     2,4       9,0x  RenderLoop.ScheduleDraw
+  0,253  pico     1,2       1,5x  Physics.UpdateRigidbodies
+  0,236  pico     0,6       2,0x  QueuePrepareIntegrateMainThreadObjects
+  0,232  pico   346,6       0,5x  Destroy
+  0,220  pico     0,9       1,0x  PV.Mapa
+  0,208  pico     0,6      83,0x  Assembly-CSharp.dll!PipaVerse.Avatares::PesNoChaoNpc.LateUpdate() [Invoke]
+  0,208  pico     0,6       2,4x  ExecuteRenderQueueJob
+  0,189  pico     0,6       1,0x  Inl_On Record Render Graph
+  0,185  pico     6,7      40,3x  Assembly-CSharp.dll!PipaVerse::CaudaFisica.LateUpdate() [Invoke]
+  0,184  pico     1,4       5,1x  Assembly-CSharp.dll!PipaVerse::PoseCalculadaGenies.LateUpdate() [Invoke]
+  0,181  pico     0,4     108,0x  Assembly-CSharp.dll!PipaVerse.Avatares::AvatarJogador.LateUpdate() [Invoke]
+  0,178  pico     0,5       1,0x  PV.MoradoresAtualizar
+  0,173  pico     0,5      59,0x  Assembly-CSharp.dll!::NVBoids.LateUpdate() [Invoke]
+  0,173  pico     0,3     121,0x  Assembly-CSharp.dll!PipaVerse::CarretelNaMao.LateUpdate() [Invoke]
+  0,166  pico     0,6       3,5x  SkinnedMeshFinalizeUpdate
+  0,164  pico     0,9       0,3x  BuildDrawListsJob (Burst)
+  0,160  pico     1,5       1,0x  InstanceDataSystem:UpdateCompactedInstanceVisibilityJob (Burst)
+  0,158  pico     0,6       2,3x  UpdateRendererBoundingVolumes
+  0,153  pico     0,7      59,1x  Assembly-CSharp.dll!PipaVerse::Motorista.Update() [Invoke]
+  0,150  pico     0,6       2,0x  afterCullingOutputReady.Invoke
+  0,149  pico     0,7       1,5x  FixedBehaviourUpdate
+  0,148  pico     0,4      32,6x  Physics.RaycastNonAlloc
+  0,138  pico     0,8       2,0x  UnityEngine.CoreModule.dll!UnityEngine.Rendering::BatchRendererGroup.InvokeOnPerformCulling() [Invoke]
+  0,135  pico     0,6       1,5x  PV.JogadorFixo
+  0,135  pico     0,6       1,5x  PV.MoradoresVisual
+  0,133  pico     0,3      43,5x  MeshSkinning.CalcMatrices
+  0,132  pico     0,3     247,0x  Assembly-CSharp.dll!PipaVerse::PesNoChao.LateUpdate() [Invoke]
+  0,130  pico     3,3       1,0x  PV.Lod.Busca
+  0,129  pico     2,8      34,4x  Material.SetPassFast
+  0,127  pico   177,0       1,3x  GameObject.ActivateAwakeRecursively
+  0,126  pico     0,4     247,0x  Assembly-CSharp.dll!PipaVerse::Personagem.Update() [Invoke]
+  0,126  pico     0,3     247,0x  Assembly-CSharp.dll!PipaVerse::Personagem.LateUpdate() [Invoke]
+  0,124  pico     2,2      30,8x  Assembly-CSharp.dll!PipaVerse::AgendaNpc.Update() [Invoke]
+  0,111  pico     2,1      22,0x  UnityEngine.IMGUIModule.dll!UnityEngine::GUIStyle.GetDimensions() [Invoke]
+  0,109  pico     1,6       1,0x  PostLateUpdate.FinishFrameRendering
+  0,102  pico     0,2       0,7x  GPUResidentDrawer:FindRenderersFromMaterialOrMeshJob (Burst)
+  0,098  pico     0,6      53,1x  Physics.OverlapBoxNonAlloc
+  0,097  pico     0,3     185,1x  Assembly-CSharp.dll!PipaVerse.GTA4::SensorImpactoMundo.LateUpdate() [Invoke]
+  0,093  pico     0,3     121,0x  Assembly-CSharp.dll!PipaVerse.Demo::PersonagemMovel.Update() [Invoke]
+  0,087  pico     0,6       1,5x  PxScene.simulate
+  0,086  pico     0,5       1,0x  Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal
+  0,082  pico     0,3       1,0x  WaitForTargetFPS
+  0,078  pico     0,4       1,0x  PV.DemoQuadro
+  0,078  pico     0,3       1,0x  Assembly-CSharp.dll!PipaVerse::TrafegoCidade.Update() [Invoke]
+  0,078  pico     0,3      48,4x  PlayableOutput.PrepareFrame
+  0,077  pico     0,3      22,8x  SynchronizeSimulationToAgentTransforms
+  0,071  pico     0,6       1,0x  SceneCulling
+  0,070  pico     0,3      55,0x  Assembly-CSharp.dll!PipaVerse.GTA4::CerebroNpc.Update() [Invoke]
+  0,070  pico     2,5      36,2x  UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]
+  0,068  pico     1,2       1,0x  Inl_RenderCameraStack
+  0,066  pico     0,3      59,1x  Assembly-CSharp.dll!PipaVerse::VeiculoRodas.LateUpdate() [Invoke]
+  0,064  pico     0,6       0,3x  PrefixSumDrawInstancesJob (Burst)
+  0,062  pico     0,2       1,0x  EarlyUpdate.RendererNotifyInvisible
+  0,061  pico     0,2      21,4x  AnimatorControllerPlayable.PrepareFrame
+  0,060  pico     0,3     120,0x  Assembly-CSharp.dll!PipaVerse::EmpinarComoJogador.Update() [Invoke]
+  0,060  pico     0,4       0,3x  FindDrawInstancesJob (Burst)
+  0,060  pico     0,3       2,1x  Crowd.Proximity.Collect
+  0,060  pico     0,6       1,0x  UnityEngine.UI.dll!UnityEngine.EventSystems::EventSystem.Update() [Invoke]
+  0,059  pico     0,2       1,0x  SynchronizeAgentTransformsToSimulation
+  0,058  pico     6,4       1,0x  Assembly-CSharp.dll!PipaVerse.Audio::SonsCidade.Update() [Invoke]
+  0,058  pico     1,4       2,8x  Animator.PostProcessGraphChanges
+  0,057  pico     0,1       1,0x  FindActiveLights
+  0,056  pico     0,2       1,5x  CalculateLODJob
+  0,056  pico     0,2       1,0x  MeshSkinning.Update
+  0,055  pico     0,1      12,0x  Assembly-CSharp.dll!PipaVerse.Centro::ElevadorTorre.Update() [Invoke]
+  0,055  pico     0,1       5,0x  Assembly-CSharp.dll!PipaVerse::PoseCalculadaGenies.Update() [Invoke]
+  0,054  pico     0,1       2,9x  Assembly-CSharp.dll!PipaVerse.Avatares::ExpressaoFacial.LateUpdate() [Invoke]
+  0,053  pico     0,1      11,3x  Physics.SphereCast
+  0,052  pico     1,8       1,0x  Inl_ScriptableRenderContext.Submit
+  0,052  pico     0,2      19,7x  Assembly-CSharp.dll!PipaVerse::VidaNpc.Update() [Invoke]
+  0,052  pico     0,8       1,5x  PV.EmpinadoresFixo
+  0,052  pico     0,5       5,0x  Canvas.RenderOverlays
+  0,051  pico     4,6       1,0x  Assembly-CSharp.dll!PipaVerse.Avatares::NpcsGenies.Update() [Invoke]
+  0,051  pico     1,3      14,0x  UnityEngine.IMGUIModule.dll!UnityEngine::GUIStyle.GetMeshInfo() [Invoke]
+  0,050  pico     0,2      91,4x  Assembly-CSharp.dll!PipaVerse.GTA4::AtropelamentoTrafego.FixedUpdate() [Invoke]
+  0,050  pico     4,0    1096,7x  GC.Alloc
+  0,049  pico     3,5       1,0x  Assembly-CSharp.dll!PipaVerse.GTA4::VeiculosGTA4.Update() [Invoke]
+  0,049  pico     1,9       1,0x  Inl_UniversalRenderTotal
+  0,047  pico     0,1      21,5x  Animator.ProcessGraph
+  0,047  pico    11,0       0,8x  FindObjectsOfType
+  0,047  pico     0,8       0,1x  PV.Lod.DecidirAnimacao
+  0,047  pico     0,1       1,0x  MeshSkinning.SkinOnGPU
+  0,046  pico     2,9       1,0x  CanvasUpdate.PreRender
+  0,045  pico     0,1      17,7x  Assembly-CSharp.dll!PipaVerse.GTA4::CorpoAtivo.LateUpdate() [Invoke]
+  0,045  pico     0,1      38,0x  Assembly-CSharp.dll!PipaVerse::CaoDeRua.LateUpdate() [Invoke]
+  0,044  pico     0,1      38,0x  Assembly-CSharp.dll!PipaVerse::CaoDeRua.Update() [Invoke]
+  0,043  pico     0,6       0,1x  PV.Lod.Aplicar
+  0,043  pico     0,2       1,5x  AudioManager.FixedUpdate
+  0,042  pico     0,1      83,0x  Assembly-CSharp.dll!PipaVerse::GestosNpc.LateUpdate() [Invoke]
+  0,042  pico     8,7       0,0x  Assembly-CSharp.dll!PipaVerse.GTA4::InstaladorObjetosRua.Start() [Coroutine: MoveNext] [Invoke]
+  0,041  pico     0,2      21,8x  AnimationClipPlayable.EvaluateClip
+  0,040  pico     1,1       1,0x  Assembly-CSharp.dll!PipaVerse.Mundo::DiagnosticoDesempenho.Update() [Invoke]
+  0,039  pico     0,1      16,5x  AudioSource.Update
+  0,038  pico     0,1       0,6x  Director.HouseKeeping
+  0,038  pico     0,5       1,0x  UGUI.Rendering.UpdateBatches
+  0,038  pico     0,2       1,6x  ObjectDispatcher.CollectInstancesAndTransformsJob
+  0,038  pico     0,1       1,0x  Assembly-CSharp.dll!PipaVerse::CicloDiaNoite.Update() [Invoke]
+  0,037  pico     0,1      59,1x  Assembly-CSharp.dll!PipaVerse.GTA4::LuzesVeiculo.Update() [Invoke]
+  0,035  pico     0,1      21,5x  Animators.ProcessGraphJob
+  0,034  pico     0,2       6,3x  Physics.BoxCastNonAlloc
+  0,033  pico     0,2       1,0x  ExecuteRenderGraph
+  0,033  pico     0,1      55,0x  Assembly-CSharp.dll!PipaVerse.GTA4::AmbienteNpc.Update() [Invoke]
+  0,033  pico     0,7       1,6x  Animator.SetupControllerDataSet
+  0,033  pico     0,1       2,0x  NavMeshManager
+  0,033  pico     0,2       2,3x  Animator.WriteTransforms
+  0,032  pico     0,3      21,5x  Animators.PrepareFirstPass
+  0,032  pico     0,3       1,0x  Inl_Forward+ Setup
+  0,030  pico     0,1       1,0x  Assembly-CSharp.dll!PipaVerse.GTA4::ClimaHorario.LateUpdate() [Invoke]
+  0,030  pico     0,9       1,0x  ClipperRegistry.Cull
+  0,030  pico     0,5     106,4x  EngineJob
+  0,029  pico     0,1       1,0x  GPUResidentDrawer.TransformInstances
+  0,029  pico     0,1       1,0x  AudioManager.Update
+  0,029  pico     0,3       1,0x  SSAO
+  0,028  pico     0,2       6,4x  Physics.OverlapSphereNonAlloc
+  0,028  pico     0,1       4,7x  Assembly-CSharp.dll!PipaVerse.Avatares::SemPenetracao.LateUpdate() [Invoke]
+  0,028  pico     0,1       1,0x  Assembly-CSharp.dll!PipaVerse.GTA4::EntradaLuta.Update() [Invoke]
+  0,028  pico     4,6       0,0x  GC.Collect
+  0,028  pico     0,2       3,0x  Assembly-CSharp.dll!PipaVerse::Bebendo.LateUpdate() [Invoke]
+  0,027  pico     0,1       1,0x  Assembly-CSharp.dll!PipaVerse::Telefonando.LateUpdate() [Invoke]
+  0,027  pico     0,1       1,0x  Inl_Setup Light Constants
+  0,027  pico    40,3       0,0x  Shader.MainThreadCleanup
+--- TOTAL dos blocos (ms/quadro)
+ 27,188       1,0x  PlayerLoop
+  5,910       1,0x  Update.ScriptRunBehaviourUpdate
+  5,908       1,0x  BehaviourUpdate
+  4,978       1,0x  PostLateUpdate.ProfilerEndFrame
+  4,975       1,0x  Profiler.FlushCounters
+  4,666       1,0x  Profiler.FlushMemoryCounters
+  4,571       1,0x  PostLateUpdate.FinishFrameRendering
+  4,405       1,0x  UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+  4,378       1,0x  Inl_UniversalRenderTotal
+  4,121       1,0x  Inl_RenderCameraStack
+  3,194       1,0x  PreLateUpdate.ScriptRunBehaviourLateUpdate
+  3,193       1,0x  LateBehaviourUpdate
+  2,010       1,0x  Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal
+  1,902      81,0x  WaitForJobGroupID
+  1,754       1,0x  Assembly-CSharp.dll!PipaVerse::Jogo.Update() [Invoke]
+  1,585       1,0x  Inl_ScriptableRenderContext.Submit
+  1,384       1,0x  UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal
+  1,343       1,0x  CullScriptable
+  1,317       1,5x  FixedUpdate.PhysicsFixedUpdate
+  1,167       1,0x  PV.PassosFixos
+  1,063       5,5x  CoroutinesDelayedCalls
+  1,058       1,0x  Update.ScriptRunDelayedDynamicFrameRate
+  0,927       0,5x  Assembly-CSharp.dll!PipaVerse::PercursoTeste.Andar() [Coroutine: MoveNext] [Invoke]
+  0,922       1,0x  Assembly-CSharp.dll!PipaVerse::LodPersonagens.Update() [Invoke]
+  0,893       1,5x  Physics.RunSimulationStage
+  0,892       1,5x  Physics.Simulate
+  0,892       1,5x  PxScene.simulate
+  0,876      36,2x  UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]
+  0,830       1,0x  GPUResidentDrawer
+  0,795       1,0x  PostLateUpdate.UpdateAllRenderers
+  0,754       2,0x  FinalizeUpdateRendererBoundingVolumes
+  0,736     168,0x  Physics.Raycast
+  0,716       2,0x  NavMeshManager
+  0,707       1,0x  PreUpdate.AIUpdate
+  0,696       1,0x  PV.Lod.AnimarPorDistancia
+  0,588     106,4x  EngineJob
+  0,569       4,0x  ObjectDispatcher.CollectInstancesAndTransforms
+  0,566      15,4x  JobHandle.Complete
+  0,560       2,0x  GPUResidentDrawer.ProcessRenderers
+  0,546      83,0x  Assembly-CSharp.dll!PipaVerse.Avatares::PesNoChaoNpc.LateUpdate() [Invoke]
+  0,512       3,5x  SkinnedMeshFinalizeUpdate
+  0,461       1,5x  PV.EmpinadoresFixo
+  0,418       1,5x  PV.MoradoresFixo
+  0,404      22,5x  Animators.Update
+  0,397       1,5x  FinalizeUpdateTask
+  0,389       1,0x  Inl_RenderPipeline.BeginCameraRendering
+  0,384      59,1x  Assembly-CSharp.dll!PipaVerse::Motorista.Update() [Invoke]
+  0,380      58,6x  TransformChangeSystem
+  0,380       1,5x  PV.Missao.Pipas
+  0,374       0,5x  Destroy
+  0,347       1,0x  EarlyUpdate.UpdateTextureStreamingManager
+  0,346       1,0x  TextureStreamingManager.Update
+  0,335       1,0x  GPUResidentDrawer.TransformMeshRenderers
+  0,333       1,0x  TextureStreamingManager.UpdateRenderers
+  0,323       5,2x  Idle
+  0,306       1,0x  PostLateUpdate.UpdateAllSkinnedMeshes
+  0,301       1,0x  MeshSkinning.Update
+  0,290       1,0x  Profiler.CollectLegacyStats
+  0,281      38,0x  Assembly-CSharp.dll!PipaVerse::NavegacaoNpc.Update() [Invoke]
+  0,280       1,5x  Physics.FetchPhysXResults
+  0,276       1,5x  Physics.SwapPhysXBuffersJob
+  0,273       2,0x  Profiler.CollectAudioStats
+  0,263       1,5x  Physics.PublishResultsStage
+  0,254       1,5x  Physics.ReadTransforms
+  0,253       1,5x  Physics.UpdateRigidbodies
+  0,246       1,0x  MeshRendererFinalizeUpdate
+  0,245       1,0x  Inl_RecordRenderGraph
+  0,245      22,8x  SynchronizeSimulationToAgentTransforms
+  0,223       1,5x  FixedUpdate.ScriptRunBehaviourFixedUpdate
+  0,222       1,5x  FixedBehaviourUpdate
+  0,221       1,0x  PV.Mapa
+  0,219      38,0x  Assembly-CSharp.dll!PipaVerse::CaoDeRua.LateUpdate() [Invoke]
+  0,213      40,3x  Assembly-CSharp.dll!PipaVerse::CaudaFisica.LateUpdate() [Invoke]
+  0,208       1,0x  Inl_ExecuteRenderGraph
+  0,204       1,0x  Update.DirectorUpdate
+  0,202       1,0x  Inl_RenderPipeline.EndContextRendering
+  0,191     108,0x  Assembly-CSharp.dll!PipaVerse.Avatares::AvatarJogador.LateUpdate() [Invoke]
+  0,187      30,8x  Assembly-CSharp.dll!PipaVerse::AgendaNpc.Update() [Invoke]
+  0,187       5,1x  Assembly-CSharp.dll!PipaVerse::PoseCalculadaGenies.LateUpdate() [Invoke]
+  0,186       8,1x  Director.ProcessFrame
+  0,179       1,0x  PV.MoradoresAtualizar
+  0,179       1,0x  PostLateUpdate.PlayerUpdateCanvases
+  0,176      59,0x  Assembly-CSharp.dll!::NVBoids.LateUpdate() [Invoke]
+  0,176       8,1x  Director.PrepareFrame
+  0,175      21,5x  Animators.ProcessGraphJob
+  0,173     121,0x  Assembly-CSharp.dll!PipaVerse::CarretelNaMao.LateUpdate() [Invoke]
+  0,162       1,0x  UIEvents.WillRenderCanvases
+  0,162       1,0x  UGUI.Rendering.UpdateBatches
+  0,161     247,0x  Assembly-CSharp.dll!PipaVerse::PesNoChao.LateUpdate() [Invoke]
+  0,160       1,5x  Physics.PrepareSimulationStage
+  0,158       1,5x  Physics.SyncTransforms
+  0,157       2,3x  UpdateRendererBoundingVolumes
+  0,148      32,6x  Physics.RaycastNonAlloc
+  0,148     121,0x  Assembly-CSharp.dll!PipaVerse.Demo::PersonagemMovel.Update() [Invoke]
+  0,148       1,5x  PV.JogadorFixo
+  0,147       1,0x  GPUResidentDrawer.DispatchChanges
+  0,146       1,3x  GameObject.ActivateAwakeRecursively
+  0,141      41,5x  GameObject.Deactivate
+  0,140       1,0x  GPUResidentDrawer.ProcessRendererMaterialAndMeshChanges
+  0,139      48,4x  PlayableOutput.PrepareFrame
+  0,135       1,5x  PV.MoradoresVisual
+  0,133       1,0x  PV.Lod.Busca
+  0,133      43,5x  MeshSkinning.CalcMatrices
+  0,131     185,1x  Assembly-CSharp.dll!PipaVerse.GTA4::SensorImpactoMundo.LateUpdate() [Invoke]
+  0,130       1,0x  GPUResidentDrawer.TransformInstances
+  0,129       0,7x  GPUResidentDrawer.FindRenderersFromMaterialsOrMeshes
+  0,126     247,0x  Assembly-CSharp.dll!PipaVerse::Personagem.Update() [Invoke]
+  0,126     247,0x  Assembly-CSharp.dll!PipaVerse::Personagem.LateUpdate() [Invoke]
+  0,123       2,0x  Shadows.PrepareDrawShadows
+  0,122       1,0x  TimeUpdate.WaitForLastPresentationAndUpdateTime
+  0,118       1,0x  WaitForTargetFPS
+  0,111      12,0x  Assembly-CSharp.dll!PipaVerse::Galinha.Update() [Invoke]
+  0,108       1,0x  PostLateUpdate.UpdateAudio
+  0,106       1,0x  SynchronizeAgentTransformsToSimulation
+  0,106       1,0x  AudioManager.Update
+  0,105       1,0x  PreLateUpdate.DirectorUpdateAnimationEnd
+  0,102       1,0x  Assembly-CSharp.dll!PipaVerse.AvatarProprio::FormaCorpoOssosLote.LateUpdate() [Invoke]
+  0,099       1,0x  MeshSkinning.SkinOnGPU
+  0,098      53,1x  Physics.OverlapBoxNonAlloc
+  0,091       2,8x  Animator.PostProcessGraphChanges
+  0,089       1,0x  UnityEngine.UIModule.dll!UnityEngine::Canvas.SendWillRenderCanvases() [Invoke]
+  0,083       1,0x  PV.DemoQuadro
+  0,082      10,0x  Assembly-CSharp.dll!PipaVerse::Gato.Update() [Invoke]
+  0,082       1,0x  Render
+  0,080       1,0x  Assembly-CSharp.dll!PipaVerse::TrafegoCidade.Update() [Invoke]
+  0,076       0,3x  DestroyDrawInstances
+  0,075      45,2x  Animators.WriteJob
+  0,073       1,5x  Physics.CalculateChangedColliderTransforms
+  0,070      55,0x  Assembly-CSharp.dll!PipaVerse.GTA4::CerebroNpc.Update() [Invoke]
+  0,066      59,1x  Assembly-CSharp.dll!PipaVerse::VeiculoRodas.LateUpdate() [Invoke]
+  0,063       1,0x  Assembly-CSharp.dll!PipaVerse.Audio::SonsCidade.Update() [Invoke]
+  0,062       1,0x  EarlyUpdate.RendererNotifyInvisible
+  0,061     120,0x  Assembly-CSharp.dll!PipaVerse::EmpinarComoJogador.Update() [Invoke]
+  0,060       2,1x  Crowd.Proximity.Collect
+  0,060       1,0x  UnityEngine.UI.dll!UnityEngine.EventSystems::EventSystem.Update() [Invoke]
+  0,059       2,9x  Assembly-CSharp.dll!PipaVerse.Avatares::ExpressaoFacial.LateUpdate() [Invoke]
+  0,058       1,0x  Assembly-CSharp.dll!PipaVerse.Avatares::NpcsGenies.Update() [Invoke]
+  0,057      21,4x  AnimatorControllerPlayable.PrepareFrame
+  0,057       1,0x  PreUpdate.SendMouseEvents
+  0,056       1,0x  PreLateUpdate.DirectorUpdateAnimationBegin
+  0,056       1,0x  Monobehaviour.OnMouse_
+  0,056      12,0x  Assembly-CSharp.dll!PipaVerse.Centro::ElevadorTorre.Update() [Invoke]
+  0,055       5,0x  Assembly-CSharp.dll!PipaVerse::PoseCalculadaGenies.Update() [Invoke]
+  0,055       1,0x  UnityEngine.InputLegacyModule.dll!UnityEngine::SendMouseEvents.DoSendMouseEvents() [Invoke]
+  0,053      91,4x  Assembly-CSharp.dll!PipaVerse.GTA4::AtropelamentoTrafego.FixedUpdate() [Invoke]
+  0,053      11,3x  Physics.SphereCast
+  0,052      19,7x  Assembly-CSharp.dll!PipaVerse::VidaNpc.Update() [Invoke]
+  0,051       1,0x  Assembly-CSharp.dll!PipaVerse.GTA4::VeiculosGTA4.Update() [Invoke]
+  0,050       1,0x  CanvasUpdate.PreRender
+  0,049       2,0x  PlayerConnection.Poll
+  0,047       0,8x  FindObjectsOfType
+  0,047       0,1x  PV.Lod.DecidirAnimacao
+  0,046      17,7x  Assembly-CSharp.dll!PipaVerse.GTA4::CorpoAtivo.LateUpdate() [Invoke]
+  0,045    1096,7x  GC.Alloc
+  0,044       0,0x  Assembly-CSharp.dll!PipaVerse.GTA4::InstaladorObjetosRua.Start() [Coroutine: MoveNext] [Invoke]
+  0,044       1,5x  FixedUpdate.AudioFixedUpdate
+  0,044       0,1x  PV.Lod.Aplicar
+  0,044      38,0x  Assembly-CSharp.dll!PipaVerse::CaoDeRua.Update() [Invoke]
+  0,043       1,5x  AudioManager.FixedUpdate
+  0,042      83,0x  Assembly-CSharp.dll!PipaVerse::GestosNpc.LateUpdate() [Invoke]

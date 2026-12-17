@@ -1,0 +1,18 @@
+Agente EE (cpu-quadro), 05/11/2026 — CPU da thread principal. Editor PRINCIPAL em Play, Ultra, tela 1106x503, percurso curto
+(PercursoTeste, Vila do Alto -> Centro), Profiler sem Deep, 300 quadros por amostra (EE_perfil.cs). Save conferido com cmp: igual.
+
+Ponto de partida (build 05/11f, Alta, andando): 35 fps, CPU 28 ms, render thread 13-18 ms, GPU 13 ms.
+
+ms/quadro (TOTAL do marcador, editor)        antes_andando1  antes_2  | depois_andando1  depois_2
+FormaCorpoOssos (112 LateUpdate)  -> Lote     2,17           2,17     | 0,34 (Lote)      0,25 (Lote)
+NVBoids.LateUpdate (59 bandos)                0,95           0,95     | 0,40             0,35
+ossos repostos pelo lote: 4.723 (83 personagens) / 4.894 (86), maior diferença osso x posição guardada = 0,000 mm
+aves (aves.txt): 721 pássaros, todos andaram em 1,5 s (perto 26/26, 150-300 m 202/202, >300 m 493/493)
+
+Os outros maiores (sem mexer; ver relatório): editor, depois_2
+  render no editor (DoRenderLoop, inclui Submit)  16,2
+  TingirFila.Envolver (TingirRoupas, Texture2D.Compress 2,7x/quadro)  4,7  (orçamento fixo OrcamentoMs = 4,0 ms/quadro)
+  Jogo.Update 2,2 | Motorista.Update (196) 1,96 | LodPersonagens.Update 1,62 (pico 6,3) | UpdateFunction.Invoke (PlayerLoop de terceiros) 1,45
+  Física (PhysicsFixedUpdate, 3,5 passos/quadro no editor lento) 1,93 | PesNoChaoNpc 0,82 | PesNoChao 0,48 | GetComponent nulo 333x/quadro 0,84 (só editor)
+Arquivos: perfil_antes_andando1.txt, perfil_antes_2.txt, perfil_depois_andando1.txt (ainda carregando: Missao.MontarMundo), perfil_depois_2.txt,
+          aves.txt, play_depois_202011.png

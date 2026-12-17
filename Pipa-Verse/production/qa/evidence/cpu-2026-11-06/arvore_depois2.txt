@@ -1,0 +1,302 @@
+árvore depois2 — 1500 quadros (ms/quadro TOTAL | chamadas/quadro | caminho)
+ 27,188     1,0x PlayerLoop
+  0,372     0,4x   Destroy
+  0,135     0,4x     GameObject.Deactivate
+  0,135     0,3x       GameObject.ActivateAwakeRecursively
+  0,062     1,0x   EarlyUpdate.RendererNotifyInvisible
+  0,347     1,0x   EarlyUpdate.UpdateTextureStreamingManager
+  0,346     1,0x     TextureStreamingManager.Update
+  0,333     1,0x       TextureStreamingManager.UpdateRenderers
+  0,044     1,5x   FixedUpdate.AudioFixedUpdate
+  0,043     1,5x     AudioManager.FixedUpdate
+  1,317     1,5x   FixedUpdate.PhysicsFixedUpdate
+  0,160     1,5x     Physics.PrepareSimulationStage
+  0,158     1,5x       Physics.SyncTransforms
+  0,073     1,5x         Physics.CalculateChangedColliderTransforms
+  0,073     1,5x           TransformChangeSystem
+  0,060     1,0x             WaitForJobGroupID
+  0,037     0,9x               EngineJob
+  0,036     0,9x                 TransformChangeSystem
+  0,263     1,5x     Physics.PublishResultsStage
+  0,254     1,5x       Physics.ReadTransforms
+  0,253     1,5x         Physics.UpdateRigidbodies
+  0,893     1,5x     Physics.RunSimulationStage
+  0,892     1,5x       Physics.Simulate
+  0,892     1,5x         PxScene.simulate
+  0,397     1,5x           FinalizeUpdateTask
+  0,280     1,5x           Physics.FetchPhysXResults
+  0,276     1,5x             Physics.SwapPhysXBuffersJob
+  0,223     1,5x   FixedUpdate.ScriptRunBehaviourFixedUpdate
+  0,222     1,5x     FixedBehaviourUpdate
+  0,053    91,4x       Assembly-CSharp.dll!PipaVerse.GTA4::AtropelamentoTrafego.FixedUpdate() [Invoke]
+  0,830     1,0x   GPUResidentDrawer
+  0,829     1,0x     UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]
+  0,147     1,0x       GPUResidentDrawer.DispatchChanges
+  0,117     1,0x         ObjectDispatcher.CollectInstancesAndTransforms
+  0,105     1,0x           ObjectDispatcher.CollectInstancesAndTransforms
+  0,091     1,0x             TransformChangeSystem
+  0,086     1,0x               WaitForJobGroupID
+  0,063     1,1x                 EngineJob
+  0,062     1,1x                   TransformChangeSystem
+  0,031     1,0x       GPUResidentDrawer.ProcessLODGroups
+  0,140     0,7x       GPUResidentDrawer.ProcessRendererMaterialAndMeshChanges
+  0,129     0,7x         GPUResidentDrawer.FindRenderersFromMaterialsOrMeshes
+  0,121     0,7x           JobHandle.Complete
+  0,120     0,7x             WaitForJobGroupID
+  0,102     0,7x               GPUResidentDrawer:FindRenderersFromMaterialOrMeshJob (Burst)
+  0,448     1,0x       GPUResidentDrawer.ProcessRenderers
+  0,112     1,0x         GPUResidentDrawer.ProcessRenderers
+  0,076     0,3x           DestroyDrawInstances
+  0,066     0,3x             JobHandle.Complete
+  0,066     0,3x               WaitForJobGroupID
+  0,058     0,3x                 FindDrawInstancesJob (Burst)
+  0,335     1,0x         GPUResidentDrawer.TransformMeshRenderers
+  0,130     1,0x           GPUResidentDrawer.TransformInstances
+  0,068     2,0x             JobHandle.Complete
+  0,065     2,0x               WaitForJobGroupID
+  0,178     1,0x           ObjectDispatcher.CollectInstancesAndTransforms
+  0,169     1,0x             ObjectDispatcher.CollectInstancesAndTransforms
+  0,107     1,0x               TransformChangeSystem
+  0,102     1,0x                 WaitForJobGroupID
+  0,082     1,0x                   EngineJob
+  0,081     1,0x                     TransformChangeSystem
+  0,059     1,0x               WaitForJobGroupID
+  0,034     1,2x                 EngineJob
+  0,033     1,2x                   ObjectDispatcher.CollectInstancesAndTransformsJob
+  4,571     1,0x   PostLateUpdate.FinishFrameRendering
+  4,405     1,0x     reModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+  4,378     1,0x       Inl_UniversalRenderTotal
+  4,121     1,0x         Inl_RenderCameraStack
+  0,389     1,0x           Inl_RenderPipeline.BeginCameraRendering
+  1,585     1,0x           Inl_ScriptableRenderContext.Submit
+  0,123     2,0x             Shadows.PrepareDrawShadows
+  0,057     1,0x               EndRenderQueueExtraction
+  0,039     1,0x                 QueuePrepareIntegrateMainThreadObjects
+  0,053     1,0x               afterCullingOutputReady.Invoke
+  1,384     1,0x             UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal
+  1,371     1,0x               ExecuteRenderGraph
+  0,162     1,0x                 Draw Main Light Shadowmap
+  0,161     1,0x                   MainLightShadow
+  0,157     2,0x                     Shadows.ExecuteDrawShadows
+  0,040     2,0x                       Shadows.ScheduleRenderJobs
+  0,107     1,0x                       WaitForJobGroupID
+  0,054     0,9x                         Idle
+  0,214     1,0x                 DrawDepthNormalPrepass
+  0,212     1,0x                   RenderLoop.ScheduleDraw
+  0,060     1,0x                     RenderLoop.ScheduleDraw
+  0,149     1,0x                     WaitForJobGroupID
+  0,102     0,7x                       Idle
+  0,120     1,0x                 DrawOpaqueObjects
+  0,119     2,0x                   RenderLoop.ScheduleDraw
+  0,114     2,0x                     RenderLoop.ScheduleDraw
+  0,659     2,0x                 DrawScreenSpaceUI
+  0,108     1,0x                   UIEvents.CanvasManagerRenderOverlays
+  0,108     1,0x                     UI.RenderOverlays
+  0,102     5,0x                       Canvas.RenderOverlays
+  0,051    14,4x                         Material.SetPassFast
+  0,543     1,0x                   UIEvents.IMGUIRenderOverlays
+  0,541     1,0x                     GUI.Repaint
+  0,065    18,0x                       Material.SetPassFast
+  0,111    22,0x                       UnityEngine.IMGUIModule.dll!UnityEngine::GUIStyle.GetDimensions() [Invoke]
+  0,051    14,0x                       UnityEngine.IMGUIModule.dll!UnityEngine::GUIStyle.GetMeshInfo() [Invoke]
+  0,077     1,0x                 DrawTransparentObjects
+  0,076     2,0x                   RenderLoop.ScheduleDraw
+  0,073     1,0x                     RenderLoop.ScheduleDraw
+  0,031     1,0x                 SSAO
+  2,010     1,0x           Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal
+  1,343     1,0x             CullScriptable
+  0,491     1,0x               CullResults.CreateSharedRendererScene
+  0,479     1,0x                 EndRenderQueueExtraction
+  0,199     1,0x                   QueuePrepareIntegrateMainThreadObjects
+  0,278     1,0x                   WaitForJobGroupID
+  0,208     2,4x                     EngineJob
+  0,208     2,4x                       ExecuteRenderQueueJob
+  0,186     1,0x               PrepareSceneCullingParameters
+  0,078     1,0x                 LOD.ComputeLOD
+  0,077     1,0x                   LOD.ComputeLOD
+  0,075     1,0x                     WaitForJobGroupID
+  0,057     1,5x                       EngineJob
+  0,056     1,5x                         CalculateLODJob
+  0,087     1,0x                 WaitForJobGroupID
+  0,069     1,0x                   EngineJob
+  0,068     1,0x                     TransformChangeSystem
+  0,627     1,0x               SceneCulling
+  0,342     1,0x                 CoreModule.dll!UnityEngine.Rendering::BatchRendererGroup.InvokeOnPerformCulling() [Invoke]
+  0,235     0,3x                   JobHandle.Complete
+  0,235     0,3x                     WaitForJobGroupID
+  0,164     0,3x                       BuildDrawListsJob (Burst)
+  0,064     0,3x                       PrefixSumDrawInstancesJob (Burst)
+  0,072     1,0x                 CullAllVisibleLights
+  0,057     1,0x                   FindActiveLights
+  0,101     1,0x                 CullSendEvents
+  0,098     1,0x                   afterCullingOutputReady.Invoke
+  0,033     1,0x                 WaitForJobGroupID
+  0,038     1,0x             CullShadowCastersScriptable
+  0,031     1,0x               CoreModule.dll!UnityEngine.Rendering::BatchRendererGroup.InvokeOnPerformCulling() [Invoke]
+  0,208     1,0x             Inl_ExecuteRenderGraph
+  0,056     1,0x               Inl_Setup Forward Lights
+  0,054     1,0x                 Inl_Setup Light Constants
+  0,245     1,0x             Inl_RecordRenderGraph
+  0,233     1,0x               Inl_On Record Render Graph
+  0,036     1,0x                 Inl_Forward+ Setup
+  0,031     1,0x             Inl_UniversalRenderPipeline.CreateRenderingData
+  0,032     1,0x           Inl_UpdateVolumeFramework
+  0,030     1,0x             VolumeManager.Update
+  0,202     1,0x         Inl_RenderPipeline.EndContextRendering
+  0,179     2,0x           JobHandle.Complete
+  0,173     1,0x             WaitForJobGroupID
+  0,160     1,0x               InstanceDataSystem:UpdateCompactedInstanceVisibilityJob (Burst)
+  0,179     1,0x   PostLateUpdate.PlayerUpdateCanvases
+  0,162     1,0x     UIEvents.WillRenderCanvases
+  0,162     1,0x       UGUI.Rendering.UpdateBatches
+  0,089     1,0x         UnityEngine.UIModule.dll!UnityEngine::Canvas.SendWillRenderCanvases() [Invoke]
+  0,074     0,7x           Render
+  0,043     0,7x             CanvasUpdate.PreRender
+  4,978     1,0x   PostLateUpdate.ProfilerEndFrame
+  4,975     1,0x     Profiler.FlushCounters
+  0,290     1,0x       Profiler.CollectLegacyStats
+  0,273     2,0x         Profiler.CollectAudioStats
+  4,666     1,0x       Profiler.FlushMemoryCounters
+  0,795     1,0x   PostLateUpdate.UpdateAllRenderers
+  0,754     1,0x     FinalizeUpdateRendererBoundingVolumes
+  0,246     1,0x       MeshRendererFinalizeUpdate
+  0,245     1,0x         WaitForJobGroupID
+  0,157     1,0x           EngineJob
+  0,156     1,0x             UpdateRendererBoundingVolumes
+  0,033     0,4x           Idle
+  0,507     1,0x       SkinnedMeshFinalizeUpdate
+  0,347     2,0x         WaitForJobGroupID
+  0,235     1,2x           Idle
+  0,306     1,0x   PostLateUpdate.UpdateAllSkinnedMeshes
+  0,301     1,0x     MeshSkinning.Update
+  0,114    36,5x       MeshSkinning.CalcMatrices
+  0,099     1,0x       MeshSkinning.SkinOnGPU
+  0,031     0,5x       WaitForJobGroupID
+  0,108     1,0x   PostLateUpdate.UpdateAudio
+  0,106     1,0x     AudioManager.Update
+  0,038     1,0x       Audio.FMODSystemUpdate
+  0,039    16,5x       AudioSource.Update
+  0,056     1,0x   PreLateUpdate.DirectorUpdateAnimationBegin
+  0,044     1,0x     Director.ProcessFrame
+  0,043     1,0x       Animators.Update
+  0,105     1,0x   PreLateUpdate.DirectorUpdateAnimationEnd
+  0,104     1,0x     Director.ProcessFrame
+  0,104     1,0x       Animators.Update
+  0,039     2,2x         Animators.WriteJob
+  0,036     2,1x           WaitForJobGroupID
+  0,034     1,0x         WaitForJobGroupID
+  0,036     1,0x   PreLateUpdate.ParticleSystemBeginUpdateAll
+  0,036     1,0x     ParticleSystem.Update
+  3,194     1,0x   PreLateUpdate.ScriptRunBehaviourLateUpdate
+  3,193     1,0x     LateBehaviourUpdate
+  0,176    59,0x       Assembly-CSharp.dll!::NVBoids.LateUpdate() [Invoke]
+  0,102     1,0x       Assembly-CSharp.dll!PipaVerse.AvatarProprio::FormaCorpoOssosLote.LateUpdate() [Invoke]
+  0,087     1,0x         JobHandle.Complete
+  0,087     1,0x           WaitForJobGroupID
+  0,191   108,0x       Assembly-CSharp.dll!PipaVerse.Avatares::AvatarJogador.LateUpdate() [Invoke]
+  0,059     2,9x       Assembly-CSharp.dll!PipaVerse.Avatares::ExpressaoFacial.LateUpdate() [Invoke]
+  0,546    83,0x       Assembly-CSharp.dll!PipaVerse.Avatares::PesNoChaoNpc.LateUpdate() [Invoke]
+  0,335    95,8x         Physics.Raycast
+  0,031     4,7x       Assembly-CSharp.dll!PipaVerse.Avatares::SemPenetracao.LateUpdate() [Invoke]
+  0,030     1,0x       Assembly-CSharp.dll!PipaVerse.GTA4::ClimaHorario.LateUpdate() [Invoke]
+  0,046    17,7x       Assembly-CSharp.dll!PipaVerse.GTA4::CorpoAtivo.LateUpdate() [Invoke]
+  0,131   185,1x       Assembly-CSharp.dll!PipaVerse.GTA4::SensorImpactoMundo.LateUpdate() [Invoke]
+  0,034     6,3x         Physics.BoxCastNonAlloc
+  0,219    38,0x       Assembly-CSharp.dll!PipaVerse::CaoDeRua.LateUpdate() [Invoke]
+  0,174    17,9x         Physics.Raycast
+  0,173   121,0x       Assembly-CSharp.dll!PipaVerse::CarretelNaMao.LateUpdate() [Invoke]
+  0,213    40,3x       Assembly-CSharp.dll!PipaVerse::CaudaFisica.LateUpdate() [Invoke]
+  0,042    83,0x       Assembly-CSharp.dll!PipaVerse::GestosNpc.LateUpdate() [Invoke]
+  0,126   247,0x       Assembly-CSharp.dll!PipaVerse::Personagem.LateUpdate() [Invoke]
+  0,161   247,0x       Assembly-CSharp.dll!PipaVerse::PesNoChao.LateUpdate() [Invoke]
+  0,187     5,1x       Assembly-CSharp.dll!PipaVerse::PoseCalculadaGenies.LateUpdate() [Invoke]
+  0,066    59,1x       Assembly-CSharp.dll!PipaVerse::VeiculoRodas.LateUpdate() [Invoke]
+  0,707     1,0x   PreUpdate.AIUpdate
+  0,698     1,0x     NavMeshManager
+  0,106     1,0x       SynchronizeAgentTransformsToSimulation
+  0,042     1,0x         WaitForJobGroupID
+  0,169     1,0x       SynchronizeSimulationToAgentTransforms
+  0,158     2,0x         WaitForJobGroupID
+  0,122     4,2x           EngineJob
+  0,121     4,2x             TransformChangeSystem
+  0,343     6,0x       WaitForJobGroupID
+  0,139    12,0x         EngineJob
+  0,060     2,1x           Crowd.Proximity.Collect
+  0,044     1,0x         Idle
+  0,057     1,0x   PreUpdate.SendMouseEvents
+  0,056     1,0x     Monobehaviour.OnMouse_
+  0,055     1,0x       nityEngine.InputLegacyModule.dll!UnityEngine::SendMouseEvents.DoSendMouseEvents() [Invoke]
+  0,031     1,0x         Physics.Raycast
+  0,122     1,0x   TimeUpdate.WaitForLastPresentationAndUpdateTime
+  0,118     1,0x     WaitForTargetFPS
+  0,204     1,0x   Update.DirectorUpdate
+  0,163     1,0x     Director.PrepareFrame
+  0,090     2,7x       Animator.PostProcessGraphChanges
+  0,033     1,6x         Animator.SetupControllerDataSet
+  0,056     1,0x       WaitForJobGroupID
+  0,035    26,1x         EngineJob
+  0,033    26,1x           Director.PrepareFrameJob
+  0,038     0,6x     Director.ProcessFrame
+  0,038     0,6x       Director.HouseKeeping
+  5,910     1,0x   Update.ScriptRunBehaviourUpdate
+  5,908     1,0x     BehaviourUpdate
+  0,063     1,0x       Assembly-CSharp.dll!PipaVerse.Audio::SonsCidade.Update() [Invoke]
+  0,057     0,0x       Assembly-CSharp.dll!PipaVerse.Avatares::NpcsGenies.Update() [Invoke]
+  0,056    12,0x       Assembly-CSharp.dll!PipaVerse.Centro::ElevadorTorre.Update() [Invoke]
+  0,148   121,0x       Assembly-CSharp.dll!PipaVerse.Demo::PersonagemMovel.Update() [Invoke]
+  0,052    11,6x         Physics.Raycast
+  0,035    55,0x       Assembly-CSharp.dll!PipaVerse.GTA4::AmbienteNpc.Update() [Invoke]
+  0,070    55,0x       Assembly-CSharp.dll!PipaVerse.GTA4::CerebroNpc.Update() [Invoke]
+  0,038    55,0x       Assembly-CSharp.dll!PipaVerse.GTA4::DesvioNpc.Update() [Invoke]
+  0,037    59,1x       Assembly-CSharp.dll!PipaVerse.GTA4::LuzesVeiculo.Update() [Invoke]
+  0,050     0,0x       Assembly-CSharp.dll!PipaVerse.GTA4::VeiculosGTA4.Update() [Invoke]
+  0,040     1,0x       Assembly-CSharp.dll!PipaVerse.Mundo::DiagnosticoDesempenho.Update() [Invoke]
+  0,187    30,8x       Assembly-CSharp.dll!PipaVerse::AgendaNpc.Update() [Invoke]
+  0,062    16,0x         SynchronizeSimulationToAgentTransforms
+  0,044    38,0x       Assembly-CSharp.dll!PipaVerse::CaoDeRua.Update() [Invoke]
+  0,038     1,0x       Assembly-CSharp.dll!PipaVerse::CicloDiaNoite.Update() [Invoke]
+  0,061   120,0x       Assembly-CSharp.dll!PipaVerse::EmpinarComoJogador.Update() [Invoke]
+  0,111    12,0x       Assembly-CSharp.dll!PipaVerse::Galinha.Update() [Invoke]
+  0,031     6,4x         Physics.Raycast
+  0,038     6,3x         Physics.SphereCast
+  0,082    10,0x       Assembly-CSharp.dll!PipaVerse::Gato.Update() [Invoke]
+  0,053     5,0x         Physics.Raycast
+  1,754     1,0x       Assembly-CSharp.dll!PipaVerse::Jogo.Update() [Invoke]
+  0,083     1,0x         PV.DemoQuadro
+  0,221     1,0x         PV.Mapa
+  0,179     1,0x         PV.MoradoresAtualizar
+  1,167     1,0x         PV.PassosFixos
+  0,461     1,5x           PV.EmpinadoresFixo
+  0,380     1,5x             PV.Missao.Pipas
+  0,148     1,5x           PV.JogadorFixo
+  0,418     1,5x           PV.MoradoresFixo
+  0,135     1,5x           PV.MoradoresVisual
+  0,922     1,0x       Assembly-CSharp.dll!PipaVerse::LodPersonagens.Update() [Invoke]
+  0,696     1,0x         PV.Lod.AnimarPorDistancia
+  0,256    20,5x           Animators.Update
+  0,153    20,5x             Animators.ProcessGraphJob
+  0,119    20,5x               WaitForJobGroupID
+  0,092    20,5x                 EngineJob
+  0,078    20,5x                   Animator.ProcessGraph
+  0,039    20,8x                     AnimationClipPlayable.EvaluateClip
+  0,037    38,7x             Animators.WriteJob
+  0,033     2,0x               WaitForJobGroupID
+  0,108    20,5x           PlayableOutput.PrepareFrame
+  0,057    20,5x             AnimatorControllerPlayable.PrepareFrame
+  0,044     0,1x         PV.Lod.Aplicar
+  0,133     0,1x         PV.Lod.Busca
+  0,047     0,1x         PV.Lod.DecidirAnimacao
+  0,384    59,1x       Assembly-CSharp.dll!PipaVerse::Motorista.Update() [Invoke]
+  0,095    53,0x         Physics.OverlapBoxNonAlloc
+  0,131    29,0x         Physics.RaycastNonAlloc
+  0,281    38,0x       Assembly-CSharp.dll!PipaVerse::NavegacaoNpc.Update() [Invoke]
+  0,126   247,0x       Assembly-CSharp.dll!PipaVerse::Personagem.Update() [Invoke]
+  0,055     5,0x       Assembly-CSharp.dll!PipaVerse::PoseCalculadaGenies.Update() [Invoke]
+  0,080     1,0x       Assembly-CSharp.dll!PipaVerse::TrafegoCidade.Update() [Invoke]
+  0,052    19,7x       Assembly-CSharp.dll!PipaVerse::VidaNpc.Update() [Invoke]
+  0,060     1,0x       UnityEngine.UI.dll!UnityEngine.EventSystems::EventSystem.Update() [Invoke]
+  1,058     1,0x   Update.ScriptRunDelayedDynamicFrameRate
+  1,057     1,0x     CoroutinesDelayedCalls
+  0,927     0,5x       Assembly-CSharp.dll!PipaVerse::PercursoTeste.Andar() [Coroutine: MoveNext] [Invoke]
+  0,035     0,4x       Assembly-CSharp.dll!PipaVerse::PercursoTeste.Volta() [Coroutine: MoveNext] [Invoke]
+  0,044     0,0x       bly-CSharp.dll!PipaVerse.GTA4::InstaladorObjetosRua.Start() [Coroutine: MoveNext] [Invoke]

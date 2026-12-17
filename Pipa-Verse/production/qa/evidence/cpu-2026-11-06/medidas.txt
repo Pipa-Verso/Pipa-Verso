@@ -1,0 +1,36 @@
+Agente KK (cpu-quadro), 06/11/2026 — CPU da thread principal andando na cidade.
+Build de DESENVOLVIMENTO da cópia (Build/WindowsDev, cena da 05/11g), -percurso-curto -qualidade 2, 1600x900, Profiler ligado.
+Perfil limitado: marcadores do jogo 30 s depois da cidade abrir, por 75 s (~2900 quadros), e o .exe é fechado logo depois.
+Save conferido com cmp nas 4 execuções: igual.
+
+Obs.: a build dev anterior (05/11, coordenador) FALHOU (Bee com DAG velho de 31/10: CS0246 QualidadeAuto etc.) e o perfil foi gravado
+no .exe de 31/10 — por isso deu 13 fps e 9 GB. O DAG velho foi movido para PipaVerse-Web/Library/Bee/_kk_dag_dev_velho (pode apagar).
+
+PlayerLoop (marcadores do jogo, 75 s andando; inclui ~4,9 ms do próprio Profiler, que não existe na build normal):
+  antes 26,35 ms | rodada 1 (Lod/Personagem/IMGUI) 25,90 | rodada 2 (+ObjetoDeRua) 25,32   -> -1,0 ms
+
+Por mudança (TOTAL ms/quadro, últimos 1500 quadros do perfil; árvores arvore_antes/depois/depois2.txt):
+  FixedUpdate dos scripts (ObjetoDeRua.FixedUpdate 1033x/quadro, 990 objetos parados)   0,721 -> 0,223   (-0,50)
+  Personagem.Update (247x)                                                              0,309 -> 0,117   (-0,19)
+  GUI.Repaint (IMGUI; useGUILayout=false nos 4 OnGUI sem GUILayout)                     0,638 -> 0,535   (-0,10)
+  LodPersonagens.Update                                                                 0,901 -> 0,86-0,92 (média igual; pico 5,3 -> 2,3 ms)
+     dentro dele (marcadores novos): AnimarPorDistancia (Animator.Update manual) 0,66-0,70 | Busca 0,11-0,13 | Aplicar 0,04 | Decidir 0,05
+
+10 maiores do perfil limpo (antes), ms/quadro:
+   4,59  render URP na thread principal (Submit 1,75 com IMGUI 0,64; CullScriptable 1,34; RecordRenderGraph 0,26; BeginCameraRendering 0,40)
+   4,89  Profiler.FlushCounters (só na build dev — não conta)
+   1,86  Jogo.Update (PassosFixos 1,26: Missao.Pipas 0,43, MoradoresFixo 0,45, JogadorFixo 0,16; Mapa 0,22; MoradoresAtualizar 0,19)
+   1,37  Física (PhysicsFixedUpdate, 1,6 passos/quadro; PxScene.simulate 0,95)
+   0,96  PercursoTeste.Andar (só no teste)
+   0,90  LodPersonagens.Update
+   0,85  UpdateAllRenderers (bounds + espera do skinning 0,41)
+   0,83  GPUResidentDrawer
+   0,76  NavMeshManager (PreUpdate.AIUpdate)
+   0,72  FixedUpdate dos scripts (ObjetoDeRua 1033 chamadas vazias)
+   0,60  PesNoChaoNpc.LateUpdate (raios 0,38, 108 por quadro)
+   0,41  Motorista.Update (OverlapBox 0,11, Raycast 0,13)
+   WaitForJobGroupID somado 2,1 ms (o principal esperando jobs do motor: skinning, culling, NavMesh, bounds)
+
+Fotos -conferir (roteiro W): conferir_depois/ x otimizacao-2026-11-05g/conferir/, lado a lado em comparacao_conferir_00..07.png.
+Cenário, roupas, NPCs e HUD iguais; diferenças = console de erros da build dev (malhas de colisão degeneradas, já existentes),
+NPCs/carros andando e o relógio do jogo. Nenhum erro dos arquivos alterados nos logs.
