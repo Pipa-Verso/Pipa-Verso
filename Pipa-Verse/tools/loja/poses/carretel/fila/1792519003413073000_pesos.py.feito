@@ -1,0 +1,6 @@
+import bpy, collections
+M=bpy.data.objects["Default"]; GR={g.index:g.name for g in M.vertex_groups}
+c=collections.Counter()
+for v in M.data.vertices:
+    if v.groups: c[GR[max(v.groups,key=lambda x:x.weight).group]]+=1
+print(sorted([(k,n) for k,n in c.items() if 'Left' in k and ('Arm' in k or 'Hand' in k)]))

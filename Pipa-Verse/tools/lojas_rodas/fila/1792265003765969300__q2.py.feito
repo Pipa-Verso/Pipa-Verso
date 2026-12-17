@@ -1,0 +1,11 @@
+import bpy
+bpy.context.view_layer.update()
+r = []
+for o in bpy.context.view_layer.objects:
+    if o.type != 'MESH' or not o.visible_get(): continue
+    w = o.matrix_world.translation
+    if 28 < w.x < 52 and max(o.dimensions) > 1.2:
+        r.append((round(max(o.dimensions),1), o.name, [c.name for c in o.users_collection][:1], o.parent.name if o.parent else "-", tuple(round(v,1) for v in w)))
+r.sort(reverse=True)
+for x in r[:30]: print(x)
+print(len(r))

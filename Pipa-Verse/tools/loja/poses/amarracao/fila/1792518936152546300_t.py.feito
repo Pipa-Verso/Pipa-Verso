@@ -1,0 +1,5 @@
+import bpy
+G=bpy.data.objects["Genies"]
+for n in ("LeftForeArmTwist1Bind","LeftForeArmTwist3Bind","LeftArmTwist1Bind","LeftForeArm"):
+    pb=G.pose.bones[n]; print(n, pb.parent.name if pb.parent else None, [(c.type, getattr(c,'subtarget',''), getattr(c,'influence',0), getattr(c,'use_y',None)) for c in pb.constraints])
+print(G.data.bones["LeftForeArm"].children.keys())

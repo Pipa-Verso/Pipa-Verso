@@ -1,0 +1,3 @@
+import bpy
+for n in ("QP_Leste_Chapa", "QP_Oeste_Chapa", "Pix_QP_Oeste_Tras"):
+    o = bpy.data.objects.get(n); print(n, tuple(round(v,3) for v in o.dimensions), tuple(round(v,3) for v in o.matrix_world.translation), tuple(round(v,2) for v in o.rotation_euler))

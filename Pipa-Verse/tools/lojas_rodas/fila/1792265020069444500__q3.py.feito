@@ -1,0 +1,11 @@
+import bpy
+for n in ("Loja_BMX_Vitrine_1_Grip.003", "Loja_BMX_Vitrine_1_Chain.001", "Loja_BMX_Vitrine_1_Frameset.001"):
+    o = bpy.data.objects[n]
+    vs = [v.co for v in o.data.vertices]
+    ext = [round(max(v[i] for v in vs) - min(v[i] for v in vs), 3) for i in range(3)]
+    print(n, "data", o.data.name, "users", o.data.users, "ext", ext, "escala", tuple(round(s,3) for s in o.matrix_world.to_scale()), "mods", [m.type for m in o.modifiers], "basis", tuple(round(s,3) for s in o.matrix_basis.to_scale()))
+src = bpy.data.objects.get("Grip.003") or bpy.data.objects.get("Grip")
+print("fonte", src.name, tuple(round(s,3) for s in src.matrix_world.to_scale()), src.data.name, [c.name for c in src.users_collection])
+for n in ("Grip", "Grip.001", "Grip.002", "Grip.003", "Chain", "Chain.001", "Frameset", "Frameset.001"):
+    o = bpy.data.objects.get(n)
+    if o: print(n, [c.name for c in o.users_collection], tuple(round(s,3) for s in o.matrix_world.to_scale()), o.data.name)

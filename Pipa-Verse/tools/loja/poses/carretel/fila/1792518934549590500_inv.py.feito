@@ -1,0 +1,5 @@
+import bpy
+print(bpy.data.filepath)
+for o in bpy.data.objects: print(o.name, o.type, o.hide_get() if o.name in bpy.context.view_layer.objects else 'X', tuple(round(v,3) for v in o.location), o.data.name if o.data else '')
+print([a.name for a in bpy.data.actions][:80])
+G=bpy.data.objects["Genies"]; print(G.animation_data.action.name if G.animation_data and G.animation_data.action else None, len(G.pose.bones))

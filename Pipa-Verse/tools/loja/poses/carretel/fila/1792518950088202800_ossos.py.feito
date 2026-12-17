@@ -1,0 +1,4 @@
+import bpy
+G=bpy.data.objects["Genies"]
+print([b.name for b in G.pose.bones if 'Arm' in b.name or 'Twist' in b.name or 'Hand' in b.name and 'Hand' == b.name[-4:]])
+M=bpy.data.objects["Default"]; print(len(M.data.vertices), [m.type for m in M.modifiers]); print([g.name for g in M.vertex_groups if 'Twist' in g.name or 'Arm' in g.name])

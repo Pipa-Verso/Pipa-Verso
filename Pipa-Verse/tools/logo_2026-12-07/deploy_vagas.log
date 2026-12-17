@@ -1,0 +1,78 @@
+<claude-code-hint v="1" type="plugin" value="vercel@claude-plugins-official" />
+Vercel CLI 63.1.2 (Node.js 24.19.0)
+The "--name" option is deprecated (https://vercel.link/name-flag)
+Loading teams…
+
+  Directory       D:\Pipa Verse\Pipa-Verse\Contratacao
+
+Searching for existing projects…
+
+  No framework detected. Default Project Settings:
+  Build Command: `npm run vercel-build` or `npm run build`
+  Development Command: None
+  Install Command: `yarn install`, `pnpm install`, `npm install`, or `bun install`
+  Output Directory: `public` if it exists, or `.`
+
+✓ Created         pipa-verso/pipaverso-vagas
+> Connecting GitHub repository: https://github.com/iMagik367/Pipa-Verse
+Error: Failed to link iMagik367/Pipa-Verse. You need to add a Login Connection to your GitHub account first. (400)
+Visit https://vercel.com/docs/accounts/create-an-account#login-methods-and-connections for more information.
+Deploying pipa-verso/pipaverso-vagas
+Uploading [--------------------] (0.0B/2.5MB)
+Uploading [=====---------------] (656.1KB/2.5MB)
+Uploading [==========----------] (1.3MB/2.5MB)
+Uploading [===============-----] (1.9MB/2.5MB)
+Uploading [====================] (2.5MB/2.5MB)
+  Inspect         https://vercel.com/pipa-verso/pipaverso-vagas/2bAMoB7yYaaR1kSwUBgV7VN14ZUT
+  Production      https://pipaverso-vagas-ql2av752z-pipa-verso.vercel.app
+Building…
+Building…
+Running build in Washington, D.C., USA (East) – iad1
+Build machine configuration: 2 cores, 8 GB
+Retrieving list of deployment files...
+Previous build caches not available.
+Downloading 9 deployment files...
+[2K[1A[2K[G  Production      https://pipaverso-vagas-ql2av752z-pipa-verso.vercel.app
+Completing…
+▲ Aliased         https://pipaverso-vagas.vercel.app
+{
+  "status": "ok",
+  "deployment": {
+    "id": "dpl_2bAMoB7yYaaR1kSwUBgV7VN14ZUT",
+    "url": "https://pipaverso-vagas-ql2av752z-pipa-verso.vercel.app",
+    "productionUrl": "https://pipaverso-vagas.vercel.app",
+    "inspectorUrl": "https://vercel.com/pipa-verso/pipaverso-vagas/2bAMoB7yYaaR1kSwUBgV7VN14ZUT",
+    "readyState": "READY",
+    "target": "production",
+    "deploymentApiUrl": "https://api.vercel.com/v13/deployments/dpl_2bAMoB7yYaaR1kSwUBgV7VN14ZUT",
+    "buildMachine": {
+      "cores": 2,
+      "memory": 8192,
+      "machine": "basic",
+      "selectionType": "fixed",
+      "selectionSource": "plan-default"
+    },
+    "deploymentProtection": [
+      "vercel_authentication"
+    ]
+  },
+  "message": "Deployment pipaverso-vagas-ql2av752z-pipa-verso.vercel.app ready. Production URL: https://pipaverso-vagas.vercel.app",
+  "next": [
+    {
+      "command": "vercel git connect --scope pipa-verso",
+      "when": "Automatically deploy changes on every push"
+    },
+    {
+      "command": "vercel curl https://pipaverso-vagas.vercel.app",
+      "when": "Verify deployment, including when Deployment Protection is enabled"
+    },
+    {
+      "command": "vercel inspect pipaverso-vagas-ql2av752z-pipa-verso.vercel.app --scope pipa-verso",
+      "when": "Inspect deployment"
+    },
+    {
+      "command": "vercel deploy --prod --scope pipa-verso",
+      "when": "Promote to production"
+    }
+  ]
+}

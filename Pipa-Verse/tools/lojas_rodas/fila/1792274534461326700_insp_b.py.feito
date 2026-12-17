@@ -1,0 +1,8 @@
+import bpy
+print(bpy.data.filepath)
+for n in ("PF_Shop_ReeloBikes","PF_Shop_ReeloSkate"):
+    print(n, n in bpy.data.objects)
+g=[o for o in bpy.data.objects if o.name.startswith("Loja_Balcao_Caixa")]
+for o in g: print(o.name, tuple(round(v,2) for v in o.matrix_world.translation), len(o.children))
+src=bpy.data.objects.get("SRC_balcao_da_caixa_registradora")
+print("src", src, [c.name for c in src.children_recursive][:20] if src else None)

@@ -1,0 +1,9 @@
+import bpy, collections
+m=bpy.data.objects["Default"]; GRP={g.index:g.name for g in m.vertex_groups}
+c=collections.Counter()
+for v in m.data.vertices:
+    for g in v.groups:
+        n=GRP[g.group]
+        if n.startswith("Left") and ("Hand" in n or "Arm" in n) and g.weight>0.01: c[n]+=1
+print(sorted(c.items()))
+print([md.type for md in m.modifiers])

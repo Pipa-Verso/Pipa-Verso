@@ -1,0 +1,14 @@
+import bpy
+from mathutils import Vector
+G=bpy.data.objects["Genies"]
+filhos=[o.name for o in bpy.data.objects if o.parent==G or any(m.type=='ARMATURE' and m.object==G for m in getattr(o,'modifiers',[]))]
+print("filhos", filhos, [ (n,len(bpy.data.objects[n].data.vertices)) for n in filhos])
+antes=set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\PipaVerse-Unity63\Assets\PipaVerse\Lojas\Bau\Bau_Loja.glb")
+novos=[o for o in bpy.data.objects if o not in antes]
+print("novos", [(o.name,o.type,o.parent.name if o.parent else None) for o in novos][:10], len(novos))
+ms=[o for o in novos if o.type=='MESH']
+pts=[o.matrix_world@Vector(c) for o in ms for c in o.bound_box]
+mn=Vector((min(p.x for p in pts),min(p.y for p in pts),min(p.z for p in pts))); mx=Vector((max(p.x for p in pts),max(p.y for p in pts),max(p.z for p in pts)))
+print("bbox", mn, mx, mx-mn, sum(len(o.data.polygons) for o in ms))
+print([ (o.name,len(o.data.materials), [m.name for m in o.data.materials]) for o in ms][:5])

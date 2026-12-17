@@ -1,0 +1,21 @@
+import bpy
+from mathutils import Vector
+# troca o glb sem materiais pelo baú aprovado (mesma malha, com materiais PBR)
+glb=[o for o in bpy.data.objects if o.type=='MESH' and o.name.split('.')[0] in set() ]
+nomes_glb={'Aduela','Alca','Canto','Cinta','Fechadura','Cylinder','Friso','Fundo','Interior','Lingueta','Pe','Rebite','Tabua','Tampo','Torus'}
+for o in list(bpy.data.objects):
+    if o.type=='MESH' and o.parent is None and len(o.data.materials)==0 and o.name.split('_')[0].split('.')[0] in nomes_glb:
+        bpy.data.objects.remove(o, do_unlink=True)
+with bpy.data.libraries.load(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\Lojas\Bau_Loja_APROVADO_2026-10-19.blend") as (src, dst):
+    print("cols", src.collections)
+    dst.collections=[c for c in src.collections if c.startswith("Bau_Loja")]
+for c in dst.collections:
+    bpy.context.scene.collection.children.link(c); print("col", c.name, len(c.all_objects))
+ms=[o for c in dst.collections for o in c.all_objects if o.type=='MESH']
+pts=[o.matrix_world@Vector(cc) for o in ms for cc in o.bound_box]
+mn=Vector((min(p.x for p in pts),min(p.y for p in pts),min(p.z for p in pts))); mx=Vector((max(p.x for p in pts),max(p.y for p in pts),max(p.z for p in pts)))
+print("bbox", mn, mx, sum(len(o.data.polygons) for o in ms), len(ms))
+G=bpy.data.objects["Genies"]
+vis=[o.name for o in bpy.data.objects if o.parent==G and o.visible_get()]
+print("filhos visiveis", vis)
+print("outros visiveis", len([o for o in bpy.data.objects if o.parent!=G and o.visible_get()]))

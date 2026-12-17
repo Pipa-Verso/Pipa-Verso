@@ -1,0 +1,7 @@
+import bpy, sys
+sys.path.insert(0, r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\lojas_rodas")
+import importlib, rodas_lib as R; importlib.reload(R)
+# vista de quem entra (de +y olhando -y) e vista de trás (do lado da parede)
+import bpy
+sp=[a for w in bpy.context.window_manager.windows for a in w.screen.areas if a.type=="VIEW_3D"][0].spaces[0]; sp.clip_start=0.01; sp.lens=18
+print(R.fotos("balcao", {"de_frente": ((3.45,-3.3,0.6),(75,0,180),2.6), "de_tras": ((3.45,-2.9,0.5),(70,0,0),0.8)}))

@@ -1,0 +1,10 @@
+import bpy, sys
+sys.path.insert(0, r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\lojas_rodas")
+import importlib, rodas_lib as R; importlib.reload(R)
+from mathutils import Vector
+for base in (0.0, 14.0):
+    caixa_a=Vector((base+2.15,-3.15,0.0)); caixa_b=Vector((base+4.25,-2.35,1.4))
+    for o in bpy.data.objects:
+        if o.type!='MESH' or not o.visible_get() or o.name.startswith(("Loja_Balcao","Loja_Regis","Loja_Radio","Loja_Skate_Caixa")): continue
+        a,b=R.bounds([o])
+        if all(a[i]<caixa_b[i] and b[i]>caixa_a[i] for i in range(3)): print(base, o.name, tuple(round(v,2) for v in a), tuple(round(v,2) for v in b))

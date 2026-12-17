@@ -1,0 +1,7 @@
+import bpy
+print(bpy.data.filepath, bpy.data.is_dirty)
+print([ (a.name, tuple(a.frame_range)) for a in bpy.data.actions if 'segurar' in a.name or 'bau' in a.name.lower() or 'rabiola' in a.name.lower()])
+G=bpy.data.objects.get("Genies"); print("acao G:", G.animation_data.action.name if G and G.animation_data and G.animation_data.action else None, "nla", G.animation_data.use_nla if G and G.animation_data else None)
+for o in bpy.data.objects:
+    if o.type in('MESH','EMPTY','CURVE') and o.visible_get() and o.parent is None or (o.animation_data and o.animation_data.action):
+        print(" ", o.name, o.type, o.parent.name if o.parent else "", o.parent_bone, o.animation_data.action.name if o.animation_data and o.animation_data.action else "", len(o.data.vertices) if o.type=='MESH' else "", [c.type for c in o.constraints])

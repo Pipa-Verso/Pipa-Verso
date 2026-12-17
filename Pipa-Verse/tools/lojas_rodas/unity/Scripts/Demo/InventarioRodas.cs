@@ -1,0 +1,398 @@
+using System.Collections.Generic;
+using PipaVerse.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace PipaVerse.Demo
+{
+    /// <summary>
+    /// Reelo Bikes e Reelo Skate no menu de loja (17/10/2026, aprovado pelo Eduardo): quatro abas no topo — Manobras, Peças,
+    /// Visual e Serviços. Manobras: coleção e 4 vagas (trocar é grátis). Peças: 3 níveis por peça (300 Coins, 600 Coins,
+    /// 100 Rubis; +5/10/15% no atributo). Visual: prévia grátis na vitrine 3D, cada troca confirmada é cobrada. Serviços:
+    /// retirar de graça a bike/o skate largado pela cidade. Regras em Bike (Bicicletaria.cs) e SkateLoja (LojaSkate.cs).
+    /// </summary>
+    public partial class Inventario
+    {
+        static readonly string[] Abas = { "manobras", "pecas", "visual", "servicos" };
+        static readonly string[] NomesAbas = { "Manobras", "Peças", "Visual", "Serviços" };
+        string aba = "manobras";
+        readonly List<Button> botoesAba = new List<Button>();
+        /// <summary>Loja de skate: retirar o skate largado pela cidade (grátis) e se ele está longe (o Jogo responde).</summary>
+        public System.Func<(bool ok, string msg)> retirarSkate;
+        public System.Func<bool> skateLargado;
+        EstadoSkate Sk => estado.skate;
+
+        bool LojaRodas => modoLoja == "bicicletaria" || modoLoja == "skate";
+
+        /// <summary>Cria os botões das abas (uma vez, no Configurar).</summary>
+        void CriarAbas()
+        {
+            for (int i = 0; i < Abas.Length; i++)
+            {
+                string a = Abas[i];
+                var b = Pv.Botao(painel, "aba_" + a, NomesAbas[i], Pv.Papel, () => { aba = a; selecionado = null; ultimaMsg = null; Redesenhar(); rolar.verticalNormalizedPosition = 1f; }, 128, 34, 15);
+                b.gameObject.SetActive(false);
+                botoesAba.Add(b);
+            }
+        }
+
+        /// <summary>Abas logo abaixo do título; devolve quanto a lista desce para dar lugar a elas.</summary>
+        float PosicionarAbas(float topo)
+        {
+            bool mostrar = LojaRodas;
+            for (int i = 0; i < botoesAba.Count; i++)
+            {
+                var b = botoesAba[i];
+                b.gameObject.SetActive(mostrar);
+                if (!mostrar) continue;
+                UIUtil.Ancorar((RectTransform)b.transform, new Vector2(0, 1), new Vector2(20 + i * 136, topo - 2), new Vector2(128, 34));
+                bool ativa = Abas[i] == aba;
+                ((Image)b.targetGraphic).color = ativa ? Pv.Amarelo : Pv.Papel;
+            }
+            return mostrar ? 42f : 0f;
+        }
+
+        void AtualizarAbas()
+        {
+            for (int i = 0; i < botoesAba.Count; i++) ((Image)botoesAba[i].targetGraphic).color = Abas[i] == aba ? Pv.Amarelo : Pv.Papel;
+        }
+
+        // ================================================================ BICICLETARIA
+        string Vagas()
+        {
+            var sb = new System.Text.StringBuilder("Vagas: ");
+            for (int i = 0; i < Bike.VAGAS; i++) sb.Append(i > 0 ? "  ·  " : "").Append(i + 1).Append(' ').Append(string.IsNullOrEmpty(Bk.equipadas[i]) ? "vazia" : Bike.De(Bk.equipadas[i]).nome);
+            return sb.ToString() + "   (trocar é grátis)";
+        }
+
+        /// <summary>Visual da bike para a prévia: quadro|pneu|guidão|selim|manoplas|pegs (pegs "1" = com pegs).</summary>
+        string VisualBike(string quadro = null, string pneu = null, string guidao = null, string selim = null, string manoplas = null, bool? pegs = null) =>
+            $"{quadro ?? Bk.corQuadro}|{pneu ?? Bk.corPneu}|{guidao ?? Bk.corGuidao}|{selim ?? Bk.corSelim}|{manoplas ?? Bk.corManoplas}|{((pegs ?? Bike.TemPegs(Bk)) ? "1" : "0")}";
+
+        List<Catalogo.Item> OfertasBike()
+        {
+            Bike.Normalizar(Bk);
+            var l = new List<Catalogo.Item>();
+            switch (aba)
+            {
+                case "servicos":
+                    if (bikeLargada != null && bikeLargada())
+                        l.Add(new Catalogo.Item { id = "bk_retirar", oferta = "retirar", tipo = "bike", eqTipo = VisualBike(), nome = "Retirar minha bike",
+                            descricao = "Sua bike ficou largada pela cidade. A bicicletaria traz ela para cá de graça, com as mesmas cores e peças." });
+                    break;
+                case "manobras":
+                    foreach (var m in Bike.Catalogo)
+                    {
+                        int p = Bike.Preco(Bk, m, out bool r);
+                        l.Add(new Catalogo.Item { id = $"bk_m_{m.id}_{VisualBike()}", oferta = "manobra", tipo = "bike", eqTipo = VisualBike(), nome = m.nome,
+                            nivel = System.Array.IndexOf(new[] { "gratuita", "basica", "avancada", "lendaria" }, m.categoria), preco = r ? 0 : p, precoRubis = r ? p : 0,
+                            uid = m.id, descricao = $"{m.apelido} · {m.terreno} · {Bike.NomeCategoria(m.categoria)}. {m.descricao}" });
+                    }
+                    break;
+                case "pecas":
+                    foreach (var pc in Bike.Pecas)
+                        for (int n = 1; n <= 3; n++)
+                        {
+                            int p = Bike.PrecoPeca(n, out bool r);
+                            l.Add(new Catalogo.Item { id = $"bk_pc_{pc.id}_{n}", oferta = "peca", tipo = "bike", eqTipo = pc.id == "pegs" ? VisualBike(pegs: true) : VisualBike(),
+                                uid = pc.id, nivel = n, nome = $"{pc.nome} {pc.niveis[n]}", preco = r ? 0 : p, precoRubis = r ? p : 0,
+                                descricao = pc.id == "pegs" ? $"{pc.melhora}. Os níveis acima do aço só mudam o acabamento."
+                                    : $"{pc.melhora}: {Bike.Valor(pc.id, Bike.NivelPeca(Bk, pc.id))} agora → {Bike.Valor(pc.id, n)} com esta peça." });
+                        }
+                    break;
+                case "visual":
+                    foreach (var c in Bike.CoresQuadro)
+                        l.Add(new Catalogo.Item { id = $"bk_q_{c.id}_{VisualBike()}", oferta = "cor_quadro", tipo = "bike", eqTipo = VisualBike(quadro: c.id), uid = c.id, cor = c.cor,
+                            nome = "Quadro " + c.nome, preco = Bike.PRECO_COR_QUADRO, descricao = "Pinta o quadro. A prévia é grátis; cada troca confirmada custa 50 Reelo Coins, mesmo voltando a uma cor de antes." });
+                    foreach (var c in Bike.CoresPneu)
+                        l.Add(new Catalogo.Item { id = $"bk_p_{c.id}_{VisualBike()}", oferta = "cor_pneu", tipo = "bike", eqTipo = VisualBike(pneu: c.id), uid = c.id, cor = c.cor,
+                            nome = "Pneus " + c.nome, preco = Bike.PRECO_COR_PNEU, descricao = "Troca a cor dos dois pneus. A prévia é grátis; cada troca confirmada custa 50 Reelo Coins." });
+                    foreach (var (tipo, nome) in new[] { ("guidao", "Guidão"), ("selim", "Selim"), ("manoplas", "Manoplas") })
+                        foreach (var c in Bike.CoresQuadro)
+                            l.Add(new Catalogo.Item { id = $"bk_{tipo}_{c.id}_{VisualBike()}", oferta = "cor_" + tipo, tipo = "bike", uid = c.id, cor = c.cor,
+                                eqTipo = tipo == "guidao" ? VisualBike(guidao: c.id) : tipo == "selim" ? VisualBike(selim: c.id) : VisualBike(manoplas: c.id),
+                                nome = $"{nome} {c.nome}", preco = Bike.PRECO_COR_QUADRO, descricao = $"Muda a cor: {nome.ToLower()}. A prévia é grátis; cada troca confirmada custa 50 Reelo Coins." });
+                    break;
+            }
+            return l;
+        }
+
+        /// <summary>Resposta da última ação (a loja mostra junto das vagas; some ao escolher outro cartão).</summary>
+        string ultimaMsg;
+
+        void DetalheBike(Catalogo.Item it)
+        {
+            mensagem.text = (string.IsNullOrEmpty(ultimaMsg) ? "" : ultimaMsg + "   ·   ") + Vagas();
+            if (it.oferta == "retirar")
+            {
+                estadoSel.text = "Grátis"; estadoSel.color = Pv.VerdeTexto;
+                Botao1("Retirar de graça", Pv.Verde, true, () => Fazer(() => retirarBike != null ? retirarBike() : (false, "Indisponível.")));
+                return;
+            }
+            if (it.oferta != null && it.oferta.StartsWith("cor_"))
+            {
+                string tipo = it.oferta.Substring(4);
+                bool atual = Equipado(it);
+                estadoSel.text = atual ? "É assim na sua bike" : $"{it.preco} Reelo Coins"; estadoSel.color = atual ? Pv.VerdeTexto : estado.reeloCoins >= it.preco ? Pv.Laranja : Pv.Vermelho;
+                Botao1(atual ? "Já está assim" : $"Confirmar por {it.preco} RC", atual ? Pv.Papel : Pv.Laranja, !atual && estado.reeloCoins >= it.preco, () => Fazer(() =>
+                {
+                    int c = estado.reeloCoins;
+                    if (!Bike.Servico(Bk, tipo, it.uid, ref c, out var m)) return (false, m);
+                    estado.reeloCoins = c; PipaVerse.Audio.SonsCidade.Moedas();
+                    return (true, m);
+                }));
+                return;
+            }
+            if (it.oferta == "peca")
+            {
+                int atual = Bike.NivelPeca(Bk, it.uid);
+                if (it.nivel <= atual)
+                {
+                    estadoSel.text = it.nivel == atual ? "Instalada na sua bike" : "Sua bike já tem uma melhor"; estadoSel.color = Pv.VerdeTexto;
+                    Botao1(it.nivel == atual ? "Instalada" : "Já superada", Pv.Papel, false, null);
+                    return;
+                }
+                bool pode = Bike.PodeComprarPeca(Bk, it.uid, it.nivel, estado.reeloCoins, estado.reeloRubis, out var porque);
+                int p = Bike.PrecoPeca(it.nivel, out bool r);
+                estadoSel.text = pode ? (r ? $"{p} Reelo Rubi" : $"{p} Reelo Coins") : porque; estadoSel.color = pode ? Pv.Laranja : Pv.Vermelho;
+                Botao1(r ? $"Comprar por {p} Rubis" : $"Comprar por {p} RC", r ? Pv.Azul : Pv.Laranja, pode, () => Fazer(() =>
+                {
+                    int c = estado.reeloCoins, rb = estado.reeloRubis;
+                    if (!Bike.ComprarPeca(Bk, it.uid, it.nivel, ref c, ref rb, out var m)) return (false, m);
+                    estado.reeloCoins = c; estado.reeloRubis = rb; PipaVerse.Audio.SonsCidade.Moedas();
+                    return (true, m);
+                }));
+                return;
+            }
+            var mb = Bike.De(it.uid);
+            bool tem = Bike.Tem(Bk, mb.id);
+            string anim = Bike.Executaveis.Contains(mb.id) ? (mb.id == "wheelie" ? " Na bike: segure C ou Ctrl." : "") : " Animação em produção: por enquanto fica na coleção.";
+            string pegs = Bike.DePegs.Contains(mb.id) && !Bike.TemPegs(Bk) ? " Precisa de pegs (aba Peças) para ir para uma vaga." : "";
+            descSel.text = it.descricao + anim + pegs;
+            if (!tem)
+            {
+                int p = Bike.Preco(Bk, mb, out bool r);
+                bool pode = Bike.PodeComprar(Bk, mb, estado.reeloCoins, estado.reeloRubis, out var porque);
+                estadoSel.text = pode ? (r ? $"{p} Reelo Rubi" : $"{p} Reelo Coins") : porque; estadoSel.color = pode ? Pv.Laranja : Pv.Vermelho;
+                Botao1(r ? $"Comprar por {p} Rubis" : $"Comprar por {p} RC", r ? Pv.Azul : Pv.Laranja, pode, () => Fazer(() =>
+                {
+                    int c = estado.reeloCoins, rb = estado.reeloRubis;
+                    if (!Bike.Comprar(Bk, mb, ref c, ref rb, out var m)) return (false, m);
+                    estado.reeloCoins = c; estado.reeloRubis = rb; PipaVerse.Audio.SonsCidade.Moedas();
+                    return (true, m);
+                }));
+                return;
+            }
+            int vaga = Bk.equipadas.IndexOf(mb.id);
+            if (vaga >= 0)
+            {
+                estadoSel.text = $"Equipada na vaga {vaga + 1}"; estadoSel.color = Pv.VerdeTexto;
+                Botao1("Tirar da vaga", Pv.Papel, true, () => Fazer(() => Bike.Desequipar(Bk, mb.id, out var m) ? (true, m) : (false, m)));
+                return;
+            }
+            estadoSel.text = "Na sua coleção"; estadoSel.color = Pv.Tinta;
+            int livre = Bk.equipadas.IndexOf("");
+            if (livre >= 0) { Botao1($"Equipar (vaga {livre + 1})", Pv.Verde, true, () => Fazer(() => Bike.Equipar(Bk, mb.id, livre, out var m) ? (true, m) : (false, m))); return; }
+            var sai = Bike.De(Bk.equipadas[vagaTroca]);
+            Botao1($"Trocar por {sai?.nome}", Pv.Verde, true, () => Fazer(() => Bike.Equipar(Bk, mb.id, vagaTroca, out var m) ? (true, m) : (false, m)));
+            Botao2($"Vaga {vagaTroca + 1} ▸", Pv.Papel, true, () => { vagaTroca = (vagaTroca + 1) % Bike.VAGAS; AtualizarDetalhe(); });
+        }
+
+        // ================================================================ LOJA DE SKATE
+        string VagasSkate()
+        {
+            var sb = new System.Text.StringBuilder("Vagas: ");
+            for (int i = 0; i < SkateLoja.VAGAS; i++) sb.Append(i > 0 ? "  ·  " : "").Append(i + 1).Append(' ').Append(string.IsNullOrEmpty(Sk.equipadas[i]) ? "vazia" : SkateLoja.De(Sk.equipadas[i]).nome);
+            return sb.ToString() + "   (trocar é grátis · Ollie é o pulo, sempre seu)";
+        }
+
+        /// <summary>Visual do skate para a prévia: estampa|rodas|trucks|lixa.</summary>
+        string VisualSkate(int? estampa = null, string rodas = null, string trucks = null, string lixa = null) =>
+            $"{estampa ?? Sk.estampa}|{rodas ?? Sk.corRodas}|{trucks ?? Sk.corTrucks}|{lixa ?? Sk.corLixa}";
+
+        List<Catalogo.Item> OfertasSkate()
+        {
+            SkateLoja.Normalizar(Sk);
+            var l = new List<Catalogo.Item>();
+            switch (aba)
+            {
+                case "servicos":
+                    if (skateLargado != null && skateLargado())
+                        l.Add(new Catalogo.Item { id = "sk_retirar", oferta = "sk_retirar", tipo = "skate", eqTipo = VisualSkate(), nome = "Retirar meu skate",
+                            descricao = "Seu skate ficou largado pela cidade. A loja traz ele para cá de graça, com a mesma estampa, cores e peças." });
+                    break;
+                case "manobras":
+                    foreach (var m in SkateLoja.Catalogo)
+                    {
+                        int p = SkateLoja.Preco(Sk, m, out bool r);
+                        l.Add(new Catalogo.Item { id = $"sk_m_{m.id}_{VisualSkate()}", oferta = "sk_manobra", tipo = "skate", eqTipo = VisualSkate(), nome = m.nome,
+                            nivel = System.Array.IndexOf(new[] { "gratuita", "basica", "avancada", "lendaria" }, m.categoria), preco = r ? 0 : p, precoRubis = r ? p : 0,
+                            uid = m.id, descricao = $"{m.apelido} · {m.terreno} · {Bike.NomeCategoria(m.categoria)}. {m.descricao}" });
+                    }
+                    break;
+                case "pecas":
+                    foreach (var pc in SkateLoja.Pecas)
+                        for (int n = 1; n <= 3; n++)
+                        {
+                            int p = Bike.PrecoPeca(n, out bool r);
+                            l.Add(new Catalogo.Item { id = $"sk_pc_{pc.id}_{n}", oferta = "sk_peca", tipo = "skate", eqTipo = VisualSkate(), uid = pc.id, nivel = n,
+                                nome = $"{pc.nome} {pc.niveis[n]}", preco = r ? 0 : p, precoRubis = r ? p : 0,
+                                descricao = $"{pc.melhora}: {SkateLoja.Valor(pc.id, SkateLoja.NivelPeca(Sk, pc.id))} agora → {SkateLoja.Valor(pc.id, n)} com esta peça." });
+                        }
+                    break;
+                case "visual":
+                    for (int e = 0; e < SkateLoja.ESTAMPAS; e++)
+                        l.Add(new Catalogo.Item { id = $"sk_est_{e}_{VisualSkate()}", oferta = "sk_estampa", tipo = "skate", eqTipo = VisualSkate(estampa: e), uid = e.ToString(),
+                            nome = SkateLoja.NomeEstampa(e), preco = SkateLoja.PRECO_ESTAMPA, descricao = "Estampa embaixo do shape. A prévia é grátis; cada troca confirmada custa 100 Reelo Coins." });
+                    foreach (var c in Bike.CoresPneu)
+                        l.Add(new Catalogo.Item { id = $"sk_rod_{c.id}_{VisualSkate()}", oferta = "sk_rodas", tipo = "skate", eqTipo = VisualSkate(rodas: c.id), uid = c.id, cor = c.cor,
+                            nome = "Rodas " + c.nome, preco = SkateLoja.PRECO_COR, descricao = "Troca a cor das quatro rodas. A prévia é grátis; cada troca confirmada custa 50 Reelo Coins." });
+                    foreach (var c in SkateLoja.CoresTrucks)
+                        l.Add(new Catalogo.Item { id = $"sk_tru_{c.id}_{VisualSkate()}", oferta = "sk_trucks", tipo = "skate", eqTipo = VisualSkate(trucks: c.id), uid = c.id, cor = c.cor,
+                            nome = "Trucks " + c.nome, preco = SkateLoja.PRECO_COR, descricao = "Pinta os dois trucks. A prévia é grátis; cada troca confirmada custa 50 Reelo Coins." });
+                    foreach (var c in SkateLoja.CoresLixa)
+                        l.Add(new Catalogo.Item { id = $"sk_lix_{c.id}_{VisualSkate()}", oferta = "sk_lixa", tipo = "skate", eqTipo = VisualSkate(lixa: c.id), uid = c.id, cor = c.cor,
+                            nome = "Lixa " + c.nome, preco = SkateLoja.PRECO_COR, descricao = "Troca a lixa de cima do shape. A prévia é grátis; cada troca confirmada custa 50 Reelo Coins." });
+                    break;
+            }
+            return l;
+        }
+
+        void DetalheSkate(Catalogo.Item it)
+        {
+            mensagem.text = (string.IsNullOrEmpty(ultimaMsg) ? "" : ultimaMsg + "   ·   ") + VagasSkate();
+            if (it.oferta == "sk_retirar")
+            {
+                estadoSel.text = "Grátis"; estadoSel.color = Pv.VerdeTexto;
+                Botao1("Retirar de graça", Pv.Verde, true, () => Fazer(() => retirarSkate != null ? retirarSkate() : (false, "Indisponível.")));
+                return;
+            }
+            if (it.oferta == "sk_estampa" || it.oferta == "sk_rodas" || it.oferta == "sk_trucks" || it.oferta == "sk_lixa")
+            {
+                string tipo = it.oferta.Substring(3);
+                bool atual = Equipado(it);
+                estadoSel.text = atual ? "É assim no seu skate" : $"{it.preco} Reelo Coins"; estadoSel.color = atual ? Pv.VerdeTexto : estado.reeloCoins >= it.preco ? Pv.Laranja : Pv.Vermelho;
+                Botao1(atual ? "Já está assim" : $"Confirmar por {it.preco} RC", atual ? Pv.Papel : Pv.Laranja, !atual && estado.reeloCoins >= it.preco, () => Fazer(() =>
+                {
+                    int c = estado.reeloCoins;
+                    if (!SkateLoja.Servico(Sk, tipo, it.uid, ref c, out var m)) return (false, m);
+                    estado.reeloCoins = c; PipaVerse.Audio.SonsCidade.Moedas();
+                    return (true, m);
+                }));
+                return;
+            }
+            if (it.oferta == "sk_peca")
+            {
+                int atual = SkateLoja.NivelPeca(Sk, it.uid);
+                if (it.nivel <= atual)
+                {
+                    estadoSel.text = it.nivel == atual ? "Instalada no seu skate" : "Seu skate já tem uma melhor"; estadoSel.color = Pv.VerdeTexto;
+                    Botao1(it.nivel == atual ? "Instalada" : "Já superada", Pv.Papel, false, null);
+                    return;
+                }
+                bool pode = SkateLoja.PodeComprarPeca(Sk, it.uid, it.nivel, estado.reeloCoins, estado.reeloRubis, out var porque);
+                int p = Bike.PrecoPeca(it.nivel, out bool r);
+                estadoSel.text = pode ? (r ? $"{p} Reelo Rubi" : $"{p} Reelo Coins") : porque; estadoSel.color = pode ? Pv.Laranja : Pv.Vermelho;
+                Botao1(r ? $"Comprar por {p} Rubis" : $"Comprar por {p} RC", r ? Pv.Azul : Pv.Laranja, pode, () => Fazer(() =>
+                {
+                    int c = estado.reeloCoins, rb = estado.reeloRubis;
+                    if (!SkateLoja.ComprarPeca(Sk, it.uid, it.nivel, ref c, ref rb, out var m)) return (false, m);
+                    estado.reeloCoins = c; estado.reeloRubis = rb; PipaVerse.Audio.SonsCidade.Moedas();
+                    return (true, m);
+                }));
+                return;
+            }
+            var mb = SkateLoja.De(it.uid);
+            bool tem = SkateLoja.Tem(Sk, mb.id);
+            descSel.text = it.descricao + (SkateLoja.Executaveis.Contains(mb.id) ? "" : " Animação em produção: por enquanto fica na coleção.");
+            if (!tem)
+            {
+                int p = SkateLoja.Preco(Sk, mb, out bool r);
+                bool pode = SkateLoja.PodeComprar(Sk, mb, estado.reeloCoins, estado.reeloRubis, out var porque);
+                estadoSel.text = pode ? (r ? $"{p} Reelo Rubi" : $"{p} Reelo Coins") : porque; estadoSel.color = pode ? Pv.Laranja : Pv.Vermelho;
+                Botao1(r ? $"Comprar por {p} Rubis" : $"Comprar por {p} RC", r ? Pv.Azul : Pv.Laranja, pode, () => Fazer(() =>
+                {
+                    int c = estado.reeloCoins, rb = estado.reeloRubis;
+                    if (!SkateLoja.Comprar(Sk, mb, ref c, ref rb, out var m)) return (false, m);
+                    estado.reeloCoins = c; estado.reeloRubis = rb; PipaVerse.Audio.SonsCidade.Moedas();
+                    return (true, m);
+                }));
+                return;
+            }
+            int vaga = Sk.equipadas.IndexOf(mb.id);
+            if (vaga >= 0)
+            {
+                estadoSel.text = $"Equipada na vaga {vaga + 1}"; estadoSel.color = Pv.VerdeTexto;
+                Botao1("Tirar da vaga", Pv.Papel, true, () => Fazer(() => SkateLoja.Desequipar(Sk, mb.id, out var m) ? (true, m) : (false, m)));
+                return;
+            }
+            estadoSel.text = "Na sua coleção"; estadoSel.color = Pv.Tinta;
+            int livre = Sk.equipadas.IndexOf("");
+            if (livre >= 0) { Botao1($"Equipar (vaga {livre + 1})", Pv.Verde, true, () => Fazer(() => SkateLoja.Equipar(Sk, mb.id, livre, out var m) ? (true, m) : (false, m))); return; }
+            var sai = SkateLoja.De(Sk.equipadas[vagaTroca]);
+            Botao1($"Trocar por {sai?.nome}", Pv.Verde, true, () => Fazer(() => SkateLoja.Equipar(Sk, mb.id, vagaTroca, out var m) ? (true, m) : (false, m)));
+            Botao2($"Vaga {vagaTroca + 1} ▸", Pv.Papel, true, () => { vagaTroca = (vagaTroca + 1) % SkateLoja.VAGAS; AtualizarDetalhe(); });
+        }
+
+        // ================================================================ estado dos cartões das duas lojas
+        /// <summary>Equipado/atual para os cartões da bicicletaria e da loja de skate (null = não é cartão destas lojas).</summary>
+        bool? EquipadoRodas(Catalogo.Item it)
+        {
+            switch (it.oferta)
+            {
+                case "manobra": return Bike.Equipada(Bk, it.uid);
+                case "cor_quadro": return Bk.corQuadro == it.uid || (Bk.corQuadro == "" && it.uid == "azul");
+                case "cor_pneu": return Bk.corPneu == it.uid || (Bk.corPneu == "" && it.uid == "preto");
+                case "cor_guidao": return Bk.corGuidao == it.uid;
+                case "cor_selim": return Bk.corSelim == it.uid;
+                case "cor_manoplas": return Bk.corManoplas == it.uid;
+                case "peca": return Bike.NivelPeca(Bk, it.uid) == it.nivel;
+                case "sk_manobra": return SkateLoja.Equipada(Sk, it.uid);
+                case "sk_peca": return SkateLoja.NivelPeca(Sk, it.uid) == it.nivel;
+                case "sk_estampa": return Sk.estampa.ToString() == it.uid;
+                case "sk_rodas": return Sk.corRodas == it.uid;
+                case "sk_trucks": return Sk.corTrucks == it.uid;
+                case "sk_lixa": return Sk.corLixa == it.uid;
+            }
+            return null;
+        }
+
+        /// <summary>Etiqueta do cartão nas duas lojas (null = não é cartão destas lojas).</summary>
+        string EtiquetaRodas(Catalogo.Item it, bool equipado)
+        {
+            switch (it.oferta)
+            {
+                case "retirar": case "sk_retirar": return "grátis";
+                case "manobra":
+                {
+                    int v = Bk.equipadas.IndexOf(it.uid);
+                    if (v >= 0) return $"vaga {v + 1}";
+                    if (Bike.Tem(Bk, it.uid)) return "na coleção";
+                    if (it.nivel >= 2 && !Bike.AvancadasLiberadas(Bk)) return "bloqueada";
+                    break;
+                }
+                case "sk_manobra":
+                {
+                    int v = Sk.equipadas.IndexOf(it.uid);
+                    if (v >= 0) return $"vaga {v + 1}";
+                    if (SkateLoja.Tem(Sk, it.uid)) return "na coleção";
+                    if (it.nivel >= 2 && !SkateLoja.AvancadasLiberadas(Sk)) return "bloqueada";
+                    break;
+                }
+                case "peca":
+                    if (Bike.NivelPeca(Bk, it.uid) >= it.nivel) return equipado ? "instalada" : "superada";
+                    break;
+                case "sk_peca":
+                    if (SkateLoja.NivelPeca(Sk, it.uid) >= it.nivel) return equipado ? "instalada" : "superada";
+                    break;
+                default:
+                    if (it.oferta == null || !(it.oferta.StartsWith("cor_") || it.oferta.StartsWith("sk_"))) return null;
+                    if (equipado) return "atual";
+                    break;
+            }
+            if (it.preco == 0 && it.precoRubis > 0) return $"{it.precoRubis} Rubis";
+            if (it.preco == 0) return "grátis";
+            return $"{it.preco} RC";
+        }
+    }
+}

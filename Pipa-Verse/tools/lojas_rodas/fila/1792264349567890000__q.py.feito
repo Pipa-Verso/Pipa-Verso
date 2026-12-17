@@ -1,0 +1,11 @@
+import bpy
+c = bpy.data.collections["PF_Shop_ReeloBikes_Centro"]
+bpy.context.view_layer.update()
+big = []
+for o in c.all_objects:
+    if o.type == 'MESH':
+        d = o.dimensions; s = o.matrix_world.to_scale()
+        if max(s) > 1.5 or max(d) > 6: big.append((round(max(s),2), o.name, o.parent.name if o.parent else "-", tuple(round(v,1) for v in o.matrix_world.translation)))
+big.sort(reverse=True)
+for b in big[:25]: print(b)
+print(len(big))

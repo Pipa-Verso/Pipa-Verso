@@ -1,0 +1,25 @@
+import bpy, re
+from mathutils import Vector
+apr=bpy.data.collections["Bau_Loja"]
+base=lambda n: re.sub(r"\.\d{3}$","",n)
+mats={}
+for o in apr.all_objects:
+    if o.type=='MESH' and o.data.materials: mats[base(o.name)]=[m for m in o.data.materials]
+antes=set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\PipaVerse-Unity63\Assets\PipaVerse\Lojas\Bau\Bau_Loja.glb")
+novos=[o for o in bpy.data.objects if o not in antes]
+col=bpy.data.collections.new("bau_ref"); bpy.context.scene.collection.children.link(col)
+sem=[]
+for o in novos:
+    for c in list(o.users_collection): c.objects.unlink(o)
+    col.objects.link(o)
+    if o.type!='MESH': continue
+    m=mats.get(base(o.name))
+    if m is None:
+        # glb renomeou (Torus/Cylinder): procura pelo nome original
+        sem.append(o.name); continue
+    o.data.materials.clear()
+    for x in m: o.data.materials.append(x)
+print("sem material", sem)
+for o in list(apr.all_objects): bpy.data.objects.remove(o, do_unlink=True)
+bpy.data.collections.remove(apr)

@@ -1,0 +1,6 @@
+import bpy
+print([ (o.name,o.type) for o in bpy.data.objects][:40])
+G=bpy.data.objects["Genies"]; print(G.matrix_world.translation, G.dimensions)
+import mathutils
+m=bpy.data.objects["Default"]; print("mesh", len(m.data.vertices), m.dimensions)
+print([a.name for a in bpy.data.actions])

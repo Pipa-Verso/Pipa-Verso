@@ -1,0 +1,5 @@
+G = bpy.data.objects["Genies"]; G.animation_data.action = bpy.data.actions["segurar_amarracao"]
+bpy.context.scene.frame_set(0)
+bpy.ops.wm.save_as_mainfile(filepath="C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/loja/poses/pose_segurar_amarracao_PARA_APROVAR.blend")
+print("salvo", bpy.data.filepath)
+bpy.app.timers.register(lambda: bpy.ops.wm.quit_blender() and None, first_interval=2.0)

@@ -1,0 +1,17 @@
+import bpy, math
+from mathutils import Matrix, Vector
+# balcão do caixa: frente decorada estava virada para a parede -> gira 180° e vem 0,5 m para a frente (vendedor cabe atrás)
+alvos = ("Loja_Balcao_Caixa", "Loja_Registradora", "Loja_Radio", "Loja_Skate_Caixa")
+n = 0
+for g in [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith(alvos) and not (o.parent and o.parent.name.startswith(alvos))]:
+    bx = g.matrix_world.translation.x          # origem da loja (0, 14, 40, 54)
+    c0 = Vector((bx + 3.45, -3.25, 0)); c1 = Vector((bx + 3.2, -2.75, 0))
+    T = Matrix.Translation(c1) @ Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Translation(-c0)
+    for o in g.children_recursive:
+        if o.type == 'MESH': o.matrix_world = T @ o.matrix_world; n += 1
+print("peças movidas:", n)
+bpy.ops.wm.save_mainfile()
+import sys; sys.path.insert(0, r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\lojas_rodas")
+import importlib, rodas_lib as R; importlib.reload(R)
+print(R.fotos("balcao_novo", {"bikes": ((3.2,-2.75,0.7),(72,0,195),4.2), "skate": ((17.2,-2.75,0.7),(72,0,195),4.2)}))
+R.mostrar((3.2,-2.75,0.7),(72,0,195),4.2)

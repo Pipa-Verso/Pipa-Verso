@@ -1,0 +1,7 @@
+import bpy
+G=bpy.data.objects["Genies"]
+print([b.name for b in G.pose.bones if "Twist" in b.name or "Arm" in b.name])
+G.animation_data.action=bpy.data.actions["segurar_foto_APROVADA"]; bpy.context.scene.frame_set(0)
+W=G.matrix_world
+for n in ("Hips","Spine2","Neck","Head","LeftArm","RightArm","LeftHand","RightHand"): print(n, tuple(round(x,3) for x in W@G.pose.bones[n].head))
+print([o.name for o in bpy.data.objects if o.type=='MESH' and any(m.type=='ARMATURE' for m in o.modifiers)])

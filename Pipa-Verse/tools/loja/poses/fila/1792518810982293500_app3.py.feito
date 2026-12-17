@@ -1,0 +1,13 @@
+import bpy
+fe=bpy.data.materials.get("Bau_Loja_Ferro")
+col=bpy.data.collections["bau_ref"]
+for o in col.all_objects:
+    if o.type=='MESH' and not o.data.materials: o.data.materials.append(fe)
+print([m.name for m in bpy.data.materials if m.name.startswith("Bau")])
+G=bpy.data.objects["Genies"]
+manter={"Default","unified-face","Icosphere.001","Genies"}
+for o in bpy.data.objects:
+    if o.name in manter or o.users_collection and col in o.users_collection: o.hide_set(False); o.hide_viewport=False; o.hide_render=False; continue
+    o.hide_set(True); o.hide_render=True
+print([o.name for o in bpy.data.objects if o.visible_get()][:12], len([o for o in bpy.data.objects if o.visible_get()]))
+print("Icosphere.001", bpy.data.objects["Icosphere.001"].matrix_world.translation, bpy.data.objects["Icosphere.001"].dimensions)

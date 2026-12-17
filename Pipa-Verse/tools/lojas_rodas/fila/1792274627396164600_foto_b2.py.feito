@@ -1,0 +1,11 @@
+import bpy, sys
+sys.path.insert(0, r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\lojas_rodas")
+import importlib, rodas_lib as R; importlib.reload(R)
+vis = [o for o in bpy.context.view_layer.objects if o.visible_get()]
+manter = {o for o in vis if o.name.startswith("Loja_Balcao_Caixa") and o.matrix_world.translation.x < 5}
+esc = [o for o in vis if o not in manter and o.type in ('MESH','CURVE','FONT')]
+for o in esc: o.hide_viewport = True
+try:
+    print(R.fotos("balcao_so", {"porta": ((3.45,-3.3,0.6),(75,0,180),3.0), "parede": ((3.45,-3.3,0.6),(75,0,0),3.0)}))
+finally:
+    for o in esc: o.hide_viewport = False

@@ -1,0 +1,24 @@
+import bpy, math, re
+from mathutils.bvhtree import BVHTree
+sc = bpy.context.scene; M = bpy.data.objects["Default"]; car = bpy.data.objects["carretel_manivela"]; G = bpy.data.objects["Genies"]
+GR = {g.index: g.name for g in M.vertex_groups}
+dono = {v.index: GR[max(v.groups, key=lambda x: x.weight).group] for v in M.data.vertices if v.groups}
+sc.frame_set(0)
+pb = G.pose.bones["RightHandThumb1"]; e0 = tuple(pb.rotation_euler)
+idx = [i for i, n in dono.items() if n.startswith("RightHand")]
+def medir():
+    dg = bpy.context.evaluated_depsgraph_get(); me = M.evaluated_get(dg).to_mesh(); W = M.matrix_world
+    mc = car.evaluated_get(dg).to_mesh(); bvh = BVHTree.FromPolygons([car.matrix_world @ v.co for v in mc.vertices], [tuple(p.vertices) for p in mc.polygons])
+    out = {}
+    for i in idx:
+        p = W @ me.vertices[i].co; r = bvh.find_nearest(p, 0.2)
+        if r[0] is None: continue
+        s = (p - r[0]).dot(r[1]); d = r[3] if s >= 0 else -r[3]
+        k = "Thumb" if "Thumb" in dono[i] else "resto"; out[k] = min(out.get(k, 9), d)
+    return {k: round(v * 1000, 1) for k, v in out.items()}
+for a1 in (-20, -10, 0, 10, 20, 30, 50, 60):
+    for a2 in (0, 20):
+        pb.rotation_euler = (math.radians(a1), e0[1], e0[2])
+        for k in (2, 3): G.pose.bones[f"RightHandThumb{k}"].rotation_euler = (math.radians(a2), 0, 0)
+        bpy.context.view_layer.update(); print(a1, a2, medir())
+sc.frame_set(1); sc.frame_set(0)

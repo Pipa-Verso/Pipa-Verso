@@ -1,0 +1,13 @@
+import bpy, sys
+sys.path.insert(0, r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\lojas_rodas")
+import importlib, rodas_lib as R; importlib.reload(R)
+for g in [o for o in bpy.data.objects if o.name.startswith("Loja_Balcao_Caixa") and o.type=='EMPTY']:
+    a,b=R.bounds([c for c in g.children if c.type=='MESH']); print(g.name, g.parent.name if g.parent else None, tuple(round(v,3) for v in a), tuple(round(v,3) for v in b))
+for n in ("Loja_Registradora","Loja_Radio","Loja_Skate_Caixa"):
+    for g in [o for o in bpy.data.objects if o.name.startswith(n) and o.parent and not o.parent.name.startswith(n)]:
+        print(g.name, g.type, tuple(round(v,2) for v in g.matrix_world.translation), len(g.children))
+# o que há perto (x 2..4.8, y -3.8..-1.5) nas lojas em x 0
+for o in bpy.data.objects:
+    if o.type=='MESH' and o.visible_get():
+        p=o.matrix_world.translation
+        if 1.8<p.x<4.8 and -3.0<p.y<-1.2 and not o.name.startswith(("Loja_Balcao","Loja_Regis","Loja_Radio","Loja_Skate_Caixa")): print("  perto:", o.name, tuple(round(v,2) for v in p))

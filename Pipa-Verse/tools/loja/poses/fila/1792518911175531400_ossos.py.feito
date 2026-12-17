@@ -1,0 +1,4 @@
+import bpy
+G=bpy.data.objects["Genies"]
+print([b.name for b in G.pose.bones if "Left" in b.name and "Hand" not in b.name or "Twist" in b.name])
+print([ (b.name, b.parent.name if b.parent else None) for b in G.pose.bones if "Twist" in b.name or "Bind" in b.name][:30])

@@ -1,0 +1,6 @@
+import sys, importlib, bpy
+sys.path.insert(0, r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\lojas_rodas")
+import rodas_lib as R; importlib.reload(R)
+for o in bpy.data.collections["GRIND"].objects: o.hide_set(True)
+print(R.fotos("pista2", {"qp_leste": ((12.5, 0, 0.6), (75, 0, 70), 7), "qp_oeste_tras": ((-16.5, 0, 1.0), (85, 0, 270), 6)}))
+R.mostrar((0, 0, 0.5), (60, 0, 210), 34)

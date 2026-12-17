@@ -1,0 +1,5 @@
+import bpy
+p=r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\Animacoes\Blender\prologo_foto_genies_APROVADO_2026-10-16.blend"
+with bpy.data.libraries.load(p) as (a,b):
+    print([n for n in a.objects if not n.startswith(('inst','obj','grafites','escada'))][:80]); print(len(a.meshes))
+M=bpy.data.objects["Default"]; print(sum(1 for p in M.data.polygons if p.use_smooth), len(M.data.polygons), [m.name for m in M.data.materials])

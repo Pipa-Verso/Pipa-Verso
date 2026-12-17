@@ -1,0 +1,7 @@
+import bpy
+p=r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\loja\poses\carretel\segurar_carretel.py"
+s=open(p,encoding='utf-8').read()
+for a in (-15.0, 0.0, 15.0):
+    gl={"bpy":bpy,"ANG_MAO":a,"__name__":"x"}
+    print("==== ANG_MAO", a)
+    exec(compile(s,p,"exec"),gl)
