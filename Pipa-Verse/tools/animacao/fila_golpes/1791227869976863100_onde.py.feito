@@ -1,0 +1,7 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.action = bpy.data.actions["chute"]
+from mathutils import Vector
+sc.frame_set(12)
+P = lambda b: G.matrix_world @ G.pose.bones[b].head
+O = G.matrix_world.translation
+for b in ("Hips", "RightUpLeg", "LeftUpLeg", "RightLeg", "RightFoot"): print(b, [round(x, 3) for x in P(b)])

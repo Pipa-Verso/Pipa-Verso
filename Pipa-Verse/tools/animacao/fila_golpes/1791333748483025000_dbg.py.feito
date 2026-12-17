@@ -1,0 +1,12 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.use_nla = False
+A = bpy.data.actions["kb_circular"]
+for fc in A.fcurves:
+    if "RightToeBase" in fc.data_path or '"RightFoot"' in fc.data_path:
+        print(fc.data_path, fc.array_index, [round(fc.evaluate(f), 3) for f in (0, 1, 2, 28, 29)])
+G.animation_data.action = bpy.data.actions["kb_guarda_APROVADA"]; sc.frame_set(0)
+for b in ("RightFoot", "RightToeBase"):
+    pb = G.pose.bones[b]; print("guarda", b, pb.rotation_mode, [round(v, 3) for v in (pb.rotation_quaternion if pb.rotation_mode == 'QUATERNION' else pb.rotation_euler)])
+G.animation_data.action = A; sc.frame_set(0)
+for b in ("RightFoot", "RightToeBase"):
+    pb = G.pose.bones[b]; print("circ  ", b, pb.rotation_mode, [round(v, 3) for v in (pb.rotation_quaternion if pb.rotation_mode == 'QUATERNION' else pb.rotation_euler)])

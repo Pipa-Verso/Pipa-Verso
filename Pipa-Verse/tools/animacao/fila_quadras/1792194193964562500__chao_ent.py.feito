@@ -1,0 +1,20 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+C = g["CORPO"]; DONO = g["DONO"]; CHAO = g["CHAO"]; sc = bpy.context.scene; G = bpy.data.objects["Genies"]
+print("CHAO", CHAO, "corpo", C.name)
+for acao in ("bq_enterrada_1mao", "bq_enterrada_2maos"):
+    G.animation_data.action = bpy.data.actions[acao]; pior = {}
+    for q in range(48):
+        sc.frame_set(q); dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world
+        for i, v in enumerate(me.vertices):
+            d = DONO[i]; z = (M @ v.co).z - CHAO
+            if d not in pior or z < pior[d][0]: pior[d] = (z, q)
+        C.evaluated_get(dg).to_mesh_clear()
+    print(acao, " | ".join(f"{k} {v*1000:+.0f}mm q{qq}" for k, (v, qq) in sorted(pior.items(), key=lambda t: t[1][0])[:5]))
+G.animation_data.action = bpy.data.actions["bq_enterrada_1mao"]; lin = []
+for q in range(48):
+    sc.frame_set(q); dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world
+    lin.append(f"q{q} {min((M @ v.co).z for v in me.vertices) * 1000 - CHAO * 1000:+.0f}"); C.evaluated_get(dg).to_mesh_clear()
+print(" ".join(lin))

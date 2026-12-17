@@ -1,0 +1,15 @@
+import bpy
+from mathutils import Vector
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]
+for o in sc.objects:
+    if o.name == "carretel_manivela" or (o.type == 'CURVE' and o.visible_get()) or "linha" in o.name.lower():
+        o.hide_set(True); print("escondido", o.name, o.type)
+G.animation_data.action = bpy.data.actions["chute"]
+sc.frame_start, sc.frame_end = 0, 26; sc.frame_set(0)
+w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]; rv = area.spaces.active.region_3d
+hp = G.matrix_world @ G.pose.bones["Hips"].head
+F = (G.matrix_world @ G.pose.bones["LeftToeBase"].head - G.matrix_world @ G.pose.bones["LeftFoot"].head); F.z = 0; F.normalize()
+Lx = Vector((0, 0, 1)).cross(F).normalized()
+rv.view_location = hp + F * 0.25; rv.view_distance = 3.0
+rv.view_rotation = (Lx * 1.0 + F * 0.35 + Vector((0, 0, 0.15))).normalized().to_track_quat('Z', 'Y')
+area.spaces.active.overlay.show_overlays = True

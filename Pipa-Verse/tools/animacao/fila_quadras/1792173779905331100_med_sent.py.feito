@@ -1,0 +1,12 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+C = g["CORPO"]; DONO = g["DONO"]; CHAO = g["CHAO"]; ESC = g["ESC"]
+for f in range(40): g["pose_cair_falta"](f, 40)
+dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world
+zq = min((M @ v.co).z for i, v in enumerate(me.vertices) if DONO[i].startswith(('Hips', 'LeftUpLeg', 'RightUpLeg', 'Spine'))) - CHAO
+zm = {l: min((M @ v.co).z for i, v in enumerate(me.vertices) if DONO[i].startswith(l + 'Hand')) - CHAO for l in ('Left', 'Right')}
+C.evaluated_get(dg).to_mesh_clear()
+print(f"quadril/coxa {zq*1000:+.1f} mm | mãos {zm['Left']*1000:+.1f} / {zm['Right']*1000:+.1f} mm | MAO_Z novo {g['MAO_Z'] - (min(zm.values()) - 0.002) / ESC:.4f}")
+g["zerar"]()

@@ -1,0 +1,19 @@
+import bpy, sys
+from mathutils import Vector
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\fotos\olhar"
+_tm = sys.modules.get("_bq_player")
+if _tm: _tm.acao = None
+G = bpy.data.objects["Genies"]; BO = bpy.data.objects["BolaBasquete"]; sc = bpy.context.scene; P = G.pose.bones
+tx = bpy.data.objects.get("_Nome_Anim")
+if tx: tx.hide_set(True)
+w = bpy.context.window_manager.windows[0]; area = [ar for ar in w.screen.areas if ar.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sp.overlay.show_overlays = False
+a = "bq_drible_parado"; G.animation_data.action = bpy.data.actions[a]; BO.animation_data.action = bpy.data.actions.get("bola_" + a)
+for f in (0, 4, 7, 11, 14, 18):
+    sc.frame_set(f); W = G.matrix_world
+    for nome, rot, alvo, dist in (("pD", Vector((-0.8, -0.75, 0.3)), 'RightHand', 0.5), ("pD2", Vector((0.35, -0.9, 0.35)), "RightHand", 0.55),
+                                   ("cot", Vector((-0.8, -0.75, 0.3)), 'RightForeArm', 0.6), ("pE", Vector((-0.8, -0.75, 0.3)), 'LeftHand', 0.5)):
+        rv.view_rotation = rot.normalized().to_track_quat('Z', 'Y'); rv.view_location = W @ P[alvo].head; rv.view_distance = dist
+        bpy.ops.wm.redraw_timer(type='DRAW_WIN_SWAP', iterations=1)
+        with bpy.context.temp_override(window=w, area=area): bpy.ops.screen.screenshot_area(filepath=f"{PASTA}\zd_{f:02d}_{nome}.png")
+print("ok")

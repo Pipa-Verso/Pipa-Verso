@@ -1,0 +1,2 @@
+import bpy
+print([ (a.name, tuple(int(x) for x in a.frame_range)) for a in bpy.data.actions if any(k in a.name.lower() for k in ("corr", "pul", "andar", "run", "jump", "cmu"))])

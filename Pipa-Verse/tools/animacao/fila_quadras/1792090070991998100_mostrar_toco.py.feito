@@ -1,0 +1,6 @@
+ORDEM_BQ = [("bq_contestar", "CONTESTAR"), ("bq_toco", "TOCO")]
+exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\mostrar_todas_bq.py", encoding="utf-8").read())
+for o in ("Tabela", "Aro"):
+    if bpy.data.objects.get(o): bpy.data.objects[o].hide_set(True)      # defesa: o aro fica atrás do defensor, fora da cena
+w = bpy.context.window_manager.windows[0]; area = [ar for ar in w.screen.areas if ar.type == 'VIEW_3D'][0]; rv = area.spaces.active.region_3d
+rv.view_distance = 5.0

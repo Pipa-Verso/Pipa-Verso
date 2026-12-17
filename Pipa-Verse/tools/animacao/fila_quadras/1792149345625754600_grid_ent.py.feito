@@ -1,0 +1,15 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+C = g["CORPO"]; DONO = g["DONO"]; R = g["R_B"]
+def folga(b):
+    dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world
+    d = min((M @ me.vertices[i].co - b).length for i in range(len(me.vertices)) if not DONO[i].startswith(('RightHand', 'LeftHand')))
+    C.evaluated_get(dg).to_mesh_clear(); return (d - R) * 1000
+for fs, ls, fm, lm in ((0.32, 0.32, 0.26, 0.16), (0.34, 0.30, 0.28, 0.10), (0.30, 0.36, 0.24, 0.20), (0.36, 0.26, 0.30, 0.06)):
+    g["ENT_P"][0] = ((fs, ls), (fm, lm), (-0.14, -0.30)); g["_CX"].clear(); res = []
+    for f in range(0, 18, 2):
+        e, b, c = g["pose_entre_pernas"](f, 36); res.append((f, folga(b)))
+    print(f"ini ({fs},{ls}) solta ({fm},{lm}) | pior {min(r[1] for r in res):+.0f} mm em q{min(res, key=lambda r: r[1])[0]}")
+g["zerar"]()

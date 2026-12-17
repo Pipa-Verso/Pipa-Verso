@@ -1,0 +1,11 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+ORIG, FWD, RIGHT, ESC = g["ORIG"], g["FWD"], g["RIGHT"], g["ESC"]
+rel = lambda v: f"(fwd {(v-ORIG).dot(FWD)/ESC:+.2f}, lat {(v-ORIG).dot(RIGHT)/ESC:+.2f}, z {v.z:.2f})"
+g["_CX"].clear()
+for f in range(36):
+    e, b, c = g["pose_por_tras"](f, 36)
+    if f in (0, 7, 8, 12, 14, 17, 18, 25, 26, 30, 32, 35): print(f"q{f} bola {rel(b)}")
+g["zerar"]()

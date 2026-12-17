@@ -1,0 +1,7 @@
+import bpy, os
+p = bpy.data.filepath
+copia = p.replace(".blend", "_antes_aprovar_empurrao_frente_2026-10-16.blend")
+bpy.ops.wm.save_as_mainfile(filepath=copia, copy=True); print("copia", copia, os.path.getsize(copia))
+a = bpy.data.actions["reacao_empurrao_frente"]; a.name = "reacao_empurrao_frente_APROVADA"; a.use_fake_user = True; print(a.name, tuple(a.frame_range))
+bpy.context.scene.frame_set(0)
+bpy.ops.wm.save_mainfile(); print("salvo", sorted(x.name for x in bpy.data.actions if "APROVADA" in x.name and x.name.startswith("reacao_")))

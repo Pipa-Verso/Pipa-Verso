@@ -1,0 +1,14 @@
+import bpy
+from mathutils import Vector
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; P = G.pose.bones
+G.animation_data.action = bpy.data.actions["bq_drible_andando"]
+v = 0.44 * (1.29/1.70) / (0.6 * 36)
+sc.frame_set(0); W = G.matrix_world
+zs = []
+for f in range(36):
+    sc.frame_set(f); zs.append({l: (W @ P[l + 'ToeBase'].head) for l in ('Left', 'Right')})
+chao = min(min(z['Left'].z, z['Right'].z) for z in zs)
+for l in ('Left', 'Right'):
+    print(l)
+    for f in range(36):
+        tp = zs[f][l]; print(f"  q{f} y+esteira {tp.y + v*f:.4f} x {tp.x:.4f} z-chão {1000*(tp.z-chao):5.1f} mm")

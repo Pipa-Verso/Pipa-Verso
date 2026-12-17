@@ -1,0 +1,12 @@
+import bpy
+from mathutils import Vector
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; P = G.pose.bones
+d0 = G.delta_location.copy(); G.delta_location = (0, 0, 0)
+sc.frame_set(0); M = G.matrix_world; r = (M @ P['RightUpLeg'].head) - (M @ P['LeftUpLeg'].head); r.z = 0; r.normalize()
+FWD = Vector((0, 0, 1)).cross(r).normalized()
+t0 = M @ P['LeftToeBase'].head; sc.frame_set(11); t1 = G.matrix_world @ P['LeftToeBase'].head; dd = t0 - t1; dd.z = 0; FWD = dd.normalized(); V = dd.length / 11.0
+pts = []
+for n in range(0, 21):
+    G.delta_location = FWD * (V * n); sc.frame_set(n); bpy.context.view_layer.update(); pts.append(G.matrix_world @ P['LeftToeBase'].head)
+print(" ".join(f"q{i}:{(p - pts[0]).length*1000:.0f}/{(p.z-pts[0].z)*1000:+.0f}" for i, p in enumerate(pts)))
+G.delta_location = d0

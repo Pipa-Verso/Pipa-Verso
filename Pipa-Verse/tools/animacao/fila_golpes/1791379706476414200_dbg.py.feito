@@ -1,0 +1,7 @@
+import bpy
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/kb/golpe.py"
+g = {"__name__": "__main__", "GOLPE": "uppercut", "JOELHO_FORA": 0.05}
+exec(compile(open(f, encoding="utf-8").read(), f, "exec"), g)
+G = g["G"]; G.animation_data.action = None
+X = g["canais"](0); print("X0", {k: v for k, v in X.items() if k not in ("pe",)}, X["pe"])
+print("guarda", g["pose"](0, {"calc_max": 75})["Left"], "| upper X", g["pose"](0, X)["Left"], "| guarda cap62", g["pose"](0, {"calc_max": 62})["Left"])

@@ -1,0 +1,12 @@
+import bpy
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; G.animation_data.use_nla = False
+def pos(a, fr):
+    G.animation_data.action = bpy.data.actions[a]; sc.frame_set(fr)
+    return {pb.name: (G.matrix_world @ pb.head).copy() for pb in G.pose.bones if not pb.name.endswith("Bind")}
+B0 = pos("kb_guarda_APROVADA", 0); A1 = pos("reacao_golpe_cabeca", 27); D = A1["Hips"] - B0["Hips"]
+d = sorted(((A1[k] - D - B0[k]).length, k) for k in A1)[::-1]
+print("fim x guarda deslocada (mm):", [(k, round(v * 1000, 1)) for v, k in d[:4]])
+ACAO = "reacao_golpe_cabeca"; FOTOS = (0, 2, 5, 8, 11, 15, 20, 24, 27)
+CONTATOS = {"LeftPe": [(0, 4), (12, 22), (25, 27)], "RightPe": [(0, 12), (19, 27)]}
+PASTA_FOTOS = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/reacao_golpe/fotos/"
+_f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/gta4_luta/conferir_gta4.py"; exec(compile(open(_f, encoding="utf-8").read(), _f, "exec"))

@@ -1,0 +1,5 @@
+import bpy
+m = bpy.data.materials["Grama_mansao_real"]; nt = m.node_tree; p = [n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'][0]
+rug = p.inputs['Roughness'].links[0].from_node
+mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.75; mr.inputs['To Max'].default_value = 0.95
+nt.links.new(rug.outputs['Color'], mr.inputs['Value']); nt.links.new(mr.outputs['Result'], p.inputs['Roughness'])

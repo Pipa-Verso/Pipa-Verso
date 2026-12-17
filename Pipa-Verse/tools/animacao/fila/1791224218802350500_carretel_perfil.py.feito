@@ -1,0 +1,16 @@
+import bpy, math
+o = bpy.data.objects["carretel_ref"]
+print("loc", tuple(o.location), "rot", tuple(o.rotation_euler), o.rotation_mode, "scale", tuple(o.scale), "parent", o.parent)
+vs = [o.matrix_world @ v.co for v in o.data.vertices]
+fat = {}
+for v in vs:
+    k = round(v.x / 0.005) * 0.005
+    r = math.hypot(v.y, v.z)
+    fat[k] = max(fat.get(k, 0), r)
+for k in sorted(fat): print(f"x {k:+.3f}  r {fat[k]:.4f}")
+# por material
+me = o.data
+for mi, m in enumerate(me.materials):
+    xs = [ (o.matrix_world @ me.vertices[i].co).x for p in me.polygons if p.material_index == mi for i in p.vertices]
+    rs = [ math.hypot(*(o.matrix_world @ me.vertices[i].co).yz) for p in me.polygons if p.material_index == mi for i in p.vertices]
+    print(m.name, "x", round(min(xs),4), round(max(xs),4), "r", round(min(rs),4), round(max(rs),4))

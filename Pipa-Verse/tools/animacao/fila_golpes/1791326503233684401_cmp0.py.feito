@@ -1,0 +1,10 @@
+import bpy
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/kb/golpe.py"
+exec(compile(open(f, encoding="utf-8").read(), f, "exec"), {"__name__": "__main__", "GOLPE": "direto"})
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; pos = {}
+for nome in ("kb_jab_APROVADA", "kb_direto", "kb_guarda_APROVADA"):
+    G.animation_data.action = bpy.data.actions[nome]; sc.frame_set(0)
+    pos[nome] = {pb.name: (G.matrix_world @ pb.head).copy() for pb in G.pose.bones if not pb.name.endswith("Bind")}
+for a, b in (("kb_jab_APROVADA", "kb_direto"), ("kb_guarda_APROVADA", "kb_direto")):
+    d = max(((pos[a][k] - pos[b][k]).length, k) for k in pos[a]); print("quadro 0:", a, "x", b, "%.2f mm" % (d[0] * 1000), d[1])
+G.animation_data.action = None

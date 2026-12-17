@@ -1,0 +1,15 @@
+CHUVA ETAPA 4 — arquivos (19/10/2026). Instalar: bash tools/chuva/etapa4/instalar.sh (só fora do Play). Compilado fora: 0 erros, 0 avisos.
+NOVOS (Assets/PipaVerse/...):
+  Scripts/GTA4/Chuva/ChuvaPopulacao.cs   (static; cria "Chuva_Etapa4" sozinho na ReeloCity — nada salvo na cena)
+  Scripts/GTA4/Chuva/AbrigosChuva.cs     (MonoBehaviour) vagas sob marquises do marquises_chuva.json + toldos com colisor
+  Scripts/GTA4/Chuva/ChuvaNoNpc.cs       (MonoBehaviour) pose guarda-chuva/gola + guarda-chuva na mão direita
+  Scripts/GTA4/Chuva/ChuvaPedestres.cs   (MonoBehaviour) 50 % guarda-chuva / 30 % gola / 20 % apressado
+  Scripts/GTA4/Chuva/ChuvaTransito.cs    (MonoBehaviour) faróis, velocidade/distância, spray
+  Scripts/GTA4/Chuva/ChuvaAnimais.cs     (MonoBehaviour) cães/gatos/galinhas/pássaros/borboletas somem fora da vista
+  Resources/pose_chuva_andar_guarda_chuva.json, pose_chuva_parado_guarda_chuva.json, pose_chuva_gola.json
+  Resources/Chuva/objeto_andar_guarda_chuva.json, objeto_parado_guarda_chuva.json, GuardaChuva.glb
+ALTERADOS POR ÂNCORA (backup datado em tools/chuva/etapa4/backup/):
+  Scripts/Trafego/TrafegoCidade.cs       (+2 estáticos FatorVelocidadeClima/FatorDistanciaClima; 3 linhas multiplicadas)
+  Scripts/GTA4/Populacao/DiretorPopulacao.cs (fração de pedestres × ChuvaPopulacao.FatorRua)
+  Scripts/Demo/Missao.cs                 (empinadores e Digo: recolher pipa, abrigo, sumir/voltar)
+FONTE: tools/chuva/etapa4/blender/exportar_chuva_unity.py (rodado no Blender visível no arquivo APROVADO; .blend não salvo)

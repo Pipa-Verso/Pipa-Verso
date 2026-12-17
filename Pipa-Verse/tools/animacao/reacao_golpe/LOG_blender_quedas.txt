@@ -1,0 +1,14 @@
+2026-10-16 ~23:47 — Blender do TODAS (golpes_genies_TODAS_GTA4_2026-10-16.blend, fila_reacao.py) fechou sozinho.
+  Último passo: lote 3 — geradas (e salvas pelo próprio reacao.py) queda_alta, pegar_objeto e arremessar (patch_lote3d);
+  rodava o conferidor da queda_alta (r_queda_alta.py); o r_pegar_objeto.py ficou na fila sem rodar (movido p/ jobs/pendentes_antigos).
+  RAM livre na hora da geração: 4,2 GB. TODAS salvo 23:47:26; seg mais recente: seg_2026-10-16_2326.
+2026-10-16 ~15:30 — Blender de trabalho gta4 (PID 24248) fechou após gerar queda_ko_frente v8 (não salva).
+2026-10-16 ~19:25 — Blender do TODAS (PID 27828) fechou logo após salvar o Passo 0 (renomear lote 1).
+2026-10-17 ~09:50 — TODAS reaberto (PID 23700, RAM livre 12,3 GB) com fila_reacao.py; sumiu em ~1 min SEM executar o 1º item da fila
+  (ver_acoes.py ficou pendente) e SEM gerar crash.txt (os crash.txt recentes são de outros .blend: quadras_genies 16/10 18:14,
+  motorista_genies_sem_marca 16/10 20:59). Padrão de processo encerrado de fora, não de travamento. Fila limpa (pendentes movidos).
+2026-10-17 11:24 — reinício autorizado: PID 8152 com a fila parada (timer da fila_reacao morreu após g_arremessar 11:16; ENDB OK 299105834 bytes; fila limpa). Reaberto como PID 21072.
+2026-10-17 ~11:45 — CAUSA das gerações lentas/"travadas" (PID 15076 e 21072): o Windows 11 estrangula o Blender em segundo plano
+  (EcoQoS / power throttling): ~20% de um núcleo, janela "não responde". Desligado no processo com SetProcessInformation
+  (ProcessPowerThrottling, ExecutionSpeed off) + prioridade AboveNormal -> 36 s de CPU a cada 15 s. Script: jobs/sem_throttle.ps1 (rodar após cada reabertura).
+2026-10-17 16:13 — reinício autorizado (coordenador, lote 5/6): PID 21072 preso no g5a_encostado (~1 h, checagem BVH dos braços cruzados); ENDB OK 323543874 bytes; fila limpa (pendentes em jobs/pendentes_antigos). Reaberto em GUI com fila_reacao.py como PID 5100.

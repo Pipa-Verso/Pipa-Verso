@@ -1,0 +1,9 @@
+import bpy
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; G.animation_data.use_nla = False
+def pos(a, fr):
+    G.animation_data.action = bpy.data.actions[a]; sc.frame_set(fr)
+    return {pb.name: (G.matrix_world @ pb.head).copy() for pb in G.pose.bones if not pb.name.endswith("Bind")}
+B0 = pos("kb_guarda_APROVADA", 0); A = bpy.data.actions["reacao_empurrao_frente"]; print("faixa", tuple(A.frame_range))
+A1 = pos("reacao_empurrao_frente", 59); D = A1["Hips"] - B0["Hips"]
+d = sorted(((A1[k] - D - B0[k]).length, k) for k in A1)[::-1]
+print([(k, round(v * 1000)) for v, k in d[:6]]); print("D", D)

@@ -1,0 +1,80 @@
+{
+ "pose": "pose_pes_09_lancamento__0x30A",
+ "acao": "PES_09_lancamento__0x30A_APROVADA",
+ "pasta": "09_lancamento",
+ "variante": "0x30A",
+ "principal": false,
+ "animacao": "Lançamento",
+ "clipe_id": "0x30A",
+ "fps": 30,
+ "quadros": 33,
+ "contatos": [
+  {
+   "quadro": 5,
+   "parte": "pé D",
+   "vel_parte_rel_quadril_m_s": 15.07,
+   "janela": [
+    4,
+    7
+   ],
+   "origem": "tabela 0x38 do clipe"
+  }
+ ],
+ "fases": [
+  {
+   "fase": "aproximação/apoio",
+   "de": 0,
+   "ate": 3,
+   "duracao_s": 0.1
+  },
+  {
+   "fase": "balanço da perna até o contato",
+   "de": 3,
+   "ate": 5,
+   "duracao_s": 0.067
+  },
+  {
+   "fase": "acompanhamento",
+   "de": 5,
+   "ate": 9,
+   "duracao_s": 0.133
+  },
+  {
+   "fase": "recuperação",
+   "de": 9,
+   "ate": 32,
+   "duracao_s": 0.767
+  }
+ ],
+ "eventos": [
+  {
+   "evento": "preparação: máx. flexão do joelho D",
+   "quadro": 3,
+   "tempo_s": 0.1
+  },
+  {
+   "evento": "contato",
+   "quadro": 5,
+   "tempo_s": 0.167
+  },
+  {
+   "evento": "acompanhamento: máx. flexão do quadril D",
+   "quadro": 9,
+   "tempo_s": 0.3
+  }
+ ],
+ "bola_referencia": {
+  "quadro": 5,
+  "parte": "pé D",
+  "centro": [
+   -0.0327,
+   0.11,
+   1.0725
+  ],
+  "raio_m": 0.11,
+  "folga_malha_mm": 0.0,
+  "espaco": "armature do avatar (mesmo do 'quadril' do pose), eixos do Unity",
+  "recalculada": "15/10/2026 depois da correção do chão (Hips)"
+ },
+ "fonte": "PES 2013 (referência medida), aprovada pelo Eduardo no Blender em 15/10/2026 (futebol_pes_aprovada_2026-10-15.blend)"
+}

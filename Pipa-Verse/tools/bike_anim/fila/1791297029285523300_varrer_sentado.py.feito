@@ -1,0 +1,20 @@
+import bpy, itertools
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\bike_anim\pedalar_sentado_bmx.py", encoding="utf-8").read()
+cab = src[:src.index("# contato da sola: para cada quadro")]
+cab = cab[:cab.index("# ---- peças da BMX azul para ver")] if "# ---- peças da BMX azul para ver" in cab else cab
+res = []
+for y, inc, d in itertools.product((0.04, 0.10, 0.16, 0.22), (40, 50, 60), (0.0,)):
+    z = 0.686 + 0.085
+    tr = (inc * 0.40, inc * 0.33, inc * 0.27)
+    gg = {"__name__": "__var__", "bpy": bpy, "QUADRIL_G": (0.0, y, z), "INCL_TRONCO_G": tr}
+    exec(compile(cab, "sentado_var", "exec"), gg)
+    pior_t, min_j, erro_m = 0, 999, 0
+    for fr in (0, 6, 12, 18, 24, 30):
+        th, info, erros = gg["pose"](fr)
+        for l in ("Left", "Right"):
+            pior_t = min(pior_t, info[l][1]); min_j = min(min_j, info[l][2])
+        erro_m = max(erro_m, erros["Left"], erros["Right"])
+    res.append((y, inc, pior_t, min_j, round(erro_m * 100, 1)))
+res.sort(key=lambda r: (r[2] < -18, r[4] > 0.3, -r[3]))
+print("quadril_y  inclinação | pior tornozelo | menor joelho | erro mão (cm)")
+for r in res: print(r)

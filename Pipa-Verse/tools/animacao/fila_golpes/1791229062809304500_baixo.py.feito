@@ -1,0 +1,12 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; M = bpy.data.objects["Default"]
+GRP = {gr.index: gr.name for gr in M.vertex_groups}
+DONO = [GRP[max(v.groups, key=lambda x: x.weight).group] if v.groups else "" for v in M.data.vertices]
+for fr in (19, 20, 21, 23):
+    sc.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get(); me = M.evaluated_get(dg).to_mesh()
+    por = {}
+    for i, v in enumerate(me.vertices):
+        z = (M.matrix_world @ v.co).z; k = DONO[i].replace("Bind", "")[:14]
+        if z < 0.005: por[k] = min(por.get(k, 9), z)
+    M.evaluated_get(dg).to_mesh_clear()
+    print(fr, {k: round(v * 100, 1) for k, v in sorted(por.items(), key=lambda x: x[1])[:5]})

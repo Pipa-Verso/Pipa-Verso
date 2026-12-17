@@ -1,0 +1,11 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+PH = g["PH"]; bio = g["bio"]; ESC = g["ESC"]
+for fl, ab, co, rt in ((110, 60, 130, 0), (120, 50, 140, 0), (100, 70, 135, 20), (130, 40, 135, 20), (115, 55, 130, 40), (95, 80, 125, 30)):
+    g["zerar"](); g["_base_em_pe"](0, 0, 24); g["tronco"](-4, 0, 0)
+    g["braco_fk"]('Right', fl, ab, co, rt); fc, rc, uc = g["eixos_peito"]()
+    m = bio.medir(); d = PH('RightHand') - PH('Head')
+    print(f"flex {fl} abd {ab} cot {co} rot {rt} | ombro_flex {m['Right_ombro_flex']:+.0f} úmero {m['Right_umero_rot']:+.0f} | mão em relação à cabeça: frente {d.dot(fc)/ESC:+.2f} lado {d.dot(rc)/ESC:+.2f} cima {d.dot(uc)/ESC:+.2f}")
+g["zerar"]()

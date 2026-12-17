@@ -1,0 +1,10 @@
+REACAO = "bloq_esq"
+_f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/reacao_golpe/reacao.py"; exec(compile(open(_f, encoding="utf-8").read(), _f, "exec"))
+ACAO = "reacao_bloqueio_esquerda"; FOTOS = ()
+CONTATOS = {"LeftPe": [(0, 12)], "RightPe": [(0, 12)]}
+PASTA_FOTOS = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/reacao_golpe/fotos/"
+_f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/gta4_luta/conferir_gta4.py"; exec(compile(open(_f, encoding="utf-8").read(), _f, "exec"))
+G.animation_data.action = bpy.data.actions[ACAO]
+for f in (0, 2, 4, 8):
+    sc.frame_set(f); bpy.context.view_layer.update(); m = bio.medir()
+    print("q", f, {k: round(m[k], 1) for k in ("coluna_flex", "coluna_lat", "coluna_rot", "pescoco_flex", "pescoco_lat")})

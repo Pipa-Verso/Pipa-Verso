@@ -1,0 +1,9 @@
+import bpy
+sc = bpy.context.scene; ob = bpy.data.objects["Toalha"]; cl = ob.modifiers["Tecido"]; st = cl.settings
+print("gravidade cena", tuple(sc.gravity), "usa", sc.use_gravity, "| peso gravidade tecido", st.effector_weights.gravity, "| unidades escala", sc.unit_settings.scale_length)
+print("time_scale", st.time_scale, "fps", sc.render.fps, sc.render.fps_base, "| shrink", st.shrink_min, "| internal", st.use_internal_springs, "| pressure", st.use_pressure, "| sewing", st.use_sewing_springs)
+print("efetores na cena:", [o.name for o in bpy.data.objects if o.field and o.field.type != 'NONE'])
+for fr in range(0, 320, 20):
+    sc.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get(); me = ob.evaluated_get(dg).to_mesh()
+    zs = [(ob.matrix_world @ v.co).z for v in me.vertices]; ob.evaluated_get(dg).to_mesh_clear()
+    print(fr, "z médio", round(sum(zs) / len(zs), 3), "min", round(min(zs), 3))

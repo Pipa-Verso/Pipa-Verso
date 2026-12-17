@@ -1,0 +1,9 @@
+import bpy
+G = bpy.data.objects["Genies"]; BO = bpy.data.objects["BolaBasquete"]; C = bpy.data.objects["Default"]; sc = bpy.context.scene
+r = max(BO.dimensions) / 2
+for a in ("bq_toco",):
+    G.animation_data.action = bpy.data.actions[a]; BO.animation_data.action = bpy.data.actions["bola_" + a]; out = []
+    for f in range(40):
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world; c = BO.matrix_world.translation
+        d = min((M @ v.co - c).length for v in me.vertices) - r; C.evaluated_get(dg).to_mesh_clear(); out.append(f"q{f}:{d*1000:.0f}")
+    print(a, "folga bola×corpo (mm):", " ".join(out))

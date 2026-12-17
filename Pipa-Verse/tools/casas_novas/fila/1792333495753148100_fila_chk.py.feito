@@ -1,0 +1,3 @@
+import bpy
+for c in bpy.data.collections: print(c.name, len(c.objects), len(c.all_objects))
+print(len(bpy.data.objects), [o.name for o in bpy.data.objects if "006" in o.name], [ (o.name, o.users_collection[0].name) for o in bpy.data.objects if o.name.startswith("Praca_Casa2_Material.00")][:6])

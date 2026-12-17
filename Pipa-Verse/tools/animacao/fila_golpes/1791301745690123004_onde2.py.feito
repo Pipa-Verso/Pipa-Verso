@@ -1,0 +1,21 @@
+import bpy
+from collections import Counter
+from mathutils.bvhtree import BVHTree
+g = {"__name__": "x"}
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/verificar_toalha.py"
+src = open(f, encoding="utf-8").read(); src = src[:src.index("pior = {")]
+exec(compile(src, f, "exec"), g)
+sc = bpy.context.scene; ob = g["ob"]; CORPO = g["CORPO"]; dentro = g["dentro"]
+GRP = {x.index: x.name for x in CORPO.vertex_groups}
+DONO = [GRP[max(v.groups, key=lambda x: x.weight).group] if v.groups else "" for v in CORPO.data.vertices]
+for fr in range(80, 320, 4):
+    sc.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get()
+    mc = CORPO.evaluated_get(dg).to_mesh(); bv = [CORPO.matrix_world @ v.co for v in mc.vertices]; pols = [tuple(p.vertices) for p in mc.polygons]
+    arv = BVHTree.FromPolygons(bv, pols); CORPO.evaluated_get(dg).to_mesh_clear()
+    mt = ob.evaluated_get(dg).to_mesh(); ws = [ob.matrix_world @ v.co for v in mt.vertices]; ob.evaluated_get(dg).to_mesh_clear()
+    c = Counter(); fundo = 0
+    for w in ws:
+        d = dentro(arv, w)
+        if d > 0.002:
+            j = arv.find_nearest(w)[2]; c[DONO[pols[j][0]].replace("Bind", "")[:14]] += 1; fundo = max(fundo, d)
+    if c: print(fr, dict(c), "fundo mm", round(fundo * 1000))

@@ -1,0 +1,13 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.use_nla = False
+def P(b): return G.matrix_world @ G.pose.bones[b].head
+G.animation_data.action = bpy.data.actions["kb_guarda_nova"]; sc.frame_set(0)
+me = [o for o in G.children if o.type == 'MESH' and o.name == "Default"] or [o for o in G.children if o.type == 'MESH']
+dg = bpy.context.evaluated_depsgraph_get(); m = me[0].evaluated_get(dg).to_mesh()
+mw = me[0].matrix_world; F = __import__("mathutils").Vector((0, -1, 0))
+hz = P("Head").z
+nariz = max((mw @ v.co for v in m.vertices if abs((mw @ v.co).z - (hz + 0.06)) < 0.08), key=lambda p: p.dot(F))
+print("guarda: cabeça %.3f, nariz z=%.3f" % (hz, nariz.z))
+G.animation_data.action = bpy.data.actions["kb_direto"]
+for fr in (6, 7, 8):
+    sc.frame_set(fr); print("direto q%d punho z=%.3f ombro z=%.3f" % (fr, P("RightHand").z, P("RightArm").z))

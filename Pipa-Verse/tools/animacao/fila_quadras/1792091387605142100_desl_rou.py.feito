@@ -1,0 +1,11 @@
+import bpy
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; P = G.pose.bones
+G.animation_data.action = bpy.data.actions["bq_roubo"]
+z0 = None; out = []
+for f in range(24):
+    sc.frame_set(f); W = G.matrix_world
+    for l in ('Left', 'Right'):
+        t = W @ P[l + 'ToeBase'].head; out.append((f, l, t.z, t.y))
+ch = min(o[2] for o in out)
+for l in ('Left', 'Right'):
+    print(l, " ".join(f"q{f}:{(z-ch)*1000:.0f}/{y:.3f}" for f, ll, z, y in out if ll == l and (z - ch) < 0.02))

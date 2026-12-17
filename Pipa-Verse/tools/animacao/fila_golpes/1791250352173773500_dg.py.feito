@@ -1,0 +1,26 @@
+import bpy, json
+g = {"__name__": "__main__", "SO_DEFINIR": True}
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/segurar_pipa.py"
+try: exec(compile(open(f, encoding="utf-8").read(), f, "exec"), g)
+except RuntimeError as e:
+    if str(e) != "SO_DEFINIR": raise
+G = g["G"]; P = g["P"]; pose = g["pose"]; pipa_matriz = g["pipa_matriz"]; colocar_mao = g["colocar_mao"]; borda = g["borda"]
+MESH = g["MESH"]; DONO = g["DONO"]; no_losango = g["no_losango"]
+G.animation_data.action = None; pose(0); Mp = pipa_matriz(0)
+prm = json.load(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/pega_borda.json"))
+inv = Mp.inverted(); S = g["S"]
+for l in ("Left",):
+    colocar_mao(l, Mp, prm[l])
+    dg = bpy.context.evaluated_depsgraph_get(); me = MESH.evaluated_get(dg).to_mesh(); W = MESH.matrix_world
+    loc = {i: inv @ (W @ v.co) for i, v in enumerate(me.vertices) if DONO[i].startswith(l + "Hand")}
+    cr = {}
+    for e in me.edges:
+        a, b = e.vertices
+        if a in loc and b in loc and (loc[a].z > 0) != (loc[b].z > 0):
+            t = loc[a].z / (loc[a].z - loc[b].z); x = loc[a].x + (loc[b].x - loc[a].x) * t; y = loc[a].y + (loc[b].y - loc[a].y) * t
+            if no_losango(x, y): k = DONO[a].replace("Bind", "").replace(l + "Hand", ""); cr[k] = cr.get(k, 0) + 1
+    MESH.evaluated_get(dg).to_mesh_clear()
+    print(l, "arestas que atravessam por osso:", cr)
+    for b in ("Hand", "HandIndex1", "HandIndex3", "HandPinky1", "HandThumb1", "HandThumb3", "HandMiddle3"):
+        q = inv @ P(l + b); print("  ", b, "x", round(q.x * S * 100, 1), "y", round(q.y * S * 100, 1), "z (cm, + = frente)", round(q.z * S * 100, 1), "no losango", no_losango(q.x, q.y))
+    E, tg, n_in, Zk = borda(l, Mp); qE = inv @ E; print("   borda E", round(qE.x * S * 100, 1), round(qE.y * S * 100, 1))

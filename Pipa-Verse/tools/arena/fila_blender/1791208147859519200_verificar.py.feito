@@ -1,0 +1,31 @@
+# Verificação da Arena: (1) nada acima do gramado além das plataformas de duelo e da guarda do campo;
+# (2) degraus de todas as escadas = 0,27 × 0,1875 (pela malha: alturas distintas dos pisos); (3) contagem por coleção.
+import bpy, math, sys, collections
+sys.path.insert(0, r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\arena")
+from arena_lib import CAMPO_A, CAMPO_B, PLAT, ESP, PISO
+from mathutils import Vector
+bpy.context.view_layer.update()
+dentro = []
+for o in bpy.data.objects:
+    if o.type != 'MESH' or o.name.startswith(("Bib_", "Campo_grama", "Anel_", "Plataforma_", "Terreno", "Praca", "Calcada", "Rua_")): continue
+    if o.users_collection and o.users_collection[0].name == "_Biblioteca": continue
+    mw = o.matrix_world
+    vv = o.data.vertices; st = max(1, len(vv) // 400); vs = [mw @ vv[i].co for i in range(0, len(vv), st)]
+    n = sum(1 for v in vs if (v.x / CAMPO_A) ** 2 + (v.y / CAMPO_B) ** 2 < 0.97 and v.z > PLAT + 0.1)
+    if n: dentro.append((o.name, n))
+print("objetos com vértices sobre o gramado:", len(dentro))
+for nome, n in dentro: print("   ", nome, n)
+# escadas: espelhos medidos nas faces horizontais (alturas distintas)
+ruins = []
+for o in bpy.data.objects:
+    if o.type == 'MESH' and "Escada" in o.name and "corrimao" not in o.name and "guarda" not in o.name.lower() and "patamar" not in o.name and "chegada" not in o.name and "Laje" not in o.name:
+        zs = sorted(set(round((o.matrix_world @ p.center).z, 4) for p in o.data.polygons if abs(p.normal.z) > 0.99 and p.normal.z > 0))
+        if len(zs) < 3: continue
+        difs = [round(b - a, 4) for a, b in zip(zs, zs[1:])]
+        fora = [d for d in difs[1:] if abs(d - ESP) > 0.002]
+        if fora: ruins.append((o.name, fora[:4]))
+        else: print(f"  {o.name:45s} {len(zs)} pisos, espelho {difs[-1]}")
+print("escadas fora do padrão:", ruins)
+cont = collections.Counter(o.users_collection[0].name for o in bpy.data.objects if o.users_collection)
+print(dict(cont))
+print("tris totais ~", sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH' and not o.name.startswith("Bib_")))

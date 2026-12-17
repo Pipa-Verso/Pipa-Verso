@@ -1,0 +1,7 @@
+import bpy
+G = bpy.data.objects["Genies"]; BO = bpy.data.objects["BolaBasquete"]; sc = bpy.context.scene; P = G.pose.bones
+o = []
+for f in range(8, 21):
+    sc.frame_set(f); W = G.matrix_world
+    o.append(f"q{f} bola z {BO.matrix_world.translation.z:.3f} mão z {(W @ P['RightHandMiddle1'].head).z:.3f}")
+print("\n".join(o))

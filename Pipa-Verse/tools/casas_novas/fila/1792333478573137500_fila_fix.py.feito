@@ -1,0 +1,7 @@
+import bpy
+m = bpy.data.materials["Grama_mansao_verde"]; k = 0
+for o in bpy.data.collections["B_grama_verde"].objects:
+    if o.type == 'MESH':
+        for s in o.material_slots:
+            if s.material and s.material.name.startswith("Material.006"): s.material = m; k += 1
+print("trocados", k)

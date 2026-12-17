@@ -1,0 +1,13 @@
+--- antes/JogoDemo.cs	2026-10-29 13:27:00.483673300 -0300
++++ novo/JogoDemo.cs	2026-10-29 13:28:22.427407600 -0300
+@@ -979,7 +979,9 @@
+         /// <summary>Antes da jogabilidade: menus, pausa, diálogo. Devolve true se o quadro de jogo deve ser pulado.</summary>
+         bool DemoAntesDoJogo(float dt)
+         {
+-            var esc = entrada.TeclaPressionada(UnityEngine.InputSystem.Key.Escape) || entrada.PadPressionado(9) && tela == TelaDemo.Pausa;
++            var esc = entrada.TeclaPressionada(UnityEngine.InputSystem.Key.Escape) || entrada.PadPressionado(9) && tela == TelaDemo.Pausa
++                || entrada.toquePressionado.Contains("menu");   // 29/10/2026 (item 11): botão "Menu" do toque abre/fecha a pausa
++
+             if (tela == TelaDemo.Menu || tela == TelaDemo.Criacao || tela == TelaDemo.Pausa)
+             {
+                 if (esc && tela == TelaDemo.Pausa) { menu.Mostrar(false); tela = TelaDemo.Jogo; Time.timeScale = 1f; }

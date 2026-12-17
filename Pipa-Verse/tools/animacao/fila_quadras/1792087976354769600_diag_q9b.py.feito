@@ -1,0 +1,14 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+PH = g["PH"]; T = g["TORCAO"]; CORPO = g["CORPO"]; DONO = g["DONO"]; VM = g["VMAO"]
+for f in range(0, 10): e, bola, cont = g["pose_passe_peito"](f, 30)
+fc, rc, uc = g["eixos_peito"](); S = PH('RightArm')
+n = (rc * 0.92 - fc * 0.35 - uc * 0.15).normalized(); pol = S - uc * 0.40 + rc * 0.30 - fc * 0.10
+for aj in [x / 2000 for x in range(34, 46)]:
+    g["mao_na_bola"]('Right', bola, n, (uc * 0.5 + fc * 0.8).normalized(), aj, pol, True)
+    dg = bpy.context.evaluated_depsgraph_get(); me = CORPO.evaluated_get(dg).to_mesh(); M = CORPO.matrix_world
+    best = min(((M @ me.vertices[i].co - bola).length, DONO[i]) for i in VM['Right']); CORPO.evaluated_get(dg).to_mesh_clear()
+    print(f"aj {aj*1000:.1f} c {(best[0]-g['R_B'])*1000:+.1f} perto {best[1]} | ant {T['Right'].get('antebraco',0):+.1f} punho {T['Right'].get('punho',0):+.1f} desvio {T['Right'].get('desvio',0):+.1f}")
+g["zerar"]()

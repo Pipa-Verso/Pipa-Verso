@@ -1,0 +1,8 @@
+import bpy
+G = bpy.data.objects["Genies"]
+for b in G.pose.bones:
+    if "Left" in b.name and ("Twist" in b.name or "ForeArm" in b.name or b.name in ("LeftArm", "LeftHand")):
+        cons = [(c.type, getattr(c, "subtarget", "")) for c in b.constraints]
+        print(b.name, "pai:", b.parent.name if b.parent else None, "| constraints:", cons)
+dr = G.animation_data.drivers if G.animation_data else []
+print("drivers:", [d.data_path for d in dr][:20])

@@ -1,0 +1,61 @@
+--- antes/MenuInicial.cs	2026-10-29 13:26:59.859120500 -0300
++++ novo/MenuInicial.cs	2026-10-29 13:28:22.418788400 -0300
+@@ -86,7 +86,7 @@
+             config = UIUtil.Vazio(raiz, "configuracoes"); UIUtil.Esticar(config);
+             var vel = UIUtil.Painel(config, "veu", new Color(Pv.Tinta.r, Pv.Tinta.g, Pv.Tinta.b, 0.35f)); UIUtil.Esticar(vel); vel.GetComponent<Image>().raycastTarget = true;
+             var cc = Pv.Cartao(config, "cartao", null, 26f);
+-            UIUtil.Ancorar(cc, new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(470, 290));
++            UIUtil.Ancorar(cc, new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(470, 384));
+             var cp = cc.Find("papel");
+             var cs = Pv.Sobretitulo(cp, "Sistema"); UIUtil.Ancorar(cs.rectTransform, new Vector2(0, 1), new Vector2(26, -16), new Vector2(200, 18));
+             var ct = Pv.Texto(cp, "titulo", "Configurações", 34, Pv.Tinta, TextAnchor.MiddleLeft, true); UIUtil.Ancorar(ct.rectTransform, new Vector2(0, 1), new Vector2(24, -34), new Vector2(400, 40));
+@@ -95,6 +95,8 @@
+             qualTexto = Linha(cp, -160, "Qualidade gráfica",
+                 () => { qual = Mathf.Max(0, qual - 1); escolhaManual = true; PlayerPrefs.SetInt("pipaverse.qual.manual", 1); Atualizar(); },
+                 () => { qual = Mathf.Min(2, qual + 1); escolhaManual = true; PlayerPrefs.SetInt("pipaverse.qual.manual", 1); Atualizar(); });
++            Pv.LinhaTracejada(cp, -192, 420);
++            LinhaDiaNoite(cp, -204);
+             var pronto = Pv.Botao(cp, "pronto", "Pronto", Pv.Laranja, () => AbrirConfig(false), 180, 48, 22);
+             UIUtil.Ancorar((RectTransform)pronto.transform, new Vector2(0.5f, 0f), new Vector2(0, 24), new Vector2(180, 48));
+             config.gameObject.SetActive(false);
+@@ -143,7 +145,39 @@
+             return v;
+         }
+ 
+-        void AbrirConfig(bool v) { config.gameObject.SetActive(v); if (v) config.SetAsLastSibling(); }
++        // ------------------------------------------------ dia e noite (29/10/2026, item 11: "hoje fica muito tempo escuro")
++        readonly Image[] faceModo = new Image[3];
++
++        /// <summary>Linha "Dia e noite": três botões (Automático, Dia, Noite); o escolhido fica amarelo. Mouse e toque (botões de UI).</summary>
++        void LinhaDiaNoite(Transform pai, float y)
++        {
++            var r = Pv.Texto(pai, "rot_dianoite", "Dia e noite", 15, Pv.Tinta);
++            UIUtil.Ancorar(r.rectTransform, new Vector2(0, 1), new Vector2(26, y), new Vector2(210, 30));
++            string[] nomes = { "Automático", "Dia", "Noite" };
++            for (int i = 0; i < 3; i++)
++            {
++                int modo = i;
++                var b = Pv.Botao(pai, "modo_" + i, nomes[i], Color.white, () => EscolherModo(modo), 130, 44, 18);
++                UIUtil.Ancorar((RectTransform)b.transform, new Vector2(0, 1), new Vector2(26 + i * 142, y - 36), new Vector2(130, 44));
++                faceModo[i] = (Image)b.targetGraphic;
++            }
++            MarcarModo();
++        }
++
++        void EscolherModo(int m)
++        {
++            CicloDiaNoite.DefinirModo((CicloDiaNoite.ModoDiaNoite)m);
++            if (!EstadoDemo.SemGravar && !EstadoDemo.SemGravarTeste) { PlayerPrefs.SetInt(CicloDiaNoite.CHAVE_MODO, m); PlayerPrefs.Save(); }   // teste não muda a escolha dele
++            MarcarModo();
++        }
++
++        void MarcarModo()
++        {
++            int atual = (int)CicloDiaNoite.Modo;
++            for (int i = 0; i < 3; i++) if (faceModo[i] != null) faceModo[i].color = i == atual ? Pv.Amarelo : Color.white;
++        }
++
++        void AbrirConfig(bool v) { config.gameObject.SetActive(v); if (v) { config.SetAsLastSibling(); MarcarModo(); } }
+ 
+         void Sair()
+         {

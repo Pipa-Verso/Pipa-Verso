@@ -1,0 +1,25 @@
+import bpy, sys, json, shutil
+from mathutils import Vector, Matrix
+a = bpy.data.actions["segurar_pipa"]
+if "segurar_pipa_APROVADA" in bpy.data.actions: bpy.data.actions.remove(bpy.data.actions["segurar_pipa_APROVADA"])
+a.name = "segurar_pipa_APROVADA"; a.use_fake_user = True
+bpy.ops.wm.save_mainfile(); f = bpy.data.filepath; shutil.copy(f, f.replace(".blend", "_segurar_pipa_aprovada_2026-10-05.blend"))
+src = open(r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/Animacoes/CMU/exportar_pose_json.py", encoding="utf-8").read()
+DEDOS = [f"{l}Hand{d}{k}" for l in ("Left", "Right") for d in ("Thumb", "Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3)]
+x = '"RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]'
+src = src.replace(x, x + ' + ' + repr(DEDOS))
+sys.argv = ["blender", "--", r"C:/Users/USURIO~2/AppData/Local/Temp/claude/C--Users-Usu-rio-Documents-Pipa-Verse/7af13e26-9d13-4f12-807e-58006d789b6f/scratchpad/staging/pose_segurar_pipa.json", "segurar_pipa_APROVADA"]
+exec(compile(src, "exportar_pose_json.py", "exec"), {"__name__": "__main__"})
+# pipa por quadro no referencial do avatar (x direita, y cima, z frente; origem nos pés): origem e eixos y, z da malha
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; pipa = bpy.data.objects["pipa_loja_ref"]
+O = G.matrix_world.translation.copy(); O.z = 0
+F = Vector((0, -1, 0)); L = Vector((1, 0, 0)); U = Vector((0, 0, 1))
+def av(p): d = p - O; return [round(-d.dot(L), 5), round(d.dot(U), 5), round(d.dot(F), 5)]
+quadros = []
+for fr in range(60):
+    sc.frame_set(fr); M = pipa.matrix_world
+    o = M @ Vector((0, 0, 0)); y = M @ Vector((0, 1, 0)); z = M @ Vector((0, 0, 1))
+    oa = av(o); ya = av(y); za = av(z)
+    quadros.append(oa + [ya[i] - oa[i] for i in range(3)] + [za[i] - oa[i] for i in range(3)])
+json.dump({"quadros": 60, "escala": 0.6, "q": [v for q in quadros for v in q]}, open(r"C:/Users/USURIO~2/AppData/Local/Temp/claude/C--Users-Usu-rio-Documents-Pipa-Verse/7af13e26-9d13-4f12-807e-58006d789b6f/scratchpad/staging/pipa_na_mao.json", "w"))
+print("ok", quadros[0])

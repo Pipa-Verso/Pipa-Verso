@@ -1,0 +1,599 @@
+# LOTE 4 — MORADORES (17/10/2026): maos_ao_alto, abaixar, susto, sacudir_punho, filmar (celular), desvio_lateral,
+# andar_apressado (laço), andar_com_medo (laço). Postura de MORADOR COMUM (pose de pé APROVADA, a mesma do encolher_medo
+# aprovado), gesto com corpo vivo (troca de peso, tronco e cabeça acompanhando, ritmo humano).
+# Referências GTA IV (referencia/gta4_anim/reacoes_npc.json — fases/poses-chave medidas; curvas NÃO copiadas):
+#   ped/handsup (mãos sobem em 10 q, ombros ~106°/abd ~94°, cotovelo ~86°), ped/duck_cower (pelve a 38%, na ponta dos pés,
+#   tronco 38°, antebraços sobre a cabeça), misspathos2/startled + amb_shock/shock_a (pulo de susto em 4–7 q, mãos ao peito),
+#   amb_shock_events/shake_fist (braço sobe em 10 q: ombro 73–80°, cotovelo 81–88°; sacode; desce em 6 q),
+#   avoids/avoid_rf|lf (desvio com passo, tronco p/ trás, cabeça segue a ameaça), move_m_cower/walk (36 q por ciclo, cabeça
+#   baixa 21°, cotovelos 124–136°, cabeça varrendo ±20°).
+# Escala: nosso morador tem pelve a 0,725 m (GTA 0,917) → distâncias × 0,79.
+# Uso: MODO = "<nome>" antes do exec. Calcula com a ação desligada e grava no fim (não salva o .blend).
+import bpy, math, json
+from mathutils import Vector, Matrix, Quaternion
+LIB = "D:/Pipa Verse/Pipa-Verse/tools/animacao/moradores/lib_corpo.py"
+exec(compile(open(LIB, encoding="utf-8").read(), LIB, "exec"), globals())
+LIBB = "D:/Pipa Verse/Pipa-Verse/tools/animacao/moradores/lib_braco.py"
+exec(compile(open(LIBB, encoding="utf-8").read(), LIBB, "exec"), globals())
+MODO = globals()["MODO"]; NOME = MODO
+TWO_PI = 2 * math.pi
+def ss_(x): return ss(max(0.0, min(1.0, x)))
+def sino(fr, c, meia, N=None):
+    v = 0.0
+    for k in ((-N, 0, N) if N else (0,)):
+        d = (fr - c - k) / meia
+        if abs(d) < 1: v += 0.5 * (1 + math.cos(math.pi * d))
+    return v
+def VVc(f, o, u): return Vector((f, o, u))
+R_ = "R"                                                    # marcador: valor da pose de pé (braço)
+
+# ---------------------------------------------------------------- pose de pé APROVADA: referências
+for pb in G.pose.bones: pb.matrix_basis = FIMB[pb.name].copy()
+upd()
+MS0 = Wm("Spine2"); MH0 = Wm("Head")
+SH0 = {l: P(l + "Arm") for l in ("Left", "Right")}
+def comp(l, v): return Vector((v.dot(F), v.dot(fora_de(l)), v.dot(U)))          # (frente, fora, cima)
+def desc(l, c): return F * c.x + fora_de(l) * c.y + U * c.z
+REP = {}
+for l in ("Left", "Right"):
+    cot = P(l + "ForeArm"); meio = (P(l + "Arm") + P(l + "Hand")) * 0.5
+    REP[l] = dict(alvo=comp(l, P(l + "Hand") - SH0[l]), polo=comp(l, cot + (cot - meio).normalized() * 0.25 - SH0[l]),
+                  dedos=comp(l, (PH(l + "HandMiddle1") - PH(l + "Hand")).normalized()),
+                  palma=comp(l, (rot_w(l + "Hand") @ MAO[l]["p"]).normalized()))
+OLHOS0 = O + F * (-0.02) + U * 1.30                         # olhos (pose de pé), presos à cabeça
+OLHOS_L = MH0.inverted() @ OLHOS0
+# pé: calcanhar medido na MALHA (ponto de apoio de trás) e tornozelo relativo a ele
+vs0, _, fv0, _ = malha()
+_pe = [v for i, v in enumerate(vs0) if DONO[i].startswith(("LeftFoot", "LeftToeBase")) and v.z - O.z < 0.012]
+X_CALC = min((v - O).dot(F) for v in _pe)                  # x do calcanhar (apoio) na pose de pé
+B_X = X_PE + D_BOLA                                         # x da bola (ToeBase) — ponto de giro da ponta
+D_HB = B_X - X_CALC                                         # calcanhar -> bola (horizontal)
+ANK_DO_CALC = F * (X_PE - X_CALC) + U * g["H_ANK"]          # tornozelo relativo ao ponto de apoio do calcanhar (pé chapado)
+LEGLEN = COXA + CANELA
+def tornozelo_calc(h, p):                                   # p < 0: ponta p/ cima girando no calcanhar
+    return h + Quaternion(EIXO, math.radians(-p)) @ ANK_DO_CALC
+
+# ---------------------------------------------------------------- canais (deltas sobre a pose de pé)
+Z = [(0, 0.0), (1, 0.0)]
+CH = dict(HF=Z, HL=Z, DZ=Z, QP=Z, QR=Z, QY=Z, COL=Z, LATS=Z, GIRO=Z, CAB=Z, VIRA=Z, INC=Z, OMB_L=Z, OMB_R=Z)
+PERNA = {l: dict(f=Z, lat=Z, z=Z, p=None, abre=Z) for l in ("Left", "Right")}
+BRACO = {}
+CONT = {}
+RESP = None                                                 # (início, fim, período, amplitude da coluna em graus)
+ANDAR = None
+CELULAR = None
+FRAME_REF = {"Left": "peito", "Right": "peito"}
+N = 60
+
+if MODO == "maos_ao_alto":
+    # q0-4 antecipa (cabeça recua, ombros sobem), q4-14 mãos ao alto (rápido, como no GTA), segura respirando com a cabeça
+    # olhando para os lados (nervoso), q98-112 abaixa devagar, q112-119 assenta na pose de pé.
+    N = 120
+    CH["DZ"] = [(0, 0.0), (4, -0.006), (12, -0.012), (98, -0.012), (112, 0.0), (119, 0.0)]
+    CH["HF"] = [(0, 0.0), (5, -0.012), (14, -0.008), (98, -0.008), (112, 0.0), (119, 0.0)]
+    CH["HL"] = [(0, 0.0), (14, 0.0), (40, 0.012), (70, -0.010), (96, 0.004), (112, 0.0), (119, 0.0)]
+    CH["QP"] = [(0, 0.0), (4, 2.0), (14, 1.5), (98, 1.5), (112, 0.0), (119, 0.0)]
+    CH["COL"] = [(0, 0.0), (4, 3.0), (14, 2.0), (98, 2.0), (112, 0.0), (119, 0.0)]
+    CH["QR"] = [(0, 0.0), (14, 0.0), (40, -1.5), (70, 1.2), (96, -0.4), (112, 0.0), (119, 0.0)]
+    CH["LATS"] = [(0, 0.0), (14, 0.0), (40, 1.2), (70, -1.0), (96, 0.3), (112, 0.0), (119, 0.0)]
+    CH["CAB"] = [(0, 0.0), (3, 6.0), (10, 2.0), (30, -3.0), (52, 0.0), (75, -4.0), (98, -2.0), (112, 0.0), (119, 0.0)]
+    CH["VIRA"] = [(0, 0.0), (14, 0.0), (26, 18.0), (40, 20.0), (50, 4.0), (62, -16.0), (76, -18.0), (88, -2.0), (119, 0.0)]
+    CH["INC"] = [(0, 0.0), (26, 3.0), (40, 3.0), (62, -3.0), (76, -3.0), (88, 0.0), (119, 0.0)]
+    _om = globals().get("MAA_OMB", 5.0)
+    CH["OMB_L"] = CH["OMB_R"] = [(0, 0.0), (4, 3.0), (12, _om), (98, _om), (110, 0.0), (119, 0.0)]
+    RESP = (14, 98, 28.0, 1.0)
+    for l, s in (("Left", 1.0), ("Right", -1.0)):
+        cima = Vector(globals().get("MAA_CIMA", (0.12, 0.15, 0.13)))   # cotovelos baixos e à frente (axila não estica), mãos na altura da cabeça
+        BRACO[l] = dict(
+            w=[(0, 0.0), (3, 0.0), (11, 1.0), (104, 1.0), (115, 0.0), (119, 0.0)],
+            alvo=[(0, R_), (4, R_), (8, VVc(0.16, 0.20, -0.06)), (13, cima + VVc(0.0, 0.0, 0.01)), (16, cima),
+                  (40, cima + VVc(0.01, 0.005 * s, -0.008)), (70, cima + VVc(-0.005, -0.004 * s, -0.012)), (98, cima + VVc(0.0, 0.0, -0.01)),
+                  (106, VVc(0.14, 0.19, -0.10)), (113, R_), (119, R_)],
+            polo=[(0, R_), (4, R_), (9, Vector(globals().get("MAA_POLO", (0.12, 0.40, -0.42)))), (98, Vector(globals().get("MAA_POLO", (0.12, 0.40, -0.42)))), (110, R_), (119, R_)],
+            dedos=[(0, R_), (4, R_), (12, VVc(0.10, 0.08, 1.0)), (98, VVc(0.10, 0.08, 1.0)), (110, R_), (119, R_)],
+            palma=[(0, R_), (4, R_), (12, VVc(1.0, 0.05, 0.0)), (98, VVc(1.0, 0.05, 0.0)), (110, R_), (119, R_)],
+            mao=[(0, 0.0), (5, 0.0), (12, -0.75), (98, -0.65), (110, 0.0), (119, 0.0)])
+    CONT = {"LeftPe": [(0, N - 1)], "RightPe": [(0, N - 1)]}
+
+elif MODO == "abaixar":
+    # q0-3 olha a ameaça; q3-13 desce rápido na ponta dos pés com os antebraços sobre a cabeça (cotovelos protegendo o rosto);
+    # segura (respira, espia de lado q34-46); q58-76 levanta; q76-89 assenta.
+    N = 90
+    CH["DZ"] = [(0, 0.0), (3, -0.01), (8, -0.17), (13, -0.290), (20, -0.296), (56, -0.296), (62, -0.27), (70, -0.14), (78, -0.02), (84, 0.0), (89, 0.0)]
+    CH["HF"] = [(0, 0.0), (3, 0.0), (13, -0.07), (56, -0.07), (70, -0.04), (82, 0.0), (89, 0.0)]
+    CH["HL"] = [(0, 0.0), (13, 0.0), (36, 0.006), (50, -0.004), (60, 0.0), (89, 0.0)]
+    CH["QP"] = [(0, 0.0), (3, 2.0), (13, -27.0), (56, -27.0), (66, -22.0), (76, -10.0), (84, -1.0), (89, 0.0)]
+    CH["COL"] = [(0, 0.0), (3, 1.0), (13, -20.0), (56, -20.0), (64, -17.0), (76, -6.0), (86, 0.0), (89, 0.0)]
+    CH["CAB"] = [(0, 0.0), (2, 6.0), (6, -4.0), (13, -18.0), (34, -18.0), (40, -13.0), (46, -16.0), (56, -18.0), (66, -8.0), (80, 0.0), (89, 0.0)]
+    CH["VIRA"] = [(0, 0.0), (2, -22.0), (6, -18.0), (13, 0.0), (32, 0.0), (38, 4.0), (45, 3.0), (50, 0.0), (89, 0.0)]
+    CH["GIRO"] = [(0, 0.0), (3, -4.0), (13, 0.0), (89, 0.0)]
+    _om = globals().get("AB_OMB", 4.0)
+    CH["OMB_L"] = CH["OMB_R"] = [(0, 0.0), (3, 3.0), (12, _om), (60, _om), (76, 1.0), (86, 0.0), (89, 0.0)]
+    RESP = (16, 56, 22.0, 1.4)
+    for l in ("Left", "Right"):                             # referencial do PEITO (a cabeça espia entre os braços sem levar as mãos)
+        prot = Vector(globals().get("AB_PROT", (0.13, 0.07, 0.09)))                       # (rel. ao ombro, no referencial da CABEÇA): punho ao lado/atrás da orelha
+        BRACO[l] = dict(
+            w=[(0, 0.0), (2, 0.0), (11, 1.0), (62, 1.0), (80, 0.0), (89, 0.0)],
+            alvo=[(0, R_), (2, R_), (5, VVc(0.24, 0.13, -0.20)), (8, VVc(0.26, 0.09, 0.0)), (11, prot), (62, prot), (66, VVc(0.26, 0.09, 0.0)), (71, VVc(0.24, 0.13, -0.20)), (79, R_), (89, R_)],
+            polo=[(0, R_), (2, R_), (5, VVc(0.20, 0.35, -0.35)), (8, VVc(0.35, 0.14, -0.32)), (62, VVc(0.35, 0.14, -0.32)), (68, VVc(0.20, 0.35, -0.35)), (76, R_), (89, R_)],
+            dedos=[(0, R_), (2, R_), (11, VVc(-0.25, -0.15, 0.95)), (62, VVc(-0.25, -0.15, 0.95)), (78, R_), (89, R_)],
+            palma=[(0, R_), (2, R_), (11, VVc(0.0, -1.0, -0.15)), (62, VVc(0.0, -1.0, -0.15)), (78, R_), (89, R_)],
+            mao=[(0, 0.0), (11, 0.25), (62, 0.25), (80, 0.0), (89, 0.0)])
+    for l in ("Left", "Right"):
+        PERNA[l] = dict(f=Z, lat=[(0, 0.0), (4, 0.0), (13, 0.065), (60, 0.065), (78, 0.0), (89, 0.0)], z=Z,
+                        p=[(0, 0.0), (3, 0.0), (11, 24.0), (60, 24.0), (74, 6.0), (82, 0.0), (89, 0.0)],
+                        abre=[(0, 0.0), (4, 0.0), (13, 1.0), (60, 1.0), (80, 0.0), (89, 0.0)])
+    CONT = {"LeftPe": [(0, N - 1)], "RightPe": [(0, N - 1)]}
+
+elif MODO == "susto":
+    # q0-2 nada; q2-7 o susto (corpo dá um pulo para trás: ombros sobem, tronco e cabeça recuam e viram para a ameaça, pé D
+    # recua um passo curto, mãos sobem à frente do peito com as palmas para fora); q7-20 tenso; q18-30 mão D no peito (alívio),
+    # mão E desce; q30-50 solta o ar (ombros caem); q48-56 o pé volta; q50-66 a mão desce; q66-74 assenta.
+    N = 75
+    CH["DZ"] = [(0, 0.0), (2, 0.0), (5, -0.022), (9, -0.016), (20, -0.012), (34, -0.008), (50, -0.004), (66, 0.0), (74, 0.0)]
+    CH["HF"] = [(0, 0.0), (2, 0.0), (6, -0.045), (12, -0.040), (30, -0.030), (48, -0.020), (58, -0.004), (66, 0.0), (74, 0.0)]
+    CH["HL"] = [(0, 0.0), (2, 0.0), (7, 0.010), (30, 0.008), (50, 0.004), (66, 0.0), (74, 0.0)]
+    CH["QP"] = [(0, 0.0), (2, 0.0), (5, 4.0), (10, 2.0), (30, 0.0), (40, -2.0), (60, 0.0), (74, 0.0)]
+    CH["COL"] = [(0, 0.0), (2, 0.0), (5, 6.0), (10, 3.0), (26, 0.0), (36, -2.0), (50, -1.0), (64, 0.0), (74, 0.0)]
+    CH["GIRO"] = [(0, 0.0), (2, 0.0), (6, -10.0), (14, -8.0), (30, -3.0), (50, -1.0), (66, 0.0), (74, 0.0)]
+    CH["CAB"] = [(0, 0.0), (2, 0.0), (5, 9.0), (10, 5.0), (24, 0.0), (34, -8.0), (44, -4.0), (56, -2.0), (68, 0.0), (74, 0.0)]
+    CH["VIRA"] = [(0, 0.0), (2, 0.0), (5, -26.0), (16, -22.0), (30, -10.0), (44, -4.0), (60, 0.0), (74, 0.0)]
+    CH["INC"] = [(0, 0.0), (5, 4.0), (20, 2.0), (36, -3.0), (50, 0.0), (74, 0.0)]
+    CH["OMB_L"] = CH["OMB_R"] = [(0, 0.0), (2, 0.0), (5, 16.0), (16, 12.0), (30, 5.0), (40, 0.0), (74, 0.0)]
+    RESP = (20, 56, 24.0, 1.6)
+    PERNA["Right"] = dict(f=[(0, 0.0), (3, 0.0), (8, -0.085), (48, -0.085), (56, 0.0), (74, 0.0)], lat=[(0, 0.0), (3, 0.0), (8, 0.01), (48, 0.01), (56, 0.0), (74, 0.0)],
+                          z=[(0, 0.0), (3, 0.0), (5.5, 0.030), (8, 0.0), (48, 0.0), (52, 0.026), (56, 0.0), (74, 0.0)], p=None, abre=Z)
+    peito = VVc(0.245, -0.10, -0.15)                       # mão D sobre o peito (palma no esterno), rel. ao ombro D
+    BRACO["Right"] = dict(
+        w=[(0, 0.0), (2, 0.0), (6, 1.0), (60, 1.0), (68, 0.0), (74, 0.0)],
+        alvo=[(0, R_), (2, R_), (6, VVc(0.22, 0.04, -0.07)), (14, VVc(0.21, 0.03, -0.09)), (22, VVc(0.235, -0.04, -0.12)), (28, peito),
+              (50, peito + VVc(0.005, 0.0, -0.006)), (55, VVc(0.21, -0.02, -0.19)), (61, VVc(0.14, 0.08, -0.30)), (68, R_), (74, R_)],
+        polo=[(0, R_), (2, R_), (6, VVc(-0.05, 0.40, -0.30)), (28, VVc(-0.02, 0.46, -0.30)), (50, VVc(-0.02, 0.46, -0.30)), (64, R_), (74, R_)],
+        dedos=[(0, R_), (2, R_), (6, VVc(0.25, 0.10, 1.0)), (16, VVc(0.25, 0.05, 1.0)), (28, VVc(0.0, -0.75, 0.55)), (50, VVc(0.0, -0.75, 0.55)), (62, R_), (74, R_)],
+        palma=[(0, R_), (2, R_), (6, VVc(1.0, 0.0, -0.1)), (16, VVc(1.0, 0.0, -0.1)), (28, VVc(-1.0, 0.0, 0.0)), (50, VVc(-1.0, 0.0, 0.0)), (62, R_), (74, R_)],
+        mao=[(0, 0.0), (2, 0.0), (6, -0.7), (18, -0.6), (28, 0.05), (50, 0.05), (62, 0.0), (74, 0.0)])
+    BRACO["Left"] = dict(
+        w=[(0, 0.0), (2, 0.0), (6, 1.0), (24, 1.0), (34, 0.0), (74, 0.0)],
+        alvo=[(0, R_), (2, R_), (6, VVc(0.21, 0.05, -0.10)), (16, VVc(0.20, 0.05, -0.13)), (26, VVc(0.12, 0.10, -0.28)), (34, R_), (74, R_)],
+        polo=[(0, R_), (2, R_), (6, VVc(-0.05, 0.40, -0.30)), (20, VVc(-0.05, 0.40, -0.30)), (32, R_), (74, R_)],
+        dedos=[(0, R_), (2, R_), (6, VVc(0.25, 0.10, 1.0)), (18, VVc(0.25, 0.10, 1.0)), (30, R_), (74, R_)],
+        palma=[(0, R_), (2, R_), (6, VVc(1.0, 0.0, -0.1)), (18, VVc(1.0, 0.0, -0.1)), (30, R_), (74, R_)],
+        mao=[(0, 0.0), (2, 0.0), (6, -0.7), (18, -0.6), (30, 0.0), (74, 0.0)])
+    CONT = {"LeftPe": [(0, N - 1)], "RightPe": [(0, 3), (8, 48), (56, N - 1)]}
+
+elif MODO == "sacudir_punho":
+    # q0-4 o peso vai à frente e a cabeça avança; q4-14 o punho D sobe (ao lado da cabeça, cotovelo dobrado); sacode 4 vezes
+    # (q14-62, cada sacudida empurra o punho à frente e o tronco acompanha, força caindo), q62-76 desce, q76-89 assenta.
+    N = 90
+    SAC = [(18, 1.0), (29, 0.95), (40, 0.85), (52, 0.70)]   # (pico, força) — ritmo de gente (~0,37 s), não de máquina
+    def pump(fr):
+        v = 0.0
+        for c, a in SAC:
+            x = fr - c
+            if -5 <= x < 0: v += a * ss_((x + 5) / 5.0)
+            elif 0 <= x < 6: v += a * (1 - ss_(x / 6.0))
+        return v
+    CH["DZ"] = [(0, 0.0), (4, -0.006), (14, -0.010), (62, -0.010), (76, 0.0), (89, 0.0)]
+    CH["HF"] = [(0, 0.0), (4, 0.015), (14, 0.020), (62, 0.018), (76, 0.0), (89, 0.0)]
+    CH["HL"] = [(0, 0.0), (4, 0.006), (14, 0.010), (62, 0.008), (76, 0.0), (89, 0.0)]
+    CH["QP"] = [(0, 0.0), (4, -2.0), (14, -3.0), (62, -3.0), (76, 0.0), (89, 0.0)]
+    CH["COL"] = [(0, 0.0), (4, -2.0), (14, -3.0), (62, -3.0), (76, 0.0), (89, 0.0)]
+    CH["GIRO"] = [(0, 0.0), (4, 3.0), (14, 8.0), (62, 7.0), (76, 0.0), (89, 0.0)]
+    CH["LATS"] = [(0, 0.0), (14, 2.0), (62, 2.0), (76, 0.0), (89, 0.0)]
+    CH["CAB"] = [(0, 0.0), (4, -5.0), (14, -3.0), (62, -3.0), (76, 0.0), (89, 0.0)]
+    CH["VIRA"] = [(0, 0.0), (4, -4.0), (14, -6.0), (62, -6.0), (76, 0.0), (89, 0.0)]
+    CH["OMB_R"] = [(0, 0.0), (6, 4.0), (14, 8.0), (62, 8.0), (74, 0.0), (89, 0.0)]
+    CH["OMB_L"] = [(0, 0.0), (14, 2.0), (62, 2.0), (76, 0.0), (89, 0.0)]
+    EXTRA = dict(pump=pump)
+    alto = VVc(0.15, 0.12, 0.10)
+    BRACO["Right"] = dict(
+        w=[(0, 0.0), (3, 0.0), (12, 1.0), (68, 1.0), (80, 0.0), (89, 0.0)],
+        alvo=[(0, R_), (3, R_), (8, VVc(0.17, 0.10, -0.06)), (13, alto), (62, alto), (68, VVc(0.17, 0.12, -0.04)), (78, R_), (89, R_)],
+        polo=[(0, R_), (3, R_), (9, VVc(0.10, 0.45, -0.25)), (62, VVc(0.10, 0.45, -0.25)), (74, R_), (89, R_)],
+        dedos=[(0, R_), (3, R_), (12, VVc(0.15, 0.0, 1.0)), (62, VVc(0.15, 0.0, 1.0)), (74, R_), (89, R_)],
+        palma=[(0, R_), (3, R_), (12, VVc(-0.25, -1.0, 0.0)), (62, VVc(-0.25, -1.0, 0.0)), (74, R_), (89, R_)],
+        mao=[(0, 0.0), (3, 0.0), (11, 0.85), (64, 0.85), (76, 0.0), (89, 0.0)])
+    BRACO["Left"] = dict(
+        w=[(0, 0.0), (4, 0.0), (14, 1.0), (62, 1.0), (76, 0.0), (89, 0.0)],
+        alvo=[(0, R_), (4, R_), (14, VVc(0.10, 0.12, -0.33)), (62, VVc(0.10, 0.12, -0.33)), (76, R_), (89, R_)],
+        polo=[(0, R_), (89, R_)], dedos=[(0, R_), (89, R_)], palma=[(0, R_), (89, R_)],
+        mao=[(0, 0.0), (4, 0.0), (14, 0.35), (62, 0.35), (76, 0.0), (89, 0.0)])
+    CONT = {"LeftPe": [(0, N - 1)], "RightPe": [(0, N - 1)]}
+
+elif MODO == "filmar":
+    # LAÇO 150 q (5 s): celular em pé na mão D, na altura do queixo, tela para os olhos (pegada APROVADA do gesto_celular);
+    # acompanha a cena girando o tronco devagar (panorâmica), troca o peso 1× por laço, olha por cima do celular 1× e volta.
+    N = 150
+    def per(k=1, fase=0.0): return lambda fr: math.sin(TWO_PI * (k * fr / N + fase))
+    CELULAR = dict(frente=0.155, baixo=0.115, lado=0.035)
+    EXTRA = dict(pan=per(1, 0.0), peso=per(1, 0.3))
+    RESP = ("laco", 0, N, 37.5, 1.0)
+    CONT = {"LeftPe": [(0, N - 1)], "RightPe": [(0, N - 1)]}
+
+elif MODO == "desvio_lateral":
+    # q0-3 vira a cabeça para a ameaça (frente-direita); q3-12 passo rápido do pé E para a esquerda, o corpo vai junto e
+    # inclina para longe, mãos sobem à frente do peito; q12-20 o pé D fecha; q20-45 a cabeça e o tronco acompanham a coisa
+    # passando (direita → esquerda); q45-59 relaxa e assenta na pose de pé, 0,27 m à esquerda.
+    N = 60
+    DL = 0.27
+    CH["HL"] = [(0, 0.0), (3, -0.012), (8, 0.13), (13, 0.20), (20, DL), (59, DL)]
+    CH["HF"] = [(0, 0.0), (3, 0.0), (10, -0.035), (20, -0.03), (40, -0.015), (52, 0.0), (59, 0.0)]
+    CH["DZ"] = [(0, 0.0), (3, -0.012), (9, -0.024), (14, -0.022), (20, -0.016), (40, -0.008), (52, 0.0), (59, 0.0)]
+    CH["QR"] = [(0, 0.0), (3, -1.5), (9, 4.0), (16, 2.0), (26, 0.0), (59, 0.0)]
+    CH["LATS"] = [(0, 0.0), (3, -1.0), (9, 6.0), (16, 4.0), (28, 1.0), (40, 0.0), (59, 0.0)]
+    CH["QP"] = [(0, 0.0), (3, 0.0), (9, 4.0), (20, 2.0), (40, 0.0), (59, 0.0)]
+    CH["COL"] = [(0, 0.0), (3, 0.0), (9, 5.0), (20, 3.0), (40, 0.0), (59, 0.0)]
+    CH["GIRO"] = [(0, 0.0), (3, -6.0), (10, -14.0), (22, -10.0), (34, 4.0), (44, 6.0), (54, 0.0), (59, 0.0)]
+    CH["CAB"] = [(0, 0.0), (3, 4.0), (10, 6.0), (24, 0.0), (40, -2.0), (54, 0.0), (59, 0.0)]
+    CH["VIRA"] = [(0, 0.0), (3, -30.0), (12, -32.0), (22, -24.0), (32, 6.0), (42, 26.0), (50, 12.0), (59, 0.0)]
+    CH["OMB_L"] = CH["OMB_R"] = [(0, 0.0), (3, 6.0), (9, 12.0), (24, 8.0), (40, 2.0), (50, 0.0), (59, 0.0)]
+    PERNA["Left"] = dict(f=[(0, 0.0), (4, 0.0), (11, -0.03), (59, -0.03)], lat=Z, desl=[(0, 0.0), (4, 0.0), (11, DL), (59, DL)],
+                         z=[(0, 0.0), (4, 0.0), (7.5, 0.055), (11, 0.0), (59, 0.0)], p=None, abre=Z)
+    PERNA["Right"] = dict(f=[(0, 0.0), (12, 0.0), (19, -0.03), (59, -0.03)], lat=Z, desl=[(0, 0.0), (12, 0.0), (19, DL), (59, DL)],
+                          z=[(0, 0.0), (12, 0.0), (15.5, 0.040), (19, 0.0), (59, 0.0)], p=None, abre=Z)
+    for l, k in (("Right", 1.0), ("Left", 0.8)):
+        BRACO[l] = dict(
+            w=[(0, 0.0), (3, 0.0), (9, 1.0), (36, 1.0), (50, 0.0), (59, 0.0)],
+            alvo=[(0, R_), (3, R_), (9, VVc(0.20, 0.06 if l == "Right" else 0.02, -0.12 if l == "Right" else -0.17)),
+                  (24, VVc(0.19, 0.06 if l == "Right" else 0.03, -0.15 if l == "Right" else -0.20)), (40, VVc(0.10, 0.10, -0.28)), (50, R_), (59, R_)],
+            polo=[(0, R_), (3, R_), (9, VVc(-0.05, 0.40, -0.30)), (30, VVc(-0.05, 0.40, -0.30)), (46, R_), (59, R_)],
+            dedos=[(0, R_), (3, R_), (9, VVc(0.25, 0.10, 1.0)), (30, VVc(0.25, 0.10, 1.0)), (46, R_), (59, R_)],
+            palma=[(0, R_), (3, R_), (9, VVc(1.0, -0.2 if l == "Right" else 0.0, -0.1)), (30, VVc(1.0, 0.0, -0.1)), (46, R_), (59, R_)],
+            mao=[(0, 0.0), (3, 0.0), (9, -0.6), (30, -0.5), (46, 0.0), (59, 0.0)])
+    CONT = {"LeftPe": [(0, 4), (11, N - 1)], "RightPe": [(0, 12), (19, N - 1)]}
+
+elif MODO in ("andar_apressado", "andar_com_medo"):
+    # LAÇO no lugar (como o "andar" do jogo): o chão corre para trás sob o pé de apoio; velocidade natural no relatório.
+    # Ciclo da marcha (pé E, φ): 0 = calcanhar toca (ponta 12° p/ cima, rola no calcanhar até chapar), chapado, calcanhar sobe
+    # (gira na bola, dedos dobram), φ_s = ponta sai; balanço até o próximo toque. Pé D meio ciclo depois.
+    # Bacia: desce no duplo apoio e sobe no apoio simples (2×/ciclo), vai p/ o lado do pé de apoio, gira p/ a perna da frente;
+    # tronco gira ao contrário; braços balançam opostos às pernas.
+    if MODO == "andar_apressado":
+        N = 52; CICLO = 26                                  # 2 ciclos de 0,87 s (138 passos/min)
+        ANDAR = dict(passo=0.46, apoio=0.59, calc_sai=0.34, hs=12.0, po=30.0, ergue=0.050, lat=0.072, dz=-0.026, bob=0.010,
+                     lado=0.012, giro_bacia=6.0, giro_tronco=-7.0, qp=-6.0, col=-3.0, cab=-4.0, balanco=0.15, cot_frente=0.10,
+                     queda_bacia=2.5)
+    else:
+        N = 72; CICLO = 36                                  # 2 ciclos de 1,2 s (100 passos/min), passos curtos
+        ANDAR = dict(passo=0.30, apoio=0.64, calc_sai=0.40, hs=8.0, po=20.0, ergue=0.035, lat=0.080, dz=-0.050, bob=0.006,
+                     lado=0.010, giro_bacia=4.0, giro_tronco=-4.0, qp=-9.0, col=-7.0, cab=-13.0, balanco=0.03, cot_frente=0.0,
+                     queda_bacia=1.5)
+    ANDAR["ciclo"] = CICLO
+    CONT = {"LeftPe": [], "RightPe": []}
+
+# ---------------------------------------------------------------- marcha (no lugar)
+def fase(fr, l):
+    ph = (fr / ANDAR["ciclo"]) % 1.0
+    return ph if l == "Left" else (ph + 0.5) % 1.0
+def pe_andar(l, fr):
+    """(tornozelo-alvo, p, apoio?) do pé l no quadro fr — p > 0 calcanhar acima (gira na bola), p < 0 ponta acima (gira no calcanhar)"""
+    A = ANDAR; ph = fase(fr, l); s = A["apoio"]; v = 2 * A["passo"] / A["ciclo"]           # m por quadro
+    lat = fora_de(l) * A["lat"]
+    X_hs = X_FIM + 0.5 * (2 * A["passo"] * s) - (X_PE - X_CALC)                     # calcanhar no toque: meio apoio sob a bacia
+    def calc_x(phx): return X_hs - v * phx * A["ciclo"]
+    hr = 0.07
+    if ph < s:
+        xh = calc_x(ph); h = O + F * xh + lat
+        if ph < hr:                                                                    # rola no calcanhar
+            p = -A["hs"] * (1 - ss_(ph / hr)); return tornozelo_calc(h, p), p, True
+        if ph < A["calc_sai"]: return tornozelo_calc(h, 0.0), 0.0, True                   # chapado
+        u = (ph - A["calc_sai"]) / (s - A["calc_sai"]); p = A["po"] * (u ** 1.3)      # calcanhar sobe, gira na bola
+        b = O + F * (xh + D_HB) + lat + U * 0.014
+        return tornozelo_pitch(b, p), p, True
+    # balanço
+    u = (ph - s) / (1 - s)
+    b_to = O + F * (calc_x(s) + D_HB) + lat + U * 0.014; A0 = tornozelo_pitch(b_to, A["po"])
+    A1 = tornozelo_calc(O + F * X_hs + lat, -A["hs"])
+    m = 10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5
+    pos = A0.lerp(A1, m) + U * (A["ergue"] * math.sin(math.pi * min(1.0, u * 1.15)) ** 1.2)
+    p = A["po"] * (1 - ss_(u / 0.45)) + (-A["hs"]) * ss_((u - 0.35) / 0.65)
+    return pos, p, False
+if ANDAR:
+    for l in ("Left", "Right"):
+        fs = [fr for fr in range(N) if pe_andar(l, fr)[2]]
+        tr = []; a = None
+        for fr in range(N):
+            if fr in fs and a is None: a = fr
+            if fr not in fs and a is not None: tr.append((a, fr - 1)); a = None
+        if a is not None: tr.append((a, N - 1))
+        CONT[l + "Pe"] = tr
+
+# ---------------------------------------------------------------- resolve marcadores "R"
+def resolve(l, chave, kn):
+    return [(t, (REP[l][chave] if (isinstance(v, str) and v == R_) else v)) for t, v in kn]
+for l, A in BRACO.items():
+    for k in ("alvo", "polo", "dedos", "palma"): A[k] = resolve(l, k, A[k])
+
+def resp(fr):
+    if RESP is None: return 0.0
+    if RESP[0] == "laco": return RESP[4] * math.sin(TWO_PI * fr / RESP[3]) if N % RESP[3] == 0 else RESP[4] * math.sin(TWO_PI * round(N / RESP[3]) * fr / N)
+    a, b, per, amp = RESP
+    if fr <= a or fr >= b: return 0.0
+    env = ss_((fr - a) / 6.0) * ss_((b - fr) / 6.0)
+    return amp * env * math.sin(TWO_PI * (fr - a) / per)
+
+# ---------------------------------------------------------------- celular (pegada APROVADA)
+if CELULAR:
+    PEG = {k: Quaternion(v) for k, v in json.load(open("D:/Pipa Verse/Pipa-Verse/tools/animacao/moradores/lote4_pegada_celular.json")).items()}
+    ENC = json.load(open("D:/Pipa Verse/Pipa-Verse/tools/animacao/gestos/celular_encaixe_APROVADO.json"))
+    MREL = Matrix.LocRotScale(Vector(ENC["pos"]), Quaternion(ENC["rot_wxyz"]), Vector((1, 1, 1)))
+    CEL = bpy.data.objects["Celular_filmar"]; ESC_CEL = CEL.scale[0]
+    pbh = G.pose.bones["RightHand"]
+    _e_cel = MREL.to_3x3().inverted() @ (pbh.matrix.to_3x3().normalized().inverted() @ (G.matrix_world.inverted().to_3x3() @ (PH("RightHandMiddle1") - PH("RightHand"))))
+    SX = 1.0 if _e_cel.x >= 0 else -1.0
+    def cel_mundo(): return G.matrix_world @ G.pose.bones["RightHand"].matrix @ MREL @ Matrix.Scale(ESC_CEL, 4)
+
+# ---------------------------------------------------------------- pose
+SOBE = {}; INFO = {}; DZ_EXTRA = {}
+def ref_frame(l, tipo):
+    return Wm("Head") if tipo == "cabeca" else Wm("Spine2")
+REF0 = {"peito": MS0, "cabeca": MH0}
+def ponto_local(l, tipo, c):           # (frente, fora, cima) rel. ao ombro na pose de pé -> local do referencial
+    return REF0[tipo].inverted() @ (SH0[l] + desc(l, c))
+def dir_local(l, tipo, c):
+    return REF0[tipo].to_3x3().inverted() @ desc(l, c).normalized()
+DEDOS = ("Index", "Middle", "Ring", "Pinky")
+def mao_curva(l, c, wb):
+    """c: −1 = dedos esticados (palma aberta), 0 = como na pose de pé, 1 = punho fechado"""
+    for d in DEDOS:
+        for k, (aberto, fechado) in ((1, (4, 80)), (2, (4, 92)), (3, (2, 62))):
+            pb = G.pose.bones[f"{l}Hand{d}{k}"]; pb.rotation_mode = 'XYZ'
+            e = FIMB[pb.name].to_euler('XYZ')
+            if c >= 0: x = e.x + (math.radians(fechado) - e.x) * c
+            else: x = e.x + (math.radians(aberto) - e.x) * (-c)
+            pb.rotation_euler = (e.x + (x - e.x) * wb, e.y, e.z)
+    if c > 0.5:                                              # polegar deita por cima do indicador/médio (sem gancho)
+        k_ = (c - 0.5) / 0.5 * wb
+        for k, ang in ((1, 14), (2, 22), (3, 26)):
+            pb = G.pose.bones[f"{l}HandThumb{k}"]; pb.rotation_mode = 'XYZ'; e = FIMB[pb.name].to_euler('XYZ')
+            pb.rotation_euler = (e.x + math.radians(ang) * k_, e.y, e.z)
+    upd()
+
+def pose(fr):
+    for pb in G.pose.bones: pb.matrix_basis = FIMB[pb.name].copy()
+    upd()
+    c = {k: spline(v, fr) for k, v in CH.items()}
+    r = resp(fr)
+    if MODO == "sacudir_punho":
+        pm = EXTRA["pump"](fr); c["COL"] += -2.5 * pm; c["HF"] += 0.006 * pm; c["CAB"] += -2.0 * pm; c["GIRO"] += 2.0 * pm
+    if MODO == "filmar":
+        pan = EXTRA["pan"](fr); pz = EXTRA["peso"](fr); pz = math.tanh(2.2 * pz) / math.tanh(2.2)
+        c["GIRO"] += 9.0 * pan; c["QY"] += 3.0 * pan; c["HL"] += 0.014 * pz; c["QR"] += -1.6 * pz; c["LATS"] += 1.0 * pz; c["DZ"] += -0.004 - 0.003 * abs(pz)
+        c["COL"] += -2.0; c["QP"] += -1.0
+        lv = sino(fr, 100, 16, N)                            # olha por cima do celular
+        c["CAB"] += -7.0 * (1 - lv) + 3.0 * lv; c["VIRA"] += 4.0 * pan * (1 - lv) + 6.0 * lv; c["INC"] += 2.0 * pan
+    if ANDAR:
+        A = ANDAR; ph = (fr / A["ciclo"]) % 1.0
+        c["DZ"] += A["dz"] - A["bob"] * math.cos(2 * TWO_PI * ph) + DZ_EXTRA.get(fr, 0.0)
+        c["HL"] += A["lado"] * math.sin(TWO_PI * (ph - 0.02))
+        c["QY"] += -A["giro_bacia"] * math.cos(TWO_PI * ph)
+        c["QR"] += -A["queda_bacia"] * math.sin(TWO_PI * ph)
+        c["GIRO"] += -A["giro_tronco"] * math.cos(TWO_PI * ph)
+        c["QP"] += A["qp"]; c["COL"] += A["col"]; c["CAB"] += A["cab"] + 1.0 * math.cos(2 * TWO_PI * ph)
+        c["VIRA"] += -(A["giro_tronco"] * 0.0) * math.cos(TWO_PI * ph)
+        c["HF"] += 0.02 if MODO == "andar_apressado" else 0.0
+        if MODO == "andar_com_medo":
+            c["VIRA"] += 22.0 * math.sin(TWO_PI * fr / N) ; c["INC"] += 3.0 * math.sin(TWO_PI * fr / N)
+            c["OMB_L"] += 9.0; c["OMB_R"] += 9.0
+    Mh = Wm("Hips")
+    Mh.translation = Mh.translation + F * c["HF"] + L * c["HL"] + U * (c["DZ"] + 0.003 * r)
+    setW("Hips", Mh)
+    rotW("Hips", Quaternion(U, math.radians(c["QY"])))
+    rotW("Hips", Quaternion(EIXO, math.radians(c["QP"])))
+    rotW("Hips", Quaternion(F, math.radians(-c["QR"])))
+    col = c["COL"] + 1.2 * r
+    for b in ("Spine", "Spine1", "Spine2"): rotW(b, Quaternion(EIXO, math.radians(col / 3)))
+    for b in ("Spine", "Spine1", "Spine2"): rotW(b, Quaternion(F, math.radians(-c["LATS"] / 3)))
+    eixo_t = (P("Neck") - P("Hips")).normalized()
+    giro_total = c["GIRO"] - c["QY"]                        # tronco: giro pedido em relação ao mundo, descontado o da bacia
+    for b in ("Spine", "Spine1", "Spine2"): rotW(b, Quaternion(eixo_t, math.radians(giro_total / 3)))
+    # cabeça: compensa o giro do tronco (olhar estável) + o que foi pedido
+    cab = c["CAB"] - 0.5 * (c["COL"] + c["QP"]) * (0.0 if MODO in ("abaixar",) else 0.35)
+    rotW("Neck", Quaternion(EIXO, math.radians(cab * 0.45))); rotW("Head", Quaternion(EIXO, math.radians(cab * 0.55)))
+    eixo_c = (P("Head") - P("Neck")).normalized(); vira = c["VIRA"] - (c["GIRO"] if ANDAR else 0.0) * 0.8
+    rotW("Neck", Quaternion(eixo_c, math.radians(vira * 0.45))); rotW("Head", Quaternion(eixo_c, math.radians(vira * 0.55)))
+    fh = (Wm("Head").to_3x3() @ (MH0.to_3x3().inverted() @ F)).normalized()
+    rotW("Neck", Quaternion(fh, math.radians(-c["INC"] * 0.4))); rotW("Head", Quaternion(fh, math.radians(-c["INC"] * 0.6)))
+    # ---- pernas
+    info = {}
+    for l in ("Left", "Right"):
+        fora = fora_de(l)
+        if ANDAR:
+            a_pe, p, apoio = pe_andar(l, fr); a_pe = a_pe + U * SOBE.get((fr, l), 0.0)
+            polo = P(l + "UpLeg") + F * 0.6 + fora * 0.05 + U * 0.0
+            ik2(l + "UpLeg", l + "Leg", l + "Foot", a_pe, polo)
+            Rf = (Quaternion(EIXO, math.radians(-p)).to_matrix() @ RF[l])
+            Mf = Wm(l + "Foot"); Rn = Rf.to_4x4(); Rn.translation = Mf.translation; setW(l + "Foot", Rn @ Matrix.Diagonal(Mf.to_scale().to_4d()))
+            limitar_tornozelo(l, plant_max=33.0, dorsi_max=18.0)
+            if apoio and p > 0.5: dedos_pe(l, min(p, 35))
+            info[l] = round(p); INFO[(fr, l)] = (P(l + "Foot") - P(l + "UpLeg")).length / LEGLEN
+            continue
+        Pp = PERNA[l]; abre = suave(Pp["abre"], fr)
+        polo = P(l + "Leg") + F * (0.30 + 0.25 * abre) + fora * (0.04 + globals().get("ABRE_FORA", 0.34) * abre) + U * 0.05
+        side = 1.0 if l == "Left" else -1.0
+        b = V(B_X + suave(Pp["f"], fr), side * (LAT_FIM + suave(Pp["lat"], fr)) + suave(Pp.get("desl", Z), fr),
+              O.z + 0.014 + suave(Pp["z"], fr)) + U * SOBE.get((fr, l), 0.0)
+        p = suave(Pp["p"], fr) if Pp["p"] else 0.0
+        a_pe = tornozelo_pitch(b, p)
+        for _ in range(80):
+            ik2(l + "UpLeg", l + "Leg", l + "Foot", a_pe, polo)
+            if tz_de(l, p) <= 17.0 or p >= 50: break
+            p += 0.5; a_pe = tornozelo_pitch(b, p)
+        Rf = (Quaternion(EIXO, math.radians(-p)).to_matrix() @ RF[l])
+        Mf = Wm(l + "Foot"); Rn = Rf.to_4x4(); Rn.translation = Mf.translation; setW(l + "Foot", Rn @ Matrix.Diagonal(Mf.to_scale().to_4d()))
+        limitar_tornozelo(l)
+        dedos_pe(l, min(p, 35))
+        info[l] = round(p); INFO[(fr, l)] = (P(l + "Foot") - P(l + "UpLeg")).length / LEGLEN
+    # ---- ombros (clavícula sobe com o braço erguido / encolhe de medo)
+    for l in ("Left", "Right"):
+        th_ = c["OMB_L" if l == "Left" else "OMB_R"]
+        if abs(th_) < 0.05: continue
+        clav = (P(l + "Arm") - P(l + "Shoulder")); up_t = (P("Neck") - P("Spine2")); upp = up_t - clav.normalized() * up_t.dot(clav.normalized())
+        if upp.length > 1e-5:
+            th = math.radians(th_); alvo_c = clav.normalized() * math.cos(th) + upp.normalized() * math.sin(th)
+            rotW(l + "Shoulder", clav.normalized().rotation_difference(alvo_c))
+    # ---- braços
+    if ANDAR: bracos_andar(fr, c)
+    for l, A in BRACO.items():
+        wb = suave(A["w"], fr)
+        if wb < 1e-4: continue
+        tipo = FRAME_REF[l]; Mr = ref_frame(l, tipo)
+        off = vspl(A["alvo"], fr)
+        if MODO == "sacudir_punho" and l == "Right":
+            pm = EXTRA["pump"](fr); off = off + VVc(0.045, 0.0, 0.025) * pm
+        alvo = Mr @ ponto_local(l, tipo, off)
+        polo = Mr @ ponto_local(l, tipo, vspl(A["polo"], fr))
+        sh_ = P(l + "Arm"); dd = alvo - sh_; Rb = BRACO0[l]["la"] + BRACO0[l]["lb"]; r0 = 0.82 * Rb
+        if dd.length > r0: alvo = sh_ + dd.normalized() * (r0 + 0.12 * Rb * math.tanh((dd.length - r0) / (0.12 * Rb)))
+        la_, lb_ = BRACO0[l]["la"], BRACO0[l]["lb"]; rmin = math.sqrt(la_ * la_ + lb_ * lb_ - 2 * la_ * lb_ * math.cos(math.radians(180 - 132)))
+        r1 = rmin + 0.035; dd = alvo - sh_
+        if dd.length < r1: alvo = sh_ + dd.normalized() * (r1 - 0.035 * math.tanh((r1 - dd.length) / 0.035))
+        R3 = Mr.to_3x3().normalized()
+        e_ = (R3 @ dir_local(l, tipo, vspl(A["dedos"], fr))).normalized()
+        pa_ = (R3 @ dir_local(l, tipo, vspl(A["palma"], fr))).normalized()
+        def monta(alvo_):
+            braco_ik(l, alvo_, polo); mao_orientar(l, e_, pa_); mao_curva(l, spline(A["mao"], fr), wb)
+        monta(alvo)
+        if "afastar" in A and A["afastar"][0] <= fr <= A["afastar"][1]:       # mão encostada no corpo: nunca dentro (folga 1 cm na MALHA)
+            fw_ = (Wm("Spine2").to_3x3().normalized() @ (MS0.to_3x3().inverted() @ F)).normalized()
+            for _ in range(10):
+                pen = penetracao(l)
+                if pen <= 0.001: break
+                alvo = alvo + fw_ * (pen + 0.002); monta(alvo)
+        k = 1.0 - ss_(wb / 0.15)
+        if k > 0:
+            for pb in G.pose.bones:
+                if pb.name.startswith((l + "Arm", l + "ForeArm", l + "Hand")):
+                    A_ = pb.matrix_basis; B_ = FIMB[pb.name]; la2, ra2, sa2 = A_.decompose(); lb2, rb2, sb2 = B_.decompose()
+                    pb.matrix_basis = Matrix.LocRotScale(la2.lerp(lb2, k), ra2.slerp(rb2, k), sa2.lerp(sb2, k))
+            upd()
+    if CELULAR: braco_celular(fr, c)
+    return info
+
+def bracos_andar(fr, c):
+    A = ANDAR; ph = (fr / A["ciclo"]) % 1.0
+    for l in ("Left", "Right"):
+        fora = fora_de(l); sg = 1.0 if l == "Right" else -1.0          # braço D à frente quando a perna E está à frente (φ=0)
+        sw = sg * math.cos(TWO_PI * (ph - 0.04))
+        if MODO == "andar_com_medo":
+            base = VVc(0.20, -0.07, -0.20) if l == "Right" else VVc(0.19, -0.05, -0.23)     # mãos juntas à frente do peito
+            off = base + VVc(0.012 * sw, 0.0, 0.006 * abs(sw))
+            pol = VVc(-0.10, 0.40, -0.30); ded = VVc(0.20, -0.85, 0.45); pal = VVc(-0.6, -0.2, -0.75); curva = 0.45
+        else:
+            fr_ = max(0.0, sw); tr_ = max(0.0, -sw)
+            off = REP[l]["alvo"] + VVc(A["balanco"] * sw + A["cot_frente"] * 0.6, 0.01 + 0.02 * tr_, 0.10 * fr_ + 0.045 + 0.02 * tr_)
+            pol = VVc(-0.35, 0.18, -0.30); ded = REP[l]["dedos"] + VVc(0.35 * fr_ + 0.2, 0.0, 0.0); pal = REP[l]["palma"]; curva = 0.30
+        tipo = "peito"; Mr = Wm("Spine2")
+        alvo = Mr @ ponto_local(l, tipo, off); polo = Mr @ ponto_local(l, tipo, pol)
+        braco_ik(l, alvo, polo)
+        R3 = Mr.to_3x3().normalized()
+        mao_orientar(l, (R3 @ dir_local(l, tipo, ded)).normalized(), (R3 @ dir_local(l, tipo, pal)).normalized())
+        mao_curva(l, curva, 1.0)
+
+def braco_celular(fr, c):
+    """mão D leva o celular (pegada APROVADA) para a frente do queixo, tela para os olhos, em pé (retrato)."""
+    Mh_ = Wm("Head"); olhos = Mh_ @ OLHOS_L
+    Ms = Wm("Spine2"); fw = (Ms.to_3x3() @ (MS0.to_3x3().inverted() @ F)); fw.z = 0; fw.normalize()
+    rt = fw.cross(U).normalized()                                      # direita do corpo
+    tela = olhos + fw * CELULAR["frente"] - U * CELULAR["baixo"] + rt * CELULAR["lado"]
+    tela = tela + U * (0.004 * math.sin(TWO_PI * fr / 50.0 + 0.7)) + rt * (0.003 * math.sin(TWO_PI * 2 * fr / N))
+    z_t = (olhos - tela).normalized()
+    x_t = (-rt) - z_t * (-rt).dot(z_t); x_t.normalize()
+    Xd = x_t * SX; Yd = z_t.cross(Xd); Rc = Matrix((Xd, Yd, z_t)).transposed()
+    Rm = Rc @ MREL.to_3x3().inverted()                                      # mão (mundo; armadura sem giro)
+    pos_mao = tela - Rm @ MREL.translation
+    for it in range(5):
+        polo = P("RightArm") + rt * 0.30 - U * 0.40 - fw * 0.05
+        braco_ik("Right", pos_mao, polo)
+        mao_orientar("Right", (Rm @ MAO["Right"]["e"]).normalized(), (Rm @ MAO["Right"]["p"]).normalized())
+        for n, q in PEG.items():
+            pb = G.pose.bones[n]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = q
+        upd()
+        atual = cel_mundo().translation
+        erro = tela - atual
+        if erro.length < 0.003: break
+        pos_mao = pos_mao + erro                                       # corrige pelo celular de verdade (escala do osso)
+    INFO[(fr, "cel")] = (cel_mundo().translation - (olhos + fw * CELULAR["frente"] - U * CELULAR["baixo"] + rt * CELULAR["lado"])).length
+
+if globals().get("PROVA"):
+    for fr in globals().get("PROVA_QS", (0,)):
+        pose(fr)
+        Ms = Wm("Spine2")
+        for l in ("Left", "Right"):
+            def cc(pw): return comp(l, (MS0 @ (Ms.inverted() @ pw)) - SH0[l])
+            def cd(v): return comp(l, (MS0.to_3x3() @ (Ms.to_3x3().inverted() @ v)).normalized())
+            print(fr, l, "punho", tuple(round(x, 3) for x in cc(P(l + "Hand"))), "cotovelo", tuple(round(x, 3) for x in cc(P(l + "ForeArm"))),
+                  "dedos", tuple(round(x, 2) for x in cd(PH(l + "HandMiddle1") - PH(l + "Hand"))), "palma", tuple(round(x, 2) for x in cd(rot_w(l + "Hand") @ MAO[l]["p"])),
+                  "cabeça", tuple(round(x, 3) for x in cc(P("Head"))))
+    raise SystemExit
+# ---------------------------------------------------------------- marcha: bacia desce o necessário para o pé alcançar
+if ANDAR:
+    for volta in range(3):
+        falta = {}
+        for fr in range(N):
+            pose(fr)
+            for l in ("Left", "Right"):
+                if pe_andar(l, fr)[2]:
+                    d = (P(l + "Foot") - P(l + "UpLeg")); alvo_pe = pe_andar(l, fr)[0] + U * SOBE.get((fr, l), 0.0)
+                    dv = alvo_pe - P(l + "UpLeg"); h = math.sqrt(dv.x ** 2 + dv.y ** 2); v = -dv.z; lim = 0.975 * LEGLEN
+                    if h < lim and math.sqrt(h * h + v * v) > lim: falta[fr] = max(falta.get(fr, 0.0), v - math.sqrt(lim * lim - h * h))
+        if not falta: break
+        for fr in range(N):
+            DZ_EXTRA[fr] = DZ_EXTRA.get(fr, 0.0) - falta.get(fr, 0.0)
+        # suaviza (periódico)
+        v_ = [DZ_EXTRA.get(f, 0.0) for f in range(N)]
+        for _ in range(3): v_ = [min(v_[f], 0.25 * v_[(f - 1) % N] + 0.5 * v_[f] + 0.25 * v_[(f + 1) % N]) for f in range(N)]
+        for f in range(N): DZ_EXTRA[f] = v_[f]
+    print("bacia desceu p/ alcançar (mm):", round(-min(DZ_EXTRA.values() or [0.0]) * 1000, 1))
+# ---------------------------------------------------------------- contato dos pés na MALHA (sobe/desce o alvo até encostar)
+def no_chao(l, fr): return any(a <= fr <= b for a, b in CONT[l + "Pe"])
+for volta in range(2):
+    for fr in range(N):
+        pose(fr); vs, _, fv, _ = malha()
+        for l in ("Left", "Right"):
+            dm = CHAO - min_z(vs, fv, partes=PES_M[l])
+            if dm > 0 or no_chao(l, fr): SOBE[(fr, l)] = SOBE.get((fr, l), 0.0) + dm
+    for l in ("Left", "Right"):
+        sv = [SOBE.get((f, l), 0.0) for f in range(N)]
+        if ANDAR: sv = [(sv[(i - 1) % N] + sv[i] + sv[(i + 1) % N]) / 3 if not no_chao(l, i) else sv[i] for i in range(N)]
+        else: sv = [(sv[max(0, i - 1)] + sv[i] + sv[min(N - 1, i + 1)]) / 3 if not no_chao(l, i) else sv[i] for i in range(N)]
+        for f in range(N): SOBE[(f, l)] = sv[f]
+
+# ---------------------------------------------------------------- grava
+old = bpy.data.actions.get(NOME)
+if old: bpy.data.actions.remove(old)
+acao = bpy.data.actions.new(NOME); acao.use_fake_user = True; G.animation_data.action = None
+QUADROS = []; LOG = []
+for fr in range(N):
+    info = pose(fr)
+    QUADROS.append({pb.name: (pb.location.copy(), pb.rotation_mode, pb.rotation_quaternion.copy(), pb.rotation_euler.copy()) for pb in G.pose.bones})
+    if CELULAR: QUADROS[-1]["_cel"] = cel_mundo()
+    if fr % 6 == 0:
+        vs, _, fv, _ = malha()
+        LOG.append(f"{fr:3d} pelve {round(P('Hips').z - O.z, 3)} p E {info['Left']}° D {info['Right']}°  pé E {round((min_z(vs, fv, partes=PES_M['Left']) - CHAO) * 1000, 1)} mm"
+                   f"  pé D {round((min_z(vs, fv, partes=PES_M['Right']) - CHAO) * 1000, 1)} mm  perna {round(max(INFO.get((fr, 'Left'), 0), INFO.get((fr, 'Right'), 0)), 3)}")
+G.animation_data.action = acao
+for fr, q in enumerate(QUADROS):
+    for pb in G.pose.bones:
+        if pb.name.endswith("Bind") and "ForeArmTwist" not in pb.name: continue
+        loc, modo, qq, ee = q[pb.name]
+        pb.rotation_mode = modo; pb.location = loc
+        if modo == 'QUATERNION': pb.rotation_quaternion = qq
+        else: pb.rotation_euler = ee
+        pb.keyframe_insert("location", frame=fr)
+        pb.keyframe_insert("rotation_quaternion" if modo == 'QUATERNION' else "rotation_euler", frame=fr)
+if CELULAR:
+    oa = bpy.data.actions.get(NOME + "_celular")
+    if oa: bpy.data.actions.remove(oa)
+    CEL.animation_data_create(); CEL.animation_data.action = bpy.data.actions.new(NOME + "_celular"); CEL.animation_data.action.use_fake_user = True
+    CEL.rotation_mode = 'QUATERNION'
+    for fr, q in enumerate(QUADROS):
+        CEL.matrix_world = q["_cel"]; CEL.keyframe_insert("location", frame=fr); CEL.keyframe_insert("rotation_quaternion", frame=fr)
+    CEL.hide_viewport = False
+    for ch in CEL.children_recursive: ch.hide_viewport = False
+    print("celular: erro máx da pegada ao alvo (mm)", round(max(v for k, v in INFO.items() if k[1] == "cel") * 1000, 1))
+sc.frame_start = 0; sc.frame_end = N - 1; sc.frame_set(0)
+print(NOME, N, "quadros | contatos", CONT)
+if ANDAR: print("velocidade natural (no lugar):", round(2 * ANDAR["passo"] / (ANDAR["ciclo"] / 30.0), 2), "m/s | passo", ANDAR["passo"], "m | cadência", round(60 * 2 / (ANDAR["ciclo"] / 30.0)), "passos/min")
+print("perna esticada (máx. quadril→tornozelo / perna):", round(max(v for k, v in INFO.items() if k[1] in ("Left", "Right")), 3))
+print("\n".join(LOG))

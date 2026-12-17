@@ -1,0 +1,1 @@
+import bpy; G=bpy.data.objects["Genies"]; print("tocando:", bpy.context.screen.is_animation_playing, "| nla:", G.animation_data.use_nla, [s.name for t in G.animation_data.nla_tracks for s in t.strips], "| quadro", bpy.context.scene.frame_current)

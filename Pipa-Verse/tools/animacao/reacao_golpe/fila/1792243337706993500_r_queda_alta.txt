@@ -1,0 +1,15 @@
+=== CONFERIDOR queda_alta: 61 quadros (2.03 s a 30 fps)
+1) BIOMECÂNICA FORA: Right_tornozelo -31…-22° (limite (-20, 35)) q36–46
+   juntas mais perto do limite: Right_tornozelo -31.3° q39 (limite (-20, 35), folga -11.3°); Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_ombro_flex +177.6° q5 (limite (-55, 180), folga 2.4°); Left_tornozelo +27.7° q6 (limite (-20, 35), folga 7.3°); Left_quadril_abd -17.5° q6 (limite (-25, 60), folga 7.5°)
+   tornozelos: {'Right_tornozelo': (-31.3, 39), 'Left_tornozelo': (27.7, 6)} | joelhos: {'Right_joelho_flex': (128.5, 12), 'Right_joelho_rot': (-15.9, 39), 'Left_joelho_flex': (95.2, 39), 'Left_joelho_rot': (8.0, 5)}
+2) torção braço (≤36°): OK {'L:ArmTwist3>ForeArmTwist1': (34.8, 5), 'L:ForeArmTwist1>ForeArmTwist2': (34.8, 5), 'L:ForeArmTwist2>ForeArmTwist3': (34.8, 5), 'L:ForeArmTwist3>Hand': (34.8, 5)}
+3) distorção da malha vs. linha de base das APROVADAS (arestas ≥3 mm; nº esmagadas<0,6/esticadas>1,5 e extremos por região): PIOR que as aprovadas em ombro/braço D (agora 15/18 0.04…2.50, base 30/25 0.05…2.67), ombro/braço E (agora 19/20 0.02…2.38, base 67/54 0.03…3.10)
+   ombro/braço E 0.02 (q5)…2.38 (q15) [19 esmag/20 estic]; ombro/braço D 0.04 (q3)…2.50 (q20) [15 esmag/18 estic]; quadril/bacia 0.05 (q28)…5.55 (q6) [50 esmag/76 estic]; quadril/coxa D 0.12 (q12)…1.82 (q12) [21 esmag/15 estic]; quadril/coxa E 0.20 (q6)…3.35 (q6) [20 esmag/52 estic]; punho/mão D 0.25 (q0)…1.72 (q41) [41 esmag/9 estic]; punho/mão E 0.25 (q23)…1.72 (q11) [41 esmag/9 estic]; cotovelo/antebraço D 0.25 (q56)…2.23 (q53) [5 esmag/6 estic]
+4) colisão (mm): perna_Left×corpo 3.1 q5
+4b) mão/antebraço × ROSTO: maior penetração 0.0 mm (q0 ) -> OK
+5) chão: maior penetração 9.9 mm (q35)
+   contato LeftPe [(33, 60)]: maior vão 1.8 mm (q39), mais fundo 1.6 mm (q51) -> OK
+   contato RightPe [(33, 60)]: maior vão -0.7 mm (q59), mais fundo -9.9 mm (q35) -> FORA
+6) TREMOR: 0 []
+(conferidor 4 s)
+OK

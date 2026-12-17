@@ -1,0 +1,10 @@
+import math
+g = {"__name__": "__main__", "SO_MONTAR": True}
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/barbearia_toalha.py"
+try: exec(compile(open(f, encoding="utf-8").read(), f, "exec"), g)
+except SystemExit: pass
+ANG = g["ANG"]; cam = g["caminho"]
+for j in (0, 36, 72, 108):
+    c, ac = cam[j]
+    print("dir", j, "ang %.0f°" % math.degrees(ANG[j]), "n pontos", len(c), "primeiros", [(round(a, 3), round(b, 3)) for a, b in c[:6]], "últimos", [(round(a, 3), round(b, 3)) for a, b in c[-3:]], "compr", round(ac[-1], 2))
+print("BORDA[0]", g["BORDA"][0], "r0", g["r_interno"](ANG[0]))

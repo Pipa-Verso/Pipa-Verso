@@ -1,0 +1,13 @@
+import bpy, shutil
+ns = bpy.app.driver_namespace; ns["_pend"] = []
+L = ["queda_ko_frente","esquiva_tras","esquiva_esquerda","esquiva_direita","esquiva_longa","guarda_strafe_esquerda","guarda_strafe_direita","guarda_andar_tras"]
+G = bpy.data.objects["Genies"]
+for n in L:
+    a = bpy.data.actions.get(n)
+    if a is None: print("FALTA", n); continue
+    a.name = n + "_APROVADA"; a.use_fake_user = True; print("ok", a.name)
+G.animation_data.action = None
+bpy.ops.wm.save_mainfile()
+f = bpy.data.filepath
+shutil.copy2(f, f.replace("TODAS_GTA4_2026-10-16.blend", "TODAS_GTA4_lote2_APROVADO_2026-10-16.blend"))
+print("salvo e copiado")

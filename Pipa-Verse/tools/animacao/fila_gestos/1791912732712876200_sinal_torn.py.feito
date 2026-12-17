@@ -1,0 +1,20 @@
+import bpy, math
+from mathutils import Vector, Quaternion
+exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\biomecanica.py", encoding="utf-8").read())
+arm = bpy.data.objects['Genies']; P = arm.pose.bones; W = arm.matrix_world; arm.animation_data.action = None
+def zerar():
+    for pb in P: pb.rotation_mode='QUATERNION'; pb.location=(0,0,0); pb.rotation_quaternion=(1,0,0,0)
+    bpy.context.view_layer.update()
+def PH(b): return W @ P[b].head
+def girar_em(pb, eixo, ang):
+    m = pb.matrix.copy(); q = Quaternion(eixo.normalized(), ang); r = (q.to_matrix() @ m.to_3x3().normalized()).to_4x4(); r.translation = m.translation; pb.matrix = r; bpy.context.view_layer.update()
+zerar(); bio = Biomecanica(arm); fwd, right, up = bio.ax0
+# teste: gira a PERNA inteira (coxa) para a frente 20° (joelho vai à frente), pé mantém orientação de repouso → canela inclinada à frente = DORSIFLEXÃO anatômica
+girar_em(P['RightUpLeg'], right, math.radians(20)); R0 = P['RightFoot'].matrix.to_3x3().normalized()
+m = P['RightFoot'].matrix.copy()
+print("coxa +20 (joelho à frente?)", "ponta do pé mais à frente que o joelho?", (PH('RightLeg')-PH('RightUpLeg')).dot(fwd) > 0, "| tornozelo medido:", round(bio.medir()['Right_tornozelo'],1), "(anatomia: canela à frente = dorsiflexão)")
+# agora gira só o pé: ponta para BAIXO (plantar) 20°: qual sinal?
+zerar(); bio2 = Biomecanica(arm)
+toe0 = PH('RightToeBase').z
+girar_em(P['RightFoot'], right, math.radians(20)); print("pé +20 em volta de right: ponta desceu?", PH('RightToeBase').z < toe0, "| tornozelo medido:", round(bio2.medir()['Right_tornozelo'],1))
+zerar()

@@ -1,0 +1,5 @@
+import bpy, sys
+sc = bpy.context.scene
+print("quadro", sc.frame_current, "tocando", bpy.context.screen.is_animation_playing if bpy.context.screen else None)
+m = sys.modules.get("_bq_player"); print("player", m, getattr(m, "acao", None))
+print([w.screen.name for w in bpy.context.window_manager.windows])

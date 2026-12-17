@@ -1,0 +1,15 @@
+=== CONFERIDOR queda_alta: 61 quadros (2.03 s a 30 fps)
+1) BIOMECÂNICA FORA: Right_tornozelo -42…-21° (limite (-20, 35)) q0–48; Right_ombro_flex -178…-146° (limite (-55, 180)) q2–18
+   juntas mais perto do limite: Right_tornozelo -41.7° q39 (limite (-20, 35), folga -21.7°); Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_ombro_flex +179.6° q19 (limite (-55, 180), folga 0.4°); Left_tornozelo -17.9° q45 (limite (-20, 35), folga 2.1°); Left_quadril_abd -16.9° q6 (limite (-25, 60), folga 8.1°)
+   tornozelos: {'Right_tornozelo': (-41.7, 39), 'Left_tornozelo': (-17.9, 45)} | joelhos: {'Right_joelho_flex': (128.5, 12), 'Right_joelho_rot': (-19.2, 39), 'Left_joelho_flex': (107.5, 39), 'Left_joelho_rot': (8.5, 39)}
+2) torção braço (≤36°): FORA {'L:ArmTwist3>ForeArmTwist1': (43.7, 0), 'L:ForeArmTwist1>ForeArmTwist2': (43.7, 0), 'L:ForeArmTwist2>ForeArmTwist3': (43.7, 0), 'L:ForeArmTwist3>Hand': (43.7, 0)}
+3) distorção da malha vs. linha de base das APROVADAS (arestas ≥3 mm; nº esmagadas<0,6/esticadas>1,5 e extremos por região): PIOR que as aprovadas em ombro/braço D (agora 16/19 0.04…2.85, base 30/25 0.05…2.67), ombro/braço E (agora 20/20 0.02…2.44, base 67/54 0.03…3.10)
+   ombro/braço E 0.02 (q13)…2.44 (q15) [20 esmag/20 estic]; ombro/braço D 0.04 (q12)…2.85 (q19) [16 esmag/19 estic]; quadril/bacia 0.05 (q14)…5.70 (q39) [46 esmag/80 estic]; quadril/coxa D 0.12 (q12)…1.83 (q12) [20 esmag/15 estic]; joelho/canela D 0.14 (q39)…1.56 (q39) [8 esmag/1 estic]; tornozelo/pé D 0.18 (q39)…1.60 (q39) [5 esmag/1 estic]; quadril/coxa E 0.20 (q39)…3.22 (q39) [20 esmag/50 estic]; punho/mão D 0.25 (q23)…1.72 (q25) [41 esmag/9 estic]
+4) colisão (mm): 
+4b) mão/antebraço × ROSTO: maior penetração 0.0 mm (q0 ) -> OK
+5) chão: maior penetração 10.3 mm (q35)
+   contato LeftPe [(33, 60)]: maior vão 2.0 mm (q40), mais fundo 1.6 mm (q49) -> OK
+   contato RightPe [(33, 60)]: maior vão -0.8 mm (q60), mais fundo -10.3 mm (q35) -> FORA
+6) TREMOR: 0 []
+(conferidor 4 s)
+OK

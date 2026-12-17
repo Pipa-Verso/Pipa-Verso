@@ -1,0 +1,17 @@
+import bpy, os, shutil
+sc = bpy.context.scene; arm = bpy.data.objects["Genies"]
+old = bpy.data.actions.get("pular_correndo_APROVADA")
+if old: bpy.data.actions.remove(old)
+a = bpy.data.actions["pular_correndo"]; a.name = "pular_correndo_APROVADA"; a.use_fake_user = True
+bpy.ops.wm.save_mainfile()
+shutil.copy(bpy.data.filepath, bpy.data.filepath.replace(".blend", "_pular_correndo_aprovada_2026-10-05.blend"))
+saida = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\PipaVerse-Unity63\Assets\PipaVerse\Animacoes\Genies\genies_pular_correndo.fbx"
+mw = arm.matrix_world.copy(); arm.matrix_world.identity()
+for o in sc.objects: o.select_set(False)
+arm.select_set(True); bpy.context.view_layer.objects.active = arm
+arm.animation_data.action = a; f0, f1 = map(int, a.frame_range); sc.frame_start = f0; sc.frame_end = f1
+bpy.ops.export_scene.fbx(filepath=saida, use_selection=True, object_types={'ARMATURE'}, add_leaf_bones=False,
+    bake_anim=True, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True,
+    bake_anim_simplify_factor=0.0, apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', primary_bone_axis='Y', secondary_bone_axis='X')
+arm.matrix_world = mw
+print("FBX", saida, f0, f1)

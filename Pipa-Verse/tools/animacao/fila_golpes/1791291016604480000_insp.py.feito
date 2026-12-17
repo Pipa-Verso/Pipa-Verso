@@ -1,0 +1,10 @@
+import bpy
+G = bpy.data.objects["Genies"]
+print("ossos pescoço:", [b.name for b in G.pose.bones if "eck" in b.name or b.name in ("Head","Spine2")])
+print("cena:", [(o.name, o.type, [m.type for m in o.modifiers]) for o in bpy.context.scene.objects if o.visible_get()][:40])
+print("colecoes:", [c.name for c in bpy.data.collections])
+print("capa?", [o.name for o in bpy.data.objects if "apa" in o.name or "oalha" in o.name])
+print("fps", bpy.context.scene.render.fps)
+try:
+    bpy.context.scene.frame_set(-10); print("frame negativo ok", bpy.context.scene.frame_current); bpy.context.scene.frame_set(0)
+except Exception as e: print("neg erro", e)

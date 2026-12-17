@@ -1,0 +1,14 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+PH = g["PH"]; T = g["TORCAO"]
+for f in range(0, 12): e, bola, cont = g["pose_arremesso"](f, 48)
+fc, rc, uc = g["eixos_peito"](); S = PH('RightArm'); sg = g["ss"]((11 - 9) / 9.0)
+n_r = ((rc * 0.55 - fc * 0.80 - uc * 0.20) * (1 - sg) + (-fc * 0.70 - uc * 0.72) * sg).normalized()
+poloR = (S - uc * 0.40 + rc * 0.15 - fc * 0.05).lerp(S + fc * 0.35 - uc * 0.35 + rc * 0.12, sg)
+for aj in (-0.01, 0.0, 0.02, 0.04, 0.06, 0.09, 0.12):
+    err = g["mao_na_bola"]('Right', bola, n_r, (uc + fc * 0.25).normalized() * (1 - sg) + (uc + fc * 0.6).normalized() * sg, aj, poloR, True)
+    c = g["contato_mao"]('Right', bola)
+    palma = g["palma_atual"]('Right'); print(f"aj {aj:+.2f} contato {c*1000:+.0f} mm | erro IK {err*1000:.0f} mm | palma·n {palma.dot(-n_r):+.2f} | ant {T['Right'].get('antebraco',0):+.0f} punho {T['Right'].get('punho',0):+.0f}")
+g["zerar"]()

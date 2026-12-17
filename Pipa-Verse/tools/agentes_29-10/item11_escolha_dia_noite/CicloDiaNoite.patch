@@ -1,0 +1,75 @@
+--- antes/CicloDiaNoite.cs	2026-10-29 13:26:59.660696700 -0300
++++ novo/CicloDiaNoite.cs	2026-10-29 13:28:22.428932900 -0300
+@@ -95,7 +95,54 @@
+             new GameObject("CicloDiaNoite").AddComponent<CicloDiaNoite>();
+         }
+ 
+-        void Awake() { Instancia = this; Hora = HORA_INICIAL; }
++        // ------------------------------------------------ escolha do jogador (29/10/2026, item 11)
++        // Eduardo: "hoje fica muito tempo escuro" → no menu (Configurações) o jogador escolhe Ciclo automático, Dia ou Noite.
++        // Dia/Noite param o relógio numa hora fixa (12h / 22h); a troca é suave: a hora anda até lá em ~6 s (pelo caminho
++        // direto, sem passar da meia-noite: o dia da semana não muda). Guardado em PlayerPrefs (o save jogador.json não muda).
++        /// <summary>Modo de dia e noite escolhido pelo jogador.</summary>
++        public enum ModoDiaNoite { Automatico = 0, Dia = 1, Noite = 2 }
++        public const string CHAVE_MODO = "pipaverse.diaNoite";
++        const float HORA_DIA = 12f, HORA_NOITE = 22f, TEMPO_TROCA = 6f;
++        /// <summary>Modo atual (lido de PlayerPrefs ao carregar a cena).</summary>
++        public static ModoDiaNoite Modo { get; private set; } = ModoDiaNoite.Automatico;
++        float horaTrocaDe = -1f, tTroca;        // transição em andamento (horaTrocaDe ≥ 0)
++        bool horaForcada;                       // DefinirHora (cena/missão/teste) manda até o jogador escolher de novo
++
++        static float HoraDoModo(ModoDiaNoite m) => m == ModoDiaNoite.Noite ? HORA_NOITE : HORA_DIA;
++
++        /// <summary>O jogador escolheu o modo (menu). Dia/Noite: a hora vai até 12h/22h aos poucos; automático: o relógio volta a andar dali.</summary>
++        public static void DefinirModo(ModoDiaNoite m)
++        {
++            Modo = m;
++            var ci = Instancia; if (ci == null) return;
++            ci.horaForcada = false;
++            if (m == ModoDiaNoite.Automatico) { ci.horaTrocaDe = -1f; return; }
++            ci.horaTrocaDe = Hora; ci.tTroca = 0f;
++        }
++
++        void Awake()
++        {
++            Instancia = this;
++            Modo = (ModoDiaNoite)Mathf.Clamp(PlayerPrefs.GetInt(CHAVE_MODO, 0), 0, 2);
++            Hora = Modo == ModoDiaNoite.Automatico ? HORA_INICIAL : HoraDoModo(Modo);   // ao abrir o jogo já começa na hora escolhida
++        }
++
++        /// <summary>Hora do quadro conforme o modo: automático anda; Dia/Noite fica parada (ou desliza até a hora do modo).</summary>
++        void PassarHora(float dt)
++        {
++            if (Modo == ModoDiaNoite.Automatico || horaForcada)
++            {
++                Hora += 24f / (MINUTOS_REAIS_POR_DIA * 60f) * dt;
++                if (Hora >= 24f) Hora -= 24f;
++                return;
++            }
++            if (horaTrocaDe < 0f) { Hora = HoraDoModo(Modo); return; }
++            // tempo real (vale também com o jogo pausado no menu: o jogador vê a troca atrás do véu)
++            tTroca += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
++            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(tTroca / TEMPO_TROCA));
++            Hora = Mathf.Lerp(horaTrocaDe, HoraDoModo(Modo), k);
++            if (k >= 1f) horaTrocaDe = -1f;
++        }
+ 
+         void Start()
+         {
+@@ -126,13 +173,12 @@
+ 
+         void Update()
+         {
+-            Hora += 24f / (MINUTOS_REAIS_POR_DIA * 60f) * Time.deltaTime;
+-            if (Hora >= 24f) Hora -= 24f;
++            PassarHora(Time.deltaTime);
+             Aplicar();
+         }
+ 
+-        /// <summary>Muda a hora na hora (teste, cenas da missão).</summary>
+-        public static void DefinirHora(float h) { Hora = Mathf.Repeat(h, 24f); if (Instancia != null) Instancia.Aplicar(); }
++        /// <summary>Muda a hora na hora (teste, cenas da missão). Vale por cima do modo Dia/Noite do jogador até ele escolher de novo.</summary>
++        public static void DefinirHora(float h) { Hora = Mathf.Repeat(h, 24f); if (Instancia != null) { Instancia.horaForcada = true; Instancia.horaTrocaDe = -1f; Instancia.Aplicar(); } }
+ 
+         // ------------------------------------------------ hora → visual
+ 

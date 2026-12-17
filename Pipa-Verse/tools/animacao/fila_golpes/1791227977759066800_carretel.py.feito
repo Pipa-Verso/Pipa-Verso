@@ -1,0 +1,17 @@
+import bpy
+from mathutils.bvhtree import BVHTree
+sc = bpy.context.scene
+vis = [o for o in sc.objects if o.type == 'MESH' and o.visible_get()]
+print([(o.name, o.parent.name if o.parent else None, o.parent_bone) for o in vis])
+M = bpy.data.objects["Default"]
+for o in vis:
+    if o.name in ("Default", "unified-face"): continue
+    r = []
+    for fr in range(0, 27, 1):
+        sc.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get()
+        a = BVHTree.FromObject(o, dg); b = BVHTree.FromObject(M, dg)
+        # FromObject usa coordenadas locais: transforma para o mundo
+        ma = o.evaluated_get(dg).to_mesh(); va = [o.matrix_world @ v.co for v in ma.vertices]; ta = [tuple(p.vertices) for p in ma.polygons]; o.evaluated_get(dg).to_mesh_clear()
+        mb = M.evaluated_get(dg).to_mesh(); vb = [M.matrix_world @ v.co for v in mb.vertices]; tb = [tuple(p.vertices) for p in mb.polygons]; M.evaluated_get(dg).to_mesh_clear()
+        if ta and BVHTree.FromPolygons(va, ta).overlap(BVHTree.FromPolygons(vb, tb)): r.append(fr)
+    print(o.name, "encosta/atravessa o corpo nos quadros:", r)

@@ -1,0 +1,11 @@
+import bpy
+G = bpy.data.objects["Genies"]
+a = G.animation_data.action; G.animation_data.action = None
+for pb in G.pose.bones: pb.matrix_basis.identity()
+bpy.context.view_layer.update()
+P = lambda b: G.matrix_world @ G.pose.bones[b].head
+for b in ("Hips","Spine2","Neck","Head","RightArm","RightForeArm","RightHand","RightHandMiddle1","LeftFoot"):
+    print(b, tuple(round(v,3) for v in P(b)))
+print("braco", round((P("RightForeArm")-P("RightArm")).length + (P("RightHand")-P("RightForeArm")).length,3))
+print("topo cabeca", round(max((G.matrix_world @ pb.tail).z for pb in G.pose.bones),3))
+G.animation_data.action = a

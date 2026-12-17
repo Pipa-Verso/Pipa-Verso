@@ -1,0 +1,18 @@
+tinta <bpy id property array [3]> diffuse (0.914, 0.78, 0.361, 1.0)
+   ShaderNodeBsdfPrincipled BSDF -> ShaderNodeOutputMaterial Surface Surface
+   ShaderNodeUVMap UV -> ShaderNodeTexImage Vector Vector
+   ShaderNodeTexImage Color -> ShaderNodeMix A_Color A
+   ShaderNodeMix Result_Color -> ShaderNodeBsdfPrincipled Base Color Base Color
+   ShaderNodeUVMap UV -> ShaderNodeTexImage Vector Vector
+   ShaderNodeTexImage Color -> ShaderNodeNormalMap Color Color
+   ShaderNodeNormalMap Normal -> ShaderNodeBsdfPrincipled Normal Normal
+   ShaderNodeUVMap UV -> ShaderNodeTexImage Vector Vector
+   ShaderNodeTexImage Color -> ShaderNodeBsdfPrincipled Roughness Roughness
+  mix RGBA MULTIPLY [(0, 'Factor_Float', True), (1, 'Factor_Vector', False), (2, 'A_Float', False), (3, 'B_Float', False), (4, 'A_Vector', False), (5, 'B_Vector', False), (6, 'A_Color', True), (7, 'B_Color', True), (8, 'A_Rotation', False), (9, 'B_Rotation', False)]
+world Ceu_Centro ['ShaderNodeOutputWorld', 'ShaderNodeBackground', 'ShaderNodeTexEnvironment']
+env img kloofendal_48d_partly_cloudy_puresky.jpg (8192, 4096)
+  grande LojaPipas Painel_perfurado.002 Movel_painel_perfurado (0.05, 3.28, 1.4)
+  grande LojaPipas Painel_perfurado.003 Movel_painel_perfurado (0.05, 3.28, 1.4)
+  grande Oficina Painel_perfurado Movel_painel_perfurado (3.28, 0.05, 1.4)
+  grande Oficina Painel_perfurado.001 Movel_painel_perfurado (3.28, 0.05, 1.4)
+OK

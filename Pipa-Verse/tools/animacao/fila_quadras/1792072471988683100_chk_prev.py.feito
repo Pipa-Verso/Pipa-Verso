@@ -1,0 +1,16 @@
+import bpy, sys
+from mathutils import Vector
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; P = G.pose.bones
+_tm = sys.modules["_bq_player"]; V = 0.44 * (1.29 / 1.70) / (0.6 * 36)
+W0 = G.matrix_world.copy(); r = (W0 @ P['RightUpLeg'].head) - (W0 @ P['LeftUpLeg'].head); r.z = 0; r.normalize()
+FWD = Vector((0, 0, 1)).cross(r).normalized()
+olho = ((W0 @ P['Head'].tail) - (W0 @ P['Head'].head)); nariz = (W0 @ P['LeftEye'].head) if 'LeftEye' in P else None
+G.animation_data.action = bpy.data.actions["bq_drible_andando"]
+pts = []
+for n in range(0, 12):
+    G.delta_location = FWD * (V * n); sc.frame_set(n); bpy.context.view_layer.update(); M = G.matrix_world
+    pts.append(M @ P['LeftToeBase'].head)
+print("pé esq. apoiado, deslocamento q0→q11 com o avanço:", round((pts[-1] - pts[0]).length * 1000, 1), "mm")
+sc.frame_set(0); M = G.matrix_world
+d = (M @ P['RightHandMiddle1'].head) - (M @ P['Hips'].head); d.z = 0
+print("bola/mão à frente do quadril no sentido do avanço?", round(d.normalized().dot(FWD), 2))

@@ -1,0 +1,4 @@
+import bpy
+G = bpy.data.objects["Genies"]
+for n in ("LeftFoot", "LeftLeg", "LeftUpLeg", "LeftHand", "LeftForeArm", "LeftArm", "LeftShoulder", "Hips"):
+    b = G.data.bones[n]; print(n, "<-", b.parent.name if b.parent else None, "| tail==filho:", [(c.name, round((c.head_local - b.tail_local).length, 4)) for c in b.children][:4])

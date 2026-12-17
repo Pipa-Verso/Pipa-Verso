@@ -1,0 +1,8 @@
+import bpy
+sc = bpy.context.scene; ob = bpy.data.objects["Toalha"]; cl = ob.modifiers["Tecido"]; pc = cl.point_cache
+print("cena", sc.frame_start, sc.frame_end, "| cache", pc.frame_start, pc.frame_end, "baked", pc.is_baked, "info", pc.info)
+print("modificadores", [(m.name, m.type) for m in ob.modifiers], "| shape keys", [k.name for k in ob.data.shape_keys.key_blocks])
+for fr in (-80, -79, -41, -40, -2, -1, 0, 1, 2, 20):
+    sc.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get(); me = ob.evaluated_get(dg).to_mesh()
+    zs = [(ob.matrix_world @ v.co).z for v in me.vertices]; ob.evaluated_get(dg).to_mesh_clear()
+    print(fr, "z min", round(min(zs), 3), "max", round(max(zs), 3))

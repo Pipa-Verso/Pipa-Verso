@@ -1,0 +1,15 @@
+=== CONFERIDOR provocacao: 120 quadros (4.00 s a 30 fps)
+1) BIOMECÂNICA FORA: Right_ombro_flex -98…-75° (limite (-55, 180)) q15–24
+   juntas mais perto do limite: Right_ombro_flex -97.7° q24 (limite (-55, 180), folga -42.7°); Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_tornozelo -18.0° q2 (limite (-20, 35), folga 2.0°); Left_quadril_abd -17.6° q11 (limite (-25, 60), folga 7.4°); Left_tornozelo +23.7° q79 (limite (-20, 35), folga 11.3°)
+   tornozelos: {'Right_tornozelo': (-18.0, 2), 'Left_tornozelo': (23.7, 79)} | joelhos: {'Right_joelho_flex': (82.7, 26), 'Right_joelho_rot': (-13.7, 11), 'Left_joelho_flex': (59.4, 46), 'Left_joelho_rot': (7.6, 30)}
+2) torção braço (≤36°): FORA {'L:ArmTwist3>ForeArmTwist1': (40.7, 23), 'L:ForeArmTwist1>ForeArmTwist2': (40.7, 23), 'L:ForeArmTwist2>ForeArmTwist3': (40.7, 23), 'L:ForeArmTwist3>Hand': (40.7, 23)}
+3) distorção da malha vs. linha de base das APROVADAS (arestas ≥3 mm; nº esmagadas<0,6/esticadas>1,5 e extremos por região): OK — nenhuma região pior que nas aprovadas
+   ombro/braço E 0.06 (q63)…2.27 (q55) [20 esmag/25 estic]; quadril/bacia 0.08 (q47)…4.09 (q11) [26 esmag/54 estic]; ombro/braço D 0.13 (q58)…2.05 (q58) [19 esmag/17 estic]; cotovelo/antebraço D 0.24 (q72)…2.31 (q33) [6 esmag/9 estic]; punho/mão E 0.25 (q118)…1.72 (q1) [41 esmag/9 estic]; punho/mão D 0.25 (q61)…1.72 (q117) [41 esmag/9 estic]; quadril/coxa E 0.28 (q62)…2.25 (q83) [12 esmag/24 estic]; cotovelo/antebraço E 0.30 (q72)…2.13 (q32) [13 esmag/6 estic]
+4) colisão (mm): braco_Left×corpo 72.5 q73
+4b) mão/antebraço × ROSTO: maior penetração 50.0 mm (q76 LeftHandThumb3Bind) -> FORA
+5) chão: maior penetração 5.6 mm (q56)
+   contato RightPe [(0, 119)]: maior vão 1.8 mm (q20), mais fundo -5.6 mm (q56) -> FORA
+   contato LeftPe [(0, 43), (50, 79), (86, 119)]: maior vão 1.7 mm (q14), mais fundo 1.6 mm (q26) -> OK
+6) TREMOR: 1 [('LeftForeArm', 14)]
+(conferidor 9 s)
+OK

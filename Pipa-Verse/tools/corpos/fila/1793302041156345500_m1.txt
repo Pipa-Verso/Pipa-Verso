@@ -1,0 +1,15 @@
+Menino_antes corpo min [-0.638 -0.172  0.   ] max [0.638 0.12  1.181]
+ cabeça [-0.115 -0.109  1.152] [0.115 0.154 1.5  ]
+  z0.62 larg 0.245 frente(x0) -0.014 frente(x55) -0.046 costas 0.086
+  z0.66 larg 0.035 frente(x0) -0.014 frente(x55) 0.000 costas 0.059
+  z0.70 larg 0.040 frente(x0) -0.036 frente(x55) 0.000 costas 0.081
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\corpos\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\corpos\fila\1793302041156345500_m1.py", line 9, in <module>
+    print(f"  z{z:.2f} larg {s[:,0].max()-s[:,0].min():.3f} frente(x0) {c[:,1].min() if len(c) else 0:.3f} frente(x55) {c2[:,1].min() if len(c2) else 0:.3f} costas {s[:,1].max():.3f}")
+                             ~~~~~~~~~~^^
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\python\Lib\site-packages\numpy\_core\_methods.py", line 43, in _amax
+    return umr_maximum(a, axis, None, out, keepdims, initial, where)
+ValueError: zero-size array to reduction operation maximum which has no identity

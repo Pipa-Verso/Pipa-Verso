@@ -1,0 +1,21 @@
+import math
+GEN = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/bike_anim/bmx_manobras.py"
+SRC = compile(open(GEN, encoding="utf-8").read(), "bmx_manobras.py", "exec")
+CASOS = [
+    ("wheelie_andando", "", {}, [0, 9, 18, 27]),
+    ("fakie", "", {}, [0, 20]),
+    ("half_cab", "", {}, [8, 20, 26]),
+    ("no_footer", "", {}, [23]),
+    ("can_can", "", {}, [20, 23, 26]),
+    ("seat_grab", "", {}, [23]),
+    ("x_up", "", {}, [20, 23]),
+    ("tabletop", "", {}, [20, 24]),
+    ("toboggan", "", {}, [20, 24]),
+]
+for man, rot, rt, qs in CASOS:
+    print(f"########## {man} {rot}")
+    g = {"__name__": "__teste__", "bpy": bpy, "MANOBRA_G": man, "RT_G": rt, "TESTE_G": qs}
+    try:
+        exec(SRC, g)
+    except RuntimeError as e:
+        if "TESTE_FIM" not in str(e): raise

@@ -1,0 +1,9 @@
+Image_0.011 (2048, 2048) alfa<0.1: 0.564 alfa<0.5: 0.587 min 0.0
+Image_1.009 (512, 512) alfa<0.1: 0.674 alfa<0.5: 0.674 min 0.0
+Image_0.002 (256, 256) alfa<0.1: 0.0 alfa<0.5: 0.0 min 1.0
+   BSDF_PRINCIPLED BSDF -> OUTPUT_MATERIAL Surface 
+   MATH Value -> BSDF_PRINCIPLED Alpha 
+   MATH Value -> MATH Value SUBTRACT
+   TEX_IMAGE Color -> BSDF_PRINCIPLED Base Color 
+   TEX_IMAGE Alpha -> MATH Value LESS_THAN
+OK

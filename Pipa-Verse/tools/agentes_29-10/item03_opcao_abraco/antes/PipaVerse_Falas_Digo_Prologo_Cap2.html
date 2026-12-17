@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Falas do Digo · História</title>
+<style>
+  :root {
+    --papel: #faf6ee; --cartao: #ffffff; --tinta: #26253a; --mudo: #77748a;
+    --laranja: #e07a12; --laranja-claro: #fde9d4; --verde: #2e9d5b; --verde-claro: #dff3e6; --linha: #e6e0d4; --deixa: #f1ede4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --papel: #1d1c27; --cartao: #282736; --tinta: #f1eee6; --mudo: #a6a3b5;
+      --laranja: #f39a3d; --laranja-claro: #4a3420; --verde-claro: #1f3a2a; --linha: #3a3948; --deixa: #23222f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papel); color: var(--tinta); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 23px; margin: 40px 0 6px; padding-top: 8px; border-top: 2px solid var(--linha); }
+  h2 .tit { color: var(--mudo); font-weight: 500; }
+  h3 { font-size: 18px; margin: 26px 0 2px; }
+  .sub { color: var(--mudo); margin: 0 0 16px; }
+  .indice { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+  .indice a { background: var(--cartao); border: 1px solid var(--linha); border-radius: 99px; padding: 4px 14px; color: var(--tinta); text-decoration: none; font-weight: 600; }
+  .quando { color: var(--mudo); font-size: 14px; margin: 0 0 8px; }
+  .caixa { background: var(--laranja-claro); border-radius: 14px; padding: 16px 18px; margin: 12px 0; }
+  .caixa ul { margin: 6px 0 0; padding-left: 20px; }
+  .progresso { position: sticky; top: 0; z-index: 2; background: var(--papel); padding: 8px 0; font-weight: 600; border-bottom: 1px solid var(--linha); }
+  .barra { height: 6px; background: var(--linha); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--verde); transition: width .2s; }
+  .fala { display: grid; grid-template-columns: 28px 86px 1fr; gap: 10px; align-items: start; cursor: pointer;
+          background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; margin: 8px 0; }
+  .fala input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--verde); }
+  .fala.repetida { cursor: default; opacity: .75; }
+  .marca { text-align: center; color: var(--mudo); font-size: 18px; }
+  .arquivo { font: 600 14px/1.4 Consolas, monospace; color: var(--laranja); padding-top: 3px; }
+  .texto { font-size: 19px; }
+  .obs { display: block; color: var(--mudo); font-size: 13px; margin-top: 4px; }
+  .fala.gravada { background: var(--verde-claro); border-color: transparent; }
+  .deixa { background: var(--deixa); border-radius: 10px; padding: 8px 14px; margin: 6px 0 6px 38px; color: var(--mudo); font-size: 15px; }
+  .deixa b { color: var(--tinta); }
+  .ops { font-size: 14px; }
+  .nota { margin: 12px 0 4px; font-size: 14px; font-weight: 600; color: var(--mudo); }
+  @media (max-width: 560px) {
+    .fala { grid-template-columns: 26px 1fr; }
+    .arquivo, .texto { grid-column: 2; }
+    .deixa { margin-left: 0; }
+  }
+  @media print {
+    body { background: #fff; color: #000; }
+    .progresso { position: static; }
+    .fala, .deixa, .caixa { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Falas do Digo para gravar</h1>
+  <p class="sub">Pipa Verse · modo história · Prólogo, Capítulo 1 e Capítulo 2 · <b>54 falas</b></p>
+  <nav class="indice"><a href="#cap-prologo">Prólogo</a>
+<a href="#cap-1">Capítulo 1</a>
+<a href="#cap-2">Capítulo 2</a></nav>
+
+  <div class="caixa">
+    <strong>Como gravar</strong>
+    <ul>
+      <li>Um arquivo por fala, com o código laranja no nome (ex.: <code>c1_1_01</code>). Pode ser áudio de WhatsApp ou o gravador do celular.</li>
+      <li>Fala do teu jeito, com a energia de moleque brincando na rua. Pode trocar uma palavra ou outra pra ficar mais natural, só avisa qual mudou, que a gente acerta o texto no jogo.</li>
+      <li>Lugar quieto, celular a um palmo da boca, 1 segundo de silêncio antes e depois de cada fala.</li>
+      <li>Errou? Grava a fala inteira de novo, no mesmo arquivo.</li>
+      <li>As caixas cinzas são as falas dos outros personagens e as escolhas do jogador. Elas estão aí só pra tu saber o que veio antes. Não precisa gravar.</li>
+      <li>Marca a caixinha de cada fala que já gravou. Ela fica salva neste navegador.</li>
+    </ul>
+  </div>
+
+  <div class="progresso"><span id="conta">0 de 54 gravadas</span><div class="barra"><i id="barra"></i></div></div>
+
+<h2 id="cap-prologo">Prólogo <span class="tit">· O reencontro</span></h2>
+<p class="nota">O jogador sai de casa criança e vê o Digo pela primeira vez depois de anos. O Digo está na rua, acenando.</p>
+<label class="fala" data-id="pr_01"><input type="checkbox"><div class="arquivo">pr_01</div><div class="texto">Vai ficar aí parado? O vento já virou. Cola aí.<span class="obs">Primeira fala do Digo no jogo.</span></div></label>
+<div class="deixa escolha"><b>Escolha do jogador:</b> Você reconhece o Digo na hora.<br><span class="ops">Opções: Dar um abraço nele · Disfarçar a emoção · Provocar: &quot;Demorou, hein?&quot;</span></div>
+<p class="nota">Opção 1: o jogador dá um abraço nele.</p>
+<label class="fala" data-id="pr_02"><input type="checkbox"><div class="arquivo">pr_02</div><div class="texto">Ih, que isso? Tá doente, é?<span class="obs">Estranhando o abraço.</span></div></label>
+<label class="fala" data-id="pr_03"><input type="checkbox"><div class="arquivo">pr_03</div><div class="texto">Tá, tá, chega. Bora que o vento não espera!</div></label>
+<p class="nota">Opção 2: o jogador disfarça a emoção.</p>
+<label class="fala" data-id="pr_04"><input type="checkbox"><div class="arquivo">pr_04</div><div class="texto">Que cara é essa? Parece que viu assombração.</div></label>
+<label class="fala" data-id="pr_05"><input type="checkbox"><div class="arquivo">pr_05</div><div class="texto">Acorda, bora logo!</div></label>
+<p class="nota">Opção 3: o jogador provoca, &quot;Demorou, hein?&quot;.</p>
+<label class="fala" data-id="pr_06"><input type="checkbox"><div class="arquivo">pr_06</div><div class="texto">Demorei? Eu tô aqui faz é tempo, tu que é lerdo!</div></label>
+<label class="fala" data-id="pr_07"><input type="checkbox"><div class="arquivo">pr_07</div><div class="texto">Bora, cola aí!<span class="obs">Depois disso, os dois saem correndo pela calçada.</span></div></label>
+<h2 id="cap-1">Capítulo 1 <span class="tit">· O vento já virou</span></h2>
+<h3>Missão 1.1 · Cola aí</h3>
+<p class="quando">O Digo leva o jogador pela escadaria e pelas vielas da Vila até a Pracinha, onde a molecada está empinando.</p>
+<label class="fala" data-id="c1_1_01"><input type="checkbox"><div class="arquivo">c1_1_01</div><div class="texto">Bora, que hoje o vento tá bom. Cola comigo, pela escadaria.</div></label>
+<label class="fala" data-id="c1_1_02"><input type="checkbox"><div class="arquivo">c1_1_02</div><div class="texto">Ali foi onde tu caiu tentando pular o muro.</div></label>
+<label class="fala" data-id="c1_1_03"><input type="checkbox"><div class="arquivo">c1_1_03</div><div class="texto">Não vai pela rua grande. Tua mãe pega nós.</div></label>
+<label class="fala" data-id="c1_1_04"><input type="checkbox"><div class="arquivo">c1_1_04</div><div class="texto">Chegamos. A molecada tá toda aí. Vai lá, dá um salve neles.</div></label>
+<h3>Missão 1.2 · Caiu!</h3>
+<p class="quando">Uma pipa é cortada e cai: é mandado! Todo mundo corre atrás. Um cachorro pega a pipa, o jogador tira o cachorro do caminho e o Marreco chega junto.</p>
+<label class="fala" data-id="c1_2_01"><input type="checkbox"><div class="arquivo">c1_2_01</div><div class="texto">Caiu! Corre, corre!<span class="obs">Gritando, na hora em que a pipa cortada começa a cair.</span></div></label>
+<label class="fala" data-id="c1_2_02"><input type="checkbox"><div class="arquivo">c1_2_02</div><div class="texto">O cachorro pegou o mandado! Vai atrás dele!<span class="obs">Gritando, quando o cachorro abocanha a pipa.</span></div></label>
+<div class="deixa"><b>Marreco:</b> Cheguei primeiro! O mandado é meu!</div>
+<div class="deixa"><b>Marreco:</b> ...Mas tu tirou o cachorro do caminho. Toma, metade é tua.</div>
+<label class="fala" data-id="c1_2_03"><input type="checkbox"><div class="arquivo">c1_2_03</div><div class="texto">Esse é o Marreco. Não tem caidouro nessa Vila que ele não conheça.</div></label>
+<h3>Missão 1.3 · Tu esqueceu mesmo?</h3>
+<p class="quando">O jogador ia dar a volta toda, mas o Digo lembra do atalho do beco. O Digo acha o amigo meio esquisito. Depois, na Pracinha, ensina a ler o vento.</p>
+<label class="fala" data-id="c1_3_01"><input type="checkbox"><div class="arquivo">c1_3_01</div><div class="texto">Ué, ia dar a volta toda? E o atalho do beco, do lado da escadaria? Tu esqueceu mesmo?</div></label>
+<div class="deixa escolha"><b>Escolha do jogador:</b> O Digo te olha desconfiado.<br><span class="ops">Opções: Admitir: &quot;Tô meio confuso hoje.&quot; · Inventar: &quot;Tava vendo se tu ainda lembrava.&quot;</span></div>
+<p class="nota">Se o jogador escolher → Admitir: &quot;Tô meio confuso hoje.&quot;</p>
+<label class="fala" data-id="c1_3_02"><input type="checkbox"><div class="arquivo">c1_3_02</div><div class="texto">Confuso? Tu? Logo tu, que me mostrou esse atalho... Tá bom, eu te lembro.</div></label>
+<p class="nota">Se o jogador escolher → Inventar: &quot;Tava vendo se tu ainda lembrava.&quot;</p>
+<label class="fala" data-id="c1_3_03"><input type="checkbox"><div class="arquivo">c1_3_03</div><div class="texto">Tá, sei... Engraçadinho. Mas tu tá esquisito hoje, hein.</div></label>
+<p class="nota">Depois da escolha (vale para qualquer opção):</p>
+<label class="fala" data-id="c1_3_04"><input type="checkbox"><div class="arquivo">c1_3_04</div><div class="texto">Antes de soltar pipa tem que ler o vento. Olha em volta: a sacola, as folhas, o varal e as pipas dos outros.</div></label>
+<p class="nota">O jogador vai olhando as 4 pistas, em qualquer ordem. Cada pista tem uma fala do Digo.</p>
+<label class="fala" data-id="c1_3_05"><input type="checkbox"><div class="arquivo">c1_3_05</div><div class="texto">Olha a sacola lá em cima, no fio: ela estufa pro lado que o vento vai.<span class="obs">Pista da sacola.</span></div></label>
+<label class="fala" data-id="c1_3_06"><input type="checkbox"><div class="arquivo">c1_3_06</div><div class="texto">As folhas no chão correm junto com o vento. Repara pra onde elas vão.<span class="obs">Pista das folhas.</span></div></label>
+<label class="fala" data-id="c1_3_07"><input type="checkbox"><div class="arquivo">c1_3_07</div><div class="texto">Roupa no varal não mente: incha pro lado que o vento sopra.<span class="obs">Pista do varal.</span></div></label>
+<label class="fala" data-id="c1_3_08"><input type="checkbox"><div class="arquivo">c1_3_08</div><div class="texto">E as pipas dos outros: a linha deita pro lado do vento.<span class="obs">Pista das pipas.</span></div></label>
+<label class="fala" data-id="c1_3_09"><input type="checkbox"><div class="arquivo">c1_3_09</div><div class="texto">E aí, pra onde o vento tá soprando?<span class="obs">Pergunta. As respostas aparecem como botões na tela.</span></div></label>
+<label class="fala" data-id="c1_3_10"><input type="checkbox"><div class="arquivo">c1_3_10</div><div class="texto">Isso! Tá vendo? Tu não esqueceu tudo, não.<span class="obs">Se o jogador ACERTAR.</span></div></label>
+<p class="nota">Se ERRAR, o Digo diz a direção certa. São 4 versões, uma para cada direção.</p>
+<label class="fala" data-id="c1_3_11"><input type="checkbox"><div class="arquivo">c1_3_11</div><div class="texto">Nada, olha a sacola de novo... É pro alto do morro. Mas tá valendo.<span class="obs">Errou: o vento vai para o alto do morro.</span></div></label>
+<label class="fala" data-id="c1_3_12"><input type="checkbox"><div class="arquivo">c1_3_12</div><div class="texto">Nada, olha a sacola de novo... É pra avenida. Mas tá valendo.<span class="obs">Errou: o vento vai para a avenida.</span></div></label>
+<label class="fala" data-id="c1_3_13"><input type="checkbox"><div class="arquivo">c1_3_13</div><div class="texto">Nada, olha a sacola de novo... É pro lado do campinho. Mas tá valendo.<span class="obs">Errou: o vento vai para o lado do campinho.</span></div></label>
+<label class="fala" data-id="c1_3_14"><input type="checkbox"><div class="arquivo">c1_3_14</div><div class="texto">Nada, olha a sacola de novo... É pro lado das lajes do fundo. Mas tá valendo.<span class="obs">Errou: o vento vai para o lado das lajes do fundo.</span></div></label>
+<h3>Missão 1.4 · O Hall</h3>
+<p class="quando">Os dois vão até a Praça do Vento e entram no Hall da Fama, onde ficam as pipas e as fotos dos campeões do Grande Rélo.</p>
+<label class="fala" data-id="c1_4_01"><input type="checkbox"><div class="arquivo">c1_4_01</div><div class="texto">Bora passar na Praça do Vento. Quero te mostrar uma coisa. Te encontro lá na porta do Hall.</div></label>
+<label class="fala" data-id="c1_4_02"><input type="checkbox"><div class="arquivo">c1_4_02</div><div class="texto">O Hall da Fama. Tudo quanto é campeão do Grande Rélo tá aqui dentro: as pipas, as fotos, os nomes.</div></label>
+<label class="fala" data-id="c1_4_03"><input type="checkbox"><div class="arquivo">c1_4_03</div><div class="texto">Tá vendo esse espaço vazio? É do próximo campeão do Grande Rélo.</div></label>
+<label class="fala" data-id="c1_4_04"><input type="checkbox"><div class="arquivo">c1_4_04</div><div class="texto">Um dia nós vai colocar nosso nome aí.</div></label>
+<h3>Missão 1.5 · Sem pipa</h3>
+<p class="quando">De volta à calçada da casa do jogador, o Digo confessa que destruiu a pipa da dupla.</p>
+<label class="fala" data-id="c1_5_01"><input type="checkbox"><div class="arquivo">c1_5_01</div><div class="texto">Bora voltar pra Vila. Te espero na calçada da tua casa.</div></label>
+<label class="fala" data-id="c1_5_02"><input type="checkbox"><div class="arquivo">c1_5_02</div><div class="texto">Tenho que te contar uma coisa... Lembra da nossa pipa? Eu destruí ela tentando aquela manobra.</div></label>
+<label class="fala" data-id="c1_5_03"><input type="checkbox"><div class="arquivo">c1_5_03</div><div class="texto">Agora só sobrou o carretel e os restos do mandado que o Marreco dividiu.</div></label>
+<h3>Missão 1.R · Resenha na calçada</h3>
+<p class="quando">Sentados na calçada, os dois lembram do nome da dupla e prometem fazer uma pipa nova.</p>
+<label class="fala" data-id="c1_r_01"><input type="checkbox"><div class="arquivo">c1_r_01</div><div class="texto">Lembra o nome da nossa dupla? Os Pipinhas Voadores!</div></label>
+<div class="deixa escolha"><b>Escolha do jogador:</b> Os Pipinhas Voadores...<br><span class="ops">Opções: &quot;Que nome horrível.&quot; · &quot;Era horrível, mas era nosso.&quot;</span></div>
+<label class="fala" data-id="c1_r_02"><input type="checkbox"><div class="arquivo">c1_r_02</div><div class="texto">É... Dessa vez vai ser diferente. Nós vamos fazer uma coisa maior.</div></label>
+<label class="fala" data-id="c1_r_03"><input type="checkbox"><div class="arquivo">c1_r_03</div><div class="texto">Amanhã nós faz outra. Só não conta pra Bia que eu mexi nas vareta dela.</div></label>
+<h2 id="cap-2">Capítulo 2 <span class="tit">· A nossa primeira</span></h2>
+<h3>Missão 2.1 · Material emprestado</h3>
+<p class="quando">No dia seguinte, o Digo leva o jogador à oficina do quintal para pegar as varetas da Bia escondido. A Bia pega os dois no flagra.</p>
+<label class="fala" data-id="c2_1_01"><input type="checkbox"><div class="arquivo">c2_1_01</div><div class="texto">E aí! Bora lá pro quintal, as vareta tão na oficina.</div></label>
+<label class="fala" data-id="c2_1_02"><input type="checkbox"><div class="arquivo">c2_1_02</div><div class="texto">Olha aí, as vareta. A Bia nem vai perceber.</div></label>
+<div class="deixa"><b>Bia:</b> Digo! Quem mandou mexer nas minhas varetas? Eu separei pra uma encomenda.</div>
+<label class="fala" data-id="c2_1_03"><input type="checkbox"><div class="arquivo">c2_1_03</div><div class="texto">A gente só ia pegar emprestado...</div></label>
+<div class="deixa"><b>Bia:</b> Emprestado é quando pede. Ou vocês devolvem tudo, ou me ajudam na encomenda.</div>
+<div class="deixa escolha"><b>Bia pergunta:</b> Devolve ou ajuda?<br><span class="ops">Opções: Devolver as varetas · Ajudar na encomenda</span></div>
+<p class="nota">Se o jogador escolher → Devolver as varetas</p>
+<div class="deixa"><b>Bia:</b> Tá. Mas já que vocês tão aqui, me dá uma mão num conserto rapidinho.</div>
+<p class="nota">Se o jogador escolher → Ajudar na encomenda</p>
+<div class="deixa"><b>Bia:</b> Então vem. Encomenda do seu Zé: a pipa do neto dele rasgou.</div>
+<p class="nota">Depois da escolha (vale para qualquer opção):</p>
+<div class="deixa"><b>Bia:</b> Aqui é a oficina. Papel de seda ali, cola, linha... e ninguém mexe sem pedir.</div>
+<div class="deixa"><b>Bia:</b> Ficou torto, mas segura. Encomenda é encomenda.</div>
+<p class="nota">Final para quem ajudou na encomenda:</p>
+<div class="deixa"><b>Bia:</b> Pode ficar com as varetas. Vocês ganharam.</div>
+<label class="fala" data-id="c2_1_04"><input type="checkbox"><div class="arquivo">c2_1_04</div><div class="texto">Fechou!<span class="obs">Aparece em dois finais da missão (devolveu as varetas ou ajudou). Um arquivo só serve para os dois.</span></div></label>
+<p class="nota">Final para quem devolveu as varetas:</p>
+<div class="deixa"><b>Bia:</b> Querem fazer pipa? Amanhã eu ensino. Mas quem faz são vocês.</div>
+<div class="fala repetida"><span class="marca">↺</span><div class="arquivo">c2_1_04</div><div class="texto">Fechou!<span class="obs">Mesma fala de antes, já gravada no arquivo c2_1_04. Não precisa gravar de novo.</span></div></div>
+<h3>Missão 2.2 · Mede direito</h3>
+<p class="quando">A Bia ensina a construir a primeira pipa, mas quem faz são os meninos.</p>
+<div class="deixa"><b>Bia:</b> Eu falo, vocês fazem. Se eu fizer, a pipa é minha.</div>
+<label class="fala" data-id="c2_2_01"><input type="checkbox"><div class="arquivo">c2_2_01</div><div class="texto">Deixa a vareta comigo!</div></label>
+<div class="deixa"><b>Bia:</b> Deixa nada. Quem vai soltar não é você, Digo.</div>
+<div class="deixa"><b>Bia:</b> Tá torta. Mas é tua.</div>
+<h3>Missão 2.3 · A assinatura</h3>
+<p class="quando">A pipa está pronta e precisa de um símbolo e de um nome.</p>
+<label class="fala" data-id="c2_3_01"><input type="checkbox"><div class="arquivo">c2_3_01</div><div class="texto">Agora tem que desenhar! Um dragão soltando fogo, com raio e caveira!</div></label>
+<div class="deixa"><b>Bia:</b> Lá de cima ninguém entende nada disso. Marca boa a gente reconhece de longe.</div>
+<label class="fala" data-id="c2_3_02"><input type="checkbox"><div class="arquivo">c2_3_02</div><div class="texto">Então faz aí. Mas faz brabo.</div></label>
+<div class="deixa"><b>Bia:</b> Pipa boa tem nome.</div>
+<label class="fala" data-id="c2_3_03"><input type="checkbox"><div class="arquivo">c2_3_03</div><div class="texto">{pipa}... Gostei.<span class="obs">Na tela aparece o nome que o jogador deu para a pipa, por exemplo &quot;Relâmpago... Gostei.&quot;. Grava só o &quot;Gostei.&quot;, com cara de quem acabou de ler o nome. O jogo não fala o nome.</span></div></label>
+<div class="deixa"><b>Bia:</b> Agora sim. Dá pra reconhecer lá de baixo.</div>
+<h3>Missão 2.4 · Corre!</h3>
+<p class="quando">A estreia da pipa na Pracinha. Ela roda e cai, a Bia acerta o cabresto e ela sobe.</p>
+<label class="fala" data-id="c2_4_01"><input type="checkbox"><div class="arquivo">c2_4_01</div><div class="texto">Bora estrear! Na Pracinha o vento é bom.</div></label>
+<label class="fala" data-id="c2_4_02"><input type="checkbox"><div class="arquivo">c2_4_02</div><div class="texto">Foi o vento! O vento virou do nada!<span class="obs">Dando desculpa, a pipa acabou de rodar e cair.</span></div></label>
+<div class="deixa"><b>Bia:</b> Vento nada. Olha como ela rodou.</div>
+<div class="deixa"><b>Bia:</b> Isso. O nó tá muito pra frente, ela não pega o vento.</div>
+<div class="deixa"><b>Bia:</b> Lembra? Eu disse que depois a gente via.</div>
+<div class="deixa"><b>Bia:</b> Agora o cabresto tá certo. Na calmaria tem que recolher linha, não esperar.</div>
+<label class="fala" data-id="c2_4_03"><input type="checkbox"><div class="arquivo">c2_4_03</div><div class="texto">Aí. Agora voltou.</div></label>
+<h3>Missão 2.5 · Primeiro desafio</h3>
+<p class="quando">O Bruninho chama para um amistoso, melhor de três.</p>
+<div class="deixa"><b>Bruninho:</b> Olha o Digo com pipa nova! Quem fez, a Bia?</div>
+<label class="fala" data-id="c2_5_01"><input type="checkbox"><div class="arquivo">c2_5_01</div><div class="texto">Fizemo nós três, tá?</div></label>
+<div class="deixa"><b>Bruninho:</b> Então bora ver se ela aguenta. Amistoso, só pra brincar.</div>
+<div class="deixa escolha"><b>Bruninho pergunta:</b> Amistoso, melhor de três?<br><span class="ops">Opções: Aceitar o amistoso · Só empinar</span></div>
+<p class="nota">Se o jogador escolher → Aceitar o amistoso</p>
+<div class="deixa"><b>Bruninho:</b> Pipa boa. Falta só o piloto.</div>
+<label class="fala" data-id="c2_5_02"><input type="checkbox"><div class="arquivo">c2_5_02</div><div class="texto">Foi o vento!<span class="obs">Depois de perder o amistoso, dando desculpa.</span></div></label>
+<p class="nota">Se o jogador escolher → Só empinar</p>
+<div class="deixa"><b>Bruninho:</b> Tá com medo, é? Fica pra próxima.</div>
+<h3>Missão 2.R · Resenha na laje</h3>
+<p class="quando">Lanche na laje da casa do Digo, com pão e guaraná, e a ideia de montar uma equipe de campeonato.</p>
+<label class="fala" data-id="c2_r_01"><input type="checkbox"><div class="arquivo">c2_r_01</div><div class="texto">Bora pra laje lá de casa. Tem pão e guaraná.</div></label>
+<div class="deixa"><b>Bia:</b> Agora a pipa. Papel rasgado não segura vento.</div>
+<label class="fala" data-id="c2_r_02"><input type="checkbox"><div class="arquivo">c2_r_02</div><div class="texto">E se nós montasse uma equipe? De campeonato mesmo.</div></label>
+<div class="deixa"><b>Bia:</b> Equipe de vocês dois? Um perde a pipa e o outro esquece onde mora.</div>
+<label class="fala" data-id="c2_r_03"><input type="checkbox"><div class="arquivo">c2_r_03</div><div class="texto">Equipe de cinco... Nós é três.</div></label>
+</main>
+<script>
+  (function () {
+    var CHAVE = "pipaverse.falas_digo_historia";
+    var feitas = {};
+    try { feitas = JSON.parse(localStorage.getItem(CHAVE) || "{}") || {}; } catch (e) { feitas = {}; }
+    var falas = document.querySelectorAll(".fala[data-id]");
+    function atualizar() {
+      var n = 0;
+      falas.forEach(function (f) { var c = f.querySelector("input").checked; f.classList.toggle("gravada", c); if (c) n++; });
+      document.getElementById("conta").textContent = n + " de " + falas.length + " gravadas";
+      document.getElementById("barra").style.width = (100 * n / falas.length) + "%";
+    }
+    falas.forEach(function (f) {
+      var cx = f.querySelector("input");
+      cx.checked = !!feitas[f.dataset.id];
+      cx.addEventListener("change", function () {
+        if (cx.checked) feitas[f.dataset.id] = 1; else delete feitas[f.dataset.id];
+        try { localStorage.setItem(CHAVE, JSON.stringify(feitas)); } catch (e) {}
+        atualizar();
+      });
+    });
+    atualizar();
+  })();
+</script>
+</body>
+</html>

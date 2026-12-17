@@ -1,0 +1,5 @@
+import bpy
+for c in ("A_como_no_jogo","B_grama_verde"):
+    for o in bpy.data.collections[c].all_objects:
+        if "006" in o.name: print(c, o.name, o.type, [s.material.name if s.material else None for s in o.material_slots], o.data.name if o.data else None)
+print([m.name for m in bpy.data.materials if "006" in m.name or "Grama" in m.name])

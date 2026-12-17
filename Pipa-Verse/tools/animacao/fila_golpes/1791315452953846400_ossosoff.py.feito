@@ -1,0 +1,22 @@
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; ob = bpy.data.objects["Toalha"]
+w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sc.frame_set(200)
+# quais ossos ficam fora do pano (do lado de fora) perto da canela
+dg = bpy.context.evaluated_depsgraph_get(); mt = ob.evaluated_get(dg).to_mesh()
+arv = BVHTree.FromPolygons([ob.matrix_world @ v.co for v in mt.vertices], [tuple(p.vertices) for p in mt.polygons]); ob.evaluated_get(dg).to_mesh_clear()
+for pb in G.pose.bones:
+    if "Leg" in pb.name and not "Up" in pb.name:
+        p = G.matrix_world @ pb.head; d = arv.find_nearest(p)[3]
+        print("%-22s distância ao pano %.1f cm" % (pb.name, d * 100))
+sc.render.resolution_x, sc.render.resolution_y = 500, 500; sp.shading.type = 'MATERIAL'; sp.overlay.show_overlays = True
+j = (G.matrix_world @ G.pose.bones["LeftLeg"].head + G.matrix_world @ G.pose.bones["RightLeg"].head) / 2
+for nome, ver in (("com_ossos", True), ("sem_ossos", False)):
+    sp.overlay.show_bones = ver
+    rv.view_location = j + Vector((0, 0, -0.05)); rv.view_distance = 0.4; rv.view_perspective = 'PERSP'; rv.view_rotation = Vector((0.1, -1, 0.5)).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=area): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\fotos\canela_%s.png" % nome)
+sp.overlay.show_bones = False
+print("desenho dos ossos desligado na tela (só visual)")

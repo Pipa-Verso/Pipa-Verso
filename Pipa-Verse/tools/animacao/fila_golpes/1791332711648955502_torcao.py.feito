@@ -1,0 +1,21 @@
+import bpy, math
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; ad = G.animation_data
+w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]
+if bpy.context.screen.is_animation_playing:
+    with bpy.context.temp_override(window=w, area=area): bpy.ops.screen.animation_cancel(restore_frame=False)
+ad.use_nla = False
+for nome in ("kb_circular",):
+    ad.action = bpy.data.actions[nome]; n = int(ad.action.frame_range[1]) + 1
+    print(nome)
+    for fr in range(0, n, 2):
+        sc.frame_set(fr); out = []
+        for l in ("Right", "Left"):
+            # joelho: rotação da canela em relação à coxa, descontado o repouso -> ângulos XYZ (só X deveria existir)
+            up = G.pose.bones[l + "UpLeg"].matrix; lg = G.pose.bones[l + "Leg"].matrix
+            r0 = G.data.bones[l + "UpLeg"].matrix_local.to_3x3().inverted() @ G.data.bones[l + "Leg"].matrix_local.to_3x3()
+            rel = (r0.inverted() @ up.to_3x3().inverted() @ lg.to_3x3()).to_euler('XYZ')
+            # coxa: torção em torno do próprio eixo (Y) em relação ao repouso
+            ru = (G.data.bones[l + "UpLeg"].matrix_local.to_3x3().inverted() @ up.to_3x3()).to_quaternion()
+            tw = math.degrees(2 * math.atan2(ru.y, ru.w))
+            out.append("%s joelho(%4.0f %4.0f %4.0f) coxa-torção %4.0f" % (l[0], *(math.degrees(v) for v in rel), tw))
+        print(" q%02d " % fr + " | ".join(out))

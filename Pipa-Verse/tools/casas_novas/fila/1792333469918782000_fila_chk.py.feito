@@ -1,0 +1,5 @@
+import bpy
+m = bpy.data.materials["Grama_mansao_verde"]
+for n in m.node_tree.nodes:
+    if n.type == 'TEX_IMAGE': print(n.name, n.image.name, n.image.filepath, n.image.colorspace_settings.name, [l.to_socket.name for o in n.outputs for l in o.links])
+print([ (o.name,[s.material.name for s in o.material_slots]) for o in bpy.data.objects if o.type=='MESH' and any(s.material==m for s in o.material_slots)])

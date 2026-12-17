@@ -1,0 +1,469 @@
+# BASQUETE de rua (13/10/2026, plano "Esportes e rodas", bloco 7). Gerador paramétrico da família: ACOES (global) lista os
+# movimentos a gerar numa passada. Esqueleto Genies (quadras_genies.blend), à mão, pés no chão por IK, bola Ø24 cm, aro Ø45 cm
+# a 3,05 m — tudo na escala do esqueleto (ESC = altura/1,70). Roteiros pelos ângulos e tempos PESQUISADOS
+# (design/research/biomecanica_basquete.md): drible com pegada a 40 % e soltura a 32 % da estatura e contato longo; jump shot
+# com joelho 65°, cotovelo 100°→164°, soltura logo após o pico do salto, ângulo de saída ~52°; bandeja com dois passos,
+# joelho de impulsão 21°→46°, saída a 2,4 m/s; passe de peito com cotovelos 95°→170° e punhos em flexão palmar.
+# A cada quadro TODAS as juntas são medidas pelo tools/animacao/biomecanica.py (LEI): qualquer junta fora dos limites humanos
+# aparece no relatório e a animação não é entregue. As mãos tocam a bola DE VERDADE (pele medida ≤5 mm da esfera, nunca dentro).
+# Conferências dentro do gerador: biomecânica, tornozelo, pé de apoio sem deslizar, tremor, membro×corpo a cada 3 q, fotos.
+import bpy, math, bmesh, os
+from mathutils import Vector, Quaternion, Matrix
+from mathutils.bvhtree import BVHTree
+exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\biomecanica.py", encoding="utf-8").read())
+ACOES = globals().get("ACOES", [globals().get("ACAO", "bq_drible_parado")])
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\fotos"; os.makedirs(PASTA, exist_ok=True)
+arm = bpy.data.objects['Genies']; sc = bpy.context.scene; P = arm.pose.bones; CORPO = bpy.data.objects['Default']
+W = arm.matrix_world; Wi = W.inverted(); G = 9.81; FPS = 30
+
+
+def ss(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
+def upd(): bpy.context.view_layer.update()
+def PH(b): return W @ P[b].head
+def PT(b): return W @ P[b].tail
+
+
+def girar_em(pb, eixo, ang):
+    m = pb.matrix.copy(); q = Quaternion(eixo.normalized(), ang)
+    r = (q.to_matrix() @ m.to_3x3().normalized()).to_4x4(); r.translation = m.translation; pb.matrix = r; upd()
+
+
+def girar_seg(pb, filho, novo):
+    m = pb.matrix.copy(); atual = (P[filho].head - pb.head).normalized()
+    q = atual.rotation_difference(novo.normalized())
+    r = (q.to_matrix() @ m.to_3x3().normalized()).to_4x4(); r.translation = m.translation; pb.matrix = r; upd()
+
+
+def zerar():
+    for pb in P:
+        pb.rotation_mode = 'QUATERNION'; pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+    upd()
+
+
+def cr(keys, f, i=1):
+    ks = [(k[0], k[i]) for k in keys]
+    if f <= ks[0][0]: return ks[0][1]
+    if f >= ks[-1][0]: return ks[-1][1]
+    for j in range(len(ks) - 1):
+        if ks[j][0] <= f <= ks[j + 1][0]: break
+    p0 = ks[max(0, j - 1)]; p1 = ks[j]; p2 = ks[j + 1]; p3 = ks[min(len(ks) - 1, j + 2)]
+    t = (f - p1[0]) / (p2[0] - p1[0])
+    m1 = (p2[1] - p0[1]) / max(1e-6, (p2[0] - p0[0])) * (p2[0] - p1[0]); m2 = (p3[1] - p1[1]) / max(1e-6, (p3[0] - p1[0])) * (p2[0] - p1[0])
+    if abs(p1[1] - p2[1]) < 1e-9: m1 = m2 = 0.0
+    t2, t3 = t * t, t * t * t
+    return (2 * t3 - 3 * t2 + 1) * p1[1] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[1] + (t3 - t2) * m2
+
+
+def lim_ang(v, ref, graus):
+    """Limita a direção v a 'graus' da direção ref (ambas unitárias)."""
+    v = v.normalized(); ref = ref.normalized(); a = v.angle(ref)
+    if a <= math.radians(graus): return v
+    eixo = ref.cross(v)
+    if eixo.length < 1e-6: return ref
+    return Quaternion(eixo.normalized(), math.radians(graus)) @ ref
+
+
+# ---------------------------------------------------------------- repouso, referencial, conferidor
+if arm.animation_data is None: arm.animation_data_create()
+arm.animation_data.action = None
+for o in ("Celular", "Lata", "Bola"):
+    ob = bpy.data.objects.get(o)
+    if ob: ob.hide_set(True)
+zerar()
+BIO = Biomecanica(arm)
+up0 = (PH('Neck') - PH('Hips')).normalized()
+right0 = (PH('RightUpLeg') - PH('LeftUpLeg')); right0 = (right0 - up0 * right0.dot(up0)).normalized()
+fwd0 = up0.cross(right0).normalized()
+if (PH('RightToeBase') - PH('RightFoot')).dot(fwd0) < 0: fwd0 = -fwd0
+UP = Vector((0, 0, 1)); FWD = (fwd0 - UP * fwd0.z).normalized(); RIGHT = FWD.cross(UP).normalized()
+if RIGHT.dot(right0) < 0: RIGHT = -RIGHT
+ALTURA = PT('Head').z - (PH('RightToeBase').z - 0.012); ESC = ALTURA / 1.70
+CHAO = min(PH('LeftToeBase').z, PH('RightToeBase').z) - 0.012 * ESC
+H0 = PH('Hips').z - CHAO; OMBRO_Z = PH('RightArm').z - CHAO; PEITO_Z = PH('Spine2').z - CHAO
+ORIG = Vector((PH('Hips').x, PH('Hips').y, CHAO))
+PE0 = {l: (PH(l + 'ToeBase') - PH(l + 'Foot')) for l in ('Right', 'Left')}
+RF = {l: P[l + 'Foot'].matrix.to_3x3().normalized() for l in ('Right', 'Left')}
+TORN0 = {l: math.degrees((PH(l + 'Foot') - PH(l + 'Leg')).angle(PH(l + 'ToeBase') - PH(l + 'Foot'))) for l in ('Right', 'Left')}
+LPERNA = (PH('RightLeg') - PH('RightUpLeg')).length + (PH('RightFoot') - PH('RightLeg')).length
+LBRACO = (PH('RightForeArm') - PH('RightArm')).length + (PH('RightHand') - PH('RightForeArm')).length
+R_B = 0.12 * ESC                                     # bola de basquete Ø 24 cm
+ARO_Z = 3.05 * ESC; ARO_FWD = 4.2 * ESC; ARO_R = 0.225 * ESC
+MAO = {}
+for l, s in (('Right', 1.0), ('Left', -1.0)):
+    e = (PH(l + 'HandMiddle1') - PH(l + 'Hand')).normalized(); lg = PH(l + 'HandIndex1') - PH(l + 'HandPinky1')
+    pa = (-e.cross(lg) * s).normalized(); lg = (lg - e * lg.dot(e) - pa * lg.dot(pa)).normalized()
+    Rm = (W @ P[l + 'Hand'].matrix).to_3x3().normalized().inverted()
+    MAO[l] = dict(e=Rm @ e, l=Rm @ lg, p=Rm @ pa, sinal=1.0 if (pa.cross(e)).dot(lg) > 0 else -1.0)
+GRP = {gr.index: gr.name for gr in CORPO.vertex_groups}
+DONO = [GRP[max(v.groups, key=lambda x: x.weight).group] if v.groups else '' for v in CORPO.data.vertices]
+VMAO = {l: [i for i, d in enumerate(DONO) if d.startswith(l + 'Hand')] for l in ('Right', 'Left')}
+print(f"altura {ALTURA:.2f} m (ESC {ESC:.3f}) | quadril {H0:.3f} ombro {OMBRO_Z:.3f} peito {PEITO_Z:.3f} | perna {LPERNA:.3f} braço {LBRACO:.3f} | bola Ø{2*R_B*100:.1f} cm | aro {ARO_Z:.2f} m a {ARO_FWD:.2f} m")
+
+
+def no_mundo(fwd, lat, alt): return ORIG + FWD * fwd + RIGHT * lat + UP * alt
+
+
+def ik2(a, b, c, alvo, polo):
+    A, B, C = PH(a), PH(b), PH(c); la = (B - A).length; lb = (C - B).length
+    d = alvo - A; dist = min(d.length, (la + lb) * 0.985); n = d.normalized()       # nunca estica de todo: sem hiperextensão
+    ca = max(-1.0, min(1.0, (la * la + dist * dist - lb * lb) / (2 * la * dist))); sa = math.sqrt(1 - ca * ca)
+    pp = polo - A; pp = (pp - n * pp.dot(n)).normalized()
+    girar_seg(P[a], b, n * la * ca + pp * la * sa)
+    girar_seg(P[b], c, A + n * dist - PH(b))
+    return (PH(c) - alvo).length
+
+
+def pe(l, ponto_sola, pitch, yaw_g=0.0, polo_fora=0.10):
+    """Pé do lado l: bola do pé em ponto_sola, ponta 'pitch' graus (+ = para baixo, plantar), virado yaw_g (+ = para fora)."""
+    fora = RIGHT if l == 'Right' else -RIGHT; sy = 1.0 if l == 'Right' else -1.0
+    qy = Quaternion(UP, math.radians(-yaw_g * sy)); qp = Quaternion(qy @ RIGHT, math.radians(pitch))
+    Rn = (qp @ qy).to_matrix() @ RF[l]
+    tornozelo = ponto_sola - (qp @ qy) @ PE0[l] + UP * 0.012 * ESC
+    e = ik2(l + 'UpLeg', l + 'Leg', l + 'Foot', tornozelo, PH(l + 'UpLeg') + FWD * 0.6 + fora * polo_fora + UP * 0.2)
+    m = P[l + 'Foot'].matrix.copy(); r = Rn.to_4x4(); r.translation = (W @ m).translation; P[l + 'Foot'].matrix = Wi @ r; upd()
+    return e
+
+
+def orientar_mao(l, eixo_n, palma_n):
+    """Dedos ao longo de eixo_n (limitado a 55° do antebraço: punho humano) e palma para palma_n."""
+    fa = (PH(l + 'Hand') - PH(l + 'ForeArm')).normalized()
+    e = lim_ang(eixo_n, fa, 55); pa = (palma_n - e * palma_n.dot(e)).normalized(); lg = pa.cross(e).normalized() * MAO[l]['sinal']
+    m = MAO[l]; Bn = Matrix((e, lg, pa)).transposed(); B0 = Matrix((m['e'], m['l'], m['p'])).transposed(); Rn = Bn @ B0.inverted()
+    mm = P[l + 'Hand'].matrix.copy(); r = Rn.to_4x4(); r.translation = (W @ mm).translation; P[l + 'Hand'].matrix = Wi @ r; upd()
+
+
+def braco_livre(l, alvo_mao, palma=None, polo=None):
+    fora = RIGHT if l == 'Right' else -RIGHT
+    e = ik2(l + 'Arm', l + 'ForeArm', l + 'Hand', alvo_mao, polo if polo is not None else PH(l + 'Arm') - FWD * 0.25 + fora * 0.35 - UP * 0.1)
+    fa = (PH(l + 'Hand') - PH(l + 'ForeArm')).normalized()
+    orientar_mao(l, fa, palma if palma is not None else (-fora + UP * 0.2))
+    return e
+
+
+def dedos(l, pa, a1, a2, a3, polegar=(0, 0)):
+    for d in ('Index', 'Middle', 'Ring', 'Pinky'):
+        for k, a in zip((1, 2, 3), (a1, a2, a3)):
+            n = f'{l}Hand{d}{k}'; dd = (PT(n) - PH(n)).normalized(); ax = dd.cross(pa)
+            if ax.length > 1e-4: girar_em(P[n], ax, math.radians(a))
+    if polegar[0]: girar_em(P[l + 'HandThumb1'], pa, math.radians(-polegar[0] * MAO[l]['sinal']))
+    for k in (2, 3):
+        n = f'{l}HandThumb{k}'; dd = (PT(n) - PH(n)).normalized(); ax = dd.cross(pa)
+        if ax.length > 1e-4 and polegar[1]: girar_em(P[n], ax, math.radians(polegar[1]))
+
+
+def palma_atual(l):
+    e = (PH(l + 'HandMiddle1') - PH(l + 'Hand')).normalized(); lg = PH(l + 'HandIndex1') - PH(l + 'HandPinky1')
+    return (-e.cross(lg) * (1 if l == 'Right' else -1)).normalized()
+
+
+def mao_na_bola(l, centro, n, dedos_dir, aj=0.0, polo=None):
+    """Palma na superfície da bola: n = do centro da bola para a palma; dedos_dir = direção dos dedos; dedos abraçam a esfera."""
+    n = n.normalized(); e = (dedos_dir - n * dedos_dir.dot(n)).normalized(); pa = -n
+    pc = centro + n * (R_B + 0.004 + aj)
+    punho = pc - e * 0.05 * (ALTURA / 1.29) - pa * 0.012
+    fora = RIGHT if l == 'Right' else -RIGHT
+    err = ik2(l + 'Arm', l + 'ForeArm', l + 'Hand', punho, polo if polo is not None else PH(l + 'Arm') - FWD * 0.15 + fora * 0.45 - UP * 0.25)
+    orientar_mao(l, e, pa)
+    dedos(l, palma_atual(l), 14, 16, 8, polegar=(22, 10))
+    return err
+
+
+def contato_mao(l, centro):
+    dg = bpy.context.evaluated_depsgraph_get(); me = CORPO.evaluated_get(dg).to_mesh(); Mc = CORPO.matrix_world
+    d = min((Mc @ me.vertices[i].co - centro).length for i in VMAO[l]) - R_B
+    CORPO.evaluated_get(dg).to_mesh_clear(); return d
+
+
+# ---------------------------------------------------------------- objetos: bola, tabela e aro
+def objetos():
+    ob = bpy.data.objects.get('BolaBasquete')
+    if ob is None:
+        me = bpy.data.meshes.new('BolaBasquete'); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=16, radius=1.0); bm.to_mesh(me); bm.free()
+        ob = bpy.data.objects.new('BolaBasquete', me); sc.collection.objects.link(ob)
+        mat = bpy.data.materials.new('Bola_laranja'); mat.diffuse_color = (0.85, 0.40, 0.12, 1); me.materials.append(mat)
+    ob.hide_set(False); ob.hide_viewport = False; ob.scale = (R_B,) * 3; ob.rotation_mode = 'QUATERNION'
+    if ob.animation_data: ob.animation_data_clear()
+    if bpy.data.objects.get('Tabela') is None:
+        me = bpy.data.meshes.new('Tabela'); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bm.to_mesh(me); bm.free()
+        tb = bpy.data.objects.new('Tabela', me); sc.collection.objects.link(tb)
+        tb.rotation_mode = 'QUATERNION'; tb.rotation_quaternion = FWD.to_track_quat('Y', 'Z')
+        tb.scale = (1.80 * ESC, 0.03, 1.05 * ESC); tb.location = no_mundo(ARO_FWD + 0.375 * ESC, 0.0, (2.90 + 0.525) * ESC)
+        me3 = bpy.data.meshes.new('Aro'); bm = bmesh.new(); R1, r1 = 1.0, 0.035; anel = []
+        for i in range(32):
+            a = 2 * math.pi * i / 32; c = Vector((math.cos(a) * R1, math.sin(a) * R1, 0)); radial = Vector((math.cos(a), math.sin(a), 0)); ring = []
+            for j in range(8):
+                b = 2 * math.pi * j / 8; ring.append(bm.verts.new(c + radial * (r1 * math.cos(b)) + Vector((0, 0, r1 * math.sin(b)))))
+            anel.append(ring)
+        for i in range(32):
+            for j in range(8): bm.faces.new((anel[i][j], anel[(i + 1) % 32][j], anel[(i + 1) % 32][(j + 1) % 8], anel[i][(j + 1) % 8]))
+        bm.to_mesh(me3); bm.free()
+        aro = bpy.data.objects.new('Aro', me3); sc.collection.objects.link(aro); aro.scale = (ARO_R,) * 3; aro.location = no_mundo(ARO_FWD, 0.0, ARO_Z)
+        for o, cor in ((tb, (0.9, 0.9, 0.9, 1)), (aro, (0.9, 0.3, 0.1, 1))):
+            m = bpy.data.materials.new(o.name + '_mat'); m.diffuse_color = cor; o.data.materials.append(m)
+    return ob
+
+
+def voo(p0, alvo, T, t):
+    """Parábola de gravidade de p0 a alvo em T s, avaliada em t."""
+    d = alvo - p0; vxy = Vector((d.x, d.y, 0)) / T; vz = d.z / T + G * T / 2
+    return p0 + vxy * t + UP * (vz * t - G * t * t / 2)
+
+
+# ================================================================ MOVIMENTOS (dict por quadro)
+MOV = {}
+H_PEGA = 0.403 * ALTURA; H_SOLTA = 0.325 * ALTURA          # drible: alturas do centro da bola (hábeis, ISBS 2011)
+LAT_B = 0.28 * ESC / 0.76
+
+
+def bola_drible(u):
+    """Ciclo de 18 q (0,6 s): pega em u=0 (0,40 da estatura), acompanha 4 cm para cima, empurra até soltar em u=0,39
+    (0,32 da estatura, −1,75 m/s), queda livre, quique (e=0,8), sobe até a mão. Devolve (z do centro, mão na bola?)."""
+    T = 0.6; t = u * T
+    if u < 0.12: return H_PEGA + 0.04 * ESC * ss(u / 0.12), True
+    if u < 0.39:
+        s = (u - 0.12) / 0.27; return (H_PEGA + 0.04 * ESC) + (H_SOLTA - H_PEGA - 0.04 * ESC) * (s * s * (3 - 2 * s) * 0.6 + s * 0.4), True
+    t2 = t - 0.39 * T; v0 = 1.75
+    z = H_SOLTA - v0 * t2 - 0.5 * G * t2 * t2
+    if z > R_B: return z, False
+    tq = (-v0 + math.sqrt(v0 * v0 + 2 * G * (H_SOLTA - R_B))) / G     # instante do quique
+    vq = 0.8 * (v0 + G * tq); t3 = t2 - tq
+    return min(R_B + vq * t3 - 0.5 * G * t3 * t3, H_PEGA), False
+
+
+def mov_drible_parado(f, N):
+    T = N / 2; u = (f % T) / T; t = f / N; sw = math.sin(2 * math.pi * t)
+    hips = no_mundo(0.02, 0.03 * sw, 0.935 * H0 + 0.008 * math.sin(4 * math.pi * t))      # joelhos ≈ 40°
+    zb, toca = bola_drible(u); bola = no_mundo(0.24, LAT_B, zb)
+    if toca: maoR = ('bola', (UP * 0.92 - FWD * 0.35).normalized(), FWD + RIGHT * 0.15)
+    else:
+        prog = (u - 0.39) / 0.61; zm = H_SOLTA + 0.05 + (H_PEGA - H_SOLTA - 0.02) * ss((prog - 0.45) / 0.55) if prog > 0.45 else H_SOLTA + 0.05 + 0.03 * math.sin(math.pi * prog / 0.45)
+        maoR = ('pos', no_mundo(0.24, LAT_B - 0.02, zm + R_B + 0.02), -UP)
+    maoL = ('pos', no_mundo(0.34, -0.26, 0.74 * H0 + 0.02 * sw), -RIGHT * 0.3 + FWD * 0.2 - UP * 0.3)
+    return dict(hips=hips, yaw=-10 + 4 * sw, inc=-16, spine=(6, 5, 4), roll=-3 * sw, olhar=FWD + UP * 0.05 + RIGHT * 0.2 * sw,
+                peR=(0.0, 0.16, 0.0, 0), peL=(0.06, -0.17, 0.0, 0), maoR=maoR, maoL=maoL, bola=bola, toca=('Right',) if toca else ())
+MOV['bq_drible_parado'] = dict(N=36, laco=True, f=mov_drible_parado, fotos=(0, 4, 7, 11, 14, 18))
+
+
+def mov_drible_andando(f, N):
+    T = N / 2; u = (f % T) / T; t = f / N
+    def passo(fase, lat):
+        if fase < 0.55: return (0.22 - 0.44 * (fase / 0.55), lat, 0.0, 0)
+        s = (fase - 0.55) / 0.45; return (-0.22 + 0.44 * ss(s), lat, 0.07 * math.sin(math.pi * s), 10 * math.sin(math.pi * s))
+    peR = passo(t % 1.0, 0.13); peL = passo((t + 0.5) % 1.0, -0.13)
+    hips = no_mundo(0.0, 0.02 * math.sin(2 * math.pi * t), 0.925 * H0 + 0.012 * math.cos(4 * math.pi * t))
+    zb, toca = bola_drible((u + 0.25) % 1.0); bola = no_mundo(0.32, LAT_B, zb)
+    if toca: maoR = ('bola', (UP * 0.88 - FWD * 0.45).normalized(), FWD + RIGHT * 0.15)
+    else:
+        uu = ((u + 0.25) % 1.0); prog = (uu - 0.39) / 0.61
+        zm = H_SOLTA + 0.05 + (H_PEGA - H_SOLTA - 0.02) * ss((prog - 0.45) / 0.55) if prog > 0.45 else H_SOLTA + 0.05 + 0.03 * math.sin(math.pi * max(0.0, prog) / 0.45)
+        maoR = ('pos', no_mundo(0.32, LAT_B - 0.02, zm + R_B + 0.02), -UP)
+    maoL = ('pos', no_mundo(0.26, -0.26, 0.72 * H0 + 0.03 * math.sin(2 * math.pi * t)), -RIGHT * 0.3 + FWD * 0.2 - UP * 0.3)
+    return dict(hips=hips, yaw=-10 + 5 * math.sin(2 * math.pi * t), inc=-14, spine=(6, 5, 4), roll=-2 * math.sin(2 * math.pi * t), olhar=FWD + UP * 0.05,
+                peR=peR, peL=peL, maoR=maoR, maoL=maoL, bola=bola, toca=('Right',) if toca else ())
+MOV['bq_drible_andando'] = dict(N=36, laco=True, f=mov_drible_andando, fotos=(0, 6, 12, 18, 24, 30))
+
+
+def mov_arremesso(f, N):
+    k = lambda ks, i=1: cr(ks, f, i)
+    SOLTA = 23
+    # preparação 0,30 s (joelho 65° → quadril a 0,86 H0), propulsão 0,20 s, ar q15–28 (25 cm), pouso amortecido (joelho 40°)
+    HIPS = [(0, 0.0, 0.0, 0.96), (9, 0.0, 0.0, 0.86), (13, 0.0, 0.0, 0.96), (15, 0.0, 0.0, 1.03), (21, 0.01, 0.0, 1.03 + 0.25 / H0),
+            (28, 0.02, 0.0, 1.03), (31, 0.02, 0.0, 0.93), (38, 0.02, 0.0, 0.95), (47, 0.02, 0.0, 0.96)]
+    hz = k(HIPS, 3); hips = no_mundo(k(HIPS, 1), k(HIPS, 2), hz * H0)
+    no_ar = 15 < f < 28; alt_pe = max(0.0, (hz - 1.03) * H0) if no_ar else 0.0
+    pitch = cr([(0, 0), (11, 0), (15, 30), (27, 30), (30, 0), (47, 0)], f) if True else 0
+    peR = (0.02, 0.13, alt_pe, pitch); peL = (-0.02, -0.14, alt_pe, pitch)
+    hb = ALTURA / 1.29
+    BOLA = [(0, 0.22, 0.05, 0.93), (9, 0.20, 0.05, 0.90), (15, 0.17, 0.05, 1.22), (SOLTA, 0.18, 0.05, 1.49)]
+    P0 = no_mundo(0.18, 0.05, 1.49 * hb); ALVO = no_mundo(ARO_FWD, 0.0, ARO_Z); TV = 0.79
+    bola = no_mundo(k(BOLA, 1), k(BOLA, 2), k(BOLA, 3) * hb) if f <= SOLTA else voo(P0, ALVO, TV, (f - SOLTA) / FPS)
+    if f <= SOLTA - 1:
+        s = ss((f - 9) / 8.0)
+        n_r = ((-FWD * 0.55 - UP * 0.8) * (1 - s) + (-FWD * 0.25 - UP * 0.95) * s).normalized()
+        maoR = ('bola', n_r, (UP + FWD * 0.6).normalized())
+        maoL = ('bola', (-RIGHT * 0.9 - FWD * 0.15 - UP * 0.25).normalized(), UP + FWD * 0.3) if f <= SOLTA - 3 else \
+               ('pos', no_mundo(0.16, -0.16, 1.38 * hb), -RIGHT)
+        toca = ('Right', 'Left') if f <= SOLTA - 3 else ('Right',)
+    else:
+        s = ss((f - SOLTA) / 5.0); s2 = ss((f - 31) / 12.0) if f > 31 else 0.0
+        # seguimento: braço esticado para o aro (cotovelo 164° vem do IK a 0,985), punho em flexão palmar 60°
+        maoR = ('pos', no_mundo(0.33 - 0.14 * s2, 0.07 + 0.12 * s2, (1.54 - 0.02 * s - 0.78 * s2) * hb), (FWD * 0.3 - UP) if s2 < 0.5 else -RIGHT)
+        maoL = ('pos', no_mundo(0.18 - 0.05 * s2, -0.18 - 0.08 * s2, (1.30 - 0.6 * s2) * hb), -RIGHT); toca = ()
+    olhar = (ALVO - (hips + UP * 0.45)).normalized()
+    inc = cr([(0, -8), (9, -10), (15, 0), (21, 3), (28, 0), (31, -5), (47, -5)], f)
+    return dict(hips=hips, yaw=cr([(0, 14), (15, 8), (SOLTA, 3), (47, 3)], f), inc=inc, spine=(5, 4, 3), roll=0.0, olhar=olhar,
+                peR=peR, peL=peL, maoR=maoR, maoL=maoL, bola=bola, toca=toca, dedos_pos=f >= SOLTA)
+MOV['bq_arremesso'] = dict(N=48, laco=False, f=mov_arremesso, fotos=(0, 9, 15, 21, 23, 28, 33, 47))
+
+
+def mov_bandeja(f, N):
+    k = lambda ks, i=1: cr(ks, f, i)
+    SOLTA = 26; hb = ALTURA / 1.29
+    HIPS = [(0, 0.0, 0.0, 0.95), (8, 0.55, 0.0, 0.92), (16, 1.05, 0.0, 0.90), (17, 1.10, 0.0, 0.86), (18, 1.15, 0.0, 0.98),
+            (25, 1.48, 0.0, 0.98 + 0.29 / H0), (33, 1.85, 0.0, 0.98), (37, 1.95, 0.0, 0.90), (47, 2.10, 0.0, 0.95)]
+    hips = no_mundo(k(HIPS, 1), k(HIPS, 2), k(HIPS, 3) * H0)
+    PER = [(0, 0.0, 0.13, 0.0, 0), (4, 0.35, 0.13, 0.09, 8), (8, 0.70, 0.13, 0.0, 0), (16, 0.70, 0.13, 0.0, 0),
+           (20, 1.30, 0.12, 0.35, 28), (25, 1.55, 0.12, 0.42, 25), (30, 1.80, 0.13, 0.15, 15), (33, 1.90, 0.13, 0.0, 0), (47, 1.90, 0.13, 0.0, 0)]
+    PEL = [(0, -0.22, -0.13, 0.0, 0), (6, -0.22, -0.13, 0.0, 0), (10, 0.50, -0.14, 0.12, 10), (14, 1.20, -0.14, 0.0, 0), (18, 1.20, -0.14, 0.0, 0),
+           (22, 1.35, -0.13, 0.20, 30), (26, 1.52, -0.13, 0.26, 25), (30, 1.72, -0.13, 0.08, 10), (33, 1.82, -0.13, 0.0, 0), (47, 2.25, -0.13, 0.0, 0)]
+    peR = (k(PER, 1), k(PER, 2), k(PER, 3), k(PER, 4)); peL = (k(PEL, 1), k(PEL, 2), k(PEL, 3), k(PEL, 4))
+    BOLA = [(0, 0.28, 0.20, 0.92), (8, 0.78, 0.22, 0.95), (16, 1.25, 0.22, 1.05), (21, 1.42, 0.14, 1.32), (SOLTA, 1.58, 0.10, 1.60)]
+    P0 = no_mundo(1.58, 0.10, 1.60 * hb); ALVO = no_mundo(ARO_FWD + 0.33 * ESC, 0.10 * ESC, ARO_Z + 0.35 * ESC); TV = 0.40
+    if f <= SOLTA: bola = no_mundo(k(BOLA, 1), k(BOLA, 2), k(BOLA, 3) * hb)
+    else:
+        t = (f - SOLTA) / FPS
+        if t <= TV: bola = voo(P0, ALVO, TV, t)
+        else: t2 = t - TV; bola = ALVO + (-FWD * 0.6 - RIGHT * 0.25) * t2 + UP * (0.5 * t2 - G * t2 * t2 / 2)
+    if f <= SOLTA - 1:
+        if f < 16:
+            maoR = ('bola', (RIGHT * 0.6 - UP * 0.4 - FWD * 0.35).normalized(), FWD + UP * 0.3)
+            maoL = ('bola', (-RIGHT * 0.8 - UP * 0.3 - FWD * 0.25).normalized(), FWD + UP * 0.3); toca = ('Right', 'Left')
+        else:
+            s = ss((f - 16) / 6.0)
+            maoR = ('bola', ((RIGHT * 0.5 - UP * 0.5) * (1 - s) + (RIGHT * 0.15 - UP * 0.95) * s).normalized(), (FWD + UP * 0.4).normalized())
+            if f < 21: maoL = ('bola', (-RIGHT * 0.9 - UP * 0.2).normalized(), UP); toca = ('Right', 'Left')
+            else: maoL = ('pos', no_mundo(k(HIPS, 1) + 0.12, -0.22, (1.15 - 0.2 * s) * hb), -RIGHT); toca = ('Right',)
+    else:
+        s = ss((f - SOLTA) / 5.0); s2 = ss((f - 33) / 10.0) if f > 33 else 0.0
+        maoR = ('pos', no_mundo(k(HIPS, 1) + 0.28 - 0.1 * s2, 0.12 + 0.1 * s2, (1.66 - 0.03 * s - 0.9 * s2) * hb), (FWD * 0.4 - UP) if s2 < 0.5 else -RIGHT)
+        maoL = ('pos', no_mundo(k(HIPS, 1) + 0.10, -0.24, (1.05 - 0.35 * s2) * hb), -RIGHT); toca = ()
+    olhar = (ALVO - (hips + UP * 0.45)).normalized()
+    return dict(hips=hips, yaw=cr([(0, 6), (16, 12), (26, -4), (47, 0)], f), inc=cr([(0, -10), (16, -8), (22, 0), (26, 2), (37, -6), (47, -6)], f),
+                spine=(5, 4, 3), roll=0.0, olhar=olhar, peR=peR, peL=peL, maoR=maoR, maoL=maoL, bola=bola, toca=toca, dedos_pos=f >= SOLTA)
+MOV['bq_bandeja'] = dict(N=48, laco=False, f=mov_bandeja, fotos=(0, 8, 16, 20, 25, 30, 33, 47))
+
+
+def mov_passe_peito(f, N):
+    k = lambda ks, i=1: cr(ks, f, i)
+    SOLTA = 12; hb = ALTURA / 1.29
+    HIPS = [(0, 0.0, 0.0, 0.95), (6, 0.06, 0.0, 0.93), (12, 0.18, 0.0, 0.91), (20, 0.22, 0.0, 0.92), (29, 0.22, 0.0, 0.95)]
+    hips = no_mundo(k(HIPS, 1), k(HIPS, 2), k(HIPS, 3) * H0)
+    PEL = [(0, 0.0, -0.14, 0.0, 0), (4, 0.15, -0.15, 0.08, 8), (9, 0.35, -0.16, 0.0, 0), (29, 0.35, -0.16, 0.0, 0)]
+    peR = (-0.02, 0.14, 0.0, 0); peL = (k(PEL, 1), k(PEL, 2), k(PEL, 3), k(PEL, 4))
+    BOLA = [(0, 0.24, 0.0, 0.93), (5, 0.21, 0.0, 0.92), (SOLTA, 0.54, 0.0, 0.96)]
+    if f <= SOLTA: bola = no_mundo(k(BOLA, 1), k(BOLA, 2), k(BOLA, 3) * hb)
+    else: t = (f - SOLTA) / FPS; bola = no_mundo(0.54 + 7.5 * ESC * t, 0.0, 0.96 * hb + 0.9 * t - G * t * t / 2)
+    if f <= SOLTA - 1:
+        maoR = ('bola', (RIGHT * 0.8 - FWD * 0.55 - UP * 0.1).normalized(), (FWD + UP * 0.25).normalized())
+        maoL = ('bola', (-RIGHT * 0.8 - FWD * 0.55 - UP * 0.1).normalized(), (FWD + UP * 0.25).normalized()); toca = ('Right', 'Left')
+    else:
+        s = ss((f - SOLTA) / 4.0); s2 = ss((f - 20) / 9.0) if f > 20 else 0.0
+        # punhos em flexão palmar, polegares para baixo (pronação), braços voltam
+        maoR = ('pos', no_mundo(0.60 - 0.3 * s2, 0.17 + 0.07 * s, (0.90 - 0.2 * s2) * hb), (RIGHT * 0.7 - UP * 0.7))
+        maoL = ('pos', no_mundo(0.60 - 0.3 * s2, -0.17 - 0.07 * s, (0.90 - 0.2 * s2) * hb), (-RIGHT * 0.7 - UP * 0.7)); toca = ()
+    return dict(hips=hips, yaw=0.0, inc=cr([(0, -8), (12, -14), (20, -10), (29, -8)], f), spine=(5, 5, 3), roll=0.0, olhar=FWD + UP * 0.05,
+                peR=peR, peL=peL, maoR=maoR, maoL=maoL, bola=bola, toca=toca, dedos_pos=f >= SOLTA)
+MOV['bq_passe_peito'] = dict(N=30, laco=False, f=mov_passe_peito, fotos=(0, 6, 10, 12, 15, 20, 29))
+
+
+# ================================================================ aplica um quadro
+def aplicar(d):
+    zerar()
+    m = P['Hips'].matrix.copy(); m.translation = Wi @ d['hips']; P['Hips'].matrix = m; upd()
+    girar_em(P['Hips'], UP, math.radians(d['yaw']))
+    girar_em(P['Hips'], RIGHT, -math.radians(d['inc']))                # inc − = tronco para a frente
+    girar_em(P['Hips'], FWD, math.radians(d.get('roll', 0.0)))
+    s1, s2, s3 = d['spine']
+    girar_em(P['Spine'], RIGHT, math.radians(-s1)); girar_em(P['Spine1'], RIGHT, math.radians(-s2)); girar_em(P['Spine2'], RIGHT, math.radians(-s3))
+    girar_em(P['Spine1'], UP, math.radians(-0.5 * d['yaw']))
+    err = {}
+    for l, chave in (('Right', 'peR'), ('Left', 'peL')):
+        fw, lat, alt, pitch = d[chave]; err[l] = pe(l, no_mundo(fw, lat, alt), pitch)
+    cont = {}
+    for l, chave in (('Right', 'maoR'), ('Left', 'maoL')):
+        h = d[chave]
+        if h[0] == 'bola':
+            aj = 0.0
+            for _ in range(3):
+                mao_na_bola(l, d['bola'], h[1], h[2], aj); c = contato_mao(l, d['bola'])
+                if -0.0005 <= c <= 0.006: break
+                aj += (0.002 - c) if c < -0.0005 else (0.003 - c)
+            cont[l] = c
+        else:
+            braco_livre(l, h[1], h[2])
+            dedos(l, palma_atual(l), 10, 12, 6) if not d.get('dedos_pos') else dedos(l, palma_atual(l), 4, 6, 2)
+    alvo = d['olhar'].normalized(); cab = (Quaternion(UP, math.radians(d['yaw'] * 0.5)) @ FWD)
+    alvo = lim_ang(alvo, cab, 45)
+    q = cab.rotation_difference(alvo); girar_em(P['Neck'], q.axis, q.angle * 0.4); girar_em(P['Head'], q.axis, q.angle * 0.6)
+    return err, cont
+
+
+# ================================================================ gera + confere (uma passada por ação)
+bola = objetos()
+RELATO = []; OK_TODAS = True
+OS = ('Hips', 'Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg')
+DIRS = [Vector(v) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+for ACAO in ACOES:
+    mv = MOV[ACAO]; N = mv['N']; fn = mv['f']
+    quadros = []; bolas = []; errmax = 0.0; desl = 0.0; apoio = {}; cont_min = 9.0; cont_max = -9.0; cont_n = 0; pos = {}
+    bio_fora = []; bio_pior = {}
+    for f in range(N):
+        d = fn(f, N); err, cont = aplicar(d)
+        errmax = max(errmax, max(err.values()))
+        med = BIO.medir()
+        for kk, v in med.items():
+            if kk not in bio_pior or abs(v) > abs(bio_pior[kk][0]): bio_pior[kk] = (round(v, 1), f)
+        for kk, v, lim in BIO.fora(med): bio_fora.append((f, kk, v, lim))
+        for l, chave in (('Right', 'peR'), ('Left', 'peL')):
+            fw, lat, alt, _ = d[chave]
+            if alt <= 1e-6:
+                key = (l, round(fw, 2), round(lat, 2)); p = PH(l + 'Foot')
+                if key in apoio: desl = max(desl, (p - apoio[key]).length)
+                else: apoio[key] = p.copy()
+        for l, c in cont.items(): cont_min = min(cont_min, c); cont_max = max(cont_max, c); cont_n += 1
+        quadros.append({pb.name: (pb.location.copy(), pb.rotation_quaternion.copy()) for pb in P}); bolas.append(d['bola'].copy())
+        pos[f] = {b: PH(b) for b in OS}
+    trem = []
+    for b in OS:
+        acc = [((pos[min(k + 1, N - 1)][b] - pos[k][b]) - (pos[k][b] - pos[max(k - 1, 0)][b])) for k in range(N)]
+        for k in range(1, N - 1):
+            if min(acc[k].length, acc[k - 1].length, acc[k + 1].length) > 0.004 and acc[k].dot(acc[k - 1]) < 0 and acc[k].dot(acc[k + 1]) < 0: trem.append((b, k))
+    old = bpy.data.actions.get(ACAO)
+    if old: bpy.data.actions.remove(old)
+    act = bpy.data.actions.new(ACAO); act.use_fake_user = True; arm.animation_data.action = act
+    seq = quadros + ([quadros[0]] if mv['laco'] else [])
+    for f, q in enumerate(seq):
+        for pb in P:
+            if pb.name.endswith('Bind'): continue
+            pb.location, pb.rotation_quaternion = q[pb.name]
+            pb.keyframe_insert('location', frame=f); pb.keyframe_insert('rotation_quaternion', frame=f)
+    bola.animation_data_create()
+    ab = bpy.data.actions.get('bola_' + ACAO)
+    if ab: bpy.data.actions.remove(ab)
+    bola.animation_data.action = bpy.data.actions.new('bola_' + ACAO); bola.animation_data.action.use_fake_user = True
+    for f, p in enumerate(bolas + ([bolas[0]] if mv['laco'] else [])):
+        bola.location = p; bola.rotation_quaternion = Quaternion(RIGHT, f * 0.35 if not mv['laco'] else 0.0)
+        bola.keyframe_insert('location', frame=f); bola.keyframe_insert('rotation_quaternion', frame=f)
+    sc.frame_start, sc.frame_end = 0, len(seq) - 1; sc.render.fps = FPS; sc.frame_set(0); upd()
+    pior = 0.0; onde = ''
+    for f in range(0, N, 3):
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); me = CORPO.evaluated_get(dg).to_mesh(); Mc = CORPO.matrix_world
+        vs = [Mc @ v.co for v in me.vertices]; polys = [tuple(p.vertices) for p in me.polygons]; CORPO.evaluated_get(dg).to_mesh_clear()
+        for l in ('Right', 'Left'):
+            for partes, junta, raio in (((l + 'Foot', l + 'ToeBase', l + 'Leg', l + 'UpLeg'), l + 'UpLeg', 0.11), ((l + 'Hand', l + 'ForeArm', l + 'Arm'), l + 'Arm', 0.09)):
+                jt = PH(junta)
+                tris = [p for p in polys if not any(DONO[i].startswith(partes) or (vs[i] - jt).length < raio for i in p)]
+                arv = BVHTree.FromPolygons(vs, tris)
+                for i, dn in enumerate(DONO):
+                    if not dn.startswith(partes) or (vs[i] - jt).length < raio + 0.01: continue
+                    loc, nrm, idx, dist = arv.find_nearest(vs[i])
+                    if loc is None or (vs[i] - loc).dot(nrm) >= 0 or dist <= pior: continue
+                    n = sum(1 for dd in DIRS if (h := arv.ray_cast(vs[i] + dd * 0.0005, dd, 0.6))[0] is not None and h[1].dot(dd) > 0)
+                    if n >= 5: pior = dist; onde = f"q{f} {dn}>{DONO[tris[idx][0]]}"
+    w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+    sp.overlay.show_overlays = False; sp.shading.type = 'SOLID'; sc.render.resolution_x, sc.render.resolution_y = 480, 600
+    for fr in mv['fotos']:
+        sc.frame_set(fr); upd(); c = PH('Hips'); c.z = CHAO + 0.65 * H0
+        for nome, dv, dist in (('lado', RIGHT + UP * 0.12, 2.6), ('frente', FWD + UP * 0.1, 2.6), ('tres', (FWD + RIGHT * 0.9 + UP * 0.35), 2.8)):
+            rv.view_location = c; rv.view_distance = dist; rv.view_perspective = 'PERSP'; rv.view_rotation = dv.normalized().to_track_quat('Z', 'Y')
+            with bpy.context.temp_override(window=w, area=area): bpy.ops.render.opengl(view_context=True)
+            bpy.data.images['Render Result'].save_render(os.path.join(PASTA, f"{ACAO}_{nome}_{fr:02d}.png"))
+    sp.overlay.show_overlays = True; sc.frame_set(0)
+    chaves = ('Right_joelho_flex', 'Left_joelho_flex', 'Right_quadril_flex', 'Right_cotovelo_flex', 'Right_ombro_flex', 'Right_punho', 'Right_tornozelo', 'Left_tornozelo', 'coluna_flex')
+    extremos = " ".join(f"{k.replace('Right_', 'D.').replace('Left_', 'E.')} {bio_pior[k][0]:+.0f}°" for k in chaves if k in bio_pior)
+    ok = not bio_fora and pior < 0.003 and not trem and desl < 0.004 and (cont_n == 0 or (cont_min > -0.0015 and cont_max < 0.008))
+    OK_TODAS = OK_TODAS and ok
+    RELATO.append(f"{ACAO}: {N} q ({N/FPS:.2f} s) {'OK' if ok else 'PENDENTE'} | {Biomecanica.resumo(bio_pior, bio_fora)} | extremos: {extremos}"
+                  f" | IK pé {errmax*1000:.1f} mm | apoio desliza {desl*1000:.1f} mm | mão–bola {cont_min*1000:+.1f}…{cont_max*1000:+.1f} mm em {cont_n} toques"
+                  f" | tremor {len(trem)} {trem[:4]} | membro dentro do corpo {pior*100:.1f} cm {onde}")
+print("\n".join(RELATO)); print("TODAS OK" if OK_TODAS else "HÁ PENDÊNCIAS")

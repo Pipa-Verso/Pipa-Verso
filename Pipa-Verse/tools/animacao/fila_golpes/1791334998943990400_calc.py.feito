@@ -1,0 +1,7 @@
+import bpy
+B = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/kb/"
+for jf, ct in ((0.40, 14.0), (0.05, 14.0), (0.05, 26.0)):
+    g = {"__name__": "kb_base", "JOELHO_FORA": jf, "CALC_TRAS": ct}
+    exec(compile(open(B + "base_luta.py", encoding="utf-8").read(), B + "base_luta.py", "exec"), g)
+    g["G"].animation_data.action = None
+    print(jf, ct, [(fr, g["pose"](fr, {})["Right"]) for fr in (0, 15, 30, 45)])

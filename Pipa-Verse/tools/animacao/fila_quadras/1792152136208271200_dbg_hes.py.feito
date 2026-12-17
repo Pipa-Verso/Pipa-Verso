@@ -1,0 +1,12 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+g["_CX"].clear(); PH = g["PH"]
+for f in range(45):
+    e, b, c = g["pose_hesitacao"](f, 45)
+    if f in (27, 28, 38, 40, 41, 42):
+        pc, pa = g["palma_centro"]('Right'); bp = g["bola_na_palma"]('Right')
+        print(f"q{f} bola z {b.z:.3f} | palma z {pc.z:.3f} normal {tuple(round(v,2) for v in pa)} | bola-da-palma {tuple(round(v,3) for v in bp)} vs bola {tuple(round(v,3) for v in b)} | contato {g['contato_mao']('Right', b)*1000:+.0f} mm")
+g["zerar"]()
+print("dH", tuple(round(v, 3) for v in g["_CX"]["dH"]))

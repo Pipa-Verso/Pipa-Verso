@@ -1,0 +1,7 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.use_nla = False; G.animation_data.action = bpy.data.actions["kb_jab"]
+pp = []
+for fr in range(12):
+    sc.frame_set(fr); pp.append({b: (G.matrix_world @ G.pose.bones[b].head).copy() for b in ("LeftForeArm", "LeftHand", "LeftArm")})
+for fr in range(1, 11):
+    print(fr, " ".join("%s v%.0f a(%s)" % (b[4:], (pp[fr + 1][b] - pp[fr][b]).length * 1000, ",".join("%.0f" % (c * 1000) for c in ((pp[fr + 1][b] - pp[fr][b]) - (pp[fr][b] - pp[fr - 1][b])))) for b in ("LeftForeArm", "LeftHand")))

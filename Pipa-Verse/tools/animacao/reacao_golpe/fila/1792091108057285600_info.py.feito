@@ -1,0 +1,11 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]
+print("fps", sc.render.fps, sc.render.fps_base, "| arquivo", bpy.data.filepath)
+print([a.name for a in bpy.data.actions if a.name.startswith("kb_")])
+print("acao atual", G.animation_data.action, "nla", G.animation_data.use_nla, [t.name for t in G.animation_data.nla_tracks])
+G.animation_data.action = None
+for pb in G.pose.bones: pb.matrix_basis.identity()
+bpy.context.view_layer.update()
+W = G.matrix_world
+for b in ("Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "Head", "Neck"):
+    print(b, tuple(round(x, 3) for x in (W @ G.pose.bones[b].head)))

@@ -1,0 +1,143 @@
+# Montar na bike (06/10/2026). Eduardo: "Pode fazer" (montar e descer animados; subir/descer só no E).
+# - Começa em pé ao lado esquerdo da bike (quadril 30 cm à esquerda do meio dela), braços soltos, olhando para a frente.
+# - 0–8: as mãos vão às manoplas (arco por fora), dedos fecham entre 6 e 10.
+# - 8–14: o pé esquerdo dá um passinho para dentro (até 28 cm do meio) e o peso passa para ele.
+# - 14–26: a perna direita passa por cima do quadro baixo (vão à frente do selim, tubo a ~0,32–0,41 m): o pé sobe até
+#   0,52 m, cruza e pousa plano do outro lado; o quadril vai para cima do quadro.
+# - 26–34: o pé esquerdo dá um passinho para o lugar do parado e o corpo assenta na pose parada.
+# - 34–36: igual ao quadro 0 do parado_bike_APROVADA (emenda com o parado).
+# Bike inclinada 4° (como no parado; no jogo a bike estacionada também fica a 4°), pedivela a 90°.
+# Grava SÓ a ação "montar_bike" (nova). Lê (sem mudar) parado_bike_APROVADA.
+import bpy, math
+from mathutils import Vector, Matrix, Quaternion
+FONTE = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\base_subir_escada_mao_fonte.py"
+src = open(FONTE, encoding="utf-8").read(); src = src[:src.index("# ---- escada de referência")]
+g = {}; exec(compile(src, FONTE, "exec"), g)
+G = g["G"]; P = g["P"]; Wm = g["Wm"]; setW = g["setW"]; rotW = g["rotW"]; ik2 = g["ik2"]; upd = g["upd"]
+O, F, L, U, EIXO = g["O"], g["F"], g["L"], g["U"], g["EIXO"]
+RF = g["RF"]; quadro_mao = g["quadro_mao"]; OFF = g["OFF"]; ss = g["ss"]; curva = g["curva"]
+sc = bpy.context.scene
+NOME = "montar_bike"; N = 37
+INCLINA = math.radians(4.0); QL = Quaternion((0, 1, 0), INCLINA)
+MANOPLA = {"Left": Vector((0.186, -0.201, 0.956)), "Right": Vector((-0.186, -0.201, 0.956))}
+R_MANOPLA = 0.016
+def B(p): return O + QL @ p
+DEDOS = [f"{l}Hand{d}{k}" for l in ("Left", "Right") for d in ("Thumb", "Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3)]
+def eh_braco(n): return any(n.startswith(l + p) for l in ("Left", "Right") for p in ("Arm", "ForeArm", "Hand"))
+def eh_perna(n): return any(n.startswith(l + p) for l in ("Left", "Right") for p in ("UpLeg", "Leg", "Foot", "ToeBase"))
+
+for n in ("pipa_planar", "pipa_pegar", "pipa_guardar", "carretel_manivela", "linha_empinar"):
+    o = bpy.data.objects.get(n)
+    if o: o.hide_set(True)
+# ---- fim: quadro 0 do parado aprovado (só leitura)
+G.animation_data.action = bpy.data.actions["parado_bike_APROVADA"]; sc.frame_set(0); upd()
+FIM = {pb.name: pb.matrix_basis.copy() for pb in G.pose.bones}
+QUAD_FIM = P("Hips") - O
+PE_FIM = {l: Wm(l + "Foot") for l in ("Left", "Right")}
+MAO_FIM = {l: Wm(l + "Hand") for l in ("Left", "Right")}
+# ---- começo: em pé ao lado esquerdo, braços soltos
+G.animation_data.action = None
+for pb in G.pose.bones: pb.matrix_basis.identity()
+upd()
+LADO = Vector((0.30, 0.0, 0.0))
+QUAD0 = P("Hips") - O + LADO
+PE0 = {l: Wm(l + "Foot").translation - O + LADO for l in ("Left", "Right")}
+rotW("LeftArm", Quaternion(F, math.radians(-48))); rotW("RightArm", Quaternion(F, math.radians(48)))
+for l in ("LeftArm", "RightArm"): rotW(l, Quaternion(EIXO, math.radians(-15)))
+INI_MAO = {l: Wm(l + "Hand").translation - O + LADO for l in ("Left", "Right")}
+INI_MAO_R = {l: Wm(l + "Hand").to_quaternion() for l in ("Left", "Right")}
+for pb in G.pose.bones: pb.matrix_basis.identity()
+upd()
+H_TORN = P("LeftFoot").z - O.z
+
+def quadril(f):
+    pts = [QUAD0, QUAD0 + Vector((0.0, -0.01, -0.005)), QUAD0 + Vector((0.03, -0.01, -0.025)),
+           Vector((0.16, -0.02, QUAD0.z - 0.035)), QUAD_FIM + Vector((0.0, 0.0, 0.01)), QUAD_FIM]
+    return O + curva(pts, ss(min(1.0, f / 32)))
+
+def pe(l, f):
+    """Alvo do tornozelo (mundo) e se o pé está no ar."""
+    if l == "Right":
+        a = PE0["Right"]; b = PE_FIM["Right"].translation - O
+        if f <= 14: return O + a, False
+        if f >= 26: return O + b, False
+        u = (f - 14) / 12
+        pts = [a, a + Vector((-0.02, -0.03, 0.18)), Vector((0.02, -0.09, 0.52)), Vector((-0.15, -0.07, 0.30)), b + Vector((0, 0, 0.04)), b]
+        return O + curva(pts, ss(u)), True
+    a = PE0["Left"]; m = Vector((0.28, a.y, a.z)); b = PE_FIM["Left"].translation - O
+    if f < 8: return O + a, False
+    if f < 12:                                                             # passinho para dentro antes da perna passar
+        u = ss((f - 8) / 4); return O + a.lerp(m, u) + U * (0.04 * math.sin(math.pi * u)), True
+    if f <= 27: return O + m, False
+    if f >= 33: return O + b, False
+    u = ss((f - 27) / 6)
+    return O + m.lerp(b, u) + U * (0.05 * math.sin(math.pi * u)), True
+
+LOG = []
+def pose(f):
+    for pb in G.pose.bones: pb.matrix_basis.identity()
+    upd()
+    if f >= 34:
+        for n, Mb in FIM.items(): G.pose.bones[n].matrix_basis = Mb
+        upd(); return {}
+    # corpo (tronco, cabeça) vai da postura em pé para a do parado
+    wb = ss(f / 30)
+    for pb in G.pose.bones:
+        if eh_braco(pb.name) or eh_perna(pb.name) or pb.name not in FIM or pb.name == "Hips": continue
+        b = FIM[pb.name]
+        pb.matrix_basis = Matrix.Translation(b.to_translation() * wb) @ Quaternion().slerp(b.to_quaternion(), wb).to_matrix().to_4x4()
+    upd()
+    G.pose.bones["Hips"].matrix_basis = Quaternion().slerp(FIM["Hips"].to_quaternion(), wb).to_matrix().to_4x4(); upd()
+    Mh = Wm("Hips"); Mh.translation = quadril(f); setW("Hips", Mh)
+    # durante a passada da perna direita o tronco inclina um pouco para a esquerda (contrapeso)
+    if 14 < f < 26: rotW("Spine1", Quaternion(F, math.radians(-6 * math.sin(math.pi * (f - 14) / 12))))
+    info = {}
+    for l in ("Left", "Right"):
+        alvo, ar = pe(l, f)
+        fora = L if l == "Left" else -L
+        if l == "Right" and ar:
+            u = (f - 14) / 12
+            polo = P("RightUpLeg") + F * 0.6 + U * 0.4 + L * (0.3 * math.sin(math.pi * u))     # joelho sobe e passa por cima
+        else:
+            polo = P(l + "UpLeg") + F * 0.6 + fora * 0.12
+        e = ik2(l + "UpLeg", l + "Leg", l + "Foot", alvo, polo)
+        # pé: plano no chão (gira para a posição do parado); no ar, ponta um pouco para baixo
+        q0 = RF[l].to_quaternion(); q1 = PE_FIM[l].to_quaternion()
+        w = 1.0 if (l == "Right" and f >= 26) or (l == "Left" and f >= 33) else (ss((f - 14) / 12) if l == "Right" else ss((f - 27) / 6) if f > 27 else 0.0)
+        qf = q0.slerp(q1, w)
+        if ar and l == "Right": qf = Quaternion(EIXO, math.radians(-15 * math.sin(math.pi * (f - 14) / 12))) @ qf
+        Mf = Wm(l + "Foot"); Rn = qf.to_matrix().to_4x4(); Rn.translation = Mf.translation
+        setW(l + "Foot", Rn @ Matrix.Diagonal(Mf.to_scale().to_4d()))
+        info[l] = round(e, 4)
+    # mãos: do lado do corpo às manoplas (arco por fora) até 8; depois nas manoplas (pegada do parado)
+    for l in ("Left", "Right"):
+        fora = L if l == "Left" else -L
+        fim_p = MAO_FIM[l].translation; fim_r = MAO_FIM[l].to_quaternion()
+        if f < 8:
+            u = ss(f / 8)
+            a = O + INI_MAO[l]
+            meio = (a + fim_p) * 0.5 + fora * 0.10 + U * 0.10
+            alvo = curva([a, meio, fim_p], u); rq = INI_MAO_R[l].slerp(fim_r, u)
+        else:
+            alvo = fim_p; rq = fim_r
+        ik2(l + "Arm", l + "ForeArm", l + "Hand", alvo, P(l + "Arm") - U * 0.35 + fora * 0.25 - F * 0.05)
+        Mh2 = Wm(l + "Hand"); Rn = rq.to_matrix().to_4x4(); Rn.translation = Mh2.translation
+        setW(l + "Hand", Rn @ Matrix.Diagonal(Mh2.to_scale().to_4d()))
+    wd = ss((f - 6) / 4)
+    for n in DEDOS:
+        pb = G.pose.bones[n]; pb.rotation_mode = 'XYZ'; e = FIM[n].to_euler('XYZ'); pb.rotation_euler = (e.x * wd, e.y * wd, e.z * wd)
+    upd()
+    return info
+
+old = bpy.data.actions.get(NOME)
+if old: bpy.data.actions.remove(old)
+acao = bpy.data.actions.new(NOME); acao.use_fake_user = True; G.animation_data.action = acao
+for i in range(N):
+    info = pose(i)
+    for pb in G.pose.bones:
+        if pb.name.endswith("Bind"): continue
+        pb.keyframe_insert("location", frame=i)
+        pb.keyframe_insert("rotation_quaternion" if pb.rotation_mode == 'QUATERNION' else "rotation_euler", frame=i)
+    if i % 4 == 0: LOG.append(f"{i:2d} erroIK pernas {info}")
+sc.frame_start = 0; sc.frame_end = N - 1; sc.frame_set(0); sc.render.fps = 30
+print("\n".join(LOG))

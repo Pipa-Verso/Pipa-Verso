@@ -1,0 +1,1 @@
+var c = UnityEngine.SceneManagement.SceneManager.GetActiveScene(); bool sujo = c.isDirty; if (!sujo) UnityEditor.EditorApplication.delayCall += () => UnityEditor.EditorApplication.Exit(0); return "cena " + c.path + " suja=" + sujo;

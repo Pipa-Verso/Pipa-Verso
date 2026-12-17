@@ -1,0 +1,27 @@
+# descobre sinais/eixos do rig para roteirizar por ângulos: aplica +15° em cada DOF e lê o Biomecanica
+import bpy, math
+from mathutils import Vector, Quaternion
+exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\biomecanica.py", encoding="utf-8").read())
+arm = bpy.data.objects['Genies']; P = arm.pose.bones; W = arm.matrix_world
+arm.animation_data.action = None
+def zerar():
+    for pb in P: pb.rotation_mode = 'QUATERNION'; pb.location = (0,0,0); pb.rotation_quaternion = (1,0,0,0); pb.scale = (1,1,1)
+    bpy.context.view_layer.update()
+zerar(); bio = Biomecanica(arm)
+def PH(b): return W @ P[b].head
+def girar_em(pb, eixo, ang):
+    m = pb.matrix.copy(); q = Quaternion(eixo.normalized(), ang)
+    r = (q.to_matrix() @ m.to_3x3().normalized()).to_4x4(); r.translation = m.translation; pb.matrix = r; bpy.context.view_layer.update()
+fwd, right, up = bio.ax0
+print("eixos corpo fwd", tuple(round(x,2) for x in fwd), "right", tuple(round(x,2) for x in right), "up", tuple(round(x,2) for x in up))
+rest = bio.medir()
+testes = [("RightUpLeg", right, "Right_quadril_flex"), ("RightUpLeg", fwd, "Right_quadril_abd"), ("RightUpLeg", (PH('RightLeg')-PH('RightUpLeg')), "Right_quadril_rot"),
+          ("RightLeg", right, "Right_joelho_flex"), ("RightLeg", right, "Right_joelho_hiperext"), ("RightFoot", right, "Right_tornozelo"),
+          ("Spine", right, "coluna_flex"), ("Spine", fwd, "coluna_lat"), ("Spine", up, "coluna_rot"), ("Neck", right, "pescoco_flex"),
+          ("RightArm", right, "Right_ombro_flex"), ("RightArm", fwd, "Right_ombro_abd"), ("RightForeArm", (PH('RightHand')-PH('RightForeArm')).cross(PH('RightArm')-PH('RightForeArm')), "Right_cotovelo_flex"),
+          ("Hips", right, "coluna_flex"), ("Hips", up, "coluna_rot")]
+for osso, eixo, chave in testes:
+    zerar(); girar_em(P[osso], Vector(eixo), math.radians(15)); m = bio.medir()
+    print(f"{osso} +15° em volta de {chave.split('_')[-1] if False else ''}{tuple(round(x,2) for x in Vector(eixo).normalized())}: {chave} = {m[chave]-rest[chave]:+.1f}  (hiperext {m.get('Right_joelho_hiperext',0):.1f})")
+zerar()
+print("repouso: joelho", round(rest['Right_joelho_flex'],1), "tornozelo", round(rest['Right_tornozelo'],1), "quadril", round(rest['Right_quadril_flex'],1), round(rest['Right_quadril_abd'],1), "ombro", round(rest['Right_ombro_flex'],1), round(rest['Right_ombro_abd'],1), "cotovelo", round(rest['Right_cotovelo_flex'],1))

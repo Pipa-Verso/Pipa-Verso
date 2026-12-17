@@ -1,0 +1,8 @@
+import bpy, math
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.use_nla = False; G.animation_data.action = bpy.data.actions["kb_jab"]
+def P(b): return G.matrix_world @ G.pose.bones[b].head
+for fr in (0, 4, 6, 8, 10):
+    sc.frame_set(fr)
+    jt = math.degrees((P("RightLeg") - P("RightUpLeg")).angle(P("RightFoot") - P("RightLeg")))
+    jf = math.degrees((P("LeftLeg") - P("LeftUpLeg")).angle(P("LeftFoot") - P("LeftLeg")))
+    print("q%d pé de trás: dedos z=%.3f tornozelo z=%.3f | joelho trás dobra %.0f° frente %.0f° | quadril z=%.3f" % (fr, P("RightToeBase").z, P("RightFoot").z, jt, jf, P("Hips").z))

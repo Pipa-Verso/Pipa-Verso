@@ -1,0 +1,12 @@
+import bpy
+G = bpy.data.objects["Genies"]; BO = bpy.data.objects["BolaBasquete"]; C = bpy.data.objects["Default"]; sc = bpy.context.scene
+grp = {g.index: g.name for g in C.vertex_groups}
+dono = [grp[max(v.groups, key=lambda x: x.weight).group] if v.groups else '' for v in C.data.vertices]
+r = max(BO.dimensions) / 2
+G.animation_data.action = bpy.data.actions["bq_rebote"]; BO.animation_data.action = bpy.data.actions["bola_bq_rebote"]; out = []
+for f in range(40):
+    sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world; c = BO.matrix_world.translation
+    d, i = min(((M @ v.co - c).length, v.index) for v in me.vertices if not dono[v.index].startswith(('RightHand', 'LeftHand')))
+    C.evaluated_get(dg).to_mesh_clear()
+    if d - r < 0.005: out.append(f"q{f}:{(d-r)*1000:.0f}mm {dono[i]}")
+print(" | ".join(out) or "nada perto")

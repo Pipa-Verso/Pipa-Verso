@@ -1,0 +1,375 @@
+using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Gari da praça (30/09/2026): varre o pé das muretas que cercam a laje da praça, sem parar —
+    /// mureta leste até o canto, mureta norte até a casa azul, anda com a vassoura na mão pela
+    /// abertura da escada, varre a outra mureta norte até o fim e volta andando ao começo.
+    /// As animações foram feitas à mão no Blender para esse lugar, no esqueleto Genies (Animacoes/Blender/varredor_genies.blend):
+    /// varrer_ida (mureta à direita; duas varridas e um passo de 30 cm por ciclo) e andar_vassoura.
+    ///
+    /// 29/10/2026 (Eduardo: "a animação ta rodando num avatar do meshy e fizemos ela para o avatar genies"): os clipes tocam
+    /// SÓ no avatar Genies visível do morador (o nosso, montado pelo catálogo próprio — o mesmo esqueleto do Blender). Não há
+    /// mais motor Meshy: antes os clipes tocavam no modelo Meshy invisível e o Genies ficava no idle_peso do Personagem, com
+    /// a vassoura passando sozinha ao lado. Enquanto o Genies não chega, o gari espera (vassoura guardada).
+    /// A vassoura segue a trajetória gravada no Blender (no referencial do corpo, na escala deste morador) e fica presa às
+    /// duas mãos na pega do Blender: os pontos do cabo sob cada punho são gravados na pose do clipe e reaplicados depois
+    /// de tudo que mexe no corpo neste quadro (pés no chão), então o cabo passa sempre por dentro das duas mãos.
+    /// </summary>
+    [DefaultExecutionOrder(25000)]
+    public class VarredorPraca : MonoBehaviour, IPoseVisual
+    {
+        class Clipe
+        {
+            public AnimationClip clip;
+            public float passo, alturaQuadril, duracao, comprimentoVassoura;
+            public int n;
+            public float[] avanco;
+            public Vector3[] cerR, caboR, largR;   // vassoura no referencial do corpo (x direita, y cima, z frente)
+            public float[] pegaC, pegaB;           // pegadas no cabo, a partir das cerdas (m): mão esquerda / direita
+        }
+
+        struct Trecho { public Vector3 a, b; public bool varrer; }
+
+        // Pontos em coordenadas da Unity (Blender (x, y, z) → Unity (−x, z, −y)); faces das muretas medidas no
+        // Blender: leste x = −46,0 (z −12 a −40), norte z = −40,0 (x −46 a −30 e −22 a −6). Caminho a 0,62 m da face.
+        static readonly Trecho[] Rota =
+        {
+            new Trecho { a = new Vector3(-45.38f, 6.02f, -12.6f),  b = new Vector3(-45.38f, 6.02f, -38.9f),  varrer = true  },
+            new Trecho { a = new Vector3(-45.38f, 6.02f, -39.38f), b = new Vector3(-30.5f, 6.02f, -39.38f),  varrer = true  },
+            new Trecho { a = new Vector3(-30.5f, 6.02f, -39.38f),  b = new Vector3(-21.7f, 6.02f, -39.38f),  varrer = false },
+            new Trecho { a = new Vector3(-21.7f, 6.02f, -39.38f),  b = new Vector3(-6.5f, 6.02f, -39.38f),   varrer = true  },
+            new Trecho { a = new Vector3(-6.5f, 6.02f, -39.38f),   b = new Vector3(-45.38f, 6.02f, -12.6f),  varrer = false },
+        };
+
+        public static bool EhDaPraca(Morador m) => m != null && m.name.Contains("Gari varrendo");
+
+        /// <summary>As duas mãos estão no cabo (gestos de conversa não podem tirar os braços da vassoura).</summary>
+        public bool MaosOcupadas => isActiveAndEnabled && graph.IsValid();
+
+        Morador morador;
+        Transform vassoura;
+        Animator anim;        // esqueleto Genies visível do morador: toca os clipes e segura a vassoura
+        Transform maoE, maoD;
+        PlayableGraph graph;
+        AnimationMixerPlayable mixer;
+        AnimationClipPlayable pAtual, pAnterior;
+        Clipe varrer, andar, atual, anterior;
+        float fade = 1f;
+        const float FADE = 0.3f;
+
+        int trecho, ciclo, ciclos;
+        Vector3 inicio, dir;
+        float guinada, guinadaDe, tGiro;
+        float escala = 1f;
+
+        // vassoura no espaço do pivô, medida na malha: ponta das cerdas, eixo do cabo (cerdas→topo), largura das cerdas
+        Vector3 cerdasLocal, eixoLocal = Vector3.up, largLocal = Vector3.right;
+        float comprLocal = 1f;
+
+        public void Configurar(Morador m, Transform broom, float comp)
+        {
+            morador = m;
+            vassoura = broom;
+            varrer = Carregar("varrer_ida");
+            andar = Carregar("andar_vassoura");
+            if (varrer == null || andar == null) { Debug.LogWarning("VarredorPraca: clipes ausentes em Resources/Varrer"); enabled = false; return; }
+            m.rotaPropria = true;
+            var cc = GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+            MedirVassoura();
+            trecho = 0;
+            ComecarTrecho(Rota[0].a, true);
+            transform.SetPositionAndRotation(NoChao(inicio), Quaternion.LookRotation(dir));
+            // sem avatar Genies ainda: nada de vassoura solta no ar (aparece na mão quando o Genies chega — UsarVisual)
+            vassoura.gameObject.SetActive(false);
+        }
+
+        static Clipe Carregar(string nome)
+        {
+            var clip = Resources.Load<AnimationClip>("Varrer/" + nome);
+            var js = Resources.Load<TextAsset>("Varrer/" + nome);
+            if (clip == null || js == null || !clip.humanMotion) return null;
+            var o = JObject.Parse(js.text);
+            var fr = (JArray)o["frames"];
+            var c = new Clipe
+            {
+                clip = clip, n = fr.Count, passo = (float)o["passo_ciclo"],
+                alturaQuadril = (float?)o["altura_quadril"] ?? 0.869f,
+                comprimentoVassoura = (float?)o["comprimento_vassoura"] ?? 1.5f,
+                avanco = new float[fr.Count],
+                cerR = new Vector3[fr.Count], caboR = new Vector3[fr.Count], largR = new Vector3[fr.Count], pegaC = new float[fr.Count], pegaB = new float[fr.Count],
+            };
+            c.duracao = (c.n - 1) / 30f;
+            for (int i = 0; i < fr.Count; i++)
+            {
+                if (fr[i]["cerdas_r"] == null) return null;
+                c.avanco[i] = (float)fr[i]["avanco"];
+                c.cerR[i] = V(fr[i]["cerdas_r"]); c.caboR[i] = V(fr[i]["cabo_r"]); c.largR[i] = V(fr[i]["largura_r"]);
+                c.pegaC[i] = (float?)fr[i]["pega_cima"] ?? 0f; c.pegaB[i] = (float?)fr[i]["pega_baixo"] ?? 0f;
+            }
+            return c;
+        }
+
+        static Vector3 V(JToken t) => new Vector3((float)t[0], (float)t[1], (float)t[2]);
+
+        /// <summary>
+        /// Eixo do cabo pela malha (29/10/2026: a vassoura do jogo tem o cabo 24,7° fora do Y do pivô — o Objetos.Normalizar
+        /// só alinha a caixa —, então o cabo nunca passava pelas mãos). Direção principal dos vértices; o lado das cerdas é o de
+        /// maior espalhamento; o eixo passa pelo meio da cabeça e pelo meio do topo; a largura é a maior abertura das cerdas.
+        /// </summary>
+        void MedirVassoura()
+        {
+            var pts = new List<Vector3>();
+            foreach (var mf in vassoura.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.sharedMesh != null)
+                    foreach (var v in mf.sharedMesh.vertices) pts.Add(vassoura.InverseTransformPoint(mf.transform.TransformPoint(v)));
+            if (pts.Count < 8) return;
+            var c = Vector3.zero; foreach (var p in pts) c += p; c /= pts.Count;
+            // direção principal (iteração de potência na covariância)
+            float xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0;
+            foreach (var p in pts) { var d = p - c; xx += d.x * d.x; xy += d.x * d.y; xz += d.x * d.z; yy += d.y * d.y; yz += d.y * d.z; zz += d.z * d.z; }
+            var e = Vector3.up;
+            for (int it = 0; it < 40; it++)
+                e = new Vector3(xx * e.x + xy * e.y + xz * e.z, xy * e.x + yy * e.y + yz * e.z, xz * e.x + yz * e.y + zz * e.z).normalized;
+            float t0 = float.MaxValue, t1 = float.MinValue;
+            foreach (var p in pts) { float t = Vector3.Dot(p - c, e); t0 = Mathf.Min(t0, t); t1 = Mathf.Max(t1, t); }
+            float L = t1 - t0;
+            Vector3 cb = Vector3.zero, ct = Vector3.zero; int nb = 0, nt = 0; float lb = 0f, lt = 0f;
+            foreach (var p in pts)
+            {
+                float t = Vector3.Dot(p - c, e); var lat = (p - c) - e * t;
+                if (t < t0 + L * 0.2f) { cb += p; nb++; lb = Mathf.Max(lb, lat.magnitude); }
+                if (t > t1 - L * 0.2f) { ct += p; nt++; lt = Mathf.Max(lt, lat.magnitude); }
+            }
+            if (nb == 0 || nt == 0) return;
+            cb /= nb; ct /= nt;
+            if (lt > lb) { var x = cb; cb = ct; ct = x; }              // cerdas = ponta mais larga
+            eixoLocal = (ct - cb).normalized;
+            float s0 = float.MaxValue, s1 = float.MinValue; float melhor = 0f; var larg = Vector3.zero;
+            foreach (var p in pts) { float s = Vector3.Dot(p - cb, eixoLocal); s0 = Mathf.Min(s0, s); s1 = Mathf.Max(s1, s); }
+            foreach (var p in pts)
+            {
+                float s = Vector3.Dot(p - cb, eixoLocal);
+                if (s > s0 + (s1 - s0) * 0.2f) continue;
+                var lat = (p - cb) - eixoLocal * s;
+                if (lat.magnitude > melhor) { melhor = lat.magnitude; larg = lat; }
+            }
+            cerdasLocal = cb + eixoLocal * s0;
+            comprLocal = s1 - s0;
+            if (larg.sqrMagnitude > 1e-8f) largLocal = larg.normalized;
+            else largLocal = Vector3.Cross(eixoLocal, Mathf.Abs(eixoLocal.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+        }
+
+        /// <summary>O avatar Genies do morador ficou pronto: os clipes passam a tocar nele (o Personagem para de animá-lo).</summary>
+        public void UsarVisual(Transform r)
+        {
+            if (r == null) return;
+            Animator a = null;
+            foreach (var x in r.GetComponentsInChildren<Animator>(true))
+                if (x.avatar != null && x.avatar.isValid && x.avatar.isHuman) { a = x; break; }
+            if (a == null) { Debug.LogWarning("VarredorPraca: avatar Genies sem esqueleto humano"); return; }
+            Montar(a);
+        }
+
+        void Montar(Animator a)
+        {
+            var p = GetComponent<Personagem>();
+            if (p != null) p.Pausar();      // o Personagem tocava idle_peso/andar neste mesmo esqueleto
+            anim = a;
+            anim.applyRootMotion = false;
+            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            anim.enabled = true;            // a pose vem do grafo manual (LodPersonagens deixa este Animator sempre ligado)
+            maoE = anim.GetBoneTransform(HumanBodyBones.LeftHand);
+            maoD = anim.GetBoneTransform(HumanBodyBones.RightHand);
+            if (graph.IsValid()) graph.Destroy();
+            graph = PlayableGraph.Create(name + "_varrer");
+            graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            mixer = AnimationMixerPlayable.Create(graph, 2);
+            AnimationPlayableOutput.Create(graph, "varrer", anim).SetSourcePlayable(mixer);
+            atual = null; anterior = null; pAtual = default; pAnterior = default;
+            Trocar(Rota[trecho].varrer ? varrer : andar);
+            mixer.SetInputWeight(0, 1f);
+            // escala do corpo pela altura do quadril no quadro 0 (no Blender: 0,869 m)
+            transform.SetPositionAndRotation(NoChao(inicio), Tri.Rot(guinada));
+            graph.Evaluate(0f);
+            var quadril = anim.GetBoneTransform(HumanBodyBones.Hips);
+            float hq = quadril != null ? quadril.position.y - transform.position.y : 0f;
+            escala = hq > 0.3f ? hq / Mathf.Max(0.3f, varrer.alturaQuadril) : 1f;
+            ComecarTrecho(inicio, true);
+            vassoura.gameObject.SetActive(true);
+            Debug.Log($"VarredorPraca: clipes no Genies {anim.name} (avatar {anim.avatar.name}) quadril {hq:F3} m escala {escala:F3}");
+        }
+
+        void Trocar(Clipe c)
+        {
+            if (atual == c) return;
+            if (pAnterior.IsValid()) { graph.Disconnect(mixer, 1); pAnterior.Destroy(); }
+            if (pAtual.IsValid())
+            {
+                graph.Disconnect(mixer, 0);
+                pAnterior = pAtual;
+                pAnterior.SetTime(0);            // quadro 0 = último quadro sem o avanço: casa com a raiz nova
+                pAnterior.SetSpeed(0);
+                graph.Connect(pAnterior, 0, mixer, 1);
+            }
+            anterior = atual;
+            atual = c;
+            pAtual = AnimationClipPlayable.Create(graph, c.clip);
+            pAtual.SetApplyFootIK(false);
+            pAtual.SetTime(0);
+            graph.Connect(pAtual, 0, mixer, 0);
+            fade = anterior == null ? 1f : 0f;
+        }
+
+        void ComecarTrecho(Vector3 de, bool primeiro)
+        {
+            var t = Rota[trecho];
+            inicio = de;
+            var d = t.b - de; d.y = 0f;
+            float len = d.magnitude;
+            dir = len > 1e-3f ? d / len : transform.forward;
+            var c = t.varrer ? varrer : andar;
+            ciclos = Mathf.Max(1, t.varrer ? Mathf.FloorToInt(len / (c.passo * escala)) : Mathf.RoundToInt(len / (c.passo * escala)));
+            ciclo = 0;
+            guinadaDe = primeiro ? Tri.YawDe(dir) : Tri.YawDe(transform.forward);
+            guinada = Tri.YawDe(dir);
+            tGiro = primeiro ? 1f : 0f;
+            if (graph.IsValid()) Trocar(c);
+        }
+
+        Vector3 NoChao(Vector3 p)
+        {
+            if (Physics.Raycast(p + Vector3.up * 1.5f, Vector3.down, out var h, 4f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore))
+                p.y = h.point.y;
+            return p;
+        }
+
+        float tAtual;
+        // pega deste quadro: ponto do cabo sob cada punho, no espaço do osso da mão (gravado na pose do clipe)
+        Vector3 pontoD, pontoE, eixoNaMaoD, largNaMaoD;
+        float tD, tE; bool comE;
+
+        void Update()
+        {
+            if (!graph.IsValid() || anim == null || atual == null) return;
+            float dt = Time.deltaTime;
+            float t = (float)pAtual.GetTime() + dt;
+            if (t >= atual.duracao)
+            {
+                t -= atual.duracao;
+                ciclo++;
+                if (ciclo >= ciclos)
+                {
+                    // próximo trecho começa onde o corpo está
+                    var corpo = inicio + dir * (atual.passo * escala * ciclo);
+                    trecho = (trecho + 1) % Rota.Length;
+                    ComecarTrecho(corpo, false);
+                    t = 0f;
+                }
+            }
+            pAtual.SetTime(t);
+            fade = Mathf.Min(1f, fade + dt / FADE);
+            mixer.SetInputWeight(0, fade);
+            mixer.SetInputWeight(1, pAnterior.IsValid() ? 1f - fade : 0f);
+            if (fade >= 1f && pAnterior.IsValid()) { graph.Disconnect(mixer, 1); pAnterior.Destroy(); anterior = null; }
+
+            // raiz: início do trecho + ciclos completos (o avanço dentro do ciclo já está na pose)
+            tGiro = Mathf.Min(1f, tGiro + dt / 1.2f);
+            float g = Mathf.LerpAngle(guinadaDe * Mathf.Rad2Deg, guinada * Mathf.Rad2Deg, Mathf.SmoothStep(0f, 1f, tGiro)) * Mathf.Deg2Rad;
+            var pos = NoChao(inicio + dir * (atual.passo * escala * ciclo));
+            transform.SetPositionAndRotation(pos, Tri.Rot(g));
+            graph.Evaluate(0f);
+            tAtual = t;
+            GravarPega();
+        }
+
+        /// <summary>Vassoura do Blender neste instante (mistura com o clipe anterior durante a troca), no mundo.</summary>
+        void VassouraDoBlender(out Vector3 cerdas, out Vector3 eixo, out Vector3 larg, out float pc, out float pb)
+        {
+            Amostrar(atual, tAtual, out var cer, out var cab, out var lar, out pc, out pb);
+            if (anterior != null && fade < 1f)
+            {
+                Amostrar(anterior, 0f, out var cer0, out var cab0, out var lar0, out var pc0, out var pb0);
+                cer = Vector3.Lerp(cer0, cer, fade); cab = Vector3.Slerp(cab0, cab, fade); lar = Vector3.Slerp(lar0, lar, fade);
+                pc = Mathf.Lerp(pc0, pc, fade); pb = Mathf.Lerp(pb0, pb, fade);
+            }
+            var r = transform;
+            Vector3 L(Vector3 v) => r.right * v.x + r.up * v.y + r.forward * v.z;
+            cerdas = r.position + L(cer) * escala;
+            eixo = L(cab).normalized;
+            larg = L(lar); larg = (larg - eixo * Vector3.Dot(larg, eixo)).normalized;
+            pc *= escala; pb *= escala;
+        }
+
+        static void Amostrar(Clipe c, float t, out Vector3 cer, out Vector3 cab, out Vector3 lar, out float pc, out float pb)
+        {
+            float f = Mathf.Clamp(t * 30f, 0f, c.n - 1.001f); int i = (int)f; float k = f - i;
+            cer = Vector3.Lerp(c.cerR[i], c.cerR[i + 1], k);
+            cab = Vector3.Slerp(c.caboR[i], c.caboR[i + 1], k);
+            lar = Vector3.Slerp(c.largR[i], c.largR[i + 1], k);
+            pc = Mathf.Lerp(c.pegaC[i], c.pegaC[i + 1], k); pb = Mathf.Lerp(c.pegaB[i], c.pegaB[i + 1], k);
+        }
+
+        /// <summary>
+        /// Na pose do clipe (antes dos ajustes de pés no chão), grava onde o cabo do Blender passa em cada punho: o ponto do eixo
+        /// mais perto do punho, no espaço do osso da mão. Mão esquerda só conta quando o Blender a tem no cabo (pega de cima).
+        /// </summary>
+        void GravarPega()
+        {
+            if (maoD == null) return;
+            VassouraDoBlender(out var cer, out var eixo, out var larg, out var pc, out _);
+            tD = Vector3.Dot(maoD.position - cer, eixo);
+            pontoD = maoD.InverseTransformPoint(cer + eixo * tD);
+            eixoNaMaoD = maoD.InverseTransformDirection(eixo);
+            largNaMaoD = maoD.InverseTransformDirection(larg);
+            comE = maoE != null && pc > 0.01f * escala;
+            if (comE)
+            {
+                tE = Vector3.Dot(maoE.position - cer, eixo);
+                pontoE = maoE.InverseTransformPoint(cer + eixo * tE);
+            }
+        }
+
+        // vassoura na mão que se vê, depois de tudo que mexe no corpo neste quadro (pés no chão, 10050)
+        void LateUpdate()
+        {
+            if (!graph.IsValid() || atual == null || maoD == null) return;
+            // presa à mão direita como no Blender; com as duas mãos no cabo, o eixo passa também pelo ponto da esquerda
+            var pD = maoD.TransformPoint(pontoD);
+            var eixo = maoD.TransformDirection(eixoNaMaoD).normalized;
+            var larg = maoD.TransformDirection(largNaMaoD);
+            if (comE && Mathf.Abs(tE - tD) > 0.05f)
+            {
+                var pE = maoE.TransformPoint(pontoE);
+                var novo = ((pE - pD) * Mathf.Sign(tE - tD)).normalized;
+                larg = Quaternion.FromToRotation(eixo, novo) * larg;
+                eixo = novo;
+            }
+            larg = (larg - eixo * Vector3.Dot(larg, eixo)).normalized;
+            Posicionar(pD - eixo * tD, eixo, larg);
+        }
+
+        /// <summary>Põe a vassoura com a ponta das cerdas em <paramref name="cerdas"/>, o cabo em <paramref name="eixo"/> e o
+        /// comprimento do Blender na escala do morador.</summary>
+        void Posicionar(Vector3 cerdas, Vector3 eixo, Vector3 larg)
+        {
+            if (larg.sqrMagnitude < 1e-6f) return;
+            var rot = Quaternion.LookRotation(eixo, larg) * Quaternion.Inverse(Quaternion.LookRotation(eixoLocal, (largLocal - eixoLocal * Vector3.Dot(largLocal, eixoLocal)).normalized));
+            float escMundo = atual.comprimentoVassoura * escala / Mathf.Max(1e-4f, comprLocal);
+            var pai = vassoura.parent; float escPai = pai != null ? pai.lossyScale.x : 1f;
+            vassoura.localScale = Vector3.one * (escMundo / Mathf.Max(1e-6f, escPai));
+            vassoura.SetPositionAndRotation(cerdas - rot * (cerdasLocal * escMundo), rot);
+        }
+
+        void OnDestroy()
+        {
+            if (graph.IsValid()) graph.Destroy();
+        }
+    }
+}

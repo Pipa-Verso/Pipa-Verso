@@ -1,0 +1,22 @@
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+G = bpy.data.objects["Genies"]; raiz = bpy.data.objects["cadeira_barbeiro"]
+O = G.matrix_world.translation.copy(); O.z = 0
+ms = [o for o in raiz.children_recursive if o.type == 'MESH']
+bpy.context.view_layer.update()
+pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
+mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))); mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+raiz.location += Vector((O.x - (mn.x + mx.x) / 2, O.y - (mn.y + mx.y) / 2, -mn.z)); bpy.context.view_layer.update()
+vs, fs = [], []
+for o in ms:
+    b = len(vs); vs += [o.matrix_world @ v.co for v in o.data.vertices]; fs += [tuple(b + i for i in p.vertices) for p in o.data.polygons]
+arv = BVHTree.FromPolygons(vs, fs)
+def baixo(x, y): h = arv.ray_cast(Vector((O.x + x, O.y + y, 2.0)), Vector((0, 0, -1)), 3.0); return round(h[0].z, 3) if h[0] else None
+def tras(x, z): h = arv.ray_cast(Vector((O.x + x, O.y - 1.0, z)), Vector((0, 1, 0)), 3.0); return round(h[0].y - O.y, 3) if h[0] else None
+print("assento (altura) ao longo de y (frente = -y):", [(y, baixo(0, y)) for y in (-0.40, -0.35, -0.3, -0.2, -0.1, 0.0, 0.1, 0.2)])
+print("encosto (y) por altura:", [(z, tras(0, z)) for z in (0.65, 0.75, 0.85, 0.95, 1.05)])
+print("braço (altura) ao longo de x em y=-0.1:", [(x, baixo(x, -0.1)) for x in (0.2, 0.25, 0.3, 0.35, 0.4, 0.45)])
+print("braço ao longo de y em x=0.38:", [(y, baixo(0.38, y)) for y in (-0.4, -0.3, -0.2, -0.1, 0.0, 0.1)])
+def lado(z, y): h = arv.ray_cast(Vector((O.x, O.y + y, z)), Vector((1, 0, 0)), 1.0); return round(h[0].x - O.x, 3) if h[0] else None
+print("parede interna do braço (x) por altura em y=-0.1:", [(z, lado(z, -0.1)) for z in (0.65, 0.7, 0.75, 0.8)])

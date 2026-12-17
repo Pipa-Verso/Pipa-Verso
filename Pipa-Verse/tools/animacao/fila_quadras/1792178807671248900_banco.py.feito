@@ -1,0 +1,13 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+C = g["CORPO"]; DONO = g["DONO"]; CHAO = g["CHAO"]; ESC = g["ESC"]; FWD = g["FWD"]; ORIG = g["ORIG"]
+assento = CHAO + g["BANCO"] * ESC; pior = 9
+for f in range(0, 48, 4):
+    g["pose_torcer_sentado"](f, 48)
+    dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world
+    z = min((M @ v.co).z for i, v in enumerate(me.vertices) if DONO[i].startswith(('Hips', 'LeftUpLeg', 'RightUpLeg')) and (M @ v.co - ORIG).dot(FWD) < 0.05 * ESC) - assento
+    C.evaluated_get(dg).to_mesh_clear(); pior = min(pior, z)
+print(f"quadril × assento: menor {pior*1000:+.1f} mm | BANCO_Z novo {g['BANCO_Z'] - (pior - 0.002) / ESC:.4f}")
+g["zerar"]()

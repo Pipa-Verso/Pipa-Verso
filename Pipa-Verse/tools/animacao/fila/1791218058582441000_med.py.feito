@@ -1,0 +1,14 @@
+import bpy
+from mathutils import Vector
+G=bpy.data.objects["Genies"]; a=G.animation_data.action if G.animation_data else None
+if G.animation_data: G.animation_data.action=None
+for pb in G.pose.bones: pb.matrix_basis.identity()
+bpy.context.view_layer.update(); W=G.matrix_world; o=W.translation
+P=lambda b:(W@G.pose.bones[b].head)
+for b in ("Hips","Spine2","Neck","Head","LeftShoulder","LeftArm","LeftForeArm","LeftHand","LeftHandMiddle1","LeftUpLeg","LeftLeg","LeftFoot"):
+    print(b, tuple(round(x,3) for x in (P(b)-o)))
+M=bpy.data.objects["Default"]; dg=bpy.context.evaluated_depsgraph_get(); me=M.evaluated_get(dg).to_mesh()
+zs=[(M.matrix_world@v.co).z for v in me.vertices]; print("altura malha", round(max(zs)-o.z,3), "min", round(min(zs)-o.z,3)); M.evaluated_get(dg).to_mesh_clear()
+print("braco", round((P("LeftForeArm")-P("LeftArm")).length+(P("LeftHand")-P("LeftForeArm")).length,3))
+print("acoes:", len(bpy.data.actions), [x.name for x in bpy.data.actions if "APROVADA" in x.name])
+if G.animation_data: G.animation_data.action=a

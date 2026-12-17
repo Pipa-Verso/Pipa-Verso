@@ -1,0 +1,26 @@
+import bpy, math
+from collections import Counter
+from mathutils.bvhtree import BVHTree
+g = {"__name__": "x"}
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/verificar_toalha.py"
+src = open(f, encoding="utf-8").read(); src = src[:src.index("pior = {")]
+exec(compile(src, f, "exec"), g)
+sc = bpy.context.scene; ob = g["ob"]; CORPO = g["CORPO"]; dentro = g["dentro"]
+GRP = {x.index: x.name for x in CORPO.vertex_groups}
+DONO = [GRP[max(v.groups, key=lambda x: x.weight).group] if v.groups else "" for v in CORPO.data.vertices]
+presos = {v.index for v in ob.data.vertices if v.groups}
+for fr in (160, 224, 252, 272):
+    sc.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get()
+    mc = CORPO.evaluated_get(dg).to_mesh(); bv = [CORPO.matrix_world @ v.co for v in mc.vertices]
+    arv = BVHTree.FromPolygons(bv, [tuple(p.vertices) for p in mc.polygons]); CORPO.evaluated_get(dg).to_mesh_clear()
+    mt = ob.evaluated_get(dg).to_mesh(); nv = len(ob.data.vertices); ws = [ob.matrix_world @ v.co for v in mt.vertices]; ob.evaluated_get(dg).to_mesh_clear()
+    c = Counter(); fundo = Counter()
+    for i, w in enumerate(ws):
+        d = dentro(arv, w)
+        if d > 0.002:
+            j = min(range(len(bv)), key=lambda k: (bv[k] - w).length_squared) if False else arv.find_nearest(w)[2]
+            orig = i % nv
+            parte = DONO[mc.polygons[j].vertices[0]] if False else None
+            c[("PRESO" if orig in presos else "solto")] += 1
+            fundo[("PRESO" if orig in presos else "solto")] = max(fundo[("PRESO" if orig in presos else "solto")], round(d * 1000))
+    print(fr, "total vértices de malha", len(ws), "(original", nv, ")", dict(c), "fundo mm", dict(fundo))

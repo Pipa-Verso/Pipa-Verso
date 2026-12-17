@@ -1,0 +1,15 @@
+=== CONFERIDOR porta_malas: 150 quadros (5.00 s a 30 fps)
+1) BIOMECÂNICA OK — todas as juntas dentro dos limites humanos
+   juntas mais perto do limite: Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_tornozelo -17.0° q72 (limite (-20, 35), folga 3.0°); Right_tornozelo -17.0° q72 (limite (-20, 35), folga 3.0°); Right_punho_lat +13.1° q87 (limite (-30, 30), folga 16.9°); Left_punho_lat +11.9° q107 (limite (-30, 30), folga 18.1°)
+   tornozelos: {'Right_tornozelo': (-17.0, 72), 'Left_tornozelo': (-17.0, 72)} | joelhos: {'Right_joelho_flex': (65.9, 62), 'Right_joelho_rot': (-11.7, 58), 'Left_joelho_flex': (65.9, 62), 'Left_joelho_rot': (11.7, 58)}
+2) torção braço (≤36°): OK {'R:ForeArmTwist3>Hand': (23.4, 39), 'R:ArmTwist3>ForeArmTwist1': (20.0, 8), 'R:ForeArmTwist1>ForeArmTwist2': (20.0, 42), 'R:ForeArmTwist2>ForeArmTwist3': (20.0, 8)}
+3) distorção da malha vs. linha de base das APROVADAS (arestas ≥3 mm; nº esmagadas<0,6/esticadas>1,5 e extremos por região): OK — nenhuma região pior que nas aprovadas
+   ombro/braço E 0.05 (q44)…1.82 (q61) [21 esmag/10 estic]; ombro/braço D 0.06 (q138)…2.11 (q33) [20 esmag/26 estic]; quadril/coxa D 0.17 (q61)…1.79 (q61) [15 esmag/13 estic]; quadril/bacia 0.17 (q61)…2.43 (q61) [43 esmag/60 estic]; quadril/coxa E 0.24 (q61)…1.83 (q61) [17 esmag/17 estic]; punho/mão D 0.34 (q21)…1.60 (q21) [24 esmag/4 estic]; tronco 0.39 (q33)…1.60 (q33) [4 esmag/2 estic]; punho/mão E 0.40 (q96)…1.57 (q96) [22 esmag/2 estic]
+4) colisão (mm): 
+4b) mão/antebraço × ROSTO: maior penetração 0.0 mm (q0 ) -> OK
+5) chão: maior penetração 0.0 mm (q64)
+   contato LeftPe [(0, 149)]: maior vão 0.9 mm (q19), mais fundo -0.0 mm (q75) -> OK
+   contato RightPe [(0, 149)]: maior vão 0.9 mm (q19), mais fundo -0.0 mm (q64) -> OK
+6) TREMOR: 4 [('LeftHand', 137), ('RightHand', 143), ('LeftLeg', 19), ('RightLeg', 19)]
+(conferidor 13 s)
+OK

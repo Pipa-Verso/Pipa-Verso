@@ -1,0 +1,3 @@
+import bpy, shutil
+a = bpy.data.actions["rolar"]; a.name = "rolar_APROVADA"; a.use_fake_user = True
+bpy.ops.wm.save_mainfile(); shutil.copy(bpy.data.filepath, bpy.data.filepath.replace(".blend", "_rolar_aprovada_2026-10-05.blend")); print("travada")

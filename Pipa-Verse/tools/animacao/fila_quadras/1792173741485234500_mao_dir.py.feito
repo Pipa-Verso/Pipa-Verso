@@ -1,0 +1,10 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+PH = g["PH"]; bio = g["bio"]
+for f in range(40): g["pose_cair_falta"](f, 40)
+pc, pa = g["palma_centro"]('Right'); e = (PH('RightHandMiddle1') - PH('RightHand')).normalized(); fa = (PH('RightHand') - PH('RightForeArm')).normalized()
+m = bio.medir()
+print("palma", tuple(round(v, 2) for v in pa), "| dedos", tuple(round(v, 2) for v in e), "| antebraço", tuple(round(v, 2) for v in fa), "| punho", round(m['Right_punho']), round(m['Right_punho_lat']))
+g["zerar"]()

@@ -1,0 +1,142 @@
+# REAÇÕES A GOLPE (15/10/2026) — esqueleto Genies, base = guarda APROVADA (kb_guarda_APROVADA q0) -> reação -> guarda.
+# Referência GTA IV (referencia/gta4_anim/luta.json), 30 fps = fps do projeto (quadro nosso = quadro GTA). NÃO copia curvas:
+# nossas chaves com o mesmo tempo, as mesmas fases e as poses-chave medidas na ficha. Deslocamentos da raiz escalados pelo
+# tamanho do corpo (quadril do Genies 0,745 m / pelve do GTA ~0,92 m = 0,81).
+#  REACAO = "cabeca": melee_unarmed_base/hit_jab (28 q, 0,9 s): impacto q0-2 (cabeça e tronco recuam), passo do pé da frente
+#           q4-12, pico q11, passo do pé de trás q12-19, fim da ação q20 (tronco volta à frente, pelve mais baixa), ajuste do
+#           pé da frente q22-25, guarda q27. Raiz: GTA -0,90 m para trás / +0,375 m para a direita -> aqui -0,73 / +0,30.
+#  REACAO = "tronco": melee_hits_common/hit_knee (48 q, 1,567 s): impacto q0-14 (curva para frente, mãos na barriga, pelve
+#           desce, recua), segura q14-20, ação 2 q20-26 (endireita), recuperação q26-47 até a guarda. Pés: D q1-10, E q10-17,
+#           E q23-36, D q35-44. Raiz: GTA -0,21 / +0,41 m -> -0,17 / +0,33.
+# LEIS: tornozelo ≤20 cima/≤35 baixo (o hit_jab passa 36° p/ baixo -> aqui o calcanhar é automático, ≤35); biomecânica e
+# colisão conferidas em todos os quadros pelo conferidor (gta4_luta/conferir_gta4.py, numa passada).
+import bpy, math
+from mathutils import Vector, Quaternion
+R_ = "D:/Pipa Verse/Pipa-Verse/tools/animacao/reacao_golpe/"
+g = {"__name__": "kb_base", "JOELHO_FORA": 0.05, "CALC_TRAS": 14.0}
+exec(compile(open(R_ + "base_reacao.py", encoding="utf-8").read(), R_ + "base_reacao.py", "exec"), g)
+G = g["G"]; P = g["P"]; Wm = g["Wm"]; pose = g["pose"]; spline = g["spline"]; upd = g["upd"]; ss = g["ss"]
+O, F, L, U = g["O"], g["F"], g["L"], g["U"]
+sc = bpy.context.scene
+REACAO = globals().get("REACAO", "cabeca")
+G.animation_data.use_nla = False
+for _w in bpy.context.window_manager.windows:
+    if _w.screen.is_animation_playing:
+        _a = [a for a in _w.screen.areas if a.type == 'VIEW_3D'][0]
+        with bpy.context.temp_override(window=_w, area=_a): bpy.ops.screen.animation_cancel(restore_frame=False)
+for pb in G.pose.bones: pb.matrix_basis.identity()
+upd()
+R0_S1 = Wm("Spine1").to_3x3().normalized()
+def fora_de(l): return L if l == "Left" else -L
+def suave(knots, t):                      # segmentos com velocidade zero em cada chave (pé plantado não escorrega)
+    if t <= knots[0][0]: return knots[0][1] * 1.0
+    for (t0, v0), (t1, v1) in zip(knots, knots[1:]):
+        if t <= t1: return v0 + (v1 - v0) * ss((t - t0) / (t1 - t0))
+    return knots[-1][1] * 1.0
+VV = lambda a, b, c: Vector((a, b, c))
+GL = VV(0.27, 0.01, 0.06); GR = VV(0.21, 0.01, 0.05); PG = VV(0.05, 0.34, -0.25)     # guarda (rel. ombro): punhos e cotovelo
+
+if REACAO == "cabeca":
+    NOME = "reacao_golpe_cabeca"; N = 28
+    C = dict(
+        hf=[(0, 0.0), (2, -0.045), (6, -0.17), (11, -0.37), (15, -0.55), (20, -0.70), (24, -0.73), (27, -0.73)],   # GTA: 94% do recuo no q20
+        hl=[(0, 0.0), (2, -0.02), (6, -0.07), (11, -0.15), (15, -0.22), (20, -0.285), (24, -0.30), (27, -0.30)],
+        hz=[(0, 0.0), (2, -0.005), (8, -0.02), (11, -0.025), (19, 0.012), (21, 0.004), (24, 0.0), (27, 0.0)],   # sobe na aterrissagem: perna de trás mais reta (calcanhar ≤ 40°, dedos não entram no chão)
+        inc=[(0, 0.0), (2, -33.0), (5, -30.0), (11, -12.0), (14, -5.0), (20, 2.0), (24, 1.0), (27, 0.0)],
+        gs=[(0, 0.0), (2, 8.0), (8, 5.0), (14, 0.0), (27, 0.0)],
+    )
+    CAB = dict(e=[(0, 0.0), (2, 62.0), (4, 55.0), (8, 40.0), (11, 30.0), (14, 20.0), (20, 6.0), (24, 1.0), (27, 0.0)],
+               la=[(0, 0.0), (2, 14.0), (6, 10.0), (12, 4.0), (20, 0.0), (27, 0.0)],
+               ro=[(0, 0.0), (2, -10.0), (8, -6.0), (16, -2.0), (27, 0.0)])
+    PES = {"Left": dict(f=[(0, 0.0), (4, 0.0), (12, -0.69), (22, -0.69), (25, -0.73), (27, -0.73)],
+                        l=[(0, 0.0), (4, 0.0), (12, -0.10), (22, -0.10), (25, -0.30), (27, -0.30)],
+                        z=[(0, 0.0), (4, 0.0), (8, 0.07), (12, 0.0), (22, 0.0), (23.5, 0.035), (25, 0.0), (27, 0.0)]),
+           "Right": dict(f=[(0, 0.0), (12, 0.0), (19, -0.73), (27, -0.73)],
+                         l=[(0, 0.0), (12, 0.0), (19, -0.30), (27, -0.30)],
+                         z=[(0, 0.0), (12, 0.0), (15.5, 0.07), (19, 0.0), (27, 0.0)])}
+    W_B = [(0, 0.0), (2, 1.0), (21, 1.0), (26, 0.0), (27, 0.0)]
+    BRACOS = {"Left": dict(rel="ombro", w=W_B,
+                           traj=[(0, GL), (2, VV(0.22, 0.10, 0.15)), (6, VV(0.17, 0.22, 0.17)), (11, VV(0.14, 0.30, 0.20)), (14, VV(0.15, 0.28, 0.17)),
+                                 (19, VV(0.22, 0.12, 0.09)), (24, VV(0.27, 0.02, 0.06)), (27, GL)],
+                           polo=[(0, PG), (6, VV(0.0, 0.45, -0.10)), (14, VV(0.0, 0.45, -0.12)), (22, PG), (27, PG)]),
+              "Right": dict(rel="ombro", w=W_B,
+                            traj=[(0, GR), (2, VV(0.18, 0.08, 0.13)), (8, VV(0.19, 0.12, 0.04)), (11, VV(0.20, 0.12, 0.0)), (16, VV(0.21, 0.08, 0.03)),
+                                  (22, VV(0.21, 0.02, 0.05)), (27, GR)],
+                            polo=[(0, PG), (27, PG)])}
+else:
+    NOME = "reacao_golpe_tronco"; N = 48
+    C = dict(
+        # v2: o pé da FRENTE recua primeiro (q1-9) e o de trás depois (q9-17) — no v1 o quadril recuava com o pé da frente
+        #     plantado e a perna não alcançava (tornozelo 42°, quadril -77°). Recuo máx. 0,38 m (v3) (GTA 0,62 x 0,81 = 0,50, limitado
+        #     pelo alcance da perna); pelve desce 3 cm (GTA 5,3 escalado: com mais, o calcanhar de trás passa de 40° e os dedos entram no chão)
+        hf=[(0, 0.0), (3, -0.05), (8, -0.18), (14, -0.36), (20, -0.38), (26, -0.34), (33, -0.25), (40, -0.19), (47, -0.17)],
+        hl=[(0, 0.0), (3, -0.03), (8, -0.13), (14, -0.22), (20, -0.24), (33, -0.29), (42, -0.33), (47, -0.33)],
+        hz=[(0, 0.0), (3, -0.012), (8, -0.025), (14, -0.03), (20, -0.028), (26, -0.015), (36, -0.004), (47, 0.0)],
+        inc=[(0, 0.0), (3, 19.0), (8, 36.0), (14, 42.0), (20, 30.0), (23, 14.0), (26, 3.0), (30, 0.0), (47, 0.0)],
+        gs=[(0, 0.0), (4, -6.0), (14, -4.0), (26, 0.0), (47, 0.0)],
+    )
+    CAB = dict(e=[(0, 0.0), (4, -10.0), (14, -26.0), (20, -18.0), (26, -2.0), (30, 0.0), (47, 0.0)], la=[(0, 0.0), (47, 0.0)], ro=[(0, 0.0), (47, 0.0)])
+    PES = {"Left": dict(f=[(0, 0.0), (1, 0.0), (10, -0.42), (23, -0.42), (33, -0.17), (47, -0.17)],
+                        l=[(0, 0.0), (1, 0.0), (10, -0.08), (23, -0.08), (33, -0.33), (47, -0.33)],
+                        z=[(0, 0.0), (1, 0.0), (5.5, 0.05), (10, 0.0), (23, 0.0), (28, 0.06), (33, 0.0), (47, 0.0)]),
+           "Right": dict(f=[(0, 0.0), (10, 0.0), (17, -0.30), (33, -0.30), (42, -0.17), (47, -0.17)],
+                         l=[(0, 0.0), (10, 0.0), (17, -0.20), (33, -0.20), (42, -0.33), (47, -0.33)],
+                         z=[(0, 0.0), (10, 0.0), (13.5, 0.05), (17, 0.0), (33, 0.0), (37.5, 0.05), (42, 0.0), (47, 0.0)])}
+    # braços escalonados (o v1 cruzava um braço no outro na ida e na volta): esquerda chega primeiro, direita depois e sai antes
+    BRACOS = {"Left": dict(rel="barriga", w=[(0, 0.0), (4, 1.0), (28, 1.0), (38, 0.0), (47, 0.0)],
+                           traj=[(0, VV(0.20, 0.10, -0.07)), (47, VV(0.20, 0.10, -0.07))],
+                           polo=[(0, VV(-0.05, 0.32, -0.20)), (47, VV(-0.05, 0.32, -0.20))]),
+              "Right": dict(rel="barriga", w=[(0, 0.0), (3, 0.0), (8, 1.0), (24, 1.0), (33, 0.0), (47, 0.0)],
+                            traj=[(0, VV(0.20, 0.12, 0.08)), (47, VV(0.20, 0.12, 0.08))],
+                            polo=[(0, VV(-0.05, 0.32, -0.20)), (47, VV(-0.05, 0.32, -0.20))])}
+for k, v in globals().get("AJUSTE", {}).items():           # ajustes pontuais vindos da fila (sem reescrever o roteiro)
+    exec(k + " = v")
+
+def canais(fr):
+    X = {"fase": 0, "olhar": False, "calc_max": 75, "punho_novo": False, "p_auto": True}
+    for k, kn in C.items(): X[k] = spline(kn, fr)
+    X["cab"] = (spline(CAB["e"], fr), spline(CAB["la"], fr), spline(CAB["ro"], fr))
+    X["pe"] = {l: (suave(d["f"], fr), suave(d["l"], fr), max(0.0, suave(d["z"], fr)), 0.0, 0.0) for l, d in PES.items()}
+    return X
+
+old = bpy.data.actions.get(NOME)
+if old: bpy.data.actions.remove(old)
+acao = bpy.data.actions.new(NOME); acao.use_fake_user = True; G.animation_data.action = None
+quadros = []; LOG = []
+for fr in range(N):
+    X = canais(fr)
+    pose(fr, X)                                            # 1ª passada: onde ficam ombros e tronco neste quadro
+    X["braco"] = {}
+    for l, s in BRACOS.items():
+        w = min(1.0, max(0.0, spline(s["w"], fr))); r = spline(s["traj"], fr); q = spline(s["polo"], fr); sh = P(l + "Arm")
+        if s["rel"] == "barriga":
+            Rb = Wm("Spine1").to_3x3().normalized() @ R0_S1.inverted()
+            ef, eo, eu = (Rb @ F).normalized(), (Rb @ fora_de(l)).normalized(), (Rb @ U).normalized()
+            alvo = P("Spine1") + ef * r.x + eo * r.y + eu * r.z; polo = sh + ef * q.x + eo * q.y + eu * q.z
+        else:
+            alvo = sh + F * r.x + fora_de(l) * r.y + U * r.z; polo = sh + F * q.x + fora_de(l) * q.y + U * q.z
+        X["braco"][l] = (w, alvo, None, polo)
+    info = pose(fr, X)
+    LOG.append((fr, info["Left"], info["Right"], info["LeftM"], info["RightM"]))
+    quadros.append({pb.name: pb.matrix_basis.copy() for pb in G.pose.bones})
+G.animation_data.action = acao
+for fr, q in enumerate(quadros):
+    for pb in G.pose.bones:
+        if pb.name.endswith("Bind") and "ForeArmTwist" not in pb.name: continue   # (torção do antebraço é animada)
+        pb.matrix_basis = q[pb.name]
+        pb.keyframe_insert("location", frame=fr)
+        pb.keyframe_insert("rotation_quaternion" if pb.rotation_mode == 'QUATERNION' else "rotation_euler", frame=fr)
+sc.frame_start = 0; sc.frame_end = N - 1; sc.frame_set(0)
+print(NOME, N, "quadros (%.3f s a %d fps)" % (N / sc.render.fps, sc.render.fps))
+for r in LOG: print("  q%02d pé E (calc°, tz°, erro m) %s | pé D %s | erro mão E %.3f D %.3f" % r)
+
+# ---- emendas com a guarda aprovada: q0 = guarda q0; último quadro = guarda q0 deslocada (mesma pose)
+def pos(a, fr):
+    G.animation_data.action = bpy.data.actions[a]; sc.frame_set(fr)
+    return {pb.name: (G.matrix_world @ pb.head).copy() for pb in G.pose.bones if not pb.name.endswith("Bind")}
+A0, B0 = pos(NOME, 0), pos("kb_guarda_APROVADA", 0)
+print("emenda q0 com kb_guarda_APROVADA q0: %.1f mm" % (max((A0[k] - B0[k]).length for k in A0) * 1000))
+A1 = pos(NOME, N - 1); D = A1["Hips"] - B0["Hips"]
+print("fim: deslocamento da raiz %.3f m p/ trás, %.3f m p/ a direita | diferença de pose p/ a guarda deslocada: %.1f mm" % (
+    -D.dot(F), -D.dot(L), max((A1[k] - D - B0[k]).length for k in A1) * 1000))
+G.animation_data.action = acao; sc.frame_set(0)

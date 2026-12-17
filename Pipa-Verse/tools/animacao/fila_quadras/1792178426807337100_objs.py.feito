@@ -1,0 +1,5 @@
+import bpy
+G = bpy.data.objects["Genies"]
+for o in bpy.data.objects:
+    if o.type == 'MESH' and (o.parent == G or any(m.type == 'ARMATURE' and m.object == G for m in o.modifiers)):
+        print(o.name, len(o.data.vertices), "visível" if o.visible_get() else "oculto", [vg.name for vg in o.vertex_groups][:3])

@@ -1,0 +1,16 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "basquete_defs", "exec"), g)
+PH = g["PH"]; FWD, RIGHT, UP = g["FWD"], g["RIGHT"], g["UP"]; tp = g["torcao_par"]; T = g["TORCAO"]; bio = g["bio"]
+def dirb(l):
+    d = (PH(l+'ForeArm') - PH(l+'Arm')).normalized(); a = (PH(l+'Hand') - PH(l+'ForeArm')).normalized()
+    return f"braço f{d.dot(FWD):+.2f} l{d.dot(RIGHT):+.2f} u{d.dot(UP):+.2f} | ante f{a.dot(FWD):+.2f} l{a.dot(RIGHT):+.2f} u{a.dot(UP):+.2f}"
+def tor(l): return [round(tp(a,b)) for a,b in ((l+'ArmTwist3Bind',l+'ForeArmTwist1Bind'),(l+'ForeArmTwist1Bind',l+'ForeArmTwist2Bind'),(l+'ForeArmTwist2Bind',l+'ForeArmTwist3Bind'),(l+'ForeArmTwist3Bind',l+'Hand'))]
+for args in ((0,0,0),(90,0,0),(160,12,14),(0,90,0),(35,28,70),(90,0,90)):
+    g["zerar"](); g["braco_fk"]('Right', *args); m = bio.medir()
+    print(args, dirb('Right'), "| med ombro", round(m['Right_ombro_flex']), round(m['Right_ombro_abd']), "cot", round(m['Right_cotovelo_flex']), "úmero", round(T.get('Right',{}).get('umero',0)))
+for f in (0, 5, 9, 14):
+    g["zerar"](); e, bola, cont = g["pose_drible_parado"](f, 36); m = bio.medir(); fo = bio.fora(m)
+    print("drible q", f, "dist mão-bola", round((PH('RightHand')-bola).length,3), "cont", {k: round(v*1000,1) for k,v in cont.items()}, "tor D", tor('Right'), "tor E", tor('Left'), T.get('Right'), "fora", fo)
+g["zerar"]()

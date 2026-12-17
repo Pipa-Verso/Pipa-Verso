@@ -1,0 +1,20 @@
+using PipaVerse.Demo;
+using PipaVerse.Historia;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Chuva, etapa 1 (18/10/2026): o Eduardo pediu que nunca chova durante missão ou cutscene. Aqui o Jogo diz ao
+    /// ChuvaClima quando está em uma: missão da campanha (MotorHistoria), Prólogo, menu/criação/cutscene 1 (tela fora do jogo)
+    /// e as fases da missão introdutória da demo (Digo).
+    /// </summary>
+    public partial class Jogo
+    {
+        /// <summary>true = não pode chover agora (missão, cena ou fora do jogo).</summary>
+        public bool BloqueiaChuva =>
+            MotorHistoria.EmMissao
+            || emPrologo
+            || tela == TelaDemo.Menu || tela == TelaDemo.Criacao
+            || (missao != null && missao.fase != Missao.Fase.Inativa && missao.fase != Missao.Fase.Livre);
+    }
+}

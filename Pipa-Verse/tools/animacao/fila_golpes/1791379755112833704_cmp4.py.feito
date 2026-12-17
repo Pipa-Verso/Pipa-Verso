@@ -1,0 +1,16 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.use_nla = False
+PERNA = ("UpLeg", "Leg", "Foot", "Toe")
+def pos(a, fr):
+    G.animation_data.action = bpy.data.actions[a]; sc.frame_set(fr)
+    return {pb.name: (G.matrix_world @ pb.head).copy() for pb in G.pose.bones if not pb.name.endswith("Bind")}
+for gp in ("circular", "jab", "direto", "gancho", "uppercut"):
+    n = int(bpy.data.actions["kb_" + gp].frame_range[1]) + 1; mc = (0, ""); mp = 0
+    for fr in range(n):
+        A, Bq = pos("kb_" + gp, fr), pos("kb_%s_APROVADA" % gp, fr)
+        for k in A:
+            d = (A[k] - Bq[k]).length
+            if any(t in k for t in PERNA): mp = max(mp, d)
+            elif d > mc[0]: mc = (d, "%s q%d" % (k, fr))
+    q0 = pos("kb_" + gp, 0); g0 = pos("kb_guarda_APROVADA", 0); m0 = max((q0[k] - g0[k]).length for k in q0)
+    print("%-8s corpo (sem pernas) muda no máx %.1f mm (%s) | pernas até %.0f mm | q0 x guarda nova %.1f mm" % (gp, mc[0] * 1000, mc[1], mp * 1000, m0 * 1000))

@@ -1,0 +1,11 @@
+import bpy
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/kb/golpe.py"
+for gp in ("gancho", "direto"):
+    g = {"__name__": "__main__", "GOLPE": gp, "JOELHO_FORA": 0.05}
+    exec(compile(open(f, encoding="utf-8").read(), f, "exec"), g)
+    bb = g["base"] if "base" in g else None
+    G = g["G"]; G.animation_data.action = None; P = g["P"]
+    X = g["canais"](0); print(gp, "X q0:", {k: (round(v, 3) if isinstance(v, float) else v) for k, v in X.items() if k not in ("pe",)}, X["pe"])
+    for fr in (0, 4, 6, 9):
+        X = g["canais"](fr); info = g["pose"](fr, X)
+        print(" ", gp, fr, "info R (p, tz, erro):", info["Right"])

@@ -1,0 +1,13 @@
+import bpy
+from mathutils import Vector
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene
+act = G.animation_data.action; G.animation_data.action = None
+for pb in G.pose.bones: pb.matrix_basis.identity()
+bpy.context.view_layer.update()
+W = G.matrix_world; P = lambda b: W @ G.pose.bones[b].head
+F = P("LeftToeBase") - P("LeftFoot"); F.z = 0; print("F", F.normalized(), "G loc", W.translation, "G rot", G.rotation_euler[:], "escala", G.scale[:])
+ref = bpy.data.objects["laje_escalar_ref"]; bb = [ref.matrix_world @ Vector(c) for c in ref.bound_box]
+print("caixa x", min(b.x for b in bb), max(b.x for b in bb), "y", min(b.y for b in bb), max(b.y for b in bb), "z", max(b.z for b in bb))
+G.animation_data.action = act
+for fr in (0, 34, 72, 124):
+    sc.frame_set(fr); print(fr, "quadril", tuple(round(x, 2) for x in P("Hips")), "pé E", tuple(round(x, 2) for x in P("LeftFoot")), "mão E", tuple(round(x, 2) for x in P("LeftHand")))

@@ -1,0 +1,11 @@
+import bpy
+sc=bpy.context.scene; G=bpy.data.objects["Genies"]; c=bpy.data.objects["Celular_filmar"]
+ad=G.animation_data; old=ad.action; oldf=sc.frame_current
+ad.action=bpy.data.actions["filmar"]
+if not c.animation_data: c.animation_data_create()
+c.animation_data.action=bpy.data.actions["filmar_celular"]
+sc.frame_set(60); bpy.context.view_layer.update()
+mao=G.pose.bones["RightHand"]; p=(G.matrix_world@mao.head)
+print("dist celular-mao D (m):", round((c.matrix_world.translation-p).length,3), "pai:", c.parent.name if c.parent else None)
+ad.action=old; sc.frame_set(oldf)
+bpy.ops.wm.save_mainfile(); print("salvo")

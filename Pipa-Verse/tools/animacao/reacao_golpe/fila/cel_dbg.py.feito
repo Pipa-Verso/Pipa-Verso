@@ -1,0 +1,10 @@
+import bpy
+G=bpy.data.objects["Genies"]; c=bpy.data.objects["Celular_filmar"]
+a=bpy.data.actions["filmar_celular"]
+try:
+    fc=[(f.data_path,f.array_index) for f in a.fcurves][:12]
+except Exception:
+    fc=[(f.data_path,f.array_index) for l in a.layers for s in l.strips for cb in s.channelbags for f in cb.fcurves][:12]
+print("fcurves", fc)
+print("G loc", tuple(round(v,3) for v in G.matrix_world.translation), "cel parent", c.parent, c.parent_type, c.parent_bone, "constraints", [k.type for k in c.constraints])
+print("cel loc", tuple(round(v,3) for v in c.matrix_world.translation))

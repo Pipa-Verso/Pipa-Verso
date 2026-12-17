@@ -1,0 +1,11 @@
+import bpy
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; P = G.pose.bones
+G.animation_data.action = bpy.data.actions["bq_drible_andando"]
+pos = {}
+for f in range(0, 37):
+    sc.frame_set(f); W = G.matrix_world; pos[f] = {b: (W @ P[b].head).copy() for b in ("LeftFoot", "RightFoot", "RightHand")}
+for b in ("LeftFoot", "RightFoot", "RightHand"):
+    print(b)
+    for f in list(range(0, 5)) + list(range(16, 23)) + list(range(30, 36)):
+        v = pos[f][b]; d = pos[min(f+1,36)][b] - v
+        print(f"  q{f} x{v.x:+.3f} y{v.y:+.3f} z{v.z:.3f}  passo {d.length*1000:5.1f} mm  dz {d.z*1000:+5.1f}")

@@ -1,0 +1,8 @@
+import bpy
+A = bpy.data.actions
+v = A.get("kb_joelhada_APROVADA")
+if v: A.remove(v)
+c = A["kb_joelhada"].copy(); c.name = "kb_joelhada_APROVADA"; c.use_fake_user = True
+bpy.ops.wm.save_mainfile()
+bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath.replace(".blend", "_kb_TODOS_aprovados_2026-10-07.blend"), copy=True)
+print("aprovadas:", sorted(a.name for a in A if a.name.startswith("kb_") and a.name.endswith("APROVADA")))

@@ -1,0 +1,16 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+bio = g["bio"]; C = g["CORPO"]; DONO = g["DONO"]; R = g["R_B"]
+def folga(b):
+    dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world
+    d = min((M @ me.vertices[i].co - b).length for i in range(len(me.vertices)) if not DONO[i].startswith(('RightHand', 'LeftHand')))
+    C.evaluated_get(dg).to_mesh_clear(); return (d - R) * 1000
+for fw in (0.12, 0.20, 0.28):
+    for lt in (0.32, 0.38, 0.44):
+        g["PRO_BXY"] = (fw, lt); g["_CX"].clear(); res = []
+        for f in (0, 3, 5, 9, 11):
+            e, b, c = g["pose_drible_protegido"](f, 30); m = bio.medir(); res.append((m['Right_cotovelo_flex'], folga(b)))
+        print(f"fwd {fw:.2f} lat {lt:.2f} | cotovelo {min(r[0] for r in res):.0f}–{max(r[0] for r in res):.0f}° | menor folga bola×corpo {min(r[1] for r in res):+.0f} mm")
+g["zerar"]()

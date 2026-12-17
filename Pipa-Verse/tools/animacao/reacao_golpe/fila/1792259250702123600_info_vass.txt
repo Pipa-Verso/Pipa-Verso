@@ -1,0 +1,13 @@
+tipo MESH pai None  dims (0.413, 0.073, 1.5) escala (1.0, 1.0, 1.0)
+filhos []
+bbox local min [-0.207 -0.037  0.   ] max [0.207 0.037 1.5  ] nverts 109
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\fila_reacao.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\reacao_golpe\fila\1792259250702123600_info_vass.py", line 13, in <module>
+    c = sel[:, oth].mean(0); r = np.linalg.norm(sel[:, oth] - c, axis=1); print("eixo", ax, "raio cabo (local)", r.max().round(4), "centro", c.round(3))
+                                                                                                                 ~~~~~^^
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\python\Lib\site-packages\numpy\_core\_methods.py", line 43, in _amax
+    return umr_maximum(a, axis, None, out, keepdims, initial, where)
+ValueError: zero-size array to reduction operation maximum which has no identity

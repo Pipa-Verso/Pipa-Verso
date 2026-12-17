@@ -1,0 +1,83 @@
+{
+ "pose": "pose_pes_19_goleiro_ponte__0x743",
+ "acao": "PES_19_goleiro_ponte__0x743_APROVADA",
+ "pasta": "19_goleiro_ponte",
+ "variante": "0x743",
+ "principal": false,
+ "animacao": "Ponte",
+ "clipe_id": "0x743",
+ "fps": 30,
+ "quadros": 93,
+ "contatos": [
+  {
+   "quadro": 8,
+   "parte": "mãos",
+   "vel_parte_rel_quadril_m_s": 0.94,
+   "janela": [
+    4,
+    12
+   ],
+   "origem": "tabela 0x38 do clipe"
+  }
+ ],
+ "fases": [
+  {
+   "fase": "preparação/impulso",
+   "de": 0,
+   "ate": 2,
+   "duracao_s": 0.067
+  },
+  {
+   "fase": "voo até a bola",
+   "de": 2,
+   "ate": 8,
+   "duracao_s": 0.2
+  },
+  {
+   "fase": "queda",
+   "de": 8,
+   "ate": 24,
+   "duracao_s": 0.533
+  },
+  {
+   "fase": "no chão / segurando",
+   "de": 24,
+   "ate": 92,
+   "duracao_s": 2.267
+  }
+ ],
+ "eventos": [
+  {
+   "evento": "impulso (último quadro com pé no chão)",
+   "quadro": 2,
+   "tempo_s": 0.067
+  },
+  {
+   "evento": "contato das mãos com a bola",
+   "quadro": 8,
+   "tempo_s": 0.267
+  },
+  {
+   "evento": "quadril toca o chão (< 0,35 m)",
+   "quadro": 24,
+   "tempo_s": 0.8
+  },
+  {
+   "evento": "quadril mais baixo (0.15 m)",
+   "quadro": 26,
+   "tempo_s": 0.867
+  }
+ ],
+ "bola_referencia": {
+  "quadro": 8,
+  "parte": "mãos",
+  "centro": [
+   0.0767,
+   1.92,
+   0.3528
+  ],
+  "raio_m": 0.11,
+  "espaco": "armature do avatar (mesmo do 'quadril' do pose), eixos do Unity"
+ },
+ "fonte": "PES 2013 (referência medida), aprovada pelo Eduardo no Blender em 15/10/2026 (futebol_pes_aprovada_2026-10-15.blend)"
+}

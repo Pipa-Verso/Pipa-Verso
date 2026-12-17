@@ -1,0 +1,9 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.use_nla = False
+def pos(acao, fr):
+    G.animation_data.action = bpy.data.actions[acao]; sc.frame_set(fr)
+    return {pb.name: (G.matrix_world @ pb.head).copy() for pb in G.pose.bones if not pb.name.endswith("Bind")}
+for a, fr in (("kb_circular", 0), ("kb_circular", 29), ("kb_jab_APROVADA", 0), ("kb_uppercut_APROVADA", 0)):
+    A = pos(a, fr); B = pos("kb_guarda_APROVADA", 0)
+    m = max(((A[k] - B[k]).length, k) for k in A)
+    print(a, fr, "x guarda q0: %.1f mm em %s" % (m[0] * 1000, m[1]))

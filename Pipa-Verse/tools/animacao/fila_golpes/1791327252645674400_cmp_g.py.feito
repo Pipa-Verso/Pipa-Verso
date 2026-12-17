@@ -1,0 +1,11 @@
+import bpy
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; ad = G.animation_data
+print("use_nla", ad.use_nla, "trilhas", [(t.name, t.mute) for t in ad.nla_tracks])
+pos = {}
+ad.use_nla = False
+for nome in ("kb_guarda_APROVADA", "kb_gancho", "kb_direto_APROVADA", "kb_jab_APROVADA"):
+    ad.action = bpy.data.actions[nome]; sc.frame_set(0)
+    pos[nome] = {pb.name: (G.matrix_world @ pb.head).copy() for pb in G.pose.bones if not pb.name.endswith("Bind")}
+for b in ("kb_gancho", "kb_direto_APROVADA", "kb_jab_APROVADA"):
+    d = max(((pos["kb_guarda_APROVADA"][k] - pos[b][k]).length, k) for k in pos[b]); print("quadro 0 guarda x", b, "%.1f mm" % (d[0] * 1000), d[1])
+ad.action = None

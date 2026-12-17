@@ -1,0 +1,523 @@
+﻿using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Cysharp.Threading.Tasks;
+using PipaVerse.AvatarProprio;
+#if GENIES_PACOTE
+using Genies.Sdk;
+#endif
+
+namespace PipaVerse.Avatares
+{
+    /// <summary>
+    /// Avatar do jogador e dos moradores, com Animator próprio. 13/10/2026: montado pelo catálogo PRÓPRIO (AvatarProprio, engenharia
+    /// reversa do Genies) — tudo local, sem SDK e sem internet; as fichas continuam no mesmo formato. O caminho de espelhamento é
+    /// exclusivo dos NPCs legados.
+    /// </summary>
+    public class AvatarJogador : MonoBehaviour
+    {
+        /// <summary>true quando o catálogo próprio de avatares está no projeto.</summary>
+        public static bool Disponivel => CatalogoAvatar.Instancia != null;
+
+        /// <summary>Raiz do avatar visível (null enquanto não houver avatar Genies).</summary>
+        public Transform Raiz { get; private set; }
+        public Animator AnimatorVisivel { get; private set; }
+        public bool Pronto => Raiz != null && (jogador != null
+            ? AnimatorVisivel != null && jogador.personagem != null && jogador.personagem.Animator == AnimatorVisivel
+            : npcProprio != null ? AnimatorVisivel != null && npcProprio.Animator == AnimatorVisivel
+            : espelho != null && espelho.Ativo);
+
+        /// <summary>
+        /// NPC só Genies (08/10/2026, Eduardo: "não quero avatar meshy de npc mais, é genies agora"): o Personagem do morador anima
+        /// direto o esqueleto do Genies com as animações aprovadas do jogador (AnimacoesJogadorGenies), como no jogador — sem motor
+        /// Meshy nem espelho de pose. A raiz do Genies fica presa no morador; a altura vem de <see cref="alturaAlvo"/> (ficha) ou
+        /// <paramref name="alturaModelo"/> (o modelo antigo, medido antes de sumir), pela cadeia do esqueleto.
+        /// </summary>
+        public void UsarRigProprioNpc(Personagem p, float alturaModelo)
+        {
+            if (Raiz == null || AnimatorVisivel == null || AnimatorVisivel.avatar == null || !AnimatorVisivel.avatar.isValid) return;
+            var clipes = Resources.LoadAll<AnimationClip>("AnimacoesJogadorGenies");
+            if (clipes.Length == 0) return;
+            npcProprio = p;
+            Raiz.SetParent(p.transform, false);
+            Raiz.localPosition = Vector3.zero;
+            Raiz.localRotation = Quaternion.identity;
+            Raiz.localScale = Vector3.one;
+            float alvo = (alturaAlvo > 0.5f ? alturaAlvo : alturaModelo) * escala;
+            float cadeia = Cadeia(AnimatorVisivel);               // em metros do mundo (já com a escala do morador)
+            if (alvo > 0.5f && cadeia > 0.3f) Raiz.localScale = Vector3.one * Mathf.Clamp(alvo / (cadeia * AlturaPorCadeia), 0.4f, 1.6f);
+            p.npcGenies = true;
+            p.UsarHumanoide(AnimatorVisivel, clipes);
+            quadrilVinculado = AnimatorVisivel.GetBoneTransform(HumanBodyBones.Hips);
+            avatarVinculado = AnimatorVisivel.avatar;
+        }
+
+        Personagem npcProprio;
+        /// <summary>Chamado quando um avatar novo fica pronto (true) ou falha (false).</summary>
+        public event Action<bool> AoCarregar;
+
+        EspelhoHumanoide espelho;
+        Transform motor;
+        UnityEngine.Avatar avatarMotor;
+        readonly List<Renderer> motorRenderers = new List<Renderer>();
+        static readonly Dictionary<string, UnityEngine.Avatar> avataresMotor = new Dictionary<string, UnityEngine.Avatar>();
+        int camada;
+        Jogador jogador;
+        Transform quadrilVinculado;
+        UnityEngine.Avatar avatarVinculado;
+
+        public void ConfigurarJogador(Jogador alvo)
+        {
+            jogador = alvo;
+            camada = Tri.CamadaJogador;
+            Vincular();
+        }
+
+        public void Configurar(int camadaJogador) => camada = camadaJogador;
+
+        /// <summary>NPCs: escala o avatar Genies para a altura do modelo original (crianças, adultos).</summary>
+        public bool igualarAltura;
+
+        /// <summary>Multiplica a altura igualada (ex.: senhora mais baixa que o modelo original).</summary>
+        public float escala = 1f;
+
+        /// <summary>Altura em metros do morador (da imagem de referência). 0 = altura do modelo original.</summary>
+        public float alturaAlvo;
+
+        // todos os avatares Genies têm o mesmo esqueleto: 1,183 m de cadeia (quadril→cabeça + perna)
+        // para ~1,60 m em pé com cabelo; a cadeia não muda com a pose (sentado, agachado)
+        const float AlturaPorCadeia = 1.35f;
+
+        /// <summary>
+        /// Vínculo legado usado pelos NPCs. O player não deve depender deste
+        /// caminho: suas animações precisam ser aplicadas no esqueleto Genies.
+        /// </summary>
+        public void DefinirMotor(Transform raizMotor, string chaveModelo)
+        {
+            if (jogador != null) throw new InvalidOperationException("Player Genies não aceita rig Meshy como motor");
+            motor = raizMotor;
+            if (!avataresMotor.TryGetValue(chaveModelo, out avatarMotor) || avatarMotor == null)
+            {
+                avatarMotor = EsqueletoHumano.Construir(raizMotor);
+                avataresMotor[chaveModelo] = avatarMotor;
+            }
+            motorRenderers.Clear();
+            // só o corpo do modelo some: objetos na mão (vassoura, lata, celular) continuam
+            motorRenderers.AddRange(raizMotor.GetComponentsInChildren<SkinnedMeshRenderer>(true));
+            Vincular();
+        }
+
+        void Vincular()
+        {
+            if (jogador != null)
+            {
+                if (Raiz == null || AnimatorVisivel == null || AnimatorVisivel.avatar == null || !AnimatorVisivel.avatar.isValid) return;
+                var clipes = Resources.LoadAll<AnimationClip>("AnimacoesJogadorGenies");
+                if (clipes.Length == 0) { Debug.LogError("Biblioteca de animações do player Genies ausente"); return; }
+                foreach (var c in clipes) if (!c.humanMotion) { Debug.LogError("Clipe não humanoide no player: " + c.name); return; }
+                Raiz.SetParent(jogador.transform, false);
+                Raiz.localPosition = Vector3.zero;
+                Raiz.localRotation = Quaternion.identity;
+                var p = jogador.GetComponent<Personagem>();
+                jogador.personagem = p;
+                p.UsarHumanoide(AnimatorVisivel, clipes);
+                quadrilVinculado = AnimatorVisivel.GetBoneTransform(HumanBodyBones.Hips);
+                avatarVinculado = AnimatorVisivel.avatar;
+                Debug.Log("GENIES_RIG_PROPRIO: Animator e ossos do SDK; nenhum motor Meshy");
+                return;
+            }
+            if (motor == null || avatarMotor == null || Raiz == null || AnimatorVisivel == null) { MostrarMotor(true); return; }
+            if (espelho == null) espelho = Raiz.gameObject.AddComponent<EspelhoHumanoide>();
+            if (igualarAltura)
+            {
+                // o motor ainda está visível aqui: a caixa dele está em dia
+                if (alturaMotor <= 0f) alturaMotor = Altura(motor, motorRenderers);
+                medirEm = 3; // o avatar Genies só tem a caixa certa depois de seguir o motor por uns quadros
+            }
+            espelho.Configurar(avatarMotor, motor, AnimatorVisivel, Raiz);
+            MostrarMotor(!espelho.Ativo);
+        }
+
+        float alturaMotor;
+
+        /// <summary>Altura do topo das malhas acima dos pés.</summary>
+        static float Altura(Transform raiz, IEnumerable<Renderer> rs)
+        {
+            float topo = float.MinValue;
+            foreach (var r in rs) if (r != null) topo = Mathf.Max(topo, r.bounds.max.y);
+            return topo == float.MinValue ? 0f : topo - raiz.position.y;
+        }
+
+        int medirEm;
+
+        void LateUpdate()
+        {
+            if (jogador != null && Raiz != null && (quadrilVinculado == null || AnimatorVisivel == null || AnimatorVisivel.avatar != avatarVinculado))
+            {
+                foreach (var a in Raiz.GetComponentsInChildren<Animator>(true))
+                    if (a.avatar != null && a.avatar.isValid && a.avatar.isHuman) { AnimatorVisivel = a; break; }
+                Vincular();
+                if (Pronto) AoCarregar?.Invoke(true);
+            }
+            if (jogador != null && Raiz != null) GarantirDesenho();
+            // NPC só Genies: se o Genies remontou o esqueleto, religa o Personagem no Animator novo
+            if (npcProprio != null && Raiz != null && (quadrilVinculado == null || AnimatorVisivel == null || AnimatorVisivel.avatar != avatarVinculado))
+            {
+                foreach (var a in Raiz.GetComponentsInChildren<Animator>(true))
+                    if (a.avatar != null && a.avatar.isValid && a.avatar.isHuman) { AnimatorVisivel = a; break; }
+                if (AnimatorVisivel != null && AnimatorVisivel.avatar != null && AnimatorVisivel.avatar.isValid)
+                {
+                    var esc = Raiz.localScale;
+                    npcProprio.UsarHumanoide(AnimatorVisivel, Resources.LoadAll<AnimationClip>("AnimacoesJogadorGenies"));
+                    Raiz.localScale = esc;
+                    quadrilVinculado = AnimatorVisivel.GetBoneTransform(HumanBodyBones.Hips);
+                    avatarVinculado = AnimatorVisivel.avatar;
+                }
+            }
+            if (medirEm > 0 && --medirEm == 0) IgualarAltura();
+        }
+
+        bool avisouMalha;
+
+        /// <summary>
+        /// A malha nativa nasce depois do esqueleto e o Unity a descarta se a caixa
+        /// estiver longe dos ossos. Mantém a camada do jogador e desenha sempre.
+        /// </summary>
+        void GarantirDesenho()
+        {
+            if ((Raiz.position - jogador.transform.position).sqrMagnitude > 4f)
+            {
+                Raiz.SetParent(jogador.transform, false);
+                Raiz.localPosition = Vector3.zero;
+                Raiz.localRotation = Quaternion.identity;
+            }
+            int n = 0, verts = 0;
+            var shaders = "";
+            foreach (var t in Raiz.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "BrilhoOlho") { Destroy(t.gameObject); continue; }
+                if (t.gameObject.layer != camada) t.gameObject.layer = camada;
+            }
+            foreach (var r in Raiz.GetComponentsInChildren<Renderer>(true))
+            {
+                n++;
+                if (visivel && !r.enabled) r.enabled = true;
+                if (r is SkinnedMeshRenderer smr)
+                {
+                    smr.updateWhenOffscreen = true;
+                    if (smr.sharedMesh != null) verts += smr.sharedMesh.vertexCount;
+                }
+                var sh = r.sharedMaterial != null && r.sharedMaterial.shader != null ? r.sharedMaterial.shader.name : "";
+                if (sh.Length > 0 && shaders.Length < 180) shaders += sh + ";";
+            }
+            if (!avisouMalha && (verts > 0 || Time.unscaledTime > 8f))
+            {
+                avisouMalha = true;
+                Debug.Log($"Genies malha: renderers={n} verts={verts} shader={shaders} pos={Raiz.position} escala={Raiz.lossyScale}");
+            }
+            // O ponto branco na íris lia como defeito na cara. A íris fica a do próprio avatar.
+        }
+
+        bool brilhoOlhos;
+        int tentativasOlho;
+
+        /// <summary>
+        /// O corpo padrão não mapeia osso de olho: a íris é textura chapada.
+        /// O brilho fica na superfície da malha, à frente da cabeça, um de cada lado.
+        /// </summary>
+        void BrilhoNosOlhos()
+        {
+            tentativasOlho++;
+            if (AnimatorVisivel == null || !AnimatorVisivel.isHuman || Raiz == null) return;
+            var cabeca = AnimatorVisivel.GetBoneTransform(HumanBodyBones.Head);
+            var smr = Raiz.GetComponentInChildren<SkinnedMeshRenderer>();
+            if (cabeca == null || smr == null || smr.sharedMesh == null)
+            {
+                if (tentativasOlho == 180) Debug.Log("BrilhoOlho: sem cabeca");
+                return;
+            }
+            var frente = jogador != null ? jogador.transform.forward : Raiz.forward;
+            frente.y = 0f;
+            if (frente.sqrMagnitude < 0.01f) return;
+            frente.Normalize();
+            var direita = Vector3.Cross(Vector3.up, frente);
+            var malha = new Mesh();
+            Vector3[] vs = null;
+            var mundo = smr.transform.localToWorldMatrix;
+            try
+            {
+                smr.BakeMesh(malha, true);
+                vs = malha.vertices;
+            }
+            finally { Destroy(malha); }
+            if (vs == null || vs.Length == 0) return;
+            var h = cabeca.position;
+            float maxE = -1f, maxD = -1f;
+            for (int i = 0; i < vs.Length; i++)
+            {
+                var v = mundo.MultiplyPoint3x4(vs[i]);
+                var d = v - h;
+                float f = Vector3.Dot(d, frente);
+                float r = Vector3.Dot(d, direita);
+                float u = Vector3.Dot(d, Vector3.up);
+                if (f < 0.03f || f > 0.20f || u < 0f || u > 0.16f) continue;
+                if (r <= -0.08f || r >= 0.08f || Mathf.Abs(r) < 0.012f) continue;
+                if (r < 0f) { if (f > maxE) maxE = f; }
+                else if (f > maxD) maxD = f;
+            }
+            if (maxE < 0f || maxD < 0f)
+            {
+                if (tentativasOlho == 180) Debug.Log("BrilhoOlho: olhos nao achados na malha");
+                return;
+            }
+            Vector3 somaE = Vector3.zero, somaD = Vector3.zero;
+            int nE = 0, nD = 0;
+            for (int i = 0; i < vs.Length; i++)
+            {
+                var v = mundo.MultiplyPoint3x4(vs[i]);
+                var d = v - h;
+                float f = Vector3.Dot(d, frente);
+                float r = Vector3.Dot(d, direita);
+                float u = Vector3.Dot(d, Vector3.up);
+                if (u < 0f || u > 0.16f || Mathf.Abs(r) < 0.012f || Mathf.Abs(r) > 0.08f) continue;
+                if (r < 0f && f > maxE - 0.012f) { somaE += v; nE++; }
+                else if (r > 0f && f > maxD - 0.012f) { somaD += v; nD++; }
+            }
+            if (nE == 0 || nD == 0)
+            {
+                if (tentativasOlho == 180) Debug.Log("BrilhoOlho: amostra vazia");
+                return;
+            }
+            BrilhoNoPonto(cabeca, somaE / nE + frente * 0.009f);
+            BrilhoNoPonto(cabeca, somaD / nD + frente * 0.009f);
+            brilhoOlhos = true;
+            Debug.Log("BrilhoOlho: malha esq=" + nE + " dir=" + nD);
+        }
+
+        void BrilhoNoPonto(Transform cabeca, Vector3 mundo)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "BrilhoOlho";
+            var col = go.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+            go.layer = camada;
+            go.transform.SetParent(cabeca, false);
+            go.transform.position = mundo;
+            float esc = cabeca.lossyScale.x;
+            if (esc < 0.001f) esc = 0.001f;
+            go.transform.localScale = Vector3.one * (0.013f / esc);
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+            var mat = new Material(shader != null ? shader : Shader.Find("Standard"));
+            mat.SetColor("_BaseColor", Color.white);
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", Color.white * 6f);
+            mat.renderQueue = 3100;
+            var rend = go.GetComponent<Renderer>();
+            rend.sharedMaterial = mat;
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rend.receiveShadows = false;
+        }
+
+        /// <summary>
+        /// Escala o avatar para a altura do modelo original. Medido alguns quadros
+        /// depois de montar: no quadro da montagem o avatar ainda está na origem e
+        /// a caixa da malha não acompanhou a mudança para o lugar do morador (26/09/2026:
+        /// todas as crianças ficavam do tamanho de adulto).
+        /// </summary>
+        void IgualarAltura()
+        {
+            if (Raiz == null) return;
+            float s0 = Mathf.Max(0.01f, Raiz.localScale.y);
+            if (alturaAlvo > 0.5f && AnimatorVisivel != null && AnimatorVisivel.isHuman)
+            {
+                float cadeia = Cadeia(AnimatorVisivel) / s0;
+                if (cadeia > 0.3f) { Raiz.localScale = Vector3.one * Mathf.Clamp(alturaAlvo / (cadeia * AlturaPorCadeia) * escala, 0.5f, 1.4f); return; }
+            }
+            if (alturaMotor <= 0.5f) return;
+            float hg = Altura(Raiz, Raiz.GetComponentsInChildren<SkinnedMeshRenderer>(true)) / s0;
+            if (hg > 0.5f) Raiz.localScale = Vector3.one * Mathf.Clamp(alturaMotor / hg * escala, 0.5f, 1.4f);
+        }
+
+        static readonly HumanBodyBones[][] Cadeias =
+        {
+            new[] { HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest, HumanBodyBones.Neck, HumanBodyBones.Head },
+            new[] { HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot },
+        };
+
+        /// <summary>Comprimento do esqueleto (tronco + perna), igual em qualquer pose.</summary>
+        static float Cadeia(Animator a)
+        {
+            float s = 0f;
+            foreach (var ch in Cadeias)
+            {
+                Transform ant = null;
+                foreach (var b in ch)
+                {
+                    var t = a.GetBoneTransform(b);
+                    if (t == null) continue;
+                    if (ant != null) s += Vector3.Distance(ant.position, t.position);
+                    ant = t;
+                }
+            }
+            return s;
+        }
+
+        void MostrarMotor(bool v)
+        {
+            foreach (var r in motorRenderers) if (r != null) r.enabled = v;
+        }
+
+        bool visivel = true;
+        /// <summary>Mostra/esconde o avatar visível (primeira pessoa esconde).</summary>
+        public void Visivel(bool v)
+        {
+            if (Raiz == null || v == visivel) return;
+            visivel = v;
+            foreach (var r in Raiz.GetComponentsInChildren<Renderer>(true)) r.enabled = v;
+        }
+
+        /// <summary>Tira o avatar Genies (volta a mostrar o motor).</summary>
+        public void Descartar()
+        {
+            if (jogador != null && jogador.personagem != null) jogador.personagem.Suspender();
+            quadrilVinculado = null; avatarVinculado = null;
+            if (espelho != null) { espelho.Liberar(); espelho = null; }
+            montado = null;
+            if (Raiz != null) Destroy(Raiz.gameObject);
+            Raiz = null;
+            AnimatorVisivel = null;
+            MostrarMotor(true);
+        }
+
+        void OnDestroy() => Descartar();
+
+        AvatarMontado montado;
+        /// <summary>Estado do avatar montado (peças, cores, corpo); null enquanto não houver avatar.</summary>
+        public AvatarMontado Montado => montado;
+
+#if GENIES_PACOTE
+        static bool logado;
+        static UniTaskCompletionSource<bool> login;
+
+        /// <summary>Só para as ferramentas de extração do catálogo (editor): login anônimo no SDK Genies.</summary>
+        public static UniTask<bool> Entrar()
+        {
+            if (logado) return UniTask.FromResult(true);
+            if (login == null)
+            {
+                login = new UniTaskCompletionSource<bool>();
+                RodarLogin().Forget();
+            }
+            return login.Task;
+        }
+
+        static async UniTaskVoid RodarLogin()
+        {
+            var fonte = login;
+            bool ok = false;
+            try
+            {
+                if (await AvatarSdk.InitializeAsync())
+                {
+                    if (AvatarSdk.IsLoggedIn) ok = true;
+                    else { var (anon, _) = await AvatarSdk.StartLoginAnonymousAsync().Timeout(System.TimeSpan.FromSeconds(25)); ok = anon; }
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("Genies: erro no login: " + e.Message); }
+            logado = ok;
+            fonte.TrySetResult(ok);
+            if (!ok && login == fonte) login = null;
+        }
+#endif
+
+        // cargas em andamento: a mais nova vale
+        int versaoCarga;
+        bool carregando;
+
+        /// <summary>Há uma carga do avatar em andamento.</summary>
+        public bool Carregando => carregando;
+
+        /// <summary>
+        /// Monta o avatar a partir da ficha (vazia = ficha padrão) com o catálogo local e prende ao jogador/morador. Async só para
+        /// espalhar as montagens entre quadros quando muitos moradores carregam juntos.
+        /// </summary>
+        public async UniTask<bool> Carregar(string definicao)
+        {
+            int minha = ++versaoCarga;
+            carregando = true;
+            try
+            {
+                await UniTask.Yield();
+                if (this == null || minha != versaoCarga) return this != null && Pronto;
+                var faltando = new List<string>();
+                GameObject novo = null;
+                // como no Genies (09/10/2026): o JOGADOR em qualidade alta; moradores/motoristas na baixa (memória de vídeo com ~118 avatares)
+                bool ehJogador = GetComponent<Morador>() == null && GetComponentInParent<Morador>() == null && GetComponentInParent<MotoristaVeiculo>() == null;
+                try { novo = MontadorAvatar.Montar(definicao, "AvatarJogador", faltando, !ehJogador); }
+                catch (Exception e) { Debug.LogWarning("AvatarProprio: falha ao montar: " + e); }
+                if (faltando.Count > 0) Debug.LogWarning("AvatarProprio: peças fora do catálogo local: " + string.Join(", ", faltando));
+                if (novo == null) { AoCarregar?.Invoke(false); return false; }
+                Descartar();
+                Adotar(novo);
+                AoCarregar?.Invoke(Pronto);
+                return Pronto;
+            }
+            finally { if (minha == versaoCarga) carregando = false; }
+        }
+
+        void Adotar(GameObject novo)
+        {
+            montado = novo.GetComponent<AvatarMontado>();
+            Raiz = novo.transform;
+            visivel = true;
+            AnimatorVisivel = novo.GetComponentInChildren<Animator>();
+            if (AnimatorVisivel != null)
+            {
+                // Personagem liga o PlayableGraph diretamente neste Animator.
+                AnimatorVisivel.runtimeAnimatorController = null;
+                AnimatorVisivel.applyRootMotion = false;
+                AnimatorVisivel.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
+            foreach (var t in Raiz.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = camada;
+            foreach (var r in Raiz.GetComponentsInChildren<Renderer>(true))
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            if (montado != null) montado.Remontado += AoRemontar;
+            // braços nunca atravessam o corpo (medido na malha do próprio avatar)
+            Raiz.gameObject.Garantir<SemPenetracao>().Configurar(AnimatorVisivel);
+            // roupas com tecido de verdade, pele e cabelo foscos (NPCs recebem as cores depois)
+            Raiz.gameObject.Garantir<TingirRoupas>().doJogador = !igualarAltura;
+            // rosto vivo: piscar, olhar, sorriso (NPCs: o sorriso de cada um vem do visual)
+            Raiz.gameObject.Garantir<ExpressaoFacial>();
+            if (AnimatorVisivel == null || AnimatorVisivel.avatar == null || !AnimatorVisivel.avatar.isHuman)
+                Debug.LogWarning("AvatarProprio: avatar sem Animator humanoide");
+            Vincular();
+        }
+
+        /// <summary>Depois de vestir/tirar peça: camada e sombra das partes novas.</summary>
+        void AoRemontar()
+        {
+            if (Raiz == null) return;
+            foreach (var t in Raiz.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = camada;
+            foreach (var r in Raiz.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                if (!visivel) r.enabled = false;
+            }
+            Raiz.GetComponent<TingirRoupas>()?.Refazer();   // 20/10/2026: cabelo/roupa novos já foscos neste quadro
+        }
+
+        /// <summary>
+        /// Veste uma peça do catálogo pelo id (loja de roupas). Peça da mesma categoria substitui a anterior. Depois,
+        /// <see cref="Definicao"/> tem o visual para salvar.
+        /// </summary>
+        public UniTask<bool> Vestir(string idPeca) => UniTask.FromResult(montado != null && !string.IsNullOrEmpty(idPeca) && montado.Vestir(idPeca));
+
+        /// <summary>Tira uma peça pelo id.</summary>
+        public UniTask<bool> Tirar(string idPeca) => UniTask.FromResult(montado != null && !string.IsNullOrEmpty(idPeca) && montado.Tirar(idPeca));
+
+        /// <summary>Definição atual (JSON no formato das fichas) para salvar no progresso.</summary>
+        public string Definicao() => montado != null ? montado.Ficha() : "";
+    }
+}
+

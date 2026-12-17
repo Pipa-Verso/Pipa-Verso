@@ -1,0 +1,13 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+PH = g["PH"]
+for f in range(0, 10): e, bola, cont = g["pose_passe_peito"](f, 30)
+print("cont q9", cont)
+fc, rc, uc = g["eixos_peito"](); S = PH('RightArm')
+n = (rc * 0.92 - fc * 0.35 - uc * 0.15).normalized(); pol = S - uc * 0.40 + rc * 0.30 - fc * 0.10
+for aj in [x / 1000 for x in range(-10, 60, 4)]:
+    err = g["mao_na_bola"]('Right', bola, n, (uc * 0.5 + fc * 0.8).normalized(), aj, pol, True)
+    print(f"aj {aj*1000:+.0f} c {g['contato_mao']('Right', bola)*1000:+.1f} errIK {err*1000:.1f}")
+g["zerar"]()

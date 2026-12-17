@@ -1,0 +1,8 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; M = bpy.data.objects["Default"]
+G.animation_data.action = bpy.data.actions["rolar"]
+GRP = {gr.index: gr.name for gr in M.vertex_groups}
+for fr in (7, 8, 9):
+    sc.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get(); me = M.evaluated_get(dg).to_mesh(); W = M.matrix_world
+    pts = sorted(((W @ v.co).z, GRP[max(v.groups, key=lambda x: x.weight).group] if v.groups else "-") for v in me.vertices)[:3]
+    M.evaluated_get(dg).to_mesh_clear(); print(fr, [(round(z, 3), n) for z, n in pts])

@@ -1,0 +1,11 @@
+import bpy
+B = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/kb/"
+g = {"__name__": "kb_base"}; exec(compile(open(B + "base_luta.py", encoding="utf-8").read(), B + "base_luta.py", "exec"), g)
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; G.animation_data.use_nla = False
+def ossos(): return {pb.name: (G.matrix_world @ pb.head).copy() for pb in G.pose.bones if not pb.name.endswith("Bind")}
+G.animation_data.action = bpy.data.actions["kb_guarda_APROVADA"]; sc.frame_set(0); ref = ossos()
+G.animation_data.action = None
+for nome, X in (("vazio", {}), ("fase0", {"fase": 0}), ("pe5", {"fase": 0, "pe": {"Right": (0.0, 0.0, 0.0, 0.0, 0.0), "Left": (0.0, 0.0, 0.0, 0.0, 0.0)}}),
+                ("pe4", {"fase": 0, "pe": {"Right": (0.0, 0.0, 0.0, 0.0), "Left": (0.0, 0.0, 0.0, 0.0)}})):
+    g["pose"](0, X); o = ossos()
+    d = max(((ref[k] - o[k]).length, k) for k in ref); print(nome, "%.2f mm" % (d[0] * 1000), d[1])

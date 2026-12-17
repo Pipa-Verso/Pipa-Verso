@@ -1,0 +1,10 @@
+import bpy, sys
+_tm = sys.modules.get("_bq_player")
+if _tm: _tm.acao = None
+for n in ("bq_step_back", "bola_bq_step_back"):
+    a = bpy.data.actions[n]; nome = n + "_APROVADA"
+    old = bpy.data.actions.get(nome)
+    if old: bpy.data.actions.remove(old)
+    c = a.copy(); c.name = nome; c.use_fake_user = True
+bpy.ops.wm.save_mainfile()
+print("salvo", len([a for a in bpy.data.actions if a.name.endswith("_APROVADA") and a.name.startswith("bq_")]), "ações aprovadas")

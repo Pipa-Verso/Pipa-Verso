@@ -1,0 +1,5 @@
+import bpy
+a = bpy.data.actions['idle_peso']; arm = bpy.data.objects['Genies']
+print("slots idle:", [(s.identifier, s.target_id_type) for s in a.slots])
+print("slot atual:", arm.animation_data.action_slot.identifier if arm.animation_data.action_slot else None)
+g = bpy.data.actions['gesto_acenar']; print("slots acenar:", [s.identifier for s in g.slots], "layers", len(g.layers))

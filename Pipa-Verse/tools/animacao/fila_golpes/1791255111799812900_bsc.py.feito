@@ -1,0 +1,26 @@
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.action = bpy.data.actions["barbearia_sentado"]
+raiz = [o for o in bpy.data.collections["Barbearia"].objects if o.type == "EMPTY" and o.name.startswith("cadeira_barbeiro")][0]
+cv, cf = [], []
+for o in raiz.children_recursive:
+    if o.type == 'MESH':
+        b = len(cv); cv += [o.matrix_world @ v.co for v in o.data.vertices]; cf += [tuple(b + i for i in p.vertices) for p in o.data.polygons]
+arv = BVHTree.FromPolygons(cv, cf)
+M = bpy.data.objects["Default"]; GRP = {gg.index: gg.name for gg in M.vertex_groups}
+DONO = [GRP[max(v.groups, key=lambda x: x.weight).group] if v.groups else "" for v in M.data.vertices]
+D = [Vector(d) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+pior = {}
+for fr in range(0, 120, 4):
+    sc.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get(); me = M.evaluated_get(dg).to_mesh()
+    for i, v in enumerate(me.vertices):
+        if i % 2: continue
+        w = M.matrix_world @ v.co; loc, nrm, _, d = arv.find_nearest(w)
+        if loc is None or (w - loc).dot(nrm) >= 0 or d > 0.1: continue
+        n = sum(1 for dd in D if (lambda h: h[0] is not None and h[1].dot(dd) > 0)(arv.ray_cast(w + dd * 0.0005, dd, 1.5)))
+        if n >= 5:
+            k = DONO[i].replace("Bind", "").rstrip("0123456789")[:14]; pior[k] = max(pior.get(k, 0), d)
+    M.evaluated_get(dg).to_mesh_clear()
+print("entra na cadeira (cm):", {k: round(v * 100, 1) for k, v in sorted(pior.items(), key=lambda x: -x[1])})
+sc.frame_set(0)

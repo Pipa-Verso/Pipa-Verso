@@ -1,0 +1,116 @@
+T30 — PRÉDIOS E CASAS: orientação, base no chão, um dentro do outro, colisão (29/10/2026)
+Cena: Assets/PipaVerse/Cenas/ReeloCity.unity — salva 13:33 (correção 1) e ~14:15 (correção 2). Backups: tools/agentes_29-10/predios/antes/ (ReeloCity_antes_t30_*.unity e aberturas_instancias.bytes.antes_t30). 0 blocos --- !u!115.
+
+1) LEVANTAMENTO (tools/ue/rs/t30_levantar.cs, só leitura): 3.225 unidades
+   Arena           Bairro_Arena         22
+   Centro          Bairro_Centro        25
+   Centro          Elevadores_Torres    12
+   Centro          Lojas_Rodas          3
+   Centro          PrediosNovos         37
+   Centro          PrediosReais         45
+   Laje Nova       Bairro_LajeNova      9
+   Laje Nova       LajeNova             1
+   Laje Nova       LajeNova_Favela      168
+   Laje Nova       Lojas_Rodas          2
+   Laje Nova       Quadras              59
+   Laje Nova       Quadras_T07          60
+   Parque          Bairro_Parque        68
+   Parque/Leste    Quadras              35
+   Parque/Leste    Quadras_T07          6
+   Praça do Vento  Bairro_Praca         13
+   Praça do Vento  Praca                58
+   Praça do Vento  Quadras              51
+   Praça do Vento  Quadras_T07          56
+   Vila            Bairro_Vila          1
+   Vila            Lojas_Rodas          4
+   Vila            Quadras              293
+   Vila            Quadras_T07          393
+   Vila            Vila_Casas           1577
+   outro           Quadras              82
+   outro           Quadras_T07          144
+
+2) ORIENTAÇÃO (de ponta-cabeça / tombado)
+   - Raiz de todas as unidades: só giro em Y (0 com X/Z fora de 0); 0 escala negativa na raiz.
+   - Geometria (t30_telhado.cs, 1.563 prédios/casas): área das faces horizontais no 1/4 de cima (telhado para cima x para baixo) e no 1/4 de baixo -> 0 com telhado embaixo; 0 com pivô no topo.
+   - Peças com escala negativa (espelhadas no próprio glb; aparecem certas nas fotos): Predio_99 (537), Predio_15 (5), Predio_111 (2), Predio_B49 (1).
+   - Fotos isoladas dos 37 PrediosNovos e de 1 casa de cada modelo (fotos/iso; folhas folha_iso_A/B e folha_rep_A/B): nenhum virado. Predio_B143 é fachada de fotogrametria com o fundo aberto (não está virado).
+   - Os que "pareciam virados" eram os prédios do Centro no ar, com a laje de baixo à mostra (item 3), e 115 janelas soltas no ar (item 5).
+
+3) BASE x CHÃO REAL — FLUTUANDO (base acima do chão nos 9 pontos da planta)   ANTES -> DEPOIS
+   Centro       Predio_B263_modern_apartment_3d_model                   vão 2.70..2.70 m -> -0.51..0.00
+   Centro       Predio_B154_predio_2                                    vão 1.56..1.70 m -> -0.13..0.00
+   Centro       Predio_131_edificio_col_n_modelo_3d                     vão 1.00..1.00 m -> 0.00..0.00
+   Centro       Predio_190_building                                     vão 0.56..3.43 m -> -0.17..-0.00
+   Centro       Predio_70_commercial_building                           vão 0.34..0.34 m -> -0.00..-0.00
+   Arena        Muros                                                   vão 0.30..0.30 m -> 0.30..0.30
+   Centro       Predio_111_residential_complex_modern_apartment_bui     vão 0.26..0.26 m -> 0.00..0.00
+   Centro       Predio_B262_cost_3dbuild                                vão 0.15..0.15 m -> 0.00..0.00
+   Praça do Vento Quarteirao_09                                           vão 0.10..0.18 m -> 0.10..0.18
+   Praça do Vento Quarteirao_12                                           vão 0.10..0.18 m -> 0.10..0.18
+   Centro       Predio_B49_edificio_abandonado                          vão 0.06..0.06 m -> 0.00..0.00
+   Centro       Predio_137_pr_dio_para_sketchfab                        vão 0.03..0.03 m -> 0.00..0.00
+   (Arena/Muros 0,30 e Quarteirao_09/12 da Praça 0,10 são pisos/muros sobre o piso de outro objeto, não prédios: não mexidos.)
+   Vão parcial na borda do meio-fio (calçada 0,15 x asfalto 0,02), descido: Predio_72, Predio_52, Predio_B75, PrediosReais/Predio_Q20_113.
+   Enterrados de propósito (subsolo/terreno do próprio modelo, entrada no nível da calçada), mantidos: Predio_53 (1,57), 96 (1,20), 167 (1,02), B58 (0,82), 99 (0,61), 15 (0,52), B356 (0,49); favela 0,40 (fundação).
+   Laje Nova: 0 flutuando (168 casas da favela, B1–B6, Loja_Materiais, Venda_Refrescos e Quiosque apoiam nos patamares 0,25/6,25/12,25).
+
+4) UM DENTRO DO OUTRO (malha visual x malha visual, colunas de 0,5 m — t30_interpen.cs)
+   ANTES  Predio_203_genipabu_build x Predio_Q4_015: area_m2=66,3, alt_max=8,61
+   ANTES  Predio_83_residential_complex_modern_apartmen x Predio_Q6_111: area_m2=1,0, alt_max=1,73
+   ANTES  Predio_83_residential_complex_modern_apartmen x Predio_Q6_110: area_m2=18,5, alt_max=2,68
+   ANTES  Predio_B116_edificio_residencial_costa x Predio_93_mega_moduler_apartment_building: area_m2=3,3, alt_max=5,96
+   ANTES  Predio_libertad_-_edificio_c x Predio_248_classic_argentine_corner_building_: area_m2=7,5, alt_max=5,92
+   ANTES  Predio_190_building x Predio_B263_modern_apartment_3d_model: area_m2=0,3, alt_max=0,19
+   ANTES  Predio_95_residential_complex_modern_apartmen x Predio_117_kelowna_3d_residential_tower_demo_: area_m2=46,0, alt_max=20,87
+   ANTES  Predio_93_mega_moduler_apartment_building x Elevador_T12: area_m2=0,3, alt_max=0,40
+   DEPOIS Predio_190_building x Predio_B263_modern_apartment_3d_model: area_m2=0,0
+   DEPOIS Predio_B116_edificio_residencial_costa x Predio_93_mega_moduler_apartment_building: area_m2=0,0
+   DEPOIS Predio_95_residential_complex_modern_apartmen x Predio_117_kelowna_3d_residential_tower_demo_: area_m2=0,0
+   DEPOIS Predio_203_genipabu_build x Predio_Q4_015: area_m2=0,0
+   DEPOIS Predio_83_residential_complex_modern_apartmen x Predio_Q6_110: area_m2=0,0
+   DEPOIS Predio_libertad_-_edificio_c x Predio_248_classic_argentine_corner_building_: area_m2=0,0
+   Deslocamentos (menor distância livre de todos os vizinhos e sem pisar na rua; t30_mover_busca.cs/busca2.cs): 203_genipabu x+9,00; 95 (-4,24;-4,24); 83 (+3,44;-8,31); 248 z+6,50; 93 z+5,00; B116 (-3,54;+3,54); 190 (-1,85;-0,77); 117 z+0,50.
+   Casas: as sobreposições de caixa nas Quadras/T07/favela eram vãos entre geminadas, e nenhuma foi deslocada.
+
+5) JANELAS NO AR (AberturasInstanciadas, desenhadas só no Play): 115 janelas AbGLB_janela_casa sem parede a <= 0,6 m (Centro x400–421 z370–389, de um prédio antigo apagado; Praça x750–780) TIRADAS do aberturas_instancias.bytes (4.568 -> 4.453). Vasos yucca sobre o chão dos patamares: mantidos.
+
+6) COLISÃO — teste da cápsula do jogador (r 0,32, CharacterController) contra a malha VISÍVEL (t30_atravessa.cs: 16 direções x 3 pontos por unidade; ATRAVESSA = o corpo entra numa superfície visível)
+   Lojas_Rodas/*                                        ANTES    66 sondas (9 unid.)   DEPOIS    0 (0 unid.)
+   ReeloCityBairros/Bairro_Centro/Elevadores_Torres/*   ANTES     0 sondas (0 unid.)   DEPOIS    0 (0 unid.)
+   ReeloCityBairros/Bairro_Centro/Predio_*              ANTES     0 sondas (0 unid.)   DEPOIS    - (- unid.)
+   ReeloCityBairros/Bairro_Centro/PrediosNovos/*        ANTES     1 sondas (1 unid.)   DEPOIS    8 (2 unid.)
+   ReeloCityBairros/Bairro_Centro/PrediosReais/*        ANTES     0 sondas (0 unid.)   DEPOIS    0 (0 unid.)
+   ReeloCityBairros/Bairro_Centro/Torre_*               ANTES     0 sondas (0 unid.)   DEPOIS    - (- unid.)
+   ReeloCityBairros/Bairro_LajeNova/Predio_*            ANTES     0 sondas (0 unid.)   DEPOIS    - (- unid.)
+   ReeloCityBairros/Bairro_Parque/Predio*               ANTES   421 sondas (57 unid.)   DEPOIS    - (- unid.)
+   ReeloCityBairros/CasasNovas/LajeNova/*               ANTES     0 sondas (0 unid.)   DEPOIS    - (- unid.)
+   ReeloCityBairros/CasasNovas/LajeNova_Favela/*        ANTES   578 sondas (153 unid.)   DEPOIS    0 (0 unid.)
+   ReeloCityBairros/CasasNovas/Praca/*                  ANTES    51 sondas (51 unid.)   DEPOIS    0 (0 unid.)
+   ReeloCityBairros/CasasNovas/Quadras/*                ANTES   997 sondas (167 unid.)   DEPOIS    0 (0 unid.)
+   ReeloCityBairros/CasasNovas/Quadras_T07/*            ANTES  1340 sondas (244 unid.)   DEPOIS    0 (0 unid.)
+   Causas e correções:
+   - Paredes das casas da Vila (Vila_Casa1_Materiais/.001, Vila_Casa2_Materiais.007/.008, Vila_Casa3_parede_casa): o MeshCollider era de UMA face, com a normal para dentro. 2.056 colisores passaram a usar uma cópia de FACE DUPLA, com a mesma forma e nenhum vão fechado (Assets/PipaVerse/Cenario/Colisao_T30/). Feito nas Quadras e na Quadras_T07, com o OK do agente de cenário.
+   - Portas/portões de folha única, de espessura 0 (Vila_Casa1_Materiais.004/.005, Vila_Casa2_Materiais.009/.010): 1.986 viraram BoxCollider de 8 cm.
+   - Peças sólidas sem colisor: 666 ganharam MeshCollider exato de face dupla. Na favela: toldo CF_Plastico_branco, botijões e vasos (Simplygon) e material_0.002. Vidros Praca_Casa1_Glass na Praça, nas Quadras e na T07. Folhas das portas de vidro das 6 lojas Reelo Bikes/Skate (abrem sozinhas pelo PortaAutomatica, alcance 2,6 m). Placas Pix das 3 pistas. Vidros, caixas-d'água e pedras da Vila. Caixas-d'água no topo das 11 Torre_T*. O Object_43 do Predio_190 tinha colisor de uma face e passou a face dupla.
+   - Não receberam colisor, de propósito: fios pendurados (CF_Fio) e escadas de agarrar (EscadaMao do Parque, que são de escalar).
+   - Restam 8 sondas no Centro: Predio_B263 Object_3 (7) e Predio_93 Object_632 (1, piso). O colisor deles não tem a forma da malha visível; já tem face dupla e mesmo assim falha. O B263 vai ser TROCADO pela T31, que foi avisada. Bairro_Parque: as 421 sondas são todas nas EscadaMao (escadas de agarrar), deixadas de propósito.
+   - Elevadores das torres: 0 sondas atravessando antes e depois; o Terreo_lojas_elev não foi mexido.
+
+7) PROVA NO PLAY (29/10, 14:25–14:33 e 15:05–15:11, com a trava; save copiado, devolvido e conferido com cmp = SAVE_OK): prints em tools/agentes_21-10/APROVACAO_29-10/T30_predios (legenda.txt). Corrida contra as paredes (Jogo.DirTeste + correr, 3 s de ida e 1,5 s de volta):
+   CORRIDA no Play correr_centro_190_oeste.txt: bateu: avanço 5,37 m (máx 5,37) pos=(483,87;0,68;254,00) | encostado em: Object_32(L0), Object_43(L0) | cc raio=0,32 camada_jogador=9 | voltou: avanço final 1,87 m pos=(480,37;0,17;254,00) | 
+   CORRIDA no Play correr_favela_LN001.txt: bateu: avanço 3,62 m (máx 3,62) pos=(101,80;0,27;255,88) | encostado em: COL(L0), LOD0_CF_Ferro_grade(L0), Chao_Nivel_Baixo(L0) | cc raio=0,32 camada_jogador=9 | voltou: avanço final 1,16 m pos=(101,80;0,45;258,34) | 
+   CORRIDA no Play correr_favela_LN007.txt: bateu: avanço 3,37 m (máx 3,37) pos=(-102,60;0,27;251,83) | encostado em: COL(L0), Chao_Nivel_Baixo(L0) | cc raio=0,32 camada_jogador=9 | voltou: avanço final -1,68 m pos=(-102,60;0,48;256,88) | 
+   CORRIDA no Play correr_parede_vila_casa1.txt: bateu: avanço 3,13 m (máx 3,13) pos=(-181,64;0,17;-54,37) | encostado em: Quadras_novas_lotes(L0), Vila_Casa2_Materiais.007(L0), Vila_Casa2_Material.037(L0), Vila_Casa2_Materiais.008(L0) | cc raio=0,32 camada_jogador=9 | voltou: avanço final -0,25 m pos=(-181,63;0,17;-57,75) | 
+   CORRIDA no Play correr_t07_praca_casa1_frente.txt: bateu: avanço 5,94 m (máx 5,94) pos=(579,44;0,39;79,36) | encostado em: Praca_Casa1_Concrete(L0), Praca_Casa1_Tile(L0) | cc raio=0,32 camada_jogador=9 | voltou: avanço final 0,11 m pos=(573,61;0,17;79,29) | 
+   CORRIDA no Play correr1\correr_centro_190.txt: bateu: avanço 0,00 m (máx 0,00) pos=(503,50;0,30;252,00) | voltou: avanço final 0,00 m pos=(503,50;0,30;252,00) | 
+   CORRIDA no Play correr1\correr_favela_LN001.txt: bateu: avanço 3,62 m (máx 3,62) pos=(101,80;0,27;255,88) | voltou: avanço final 0,12 m pos=(101,80;0,43;259,38) | 
+   CORRIDA no Play correr1\correr_loja_bikes_vila.txt: bateu: avanço 7,19 m (máx 7,19) pos=(-56,40;0,18;51,81) | voltou: avanço final 4,21 m pos=(-56,40;0,18;54,79) | 
+   CORRIDA no Play correr1\correr_parede_vila_casa1.txt: bateu: avanço 3,13 m (máx 3,13) pos=(-181,72;0,17;-54,37) | voltou: avanço final -0,24 m pos=(-181,65;0,17;-57,74) | 
+   CORRIDA no Play correr1\correr_portao_vila_casa1.txt: bateu: avanço 2,99 m (máx 2,99) pos=(-178,49;0,17;-50,50) | voltou: avanço final -3,01 m pos=(-172,49;0,17;-50,43) | 
+   CORRIDA no Play correr1\correr_t07_praca_casa1_frente.txt: bateu: avanço 5,93 m (máx 5,93) pos=(579,43;0,39;79,42) | voltou: avanço final 0,72 m pos=(574,22;0,17;79,34) | 
+
+8) FECHAMENTO (pedido do coordenador, 15:40–15:55)
+   - Colisor do piso do Predio_93 (Object_632): antes ele usava outra malha (Object_314). Agora usa a malha VISÍVEL da própria peça, com face dupla. Fiz o mesmo no Object_3 do B263 (colisao_face_dupla_t30_vis.asset). As 8 sondas do B263/93 continuam porque o B263 tem térreo aberto. O B263 está sendo TROCADO pela T31, que já foi avisada e tem aprovação.
+   - NavMesh do Centro refeito com t30_nav_centro.cs, a mesma receita do Editor/NavMeshBairros.Assar, só para o Centro: 14.115 fontes, 4 s. Resources/NavMeshBairros/Centro.asset; cópia do anterior em antes/NavMesh_Centro.asset.antes_t30.
+   - NPCs no Play (15:49): havia 35 agentes no Centro, todos sobre o NavMesh. Depois de 20 s, 33 tinham andado mais de 1 m. Nenhuma pessoa dentro de prédio; só 1 cachorro (Cao_cur_1), em cima da laje de base do Predio_B154, que é andável. Print: T30_predios/c20_centro_npcs.png.
+   - Aviso: a T31 vai trocar 11 prédios do Centro e depois rodar o t30_nav_centro.cs de novo.

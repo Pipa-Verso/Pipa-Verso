@@ -1,0 +1,15 @@
+=== CONFERIDOR esquiva_direita: 31 quadros (1.03 s a 30 fps)
+1) BIOMECÂNICA OK — todas as juntas dentro dos limites humanos
+   juntas mais perto do limite: Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_tornozelo -18.0° q7 (limite (-20, 35), folga 2.0°); Left_tornozelo -13.1° q25 (limite (-20, 35), folga 6.9°); coluna_lat +17.0° q20 (limite (-30, 30), folga 13.0°); Left_quadril_abd -10.9° q30 (limite (-25, 60), folga 14.1°)
+   tornozelos: {'Right_tornozelo': (-18.0, 7), 'Left_tornozelo': (-13.1, 25)} | joelhos: {'Right_joelho_flex': (113.2, 16), 'Right_joelho_rot': (-28.6, 27), 'Left_joelho_flex': (83.7, 25), 'Left_joelho_rot': (15.1, 3)}
+2) torção braço (≤36°): OK {'R:ArmTwist3>ForeArmTwist1': (27.5, 21), 'R:ForeArmTwist1>ForeArmTwist2': (27.5, 21), 'R:ForeArmTwist2>ForeArmTwist3': (27.5, 21), 'R:ForeArmTwist3>Hand': (27.5, 21)}
+3) distorção da malha vs. linha de base das APROVADAS (arestas ≥3 mm; nº esmagadas<0,6/esticadas>1,5 e extremos por região): OK — nenhuma região pior que nas aprovadas
+   quadril/bacia 0.06 (q28)…5.10 (q27) [66 esmag/87 estic]; ombro/braço E 0.06 (q26)…2.34 (q21) [20 esmag/24 estic]; quadril/coxa D 0.08 (q18)…1.81 (q16) [17 esmag/16 estic]; quadril/coxa E 0.17 (q3)…2.69 (q26) [22 esmag/34 estic]; ombro/braço D 0.23 (q22)…1.94 (q22) [18 esmag/20 estic]; punho/mão D 0.25 (q22)…1.72 (q25) [41 esmag/9 estic]; punho/mão E 0.25 (q6)…1.72 (q17) [41 esmag/9 estic]; cotovelo/antebraço D 0.26 (q30)…2.25 (q26) [5 esmag/8 estic]
+4) colisão (mm): 
+4b) mão/antebraço × ROSTO: maior penetração 0.0 mm (q0 ) -> OK
+5) chão: maior penetração 0.8 mm (q0)
+   contato LeftPe [(0, 1), (7, 24), (29, 30)]: maior vão 4.7 mm (q11), mais fundo 1.7 mm (q0) -> OK
+   contato RightPe [(4, 26)]: maior vão 2.5 mm (q26), mais fundo 0.3 mm (q11) -> OK
+6) TREMOR: 0 []
+(conferidor 2 s)
+OK

@@ -1,0 +1,5 @@
+import bpy
+# neste arquivo só ficam os golpes: tira as ações do recolher pipa (são da outra sessão, ficam no varredor_genies)
+for a in list(bpy.data.actions):
+    if "recolher" in a.name or a.name.startswith("carretel_") or a.name in ("_escalar_controles", "escalar_ver"): bpy.data.actions.remove(a)
+bpy.ops.wm.save_mainfile(); print("ok", bpy.data.filepath)

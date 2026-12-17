@@ -1,0 +1,15 @@
+import bpy
+from mathutils import Vector
+sc = bpy.context.scene; G = bpy.data.objects['Genies']; B = bpy.data.objects['Bola']
+G.animation_data.action = bpy.data.actions['fut_chute_forte']; B.hide_set(False); B.animation_data.action = bpy.data.actions['bola_fut_chute_forte']
+sc.frame_start, sc.frame_end = 0, 37; sc.render.fps = 30; sc.frame_set(0)
+for w in bpy.context.window_manager.windows:
+    for a in w.screen.areas:
+        if a.type == 'VIEW_3D':
+            sp = a.spaces.active; sp.overlay.show_overlays = True; sp.shading.type = 'SOLID'; rv = sp.region_3d
+            rv.view_location = G.matrix_world @ G.pose.bones['Hips'].head + Vector((0, 0, -0.2)); rv.view_distance = 3.0; rv.view_perspective = 'PERSP'
+            rv.view_rotation = Vector((0.75, -0.6, 0.3)).normalized().to_track_quat('Z', 'Y')
+            with bpy.context.temp_override(window=w, area=a):
+                if not bpy.context.screen.is_animation_playing: bpy.ops.screen.animation_play()
+            break
+bpy.ops.wm.save_mainfile(); print("tocando fut_chute_forte v2 (38 q); arquivo salvo")

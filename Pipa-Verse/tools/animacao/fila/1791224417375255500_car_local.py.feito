@@ -1,0 +1,5 @@
+import bpy, math
+o = bpy.data.objects["carretel_ref"]
+vs = [v.co for v in o.data.vertices]
+for i, n in enumerate("xyz"):
+    print(n, round(min(v[i] for v in vs),4), round(max(v[i] for v in vs),4))

@@ -1,0 +1,6 @@
+import bpy, sys
+sys.path.insert(0, r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\arena")
+import arena_lib as L
+L.enquadrar((133, -78, 4), 26, 68, 125)
+for o in bpy.data.objects:
+    if o.get("escada_agarrar"): print(o.name, "degraus", o["degraus"], "chao", o["chao"], "topo", o["topo"], "ultimo degrau a", round(o["topo"] - o["passo"], 3))

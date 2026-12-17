@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\fila_golpes.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\fila_golpes\1791334279592475500_confg.py", line 2, in <module>
+    exec(compile(open(f, encoding='utf-8').read(), f, 'exec'), {'__name__': '__main__', 'ACAO': 'kb_guarda_nova', 'QUADROS_FOTO': (0,)})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/kb/conferir.py", line 6, in <module>
+    exec(compile(open(B + "checar_corpo.py", encoding="utf-8").read(), "checar_corpo.py", "exec"), {"__name__": "__main__", "ACAO": ACAO, "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "checar_corpo.py", line 9, in <module>
+    sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.action = bpy.data.actions[ACAO]
+                                                                                      ~~~~~~~~~~~~~~~~^^^^^^
+KeyError: 'bpy_prop_collection[key]: key "kb_guarda_nova" not found'

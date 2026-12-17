@@ -1,0 +1,13 @@
+import bpy
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/kb/golpe.py"
+g = {"__name__": "__main__", "GOLPE": "circular"}
+exec(compile(open(f, encoding="utf-8").read(), f, "exec"), g)
+G = g["G"]; G.animation_data.action = None; P = g["P"]
+X = g["canais"](0)
+print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in X.items() if k != "pe"}, X["pe"])
+g["pose"](0, {}); a = {b.name: P(b.name) for b in G.pose.bones}
+g["pose"](0, X); bb = {b.name: P(b.name) for b in G.pose.bones}
+print(sorted(((round((a[k] - bb[k]).length * 1000, 1), k) for k in a), reverse=True)[:5])
+X2 = dict(X); X2["pe"] = {}
+g["pose"](0, X2); bb = {b.name: P(b.name) for b in G.pose.bones}
+print("sem pe:", sorted(((round((a[k] - bb[k]).length * 1000, 1), k) for k in a), reverse=True)[:3])

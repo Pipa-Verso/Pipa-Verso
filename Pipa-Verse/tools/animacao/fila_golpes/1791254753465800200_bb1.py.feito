@@ -1,0 +1,32 @@
+import bpy
+from mathutils import Vector, Matrix
+sc = bpy.context.scene
+for o in list(bpy.data.objects):
+    if o.name.startswith(("pipa_loja", "mochila_")) or o.get("mochila"): o.hide_set(True)
+col = bpy.data.collections.get("Barbearia") or bpy.data.collections.new("Barbearia")
+if col.name not in sc.collection.children: sc.collection.children.link(col)
+antes = set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\PipaVerse-Unity63\Assets\PipaVerse\Interiores\Modelos\cadeira_barbeiro\cadeira_barbeiro.gltf")
+novos = [o for o in bpy.data.objects if o not in antes]
+raiz = bpy.data.objects.new("cadeira_barbeiro", None); col.objects.link(raiz)
+for o in novos:
+    for c in list(o.users_collection): c.objects.unlink(o)
+    col.objects.link(o)
+    if o.parent is None: o.parent = raiz
+bpy.context.view_layer.update()
+ms = [o for o in novos if o.type == 'MESH']
+pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
+mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))); mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+s = 1.1 / (mx.z - mn.z); raiz.scale = (s, s, s); bpy.context.view_layer.update()
+pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
+mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))); mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+print("tam", [round(x, 3) for x in (mx - mn)], "escala", round(s, 4))
+# perfil: altura máxima por faixa em x e em y (para achar o encosto)
+for eixo in (0, 1):
+    a0, a1 = mn[eixo], mx[eixo]; linha = []
+    for k in range(8):
+        lo = a0 + (a1 - a0) * k / 8; hi = a0 + (a1 - a0) * (k + 1) / 8
+        zz = [p.z for p in pts if lo <= p[eixo] < hi]
+        linha.append(round(max(zz) - mn.z, 2) if zz else None)
+    print("eixo", "xy"[eixo], "altura máx por faixa:", linha)
+print("centro", [round(x, 3) for x in (mn + mx) / 2])

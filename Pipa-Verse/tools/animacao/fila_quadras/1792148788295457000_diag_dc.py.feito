@@ -1,0 +1,11 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+PH = g["PH"]; prev = {}; out = []
+for f in range(20):
+    e, bola, cont = g["pose_drible_correndo"](f, 20)
+    pos = {l: PH(l + 'Hand').copy() for l in ('Right', 'Left')}
+    v = {l: (pos[l] - prev[l]).length * 1000 if prev else 0 for l in pos}; prev = pos
+    out.append(f"q{f} cont {({k: round(x*1000) for k,x in cont.items()})} passoD {v['Right']:.0f} passoE {v['Left']:.0f}")
+print("\n".join(out)); g["zerar"]()

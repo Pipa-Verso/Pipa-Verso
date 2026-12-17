@@ -1,0 +1,9 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+g["drb_config"](0.6, 0.46, 0.40); print("padrão V_PEGA", round(g["V_PEGA"], 3), "V_SOLTA", round(g["V_SOLTA"], 3))
+for T in (0.7, 0.8):
+    for hs in (0.40, 0.42, 0.44, 0.46, 0.48):
+        g["drb_config"](T, 0.46, hs); print(f"T {T} solta {hs}: V_PEGA {g['V_PEGA']:.3f} V_SOLTA {g['V_SOLTA']:.3f}")
+g["drb_config"](*g["DRB_PADRAO"])

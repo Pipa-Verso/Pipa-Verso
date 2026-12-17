@@ -1,0 +1,35 @@
+reacao_golpe_direita 18 quadros (0.600 s a 30 fps)
+  q00 pé E (calc°, tz°, erro m) (6, -2, 0.0) | pé D (39, 18, 0.0) | erro mão E 0.000 D 0.000
+  q01 pé E (calc°, tz°, erro m) (6, 0, 0.0) | pé D (39, 18, 0.0) | erro mão E 0.000 D 0.000
+  q02 pé E (calc°, tz°, erro m) (6, 2, 0.0) | pé D (39, 18, 0.0) | erro mão E 0.000 D 0.000
+  q03 pé E (calc°, tz°, erro m) (6, 5, 0.0) | pé D (40, 18, 0.0) | erro mão E 0.000 D 0.000
+  q04 pé E (calc°, tz°, erro m) (6, 3, 0.0) | pé D (40, 18, 0.0) | erro mão E 0.000 D 0.000
+  q05 pé E (calc°, tz°, erro m) (6, -1, 0.0) | pé D (40, 18, 0.0) | erro mão E 0.000 D 0.000
+  q06 pé E (calc°, tz°, erro m) (6, 0, 0.0) | pé D (40, 18, 0.0) | erro mão E 0.000 D 0.000
+  q07 pé E (calc°, tz°, erro m) (6, 1, 0.0) | pé D (40, 18, 0.0) | erro mão E 0.000 D 0.000
+  q08 pé E (calc°, tz°, erro m) (6, 1, 0.0) | pé D (40, 18, 0.0) | erro mão E 0.000 D 0.000
+  q09 pé E (calc°, tz°, erro m) (6, 1, 0.0) | pé D (41, 18, 0.0) | erro mão E 0.000 D 0.000
+  q10 pé E (calc°, tz°, erro m) (6, 1, 0.0) | pé D (41, 18, 0.0) | erro mão E 0.000 D 0.000
+  q11 pé E (calc°, tz°, erro m) (6, 1, 0.0) | pé D (41, 18, 0.0) | erro mão E 0.000 D 0.000
+  q12 pé E (calc°, tz°, erro m) (6, 1, 0.0) | pé D (41, 18, 0.0) | erro mão E 0.000 D 0.000
+  q13 pé E (calc°, tz°, erro m) (6, 3, 0.0) | pé D (41, 18, 0.0) | erro mão E 0.000 D 0.000
+  q14 pé E (calc°, tz°, erro m) (6, 5, 0.0) | pé D (40, 18, 0.0) | erro mão E 0.000 D 0.000
+  q15 pé E (calc°, tz°, erro m) (6, 3, 0.0) | pé D (40, 18, 0.0) | erro mão E 0.000 D 0.000
+  q16 pé E (calc°, tz°, erro m) (6, 0, 0.0) | pé D (39, 18, 0.0) | erro mão E 0.000 D 0.000
+  q17 pé E (calc°, tz°, erro m) (6, -2, 0.0) | pé D (39, 18, 0.0) | erro mão E 0.000 D 0.000
+emenda q0 com kb_guarda_APROVADA q0: 0.0 mm
+fim: deslocamento da raiz -0.000 m p/ trás, -0.000 m p/ a direita | diferença de pose p/ a guarda deslocada: 0.0 mm
+=== CONFERIDOR reacao_golpe_direita: 18 quadros (0.60 s a 30 fps)
+1) BIOMECÂNICA OK — todas as juntas dentro dos limites humanos
+   juntas mais perto do limite: Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_tornozelo -18.0° q1 (limite (-20, 35), folga 2.0°); coluna_rot -37.2° q6 (limite (-45, 45), folga 7.8°); Left_tornozelo -6.4° q14 (limite (-20, 35), folga 13.6°); pescoco_lat -23.9° q9 (limite (-40, 40), folga 16.1°)
+   tornozelos: {'Right_tornozelo': (-18.0, 1), 'Left_tornozelo': (-6.4, 14)} | joelhos: {'Right_joelho_flex': (83.8, 6), 'Right_joelho_rot': (-13.8, 12), 'Left_joelho_flex': (62.7, 3), 'Left_joelho_rot': (13.5, 5)}
+2) torção braço (≤36°): OK {'R:ArmTwist3>ForeArmTwist1': (25.5, 5), 'R:ForeArmTwist1>ForeArmTwist2': (25.5, 5), 'R:ForeArmTwist2>ForeArmTwist3': (25.5, 5), 'R:ForeArmTwist3>Hand': (25.5, 5)}
+3) distorção da malha vs. linha de base das APROVADAS (arestas ≥3 mm; nº esmagadas<0,6/esticadas>1,5 e extremos por região): OK — nenhuma região pior que nas aprovadas
+   quadril/bacia 0.08 (q3)…3.47 (q0) [35 esmag/56 estic]; ombro/braço E 0.15 (q1)…1.91 (q0) [19 esmag/21 estic]; ombro/braço D 0.21 (q2)…1.79 (q2) [17 esmag/18 estic]; quadril/coxa E 0.22 (q6)…2.12 (q14) [17 esmag/22 estic]; punho/mão D 0.25 (q6)…1.72 (q0) [41 esmag/9 estic]; punho/mão E 0.25 (q9)…1.72 (q1) [41 esmag/9 estic]; cotovelo/antebraço D 0.26 (q0)…2.22 (q13) [8 esmag/6 estic]; cotovelo/antebraço E 0.33 (q2)…2.12 (q2) [4 esmag/6 estic]
+4) colisão (mm): 
+5) chão: maior penetração 0.8 mm (q0)
+   contato LeftPe [(0, 2), (5, 12), (16, 17)]: maior vão 1.7 mm (q12), mais fundo 1.6 mm (q10) -> OK
+   contato RightPe [(0, 17)]: maior vão 1.8 mm (q4), mais fundo -0.8 mm (q0) -> OK
+6) TREMOR: 4 [('LeftHand', 13), ('LeftForeArm', 2), ('LeftForeArm', 3), ('LeftForeArm', 4)]
+(conferidor 2 s)
+OK

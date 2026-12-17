@@ -1,0 +1,61 @@
+{
+ "pose": "pose_pes_07_dominio_no_peito",
+ "acao": "PES_07_dominio_no_peito_APROVADA",
+ "pasta": "07_dominio_no_peito",
+ "variante": null,
+ "principal": true,
+ "animacao": "Domínio no peito (e coxa)",
+ "clipe_id": "0x6BF",
+ "fps": 30,
+ "quadros": 33,
+ "contatos": [
+  {
+   "quadro": 5,
+   "parte": "peito",
+   "vel_parte_rel_quadril_m_s": 0.74,
+   "janela": null,
+   "origem": "evento de toque u16 0x24 do cabeçalho (getter +0x34, ×2 = quadro a 60 Hz)"
+  }
+ ],
+ "fases": [
+  {
+   "fase": "preparação (peito na frente da bola)",
+   "de": 0,
+   "ate": 3,
+   "duracao_s": 0.1
+  },
+  {
+   "fase": "contato/amortecimento",
+   "de": 3,
+   "ate": 7,
+   "duracao_s": 0.133
+  },
+  {
+   "fase": "finalização (bola cai à frente)",
+   "de": 7,
+   "ate": 32,
+   "duracao_s": 0.833
+  }
+ ],
+ "eventos": [
+  {
+   "evento": "amortecimento (tronco mais para trás, 1°)",
+   "quadro": 5,
+   "tempo_s": 0.167
+  }
+ ],
+ "bola_referencia": {
+  "quadro": 5,
+  "parte": "peito",
+  "centro": [
+   0.1717,
+   0.9126,
+   -0.224
+  ],
+  "raio_m": 0.11,
+  "folga_malha_mm": -0.0,
+  "espaco": "armature do avatar (mesmo do 'quadril' do pose), eixos do Unity",
+  "recalculada": "15/10/2026 depois da correção do chão (Hips)"
+ },
+ "fonte": "PES 2013 (referência medida), aprovada pelo Eduardo no Blender em 15/10/2026 (futebol_pes_aprovada_2026-10-15.blend)"
+}

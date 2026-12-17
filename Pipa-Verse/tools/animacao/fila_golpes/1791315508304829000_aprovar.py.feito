@@ -1,0 +1,8 @@
+import bpy
+a = bpy.data.actions["barbearia_sentado"]
+v = bpy.data.actions.get("barbearia_sentado_APROVADA")
+if v: bpy.data.actions.remove(v)
+c = a.copy(); c.name = "barbearia_sentado_APROVADA"; c.use_fake_user = True
+bpy.ops.wm.save_mainfile()
+bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath.replace(".blend", "_APROVADA_2026-10-06.blend"), copy=True)
+print("ação aprovada:", c.name, "| arquivo salvo + cópia aprovada")

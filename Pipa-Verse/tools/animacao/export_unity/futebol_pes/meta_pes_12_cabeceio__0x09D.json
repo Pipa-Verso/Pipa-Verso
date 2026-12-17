@@ -1,0 +1,76 @@
+{
+ "pose": "pose_pes_12_cabeceio__0x09D",
+ "acao": "PES_12_cabeceio__0x09D_APROVADA",
+ "pasta": "12_cabeceio",
+ "variante": "0x09D",
+ "principal": false,
+ "animacao": "Cabeceio",
+ "clipe_id": "0x09D",
+ "fps": 30,
+ "quadros": 20,
+ "contatos": [
+  {
+   "quadro": 5,
+   "parte": "cabeça",
+   "vel_parte_rel_quadril_m_s": 3.64,
+   "janela": null,
+   "origem": "evento de toque u16 0x24 do cabeçalho (getter +0x34, ×2 = quadro a 60 Hz)"
+  }
+ ],
+ "fases": [
+  {
+   "fase": "impulso",
+   "de": 0,
+   "ate": 3,
+   "duracao_s": 0.1
+  },
+  {
+   "fase": "voo",
+   "de": 3,
+   "ate": 3,
+   "duracao_s": 0.0
+  },
+  {
+   "fase": "aterrissagem/recuperação",
+   "de": 3,
+   "ate": 19,
+   "duracao_s": 0.533
+  }
+ ],
+ "eventos": [
+  {
+   "evento": "ápice (cabeça mais alta, 1.75 m)",
+   "quadro": 3,
+   "tempo_s": 0.1
+  },
+  {
+   "evento": "aterrissagem",
+   "quadro": 3,
+   "tempo_s": 0.1
+  },
+  {
+   "evento": "decolagem (último quadro com pé no chão)",
+   "quadro": 3,
+   "tempo_s": 0.1
+  },
+  {
+   "evento": "golpe de cabeça (pico de velocidade da cabeça, 3.6 m/s)",
+   "quadro": 5,
+   "tempo_s": 0.167
+  }
+ ],
+ "bola_referencia": {
+  "quadro": 5,
+  "parte": "cabeça",
+  "centro": [
+   -0.0058,
+   1.2942,
+   1.2467
+  ],
+  "raio_m": 0.11,
+  "folga_malha_mm": 0.0,
+  "espaco": "armature do avatar (mesmo do 'quadril' do pose), eixos do Unity",
+  "recalculada": "15/10/2026 depois da correção do chão (Hips)"
+ },
+ "fonte": "PES 2013 (referência medida), aprovada pelo Eduardo no Blender em 15/10/2026 (futebol_pes_aprovada_2026-10-15.blend)"
+}

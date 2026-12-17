@@ -1,0 +1,15 @@
+import bpy, math
+from mathutils import Vector
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; P = G.pose.bones
+for a in ("bq_base_defesa", "bq_deslize_lateral"):
+    G.animation_data.action = bpy.data.actions[a]; n = int(bpy.data.actions[a].frame_range[1]); pior = 0
+    for f in range(n):
+        sc.frame_set(f); W = G.matrix_world
+        r = (W @ P['RightUpLeg'].head) - (W @ P['LeftUpLeg'].head); r.z = 0; r.normalize()
+        for l in ('Left', 'Right'):
+            can = ((W @ P[l + 'Foot'].head) - (W @ P[l + 'Leg'].head)).normalized()
+            sola = ((W @ P[l + 'Foot'].matrix).to_3x3().normalized() @ G.data.bones[l + 'Foot'].matrix_local.to_3x3().normalized().inverted()) @ Vector((0, 0, 1))
+            # inclinação lateral da canela em relação à normal da sola (inversão/eversão), no plano frontal
+            ang = math.degrees(math.asin(max(-1, min(1, can.dot(r)))) - math.asin(max(-1, min(1, -sola.dot(r)))))
+            pior = max(pior, abs(ang))
+    print(a, "inversão/eversão máx (canela × sola, plano frontal):", round(pior, 1), "graus")

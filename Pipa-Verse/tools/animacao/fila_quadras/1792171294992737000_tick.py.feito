@@ -1,0 +1,7 @@
+import bpy, sys
+m = sys.modules["_bq_player"]
+print("registrado", bpy.app.timers.is_registered(m.tick))
+try:
+    print("tick ->", m.tick())
+except Exception as ex:
+    import traceback; traceback.print_exc()

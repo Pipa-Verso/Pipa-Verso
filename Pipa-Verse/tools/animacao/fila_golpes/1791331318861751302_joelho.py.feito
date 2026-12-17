@@ -1,0 +1,8 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.action = bpy.data.actions["kb_circular"]
+pp = []
+for fr in range(30):
+    sc.frame_set(fr); pp.append((G.matrix_world @ G.pose.bones["RightLeg"].head).copy())
+for fr in range(5, 15):
+    a = (pp[fr + 1] - pp[fr]) - (pp[fr] - pp[fr - 1]); v = pp[fr + 1] - pp[fr]
+    print(fr, "vel %5.1f" % (v.length * 1000), "acel", tuple(round(x * 1000, 1) for x in a))

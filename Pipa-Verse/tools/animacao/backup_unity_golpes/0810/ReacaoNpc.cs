@@ -1,0 +1,161 @@
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Reação do morador aos golpes do jogador (05/10/2026, aprovadas no Blender no esqueleto Genies):
+    /// 1º e 2º golpe = reacao_cambalear_APROVADA (cabeça para trás, passo para trás);
+    /// 3º golpe = reacao_cair_APROVADA (cai de costas), fica NO_CHAO s deitado e reacao_levantar_APROVADA.
+    /// A contagem zera se passar JANELA s sem apanhar.
+    /// Os moradores usam os modelos Meshy (esqueleto Mixamo, sem Humanoid): durante a reação o motor ganha um avatar
+    /// Humanoid montado pelos ossos (como o gari da praça) e toca os clipes Humanoid importados do Blender
+    /// (Resources/AnimacoesJogadorGenies/reacao_*). No fim o avatar original volta, o morador fica onde a animação
+    /// terminou (deslocamento do quadril do Blender, na escala da altura dele) e retoma o que fazia.
+    /// </summary>
+    public class ReacaoNpc : MonoBehaviour
+    {
+        const string CAMBALEAR = "reacao_cambalear", CAIR = "reacao_cair", LEVANTAR = "reacao_levantar";
+        const float JANELA = 2.5f;          // s entre golpes para contar no mesmo combo
+        const float NO_CHAO = 1.0f;         // s deitado antes de levantar
+        const float QUADRIL_CLIPE = 0.725f; // altura do quadril no 1º quadro das reações (Blender)
+
+        Morador morador; Personagem motor; Animator anim;
+        Avatar avatarOriginal; PlayableGraph graph; AnimationClipPlayable tocando;
+        MonoBehaviour[] pausados; bool[] estavamLigados; bool rotaAntes;
+        int golpes; float ultimoGolpe = -99f, escala = 1f;
+        string clipe; float t, duracao, espera; bool ativo;
+        Quaternion rot;
+
+        public bool Ativo => ativo;
+        public bool Caido => ativo && (clipe == CAIR || clipe == LEVANTAR);
+        public string Clipe => clipe;
+        public float Tempo => t;
+
+        void Awake() { morador = GetComponent<Morador>(); motor = GetComponent<Personagem>(); }
+
+        static AnimationClip Carregar(string nome) => Resources.Load<AnimationClip>("AnimacoesJogadorGenies/" + nome);
+
+        /// <summary>O morador pode apanhar agora (tem modelo animado e não está no banco).</summary>
+        public bool PodeReagir => morador != null && motor != null && motor.Animator != null && !morador.NoBanco
+                                  && Carregar(CAMBALEAR) != null;
+
+        /// <summary>Levou um golpe de quem está em 'atacante'. Devolve false se não reagiu.</summary>
+        public bool Atingir(Vector3 atacante)
+        {
+            if (!PodeReagir || Caido) return false;
+            if (Time.time - ultimoGolpe > JANELA) golpes = 0;
+            golpes++; ultimoGolpe = Time.time;
+            var d = atacante - transform.position; d.y = 0f;
+            var novaRot = d.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(d.normalized, Vector3.up) : transform.rotation;
+            if (!ativo)
+            {
+                if (!Montar()) return false;
+                Pausar(true);
+            }
+            else
+            {
+                // apanhou de novo no meio do cambalear: recomeça de onde o corpo está agora
+                Deslocar(PoseCalculadaGenies.QuadrilEm("pose_" + clipe, t * 30f));
+            }
+            // vira para quem bateu (pelo próprio morador: ele guarda posição e guinada e reaplica a cada passo)
+            rot = novaRot; morador.Reposicionar(transform.position, Tri.YawDe(rot * Vector3.forward));
+            Comecar(golpes >= 3 ? CAIR : CAMBALEAR);
+            return true;
+        }
+
+        /// <summary>Motor Meshy → avatar Humanoid pelos ossos Mixamo e grafo próprio tocando as reações.</summary>
+        bool Montar()
+        {
+            anim = motor.Animator;
+            avatarOriginal = anim.avatar;
+            var humano = anim.avatar != null && anim.avatar.isValid && anim.avatar.isHuman ? anim.avatar : Avatares.EsqueletoHumano.Construir(anim.transform);
+            if (humano == null || !humano.isHuman) { Debug.LogWarning("ReacaoNpc: " + name + " sem esqueleto humano"); return false; }
+            motor.Pausar();
+            anim.avatar = humano; anim.Rebind();
+            var quadril = anim.GetBoneTransform(HumanBodyBones.Hips);
+            float h = quadril != null ? quadril.position.y - transform.position.y : QUADRIL_CLIPE;
+            escala = h > 0.3f ? Mathf.Clamp(h / QUADRIL_CLIPE, 0.6f, 1.8f) : 1f;
+            graph = PlayableGraph.Create(name + "_reacao");
+            graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            return true;
+        }
+
+        void Comecar(string c)
+        {
+            var clip = Carregar(c);
+            if (clip == null) { Terminar(); return; }
+            if (tocando.IsValid()) tocando.Destroy();
+            tocando = AnimationClipPlayable.Create(graph, clip);
+            tocando.SetApplyFootIK(false);
+            AnimationPlayableOutput.Create(graph, "reacao", anim).SetSourcePlayable(tocando);
+            clipe = c; t = 0f; espera = 0f; duracao = clip.length; ativo = true;
+            tocando.SetTime(0); graph.Evaluate(0f);
+        }
+
+        void Update()
+        {
+            if (!ativo) return;
+            float dt = Time.deltaTime;
+            if (espera > 0f)
+            {
+                espera -= dt;
+                if (espera <= 0f) Comecar(LEVANTAR);          // levantar começa na pose final da queda (mesmo lugar)
+                graph.Evaluate(0f);
+                return;
+            }
+            t = Mathf.Min(t + dt, duracao);
+            tocando.SetTime(t); graph.Evaluate(0f);
+            if (t < duracao) return;
+            if (clipe == CAIR) { espera = NO_CHAO; return; }  // fica deitado no último quadro
+            // terminou de pé: o morador passa a estar onde o corpo acabou e volta a fazer o que fazia
+            Deslocar(PoseCalculadaGenies.QuadrilEm("pose_" + clipe, 9999f));
+            if (clipe == LEVANTAR) golpes = 0;
+            Terminar();
+        }
+
+        /// <summary>Move o morador pelo deslocamento horizontal do quadril no clipe (referencial do Blender).</summary>
+        void Deslocar(Vector3 quadrilClipe)
+        {
+            quadrilClipe.y = 0f;
+            morador.Reposicionar(transform.position + rot * (quadrilClipe * escala), Tri.YawDe(rot * Vector3.forward));
+        }
+
+        void Terminar()
+        {
+            ativo = false; clipe = null;
+            if (graph.IsValid()) graph.Destroy();
+            if (anim != null) { anim.avatar = avatarOriginal; anim.Rebind(); }
+            if (motor != null && GetComponent<VarredorPraca>() == null)   // o gari é animado pelo VarredorPraca
+            {
+                motor.enabled = true; motor.Preparar();
+                var info = morador != null ? morador.info : null;
+                motor.TocarAgora(info != null && !string.IsNullOrEmpty(info.espera) ? info.espera : motor.animacaoInicial);
+            }
+            Pausar(false);
+        }
+
+        /// <summary>Para o morador (rota, varredor da praça) durante a reação e devolve depois.</summary>
+        void Pausar(bool p)
+        {
+            if (morador == null) return;
+            if (p)
+            {
+                rotaAntes = morador.rotaPropria; morador.rotaPropria = true;
+                pausados = new MonoBehaviour[] { GetComponent<VarredorPraca>(), GetComponent<Varredor>(), GetComponent<AndarGenies>() };
+                estavamLigados = new bool[pausados.Length];
+                for (int i = 0; i < pausados.Length; i++)
+                    if (pausados[i] != null) { estavamLigados[i] = pausados[i].enabled; pausados[i].enabled = false; }
+            }
+            else
+            {
+                morador.rotaPropria = rotaAntes;
+                if (pausados != null)
+                    for (int i = 0; i < pausados.Length; i++) if (pausados[i] != null) pausados[i].enabled = estavamLigados[i];
+            }
+        }
+
+        void OnDestroy() { if (graph.IsValid()) graph.Destroy(); }
+    }
+}

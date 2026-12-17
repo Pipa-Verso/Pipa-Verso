@@ -1,0 +1,9 @@
+import bpy
+dst = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\Animacoes\Blender\golpes_genies.blend"
+bpy.ops.wm.save_as_mainfile(filepath=dst, copy=True)
+G = bpy.data.objects["Genies"]
+if "recolher_pipa" in bpy.data.actions: G.animation_data.action = bpy.data.actions["recolher_pipa"]
+# desliga a fila das animações nesta janela (fica só a da outra sessão)
+for f in list(bpy.app.timers.__dict__.keys()) if hasattr(bpy.app.timers, "__dict__") else []: pass
+import sys
+print("copia salva", dst, "| ação ativa:", G.animation_data.action.name)

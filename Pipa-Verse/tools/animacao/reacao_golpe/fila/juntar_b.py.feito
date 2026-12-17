@@ -1,0 +1,12 @@
+import bpy
+src = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\Animacoes\Blender\golpes_lote4_paralelo_b.blend"
+NOMES = ["filmar", "filmar_celular", "desvio_lateral"]
+for n in NOMES:
+    a = bpy.data.actions.get(n)
+    if a: a.name = n + "_velha"
+with bpy.data.libraries.load(src, link=False) as (de, para):
+    para.actions = [n for n in de.actions if n in NOMES]
+for a in para.actions:
+    a.use_fake_user = True; print("juntada", a.name, a.frame_range[:])
+c = bpy.data.objects.get("Celular_filmar")
+print("celular no TODAS:", c is not None, c.hide_viewport if c else None)

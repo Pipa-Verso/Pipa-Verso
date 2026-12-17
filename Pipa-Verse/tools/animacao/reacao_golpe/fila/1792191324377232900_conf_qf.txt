@@ -1,0 +1,16 @@
+=== CONFERIDOR queda_ko_frente: 39 quadros (1.30 s a 30 fps)
+1) BIOMECÂNICA OK — todas as juntas dentro dos limites humanos
+   juntas mais perto do limite: Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_punho_lat +28.7° q36 (limite (-30, 30), folga 1.3°); Left_punho_lat +27.4° q23 (limite (-30, 30), folga 2.6°); Right_quadril_rot +48.7° q25 (limite (-60, 60), folga 11.3°); Left_joelho_rot +33.6° q12 (limite (-45, 45), folga 11.4°)
+   tornozelos: {'Right_tornozelo': (23.0, 32), 'Left_tornozelo': (23.0, 32)} | joelhos: {'Right_joelho_flex': (109.6, 12), 'Right_joelho_rot': (-12.1, 10), 'Left_joelho_flex': (85.7, 11), 'Left_joelho_rot': (33.6, 12)}
+2) torção braço (≤36°): OK {'R:ForeArmTwist3>Hand': (13.0, 25), 'R:ArmTwist3>ForeArmTwist1': (12.2, 25), 'R:ForeArmTwist1>ForeArmTwist2': (12.2, 25), 'R:ForeArmTwist2>ForeArmTwist3': (12.2, 25)}
+3) distorção da malha vs. linha de base das APROVADAS (arestas ≥3 mm; nº esmagadas<0,6/esticadas>1,5 e extremos por região): PIOR que as aprovadas em ombro/braço E (agora 26/20 0.03…2.63, base 67/54 0.03…3.10)
+   ombro/braço E 0.03 (q23)…2.63 (q21) [26 esmag/20 estic]; quadril/bacia 0.05 (q10)…4.78 (q13) [29 esmag/63 estic]; quadril/coxa D 0.09 (q10)…1.93 (q11) [18 esmag/21 estic]; ombro/braço D 0.09 (q18)…2.39 (q20) [20 esmag/21 estic]; joelho/canela D 0.19 (q24)…1.95 (q38) [8 esmag/2 estic]; cotovelo/antebraço D 0.20 (q23)…2.23 (q23) [10 esmag/9 estic]; joelho/canela E 0.26 (q13)…2.31 (q26) [4 esmag/9 estic]; punho/mão E 0.28 (q24)…1.82 (q38) [3 esmag/5 estic]
+4) colisão (mm): 
+5) chão: maior penetração 7.5 mm (q28)
+   contato LeftPe [(0, 4), (20, 21)]: maior vão 2.8 mm (q4), mais fundo 0.0 mm (q20) -> OK
+   contato RightPe [(0, 3), (7, 8), (20, 21)]: maior vão 7.0 mm (q21), mais fundo 0.0 mm (q2) -> OK
+   contato LeftMao [(24, 38)]: maior vão 0.0 mm (q24), mais fundo -0.0 mm (q34) -> OK
+   contato RightMao [(25, 38)]: maior vão 4.3 mm (q31), mais fundo 0.2 mm (q38) -> OK
+6) TREMOR: 1 [('LeftForeArm', 18)]
+(conferidor 3 s)
+OK

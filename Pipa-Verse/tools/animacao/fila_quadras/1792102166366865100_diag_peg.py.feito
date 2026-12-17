@@ -1,0 +1,9 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+T = g["TORCAO"]; out = []
+for f in range(0, 36):
+    e, bola, cont = g["pose_pegar_do_chao"](f, 36)
+    if cont: out.append(f"q{f} D{cont.get('Right',0)*1000:+.0f} E{cont.get('Left',0)*1000:+.0f} pD{T['Right'].get('punho',0):+.0f} antD{T['Right'].get('antebraco',0):+.0f}")
+print(" | ".join(out)); g["zerar"]()

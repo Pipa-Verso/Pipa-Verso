@@ -1,0 +1,11 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+PH = g["PH"]
+for nome in ("pose_bandeja", "pose_euro_step"):
+    g["_BAN"].clear(); pos = []
+    for f in range(13):
+        g[nome](f, 48); pos.append(PH('LeftLeg').copy())
+    print(nome, " | ".join(f"q{k} " + ",".join(f"{v*1000:+.0f}" for v in ((pos[k+1]-pos[k])-(pos[k]-pos[k-1]))) for k in range(6, 12)))
+g["zerar"]()

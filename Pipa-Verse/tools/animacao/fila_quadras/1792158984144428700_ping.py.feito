@@ -1,0 +1,2 @@
+import bpy
+print(bpy.data.filepath, len([a for a in bpy.data.actions if a.name.endswith("_APROVADA") and a.name.startswith("bq_")]))

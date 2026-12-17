@@ -1,0 +1,8 @@
+import bpy
+A = bpy.data.actions
+v = A.get("kb_teep_APROVADA")
+if v: A.remove(v)
+c = A["kb_teep"].copy(); c.name = "kb_teep_APROVADA"; c.use_fake_user = True
+bpy.ops.wm.save_mainfile()
+bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath.replace(".blend", "_kb_teep_aprovado_2026-10-07.blend"), copy=True)
+print("teep travado")

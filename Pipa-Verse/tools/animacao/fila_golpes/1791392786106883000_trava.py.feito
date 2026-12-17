@@ -1,0 +1,12 @@
+import bpy
+A = bpy.data.actions
+for nova, nome in (("kb_gancho", "kb_gancho_APROVADA"), ("kb_uppercut", "kb_uppercut_APROVADA")):
+    v = A.get(nome)
+    if v:
+        o = A.get(nome + "_guarda_aberta_0610")
+        if o: A.remove(o)
+        v.name = nome + "_guarda_aberta_0610"; v.use_fake_user = True
+    c = A[nova].copy(); c.name = nome; c.use_fake_user = True
+bpy.ops.wm.save_mainfile()
+bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath.replace(".blend", "_kb_gancho_uppercut_aprovados_2026-10-07.blend"), copy=True)
+print("travados ok")

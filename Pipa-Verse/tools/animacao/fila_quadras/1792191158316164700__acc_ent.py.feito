@@ -1,0 +1,6 @@
+ACC = [("bq_enterrada_1mao", "RightHand", (4, 11)), ("bq_enterrada_1mao", "LeftHand", (4, 11))]
+exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\aux\acc.py", encoding="utf-8").read())
+import bpy
+BO = bpy.data.objects["BolaBasquete"]; BO.animation_data.action = bpy.data.actions["bola_bq_enterrada_1mao"]; sc = bpy.context.scene; pos = {}
+for f in range(3, 13): sc.frame_set(f); pos[f] = BO.matrix_world.translation.copy()
+print("bola", " | ".join(f"q{k} " + ",".join(f"{v*1000:+.0f}" for v in ((pos[k+1]-pos[k])-(pos[k]-pos[k-1]))) for k in range(4, 12)))

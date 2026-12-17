@@ -1,0 +1,7 @@
+import bpy
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; P = G.pose.bones
+G.animation_data.action = bpy.data.actions["bq_bandeja"]; pos = {}
+for f in range(2, 13):
+    sc.frame_set(f); W = G.matrix_world; pos[f] = {b: (W @ P[b].head).copy() for b in ("LeftHand", "RightHand", "LeftLeg", "Hips")}
+for b in ("LeftHand", "RightHand", "LeftLeg", "Hips"):
+    print(b, " | ".join(f"q{k} a({1000*a.x:+.0f},{1000*a.y:+.0f},{1000*a.z:+.0f})" for k in range(3, 12) for a in [(pos[k+1][b]-pos[k][b])-(pos[k][b]-pos[k-1][b])]))

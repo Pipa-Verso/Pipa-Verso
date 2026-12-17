@@ -1,0 +1,22 @@
+import bpy, sys
+from mathutils import Vector
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\fotos\olhar"
+_tm = sys.modules.get("_bq_player")
+if _tm: _tm.acao = None
+G = bpy.data.objects["Genies"]; BO = bpy.data.objects["BolaBasquete"]; sc = bpy.context.scene; P = G.pose.bones
+G.delta_location = (0, 0, 0); BO.delta_location = (0, 0, 0)
+tx = bpy.data.objects.get("_Nome_Anim")
+if tx: tx.hide_set(True)
+w = bpy.context.window_manager.windows[0]; area = [ar for ar in w.screen.areas if ar.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sp.overlay.show_overlays = False
+for a, frs in (("bq_por_tras", (2, 6, 10, 14, 20, 24, 28, 32)),):
+    G.animation_data.action = bpy.data.actions[a]; BO.animation_data.action = bpy.data.actions.get("bola_" + a)
+    for f in frs:
+        sc.frame_set(f); W = G.matrix_world
+        pes = (W @ P['LeftFoot'].head + W @ P['RightFoot'].head) / 2 + Vector((0, 0, 0.12))
+        for nome, rot, c, dist in (("corpo", Vector((-0.8, -0.75, 0.3)), W @ P['Spine'].head, 2.4), ("frente", Vector((0, -1, 0.15)), W @ P['Spine'].head, 2.4),
+                                   ("pes", Vector((0, -1, 0.25)), pes, 1.0), ("maos", Vector((0.2, -1, 0.3)), W @ P['Spine2'].head, 1.4)):
+            rv.view_rotation = rot.normalized().to_track_quat('Z', 'Y'); rv.view_location = c; rv.view_distance = dist
+            bpy.ops.wm.redraw_timer(type='DRAW_WIN_SWAP', iterations=1)
+            with bpy.context.temp_override(window=w, area=area): bpy.ops.screen.screenshot_area(filepath=f"{PASTA}\zd_{a}_{f:02d}_{nome}.png")
+print("ok")

@@ -1,0 +1,7 @@
+import bpy
+sc = bpy.context.scene; sc.frame_set(160); G = bpy.data.objects["Genies"]
+ossos = ["LeftLeg", "RightLeg", "Neck", "LeftUpLeg", "RightUpLeg", "LeftFoot", "RightFoot", "Head", "LeftHand", "RightHand"]
+for o in sorted([c for c in G.children if c.name.startswith("Icosphere")], key=lambda x: x.name):
+    p = o.matrix_world.translation; perto = min(ossos, key=lambda b: ((G.matrix_world @ G.pose.bones[b].head) - p).length)
+    d = ((G.matrix_world @ G.pose.bones[perto].head) - p).length
+    print(o.name, "| visível", o.visible_get(), "| render", not o.hide_render, "| pai", o.parent_type, o.parent_bone, "| raio %.1f cm" % (max(o.dimensions) * 50), "| perto de", perto, "%.1f cm" % (d * 100), "| coleções", [c.name for c in o.users_collection])

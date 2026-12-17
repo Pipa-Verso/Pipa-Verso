@@ -1,0 +1,18 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "basquete_defs", "exec"), g)
+PH = g["PH"]; FWD, RIGHT, UP = g["FWD"], g["RIGHT"], g["UP"]
+def dirb(l):
+    d = (PH(l+'ForeArm') - PH(l+'Arm')).normalized(); a = (PH(l+'Hand') - PH(l+'ForeArm')).normalized()
+    return f"braço fwd {d.dot(FWD):+.2f} lat {d.dot(RIGHT):+.2f} up {d.dot(UP):+.2f} | antebraço fwd {a.dot(FWD):+.2f} lat {a.dot(RIGHT):+.2f} up {a.dot(UP):+.2f}"
+for args in ((0,0,0),(90,0,0),(160,12,14),(0,90,0),(35,28,70)):
+    for l in ('Right','Left'):
+        g["zerar"](); g["braco_fk"](l, *args); print(l, args, dirb(l))
+g["zerar"]()
+print("repouso R", dirb('Right'))
+# drible q0
+for f in (0, 9):
+    e, bola, cont = g["pose_drible_parado"](f, 36)
+    print("drible q", f, "bola", tuple(round(x,3) for x in bola), "mão", tuple(round(x,3) for x in PH('RightHand')), "dist", round((PH('RightHand')-bola).length,3), "ombro", tuple(round(x,3) for x in PH('RightArm')), "cont", cont)
+g["zerar"]()

@@ -1,0 +1,865 @@
+#if GENIES_SDK
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Linq;
+using Cysharp.Threading.Tasks;
+using PipaVerse.Avatares;
+using PipaVerse.AvatarProprio;
+using PipaVerse.UI;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace PipaVerse.Demo
+{
+    /// <summary>
+    /// Criação do personagem: corpo, pele, cabelo, rosto e roupas do catálogo PRÓPRIO (13/10/2026, engenharia reversa do
+    /// Genies — tudo local, sem SDK e sem internet), com o avatar girando numa prévia 3D. O resultado é a ficha do avatar
+    /// (JSON no mesmo formato de antes), guardada no progresso. Também serve de barbearia (só cabelo e rosto).
+    /// 07/10/2026 (Eduardo: "menu de criação de avatar sem a nova UI"): visual Pipaverso (classe Pv, como o menu inicial):
+    /// fundo da tela inicial com véu creme, prévia num cartão, painel de papel, abas/chips em botões gordinhos (amarelo =
+    /// ativo), células arredondadas, "Aleatório" roxo e "Confirmar" laranja. A lógica não mudou.
+    /// 14/10/2026 (Eduardo: "cheio de bug e completamente desorganizado"): cada aba tem sub-abas sempre visíveis (até duas
+    /// fileiras: Roupas mostra as 12 categorias, inclusive Sapatos); traços do corpo e do rosto em controles deslizantes
+    /// por grupo (Medidas, Olhos, Sobrancelhas, Nariz, Boca, Queixo); Cabelo separado de Barba e das cores.
+    /// </summary>
+    public class CriacaoGenies : MonoBehaviour
+    {
+        enum Aba { Corpo, Pele, Cabelo, Rosto, Roupas }
+
+        RectTransform raiz, grade, chipsRoupa, carregando;
+        InputField nomeCampo;
+        Text titulo, statusTexto;
+        readonly Dictionary<Aba, Button> botoesAba = new Dictionary<Aba, Button>();
+        readonly List<Transform> alvosCamadaPreview = new List<Transform>();
+        Aba aba = Aba.Corpo;
+        string categoriaRoupa = "Shirt";
+        /// <summary>Sub-aba atual (14/10: cada aba tem as suas, todas visíveis em até duas fileiras).</summary>
+        string sub = "tipo";
+        readonly Dictionary<Aba, string> ultimaSub = new Dictionary<Aba, string>();
+        bool modoBarbearia;
+        int ocupado;
+        CancellationTokenSource cts;
+
+        AvatarJogador avatar;
+        RoupaGeniesDef[] roupasLocais = Array.Empty<RoupaGeniesDef>();
+        GameObject roupaLocalCimaObj, roupaLocalBaixoObj;
+        string roupaLocalCimaId = "", roupaLocalBaixoId = "";
+        Camera camPreview;
+        RawImage preview;
+        RenderTexture rt;
+        Transform alvo;
+        float giro = 0f, zoom, zoomAlvo;
+        bool arrastando;
+
+        string genero = "Male";
+        string corpo = "";
+
+        /// <summary>(nome, definição JSON) ao confirmar.</summary>
+        public Action<string, string> aoConfirmar;
+        public Action aoFecharBarbearia;
+        public Action aoSairBarbearia;
+        public bool Aberto => raiz != null && raiz.gameObject.activeSelf;
+
+        static readonly string[] OrdemCategorias = { "Shirt", "Hoodie", "Jacket", "Pants", "Shorts", "Skirt", "Dress", "Shoes", "Earrings", "Glasses", "Hat", "Mask" };
+        static readonly string[] TermosNaoCabelo =
+        {
+            "jacket", "hoodie", "shirt", "pants", "shorts", "skirt", "dress", "shoe", "sneaker", "boot", "cape",
+            "hat", "cap", "beanie", "helmet", "headband", "bandana", "crown", "tiara", "visor", "mask", "glasses",
+            "earring", "necklace", "glove", "bag", "backpack",
+        };
+        static readonly Dictionary<string, string> NomesCategorias = new Dictionary<string, string>
+        {
+            ["Shirt"] = "Camisetas", ["Hoodie"] = "Moletons", ["Jacket"] = "Jaquetas",
+            ["Pants"] = "Calças", ["Shorts"] = "Bermudas", ["Skirt"] = "Saias",
+            ["Dress"] = "Vestidos", ["Shoes"] = "Sapatos", ["Earrings"] = "Brincos",
+            ["Glasses"] = "Óculos", ["Hat"] = "Chapéus", ["Mask"] = "Máscaras",
+        };
+        readonly List<(string categoria, string nome)> categoriasRoupas = new List<(string, string)>();
+
+        /// <summary>Sub-abas de cada aba (id, rótulo). Roupas usa as categorias do catálogo.</summary>
+        List<(string id, string nome)> SubAbas(Aba a)
+        {
+            switch (a)
+            {
+                case Aba.Corpo: return new List<(string, string)> { ("tipo", "Corpo"), ("medidas", "Medidas") };
+                case Aba.Pele: return new List<(string, string)> { ("tom", "Tom de pele") };
+                case Aba.Cabelo: return new List<(string, string)> { ("cabelo", "Cabelo"), ("cor_cabelo", "Cor do cabelo"), ("barba", "Barba"), ("cor_barba", "Cor da barba") };
+                case Aba.Rosto: return new List<(string, string)> { ("cor_olhos", "Cor dos olhos"), ("cor_sobr", "Cor sobrancelha"), ("olhos", "Olhos"), ("sobrancelhas", "Sobrancelhas"), ("nariz", "Nariz"), ("boca", "Boca"), ("queixo", "Queixo") };
+                default: return categoriasRoupas.Select(c => (c.categoria, c.nome)).ToList();
+            }
+        }
+
+        // traços por sub-aba (ids do catálogo, AvatarFeatureStat do Genies)
+        static readonly Dictionary<string, string[]> TracosDaSub = new Dictionary<string, string[]>
+        {
+            ["medidas"] = new[] { "Body_NeckThickness", "Body_ShoulderBroadness", "Body_ChestBustline", "Body_ArmsThickness", "Body_WaistThickness", "Body_BellyFullness", "Body_HipsThickness", "Body_HipSize", "Body_LegsThickness" },
+            ["olhos"] = new[] { "Eyes_Size", "Eyes_VerticalPosition", "Eyes_Spacing", "Eyes_Rotation" },
+            ["sobrancelhas"] = new[] { "EyeBrows_Thickness", "EyeBrows_Length", "EyeBrows_VerticalPosition", "EyeBrows_Spacing" },
+            ["nariz"] = new[] { "Nose_Width", "Nose_Length", "Nose_VerticalPosition", "Nose_Tilt", "Nose_Projection" },
+            ["boca"] = new[] { "Lips_Width", "Lips_Fullness", "Lips_VerticalPosition" },
+            ["queixo"] = new[] { "Jaw_Width", "Jaw_Length" },
+        };
+        RectTransform conteudoChips;
+        Text textoAleatorio;
+
+        public void Configurar(Canvas canvas, AvatarJogador avatar, Transform alvoPreview, RoupaGeniesDef[] roupasLocais)
+        {
+            this.avatar = avatar;
+            this.roupasLocais = roupasLocais ?? Array.Empty<RoupaGeniesDef>();
+            if (avatar != null) avatar.AoCarregar += AoCarregarAvatar;
+            alvo = alvoPreview;
+            if (alvo != null)
+                foreach (var r in alvo.GetComponentsInChildren<Renderer>(true))
+                    r.gameObject.layer = Tri.CamadaJogador;
+            raiz = UIUtil.Painel(canvas.transform, "criacao_genies", Pv.Papel);
+            UIUtil.Esticar(raiz);
+            raiz.GetComponent<Image>().raycastTarget = true;
+            var texFundo = Resources.Load<Texture2D>("TelaInicial/fundo");
+            if (texFundo != null)
+            {
+                var fundo = new GameObject("fundo", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+                fundo.transform.SetParent(raiz, false); fundo.texture = texFundo; fundo.raycastTarget = false; UIUtil.Esticar(fundo.rectTransform);
+                var fitter = fundo.gameObject.AddComponent<AspectRatioFitter>(); fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fitter.aspectRatio = texFundo.width / (float)texFundo.height;
+                var veu = UIUtil.Painel(raiz, "veu", new Color(Pv.Papel.r, Pv.Papel.g, Pv.Papel.b, 0.55f)); UIUtil.Esticar(veu); veu.GetComponent<Image>().raycastTarget = false;
+            }
+            var molduraPrev = Pv.Cartao(raiz, "moldura_previa", Pv.Creme, 28f, 7f);
+            UIUtil.Ancorar(molduraPrev, new Vector2(0.5f, 0.5f), new Vector2(-250, -8), new Vector2(496, 616));
+
+            // prévia 3D à esquerda (arrastar gira; roda do mouse aproxima)
+            rt = new RenderTexture(720, 900, 24) { antiAliasing = 4 };
+            var pgo = new GameObject("preview", typeof(RectTransform), typeof(RawImage), typeof(ArrastoPreview));
+            pgo.transform.SetParent(raiz, false);
+            preview = pgo.GetComponent<RawImage>();
+            preview.texture = rt;
+            UIUtil.Ancorar(preview.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-250, -8), new Vector2(480, 600));
+            var arrasto = pgo.GetComponent<ArrastoPreview>();
+            arrasto.aoArrastar = d => giro -= d.x * 0.35f;
+            arrasto.aoRolar = r => zoomAlvo = Mathf.Clamp01(zoomAlvo + r * 0.1f);
+            var cgo = new GameObject("CamPreviewGenies");
+            cgo.transform.SetParent(transform, false);
+            camPreview = cgo.AddComponent<Camera>();
+            camPreview.targetTexture = rt;
+            camPreview.fieldOfView = 35f;
+            camPreview.nearClipPlane = 0.05f;
+            camPreview.farClipPlane = 60f;
+            camPreview.cullingMask = 1 << Tri.CamadaJogador;
+            camPreview.clearFlags = CameraClearFlags.SolidColor;
+            camPreview.backgroundColor = Pv.Creme;
+            var cameraData = cgo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            cameraData.renderPostProcessing = true;
+            // A prévia tem profundidade própria; não reutilizar a oclusão em tela da câmera do jogo.
+            cameraData.SetRenderer(1);
+            camPreview.enabled = false;
+            var dica = Pv.Texto(raiz, "dica", "arraste para girar · roda do mouse aproxima", 13, Pv.Mudo, TextAnchor.MiddleCenter);
+            UIUtil.Ancorar(dica.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-250, -336), new Vector2(480, 20));
+
+            // painel à direita
+            var painel = Pv.Cartao(raiz, "painel", Pv.Papel, 28f, 7f);
+            UIUtil.Ancorar(painel, new Vector2(0.5f, 0.5f), new Vector2(250, -8), new Vector2(500, 620));
+            titulo = Pv.Texto(painel, "titulo", "Crie seu personagem", 30, Pv.Tinta, TextAnchor.MiddleLeft, true);
+            UIUtil.Ancorar(titulo.rectTransform, new Vector2(0, 1), new Vector2(20, -12), new Vector2(460, 38));
+
+            var campoImg = Pv.Arredondado(painel, "campo", Color.white, 14f); var campo = campoImg.rectTransform;
+            UIUtil.Ancorar(campo, new Vector2(0, 1), new Vector2(20, -56), new Vector2(460, 38));
+            campoImg.raycastTarget = true;
+            var contorno = campoImg.gameObject.AddComponent<Outline>(); contorno.effectColor = Pv.Borda; contorno.effectDistance = new Vector2(2, -2);
+            nomeCampo = campo.gameObject.AddComponent<InputField>();
+            var ct = Pv.Texto(campo, "t", "", 17, Pv.Tinta);
+            UIUtil.Esticar(ct.rectTransform, 12);
+            ct.supportRichText = false;
+            var ph = Pv.Texto(campo, "ph", "Seu nome em Reelo City", 17, Pv.Rotulo);
+            UIUtil.Esticar(ph.rectTransform, 10);
+            nomeCampo.textComponent = ct;
+            nomeCampo.placeholder = ph;
+            nomeCampo.characterLimit = 16;
+
+            // abas
+            var abas = new[] { (Aba.Corpo, "Corpo"), (Aba.Pele, "Pele"), (Aba.Cabelo, "Cabelo"), (Aba.Rosto, "Rosto"), (Aba.Roupas, "Roupas") };
+            for (int i = 0; i < abas.Length; i++)
+            {
+                var (a, nome) = abas[i];
+                var b = Pv.Botao(painel, "aba_" + nome, nome, Color.white, () => MudarAba(a), 86, 34, 17);
+                UIUtil.Ancorar((RectTransform)b.transform, new Vector2(0, 1), new Vector2(20 + i * 92, -106), new Vector2(86, 34));
+                botoesAba[a] = b;
+            }
+            // sub-abas: bloco fixo, em até duas fileiras, sempre todas visíveis (14/10: a fileira rolável escondia Sapatos etc.)
+            chipsRoupa = UIUtil.Vazio(painel, "sub_abas");
+            UIUtil.Ancorar(chipsRoupa, new Vector2(0, 1), new Vector2(20, -146), new Vector2(460, 66));
+            foreach (var key in OrdemCategorias)
+                categoriasRoupas.Add((key, NomesCategorias.TryGetValue(key, out var nome) ? nome : key));
+
+            // grade de opções (rolável)
+            var scrollGo = new GameObject("rolagem", typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
+            scrollGo.transform.SetParent(painel, false);
+            var srt = (RectTransform)scrollGo.transform; areaGrade = srt;
+            UIUtil.Ancorar(srt, new Vector2(0, 1), new Vector2(20, -206), new Vector2(460, 330));
+            scrollGo.GetComponent<Image>().color = new Color(Pv.Creme.r, Pv.Creme.g, Pv.Creme.b, 0.45f);
+            grade = UIUtil.Vazio(srt, "grade");
+            grade.anchorMin = new Vector2(0, 1); grade.anchorMax = new Vector2(1, 1); grade.pivot = new Vector2(0.5f, 1);
+            grade.anchoredPosition = Vector2.zero;
+            grade.sizeDelta = Vector2.zero; // mesma largura da área rolável
+            var gl = layoutGrade = grade.gameObject.AddComponent<GridLayoutGroup>();
+            gl.cellSize = new Vector2(80, 80);
+            gl.spacing = new Vector2(10, 10);
+            gl.padding = new RectOffset(10, 10, 10, 10);
+            grade.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var sr = scrollGo.GetComponent<ScrollRect>();
+            sr.content = grade; sr.horizontal = false; sr.viewport = srt; sr.scrollSensitivity = 30f;
+
+            statusTexto = Pv.Texto(painel, "status", "", 13, Pv.Mudo, TextAnchor.MiddleLeft);
+            UIUtil.Ancorar(statusTexto.rectTransform, new Vector2(0, 0), new Vector2(20, 64), new Vector2(460, 20));
+
+            var botaoSecundario = Pv.Botao(painel, "aleatorio", "Aleatório", Pv.Roxo, AcaoBotaoSecundario, 140, 46, 20);
+            UIUtil.Ancorar((RectTransform)botaoSecundario.transform, new Vector2(0, 0), new Vector2(20, 16), new Vector2(140, 46));
+            textoAleatorio = botaoSecundario.GetComponentInChildren<Text>();
+            var ok = Pv.Botao(painel, "ok", "Confirmar e entrar em Reelo City", Pv.Laranja, Confirmar, 306, 46, 19);
+            UIUtil.Ancorar((RectTransform)ok.transform, new Vector2(0, 0), new Vector2(174, 16), new Vector2(306, 46));
+            okTexto = ok.GetComponentInChildren<Text>();
+
+            carregando = UIUtil.Painel(raiz, "carregando", new Color(Pv.Papel.r, Pv.Papel.g, Pv.Papel.b, 0.55f));
+            UIUtil.Ancorar(carregando, new Vector2(0.5f, 0.5f), new Vector2(-250, -8), new Vector2(480, 600));
+            var ctx = Pv.Texto(carregando, "t", "carregando…", 22, Pv.Tinta, TextAnchor.MiddleCenter, true);
+            UIUtil.Esticar(ctx.rectTransform);
+            carregando.gameObject.SetActive(false);
+
+            raiz.gameObject.SetActive(false);
+        }
+
+        Text okTexto;
+        RectTransform areaGrade;
+        GridLayoutGroup layoutGrade;
+        public string RoupaCimaLocal => roupaLocalCimaId;
+        public string RoupaBaixoLocal => roupaLocalBaixoId;
+
+        public void Mostrar(bool v, string nome = "", bool barbearia = false)
+        {
+            if (raiz == null) return;
+            modoBarbearia = barbearia;
+            modoEtapa = false;
+            if (barbearia) LimparRoupasLocais();
+            raiz.gameObject.SetActive(v);
+            camPreview.enabled = v;
+            camPreview.cullingMask = barbearia ? ~(1 << Tri.CamadaPipa) : 1 << Tri.CamadaJogador;
+            camPreview.clearFlags = barbearia ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
+            // acabamento de tecido do jogador suspenso enquanto o avatar muda ao vivo
+            TingirRoupas.CriacaoAberta = v;
+            if (!v) { cts?.Cancel(); LimparPreviewRoupasLocais(); return; }
+            nomeCampo.gameObject.SetActive(!barbearia);
+            titulo.text = barbearia ? "Barbearia da Quebrada" : "Crie seu personagem";
+            okTexto.text = barbearia ? "Salvar e voltar para a rua" : "Confirmar e entrar em Reelo City";
+            textoAleatorio.text = barbearia ? "Sair" : "Aleatório";
+            nomeCampo.text = nome ?? "";
+            botoesAba[Aba.Corpo].gameObject.SetActive(!barbearia);
+            botoesAba[Aba.Pele].gameObject.SetActive(!barbearia);
+            botoesAba[Aba.Roupas].gameObject.SetActive(!barbearia);
+            giro = 0f;
+            MudarAba(barbearia ? Aba.Cabelo : Aba.Corpo);
+        }
+
+        void MudarAba(Aba a)
+        {
+            aba = a;
+            foreach (var kv in botoesAba)
+                if (kv.Value.targetGraphic is Image face) face.color = kv.Key == a ? Pv.Amarelo : Color.white;   // amarelo = aba ativa
+            var subs = SubAbas(a);
+            if (!ultimaSub.TryGetValue(a, out sub) || !subs.Any(x => x.id == sub)) sub = subs.Count > 0 ? subs[0].id : "";
+            if (a == Aba.Roupas) categoriaRoupa = sub;
+            MontarSubAbas(subs);
+            zoomAlvo = a == Aba.Cabelo || a == Aba.Rosto ? 1f : 0f;
+            Preencher();
+        }
+
+        readonly Dictionary<string, Button> botoesSub = new Dictionary<string, Button>();
+
+        /// <summary>Sub-abas em até 2 fileiras de 6; com poucas, ficam mais largas. A grade começa logo abaixo.</summary>
+        void MontarSubAbas(List<(string id, string nome)> subs)
+        {
+            for (int i = chipsRoupa.childCount - 1; i >= 0; i--) Destroy(chipsRoupa.GetChild(i).gameObject);
+            botoesSub.Clear();
+            int porLinha = subs.Count <= 4 ? Mathf.Max(1, subs.Count) : (subs.Count + 1) / 2;
+            int linhas = subs.Count == 0 ? 0 : (subs.Count + porLinha - 1) / porLinha;
+            const float largura = 460f, espaco = 6f, altura = 30f;
+            float w = Mathf.Min(150f, (largura - espaco * (porLinha - 1)) / porLinha);
+            for (int i = 0; i < subs.Count; i++)
+            {
+                var (id, nome) = subs[i];
+                // sempre criado em creme (texto escuro); a escolhida só troca o fundo para amarelo, como as abas principais
+                var b = Pv.Botao(chipsRoupa, "sub_" + id, nome, Pv.Creme, () => MudarSub(id), w, altura, 13);
+                if (id == sub && b.targetGraphic is Image fc) fc.color = Pv.Amarelo;
+                UIUtil.Ancorar((RectTransform)b.transform, new Vector2(0, 1), new Vector2((i % porLinha) * (w + espaco), -(i / porLinha) * (altura + espaco)), new Vector2(w, altura));
+                botoesSub[id] = b;
+            }
+            float topo = 146f + linhas * (altura + espaco) + 4f;
+            if (areaGrade != null) { areaGrade.anchoredPosition = new Vector2(20, -topo); areaGrade.sizeDelta = new Vector2(460, 536f - topo); }
+        }
+
+        void MudarSub(string id)
+        {
+            sub = id; ultimaSub[aba] = id;
+            if (aba == Aba.Roupas) categoriaRoupa = id;
+            foreach (var kv in botoesSub) if (kv.Value.targetGraphic is Image face) face.color = kv.Key == id ? Pv.Amarelo : Pv.Creme;
+            Preencher();
+        }
+
+        // ------------------------------------------------------------ opções
+        void Limpar()
+        {
+            for (int i = grade.childCount - 1; i >= 0; i--) Destroy(grade.GetChild(i).gameObject);
+        }
+
+        void Preencher()
+        {
+            cts?.Cancel();
+            cts = new CancellationTokenSource();
+            Limpar();
+            PreencherAsync(aba, cts.Token).Forget();
+        }
+
+        void AoCarregarAvatar(bool ok)
+        {
+            if (!Aberto) return;
+            if (ok)
+            {
+                ReaplicarRoupasLocais();
+                Preencher();
+            }
+            else statusTexto.text = "Não foi possível montar o avatar.";
+        }
+
+        async UniTaskVoid PreencherAsync(Aba a, CancellationToken tk)
+        {
+            await UniTask.Yield();
+            if (tk.IsCancellationRequested || !Aberto || a != aba) return;
+            var m = avatar != null ? avatar.Montado : null;
+            if (m == null && (a != Aba.Roupas || roupasLocais.Length == 0))
+            {
+                statusTexto.text = "Preparando o avatar…";
+                return;
+            }
+            var cat = CatalogoAvatar.Instancia;
+            statusTexto.text = "";
+            try
+            {
+                ModoGrade(TracosDaSub.ContainsKey(sub) ? 1 : 0);
+                if (TracosDaSub.TryGetValue(sub, out var tracos))
+                {
+                    foreach (var id in tracos) if (cat.atributos.Any(x => x.id == id)) LinhaTraco(m, id);
+                }
+                else switch (sub)
+                {
+                    case "tipo":
+                        genero = m.genero; corpo = m.tamanho;
+                        foreach (var (g, nome) in new[] { ("Male", "Menino"), ("Female", "Menina"), ("Androgynous", "Neutro") })
+                            CelulaTexto(nome, genero == g, () => { genero = g; Aplicar(() => m.DefinirCorpo(genero, corpo), Preencher); });
+                        foreach (var (t, nome) in new[] { ("Skinny", "Magro"), ("Medium", "Médio"), ("Heavy", "Forte") })
+                            CelulaTexto(nome, corpo == t, () => { corpo = t; Aplicar(() => m.DefinirCorpo(genero, corpo), Preencher); });
+                        break;
+                    case "tom":
+                        if (Cores("Skin") == 0) statusTexto.text = "Nenhum tom de pele no catálogo.";
+                        break;
+                    case "cabelo":
+                        foreach (var h in cat.Lista(TipoPeca.Cabelo, "Hair").OrderBy(x => x.nome))
+                        {
+                            var id = h.id;
+                            CelulaIcone(Icone(h), h.nome, m.Vestida(id), () => Aplicar(() => m.Vestir(id), Preencher));
+                        }
+                        break;
+                    case "cor_cabelo": Cores("Hair"); break;
+                    case "barba":
+                        CelulaTexto("Sem barba", !cat.Lista(TipoPeca.Barba).Any(b => m.Vestida(b.id)), () => Aplicar(() => m.TirarTipo(TipoPeca.Barba), Preencher));
+                        foreach (var bb in cat.Lista(TipoPeca.Barba))
+                        {
+                            var id = bb.id;
+                            CelulaIcone(Icone(bb), bb.nome, m.Vestida(id), () => Aplicar(() => m.Vestir(id), Preencher));
+                        }
+                        break;
+                    case "cor_barba": Cores("FacialHair"); break;
+                    case "cor_olhos": Cores("Eyes"); break;
+                    case "cor_sobr": Cores("Eyebrow"); break;
+                    default:   // roupas: sub = categoria
+                        int total = 0;
+                        // 14/10: as 24 roupas próprias antigas (coleções de exemplo do Genies, RoupaGeniesDef) não encaixam no esqueleto
+                        // do catálogo próprio (ficam em pose T, sem textura): fora da criação até serem convertidas em peças do catálogo
+                        if (m != null)
+                            foreach (var w in cat.Lista(TipoPeca.Roupa, categoriaRoupa))
+                            {
+                                var id = w.id;
+                                CelulaIcone(Icone(w), w.nome, m.Vestida(id), () => Aplicar(() =>
+                                {
+                                    LimparRoupaLocalDaCategoria(categoriaRoupa);
+                                    if (m.Vestida(id)) m.Tirar(id); else m.Vestir(id);
+                                }, Preencher));
+                                total++;
+                            }
+                        if (total == 0) statusTexto.text = "Nenhuma peça nesta categoria.";
+                        break;
+                }
+            }
+            catch (Exception e)
+            {
+                statusTexto.text = "não deu para mostrar as opções";
+                Debug.LogWarning("AvatarProprio: opções " + a + ": " + e);
+            }
+        }
+
+        // nomes dos traços em português (AvatarFeatureStat do Genies)
+        static readonly Dictionary<string, string> NomesTracos = new Dictionary<string, string>
+        {
+            ["Body_NeckThickness"] = "Pescoço", ["Body_ShoulderBroadness"] = "Ombros", ["Body_ChestBustline"] = "Peito",
+            ["Body_ArmsThickness"] = "Braços", ["Body_WaistThickness"] = "Cintura", ["Body_BellyFullness"] = "Barriga",
+            ["Body_HipsThickness"] = "Quadril", ["Body_LegsThickness"] = "Pernas", ["Body_HipSize"] = "Bumbum",
+            ["EyeBrows_Thickness"] = "Sobrancelha grossa", ["EyeBrows_Length"] = "Sobrancelha comprida", ["EyeBrows_VerticalPosition"] = "Sobrancelha alta",
+            ["EyeBrows_Spacing"] = "Sobrancelhas afastadas", ["Eyes_Size"] = "Olhos grandes", ["Eyes_VerticalPosition"] = "Olhos altos",
+            ["Eyes_Spacing"] = "Olhos afastados", ["Eyes_Rotation"] = "Olhos puxados", ["Jaw_Width"] = "Queixo largo", ["Jaw_Length"] = "Queixo comprido",
+            ["Lips_Width"] = "Boca larga", ["Lips_Fullness"] = "Lábios cheios", ["Lips_VerticalPosition"] = "Boca alta",
+            ["Nose_Width"] = "Nariz largo", ["Nose_Length"] = "Nariz comprido", ["Nose_VerticalPosition"] = "Nariz alto",
+            ["Nose_Tilt"] = "Nariz empinado", ["Nose_Projection"] = "Nariz saliente",
+        };
+
+        /// <summary>Ícone das roupas próprias antigas (gerado no editor em Resources/AvatarProprio/IconesLocais/&lt;id&gt;).</summary>
+        static Sprite IconeLocal(RoupaGeniesDef r)
+        {
+            var t = r != null ? Resources.Load<Texture2D>("AvatarProprio/IconesLocais/" + r.id) : null;
+            if (t == null) return null;
+            if (!sprites.TryGetValue(t, out var sp) || sp == null) sprites[t] = sp = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f));
+            return sp;
+        }
+
+
+        /// <summary>0 = células 80×80 (cores, peças); 1 = linhas inteiras (controles deslizantes).</summary>
+        void ModoGrade(int modo)
+        {
+            if (layoutGrade == null) return;
+            layoutGrade.cellSize = modo == 1 ? new Vector2(440, 50) : new Vector2(80, 80);
+            layoutGrade.spacing = modo == 1 ? new Vector2(0, 8) : new Vector2(10, 10);
+        }
+
+        /// <summary>Um traço numa linha: nome, "−", controle deslizante de −1 a +1 e "+". Muda o corpo ao vivo enquanto arrasta.</summary>
+        void LinhaTraco(AvatarMontado m, string id)
+        {
+            var nome = NomesTracos.TryGetValue(id, out var n) ? n : id;
+            m.atributos.TryGetValue(id, out var v);
+            var linha = new GameObject("traco_" + id, typeof(RectTransform), typeof(Image));
+            linha.transform.SetParent(grade, false);
+            var fundo = linha.GetComponent<Image>(); fundo.sprite = Pv.Redondo(); fundo.type = Image.Type.Sliced; fundo.pixelsPerUnitMultiplier = 48f / 16f; fundo.color = Color.white;
+            var sombra = linha.AddComponent<Shadow>(); sombra.effectColor = Pv.Sombra; sombra.effectDistance = new Vector2(0, -3);
+            var rotulo = Pv.Texto(linha.transform, "nome", nome, 15, Pv.Tinta, TextAnchor.MiddleLeft, true);
+            UIUtil.Ancorar(rotulo.rectTransform, new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(150, 40));
+            var menos = Pv.Texto(linha.transform, "menos", "−", 18, Pv.Mudo, TextAnchor.MiddleCenter, true);
+            UIUtil.Ancorar(menos.rectTransform, new Vector2(0, 0.5f), new Vector2(166, 0), new Vector2(20, 40));
+            var mais = Pv.Texto(linha.transform, "mais", "+", 18, Pv.Mudo, TextAnchor.MiddleCenter, true);
+            UIUtil.Ancorar(mais.rectTransform, new Vector2(0, 0.5f), new Vector2(408, 0), new Vector2(20, 40));
+            // controle deslizante no visual Pipaverso: trilho creme, preenchimento amarelo a partir do meio, botão branco
+            var sgo = new GameObject("deslizante", typeof(RectTransform));
+            sgo.transform.SetParent(linha.transform, false);
+            UIUtil.Ancorar((RectTransform)sgo.transform, new Vector2(0, 0.5f), new Vector2(190, 0), new Vector2(214, 24));   // altura = largura do botão (redondo)
+            var trilho = Pv.Arredondado(sgo.transform, "trilho", Pv.Creme, 7f);
+            UIUtil.Ancorar(trilho.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(214, 12));
+            var meio = UIUtil.Imagem(sgo.transform, "meio", null, Pv.Mudo);
+            UIUtil.Ancorar(meio.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2, 16));
+            var areaPegador = UIUtil.Vazio(sgo.transform, "area");
+            UIUtil.Esticar(areaPegador); areaPegador.offsetMin = new Vector2(11, 0); areaPegador.offsetMax = new Vector2(-11, 0);
+            // o Slider estica a altura do "handleRect": o círculo fica num filho de tamanho fixo (24×24), sempre redondo
+            var alca = UIUtil.Vazio(areaPegador, "alca"); alca.sizeDelta = new Vector2(24, 0);
+            var pegador = UIUtil.Imagem(alca, "pegador", UIUtil.Circulo(), Color.white);
+            UIUtil.Ancorar(pegador.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24, 24));
+            var sombraP = pegador.gameObject.AddComponent<Shadow>(); sombraP.effectColor = Pv.Sombra; sombraP.effectDistance = new Vector2(0, -2);
+            var borda = pegador.gameObject.AddComponent<Outline>(); borda.effectColor = Pv.Amarelo; borda.effectDistance = new Vector2(2, -2);
+            var sl = sgo.AddComponent<Slider>();
+            sl.targetGraphic = pegador; sl.handleRect = alca; sl.direction = Slider.Direction.LeftToRight;
+            sl.minValue = -1f; sl.maxValue = 1f; sl.SetValueWithoutNotify(Mathf.Clamp(v, -1f, 1f));
+            sl.onValueChanged.AddListener(x =>
+            {
+                if (Mathf.Abs(x) < 0.06f) x = 0f;   // encaixa no normal
+                Aplicar(() => m.DefinirAtributo(id, x));
+            });
+            // 16/10/2026 (Eduardo: "nenhum desses controles dá pra mexer e eles não estão modificando nada"): as imagens do
+            // controle saem do UIUtil.Imagem com raycastTarget desligado, então o clique caía no fundo da linha e o Slider nunca
+            // recebia o mouse. Área de toque transparente atrás do trilho (um pouco mais alta que ele) + pegador clicável.
+            var toque = UIUtil.Imagem(sgo.transform, "toque", null, new Color(1f, 1f, 1f, 0f));
+            toque.raycastTarget = true;
+            toque.transform.SetAsFirstSibling();
+            UIUtil.Esticar(toque.rectTransform); toque.rectTransform.offsetMin = new Vector2(0, -10); toque.rectTransform.offsetMax = new Vector2(0, 10);
+            pegador.raycastTarget = true;
+            // "−" e "+" também mexem (um quarto do caminho por clique)
+            foreach (var (txt, passo) in new[] { (menos, -0.25f), (mais, 0.25f) })
+            {
+                txt.raycastTarget = true;
+                txt.gameObject.AddComponent<Button>().onClick.AddListener(() => sl.value = Mathf.Clamp(Mathf.Round((sl.value + passo) * 4f) / 4f, -1f, 1f));
+            }
+        }
+
+        static readonly Dictionary<Texture2D, Sprite> sprites = new Dictionary<Texture2D, Sprite>();
+        static Sprite Icone(EntradaCatalogo e)
+        {
+            var t = e?.icone;
+            if (t == null) return null;
+            if (!sprites.TryGetValue(t, out var sp) || sp == null)
+                sprites[t] = sp = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f));
+            return sp;
+        }
+
+        static bool CategoriaLocal(RoupaGeniesDef roupa, string categoria) =>
+            roupa != null && !string.IsNullOrEmpty(roupa.id) &&
+            roupa.id.StartsWith("roupa_" + categoria.ToLowerInvariant() + "_", StringComparison.OrdinalIgnoreCase);
+
+        static bool EhCabelo(EntradaCatalogo asset)
+        {
+            if (asset == null || string.IsNullOrWhiteSpace(asset.nome)) return false;
+            var palavras = asset.nome.Split(new[] { ' ', '-', '_', '/', '\\', '.', '(', ')' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var palavra in palavras)
+                foreach (var termo in TermosNaoCabelo)
+                    if (string.Equals(palavra, termo, StringComparison.OrdinalIgnoreCase)) return false;
+            return true;
+        }
+
+        RoupaGeniesDef RoupaLocal(string id) =>
+            string.IsNullOrEmpty(id) ? null : Array.Find(roupasLocais, r => r != null && r.id == id);
+
+        GameObject VestirRoupaLocal(RoupaGeniesDef roupa)
+        {
+            var obj = RoupasGenies.Vestir(avatar.Raiz, roupa.modelo, Tri.CamadaJogador);
+            if (obj == null) statusTexto.text = $"Não foi possível vestir {roupa.nome} neste avatar.";
+            return obj;
+        }
+
+        void EquiparRoupaLocal(RoupaGeniesDef roupa)
+        {
+            if (avatar == null || !avatar.Pronto)
+            {
+                statusTexto.text = "Aguarde o avatar terminar de carregar para vestir esta peça.";
+                return;
+            }
+            if (roupa.parte == "inteira")
+            {
+                if (roupaLocalCimaId == roupa.id)
+                {
+                    LimparRoupasLocais();
+                    Preencher();
+                    return;
+                }
+                LimparRoupasLocais();
+                roupaLocalCimaObj = VestirRoupaLocal(roupa);
+                if (roupaLocalCimaObj != null) roupaLocalCimaId = roupa.id;
+            }
+            else if (roupa.parte == "cima")
+            {
+                if (roupaLocalCimaId == roupa.id)
+                {
+                    LimparRoupaLocalCima();
+                    Preencher();
+                    return;
+                }
+                if (RoupaLocal(roupaLocalCimaId)?.parte == "inteira") LimparRoupasLocais();
+                else LimparRoupaLocalCima();
+                roupaLocalCimaObj = VestirRoupaLocal(roupa);
+                if (roupaLocalCimaObj != null) roupaLocalCimaId = roupa.id;
+            }
+            else
+            {
+                if (roupaLocalBaixoId == roupa.id)
+                {
+                    LimparRoupaLocalBaixo();
+                    Preencher();
+                    return;
+                }
+                if (RoupaLocal(roupaLocalCimaId)?.parte == "inteira") LimparRoupasLocais();
+                else LimparRoupaLocalBaixo();
+                roupaLocalBaixoObj = VestirRoupaLocal(roupa);
+                if (roupaLocalBaixoObj != null) roupaLocalBaixoId = roupa.id;
+            }
+            Preencher();
+        }
+
+        void ReaplicarRoupasLocais()
+        {
+            if (avatar == null || !avatar.Pronto) return;
+            var cima = RoupaLocal(roupaLocalCimaId);
+            var baixo = RoupaLocal(roupaLocalBaixoId);
+            LimparPreviewRoupasLocais();
+            if (cima != null) roupaLocalCimaObj = VestirRoupaLocal(cima);
+            if (baixo != null) roupaLocalBaixoObj = VestirRoupaLocal(baixo);
+        }
+
+        void LimparRoupaLocalCima()
+        {
+            if (roupaLocalCimaObj != null) Destroy(roupaLocalCimaObj);
+            roupaLocalCimaObj = null;
+            roupaLocalCimaId = "";
+        }
+
+        void LimparRoupaLocalBaixo()
+        {
+            if (roupaLocalBaixoObj != null) Destroy(roupaLocalBaixoObj);
+            roupaLocalBaixoObj = null;
+            roupaLocalBaixoId = "";
+        }
+
+        void LimparPreviewRoupasLocais()
+        {
+            if (roupaLocalCimaObj != null) Destroy(roupaLocalCimaObj);
+            if (roupaLocalBaixoObj != null) Destroy(roupaLocalBaixoObj);
+            roupaLocalCimaObj = roupaLocalBaixoObj = null;
+        }
+
+        void LimparRoupasLocais()
+        {
+            LimparPreviewRoupasLocais();
+            roupaLocalCimaId = roupaLocalBaixoId = "";
+        }
+
+        void LimparRoupaLocalDaCategoria(string categoria)
+        {
+            if (categoria == "Dress")
+            {
+                LimparRoupasLocais();
+                return;
+            }
+            if (RoupaLocal(roupaLocalCimaId)?.parte == "inteira")
+            {
+                if (categoria is "Shirt" or "Hoodie" or "Jacket" or "Pants" or "Shorts" or "Skirt")
+                    LimparRoupasLocais();
+                return;
+            }
+            if (categoria is "Shirt" or "Hoodie" or "Jacket")
+                LimparRoupaLocalCima();
+            else if (categoria is "Pants" or "Shorts" or "Skirt")
+                LimparRoupaLocalBaixo();
+        }
+
+        /// <summary>Células da paleta padrão de um tipo (Skin, Hair, FacialHair, EyeBrows, Eyes) do catálogo local.</summary>
+        int Cores(string tipo)
+        {
+            var pal = CatalogoAvatar.Instancia.Paleta(tipo);
+            var m = avatar != null ? avatar.Montado : null;
+            if (pal == null || m == null) return 0;
+            foreach (var op in pal.opcoes)
+            {
+                var o = op;
+                CelulaCor(o.amostra, () => Aplicar(() => AplicarCor(m, o)));
+            }
+            return pal.opcoes.Count;
+        }
+
+        static void AplicarCor(AvatarMontado m, OpcaoCor o)
+        {
+            for (int i = 0; i < o.chaves.Count && i < o.cores.Count; i++) m.cores[o.chaves[i]] = o.cores[i];
+            m.AplicarCores();
+        }
+
+        Button Celula(bool marcado)
+        {
+            var go = new GameObject("op", typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(grade, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = Pv.Redondo(); img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 48f / 16f;
+            img.color = marcado ? Pv.Amarelo : Color.white;
+            var sombra = go.AddComponent<Shadow>(); sombra.effectColor = Pv.Sombra; sombra.effectDistance = new Vector2(0, -4);
+            return go.GetComponent<Button>();
+        }
+
+        void CelulaTexto(string texto, bool marcado, Action clique)
+        {
+            var b = Celula(marcado);
+            var t = Pv.Texto(b.transform, "t", texto, 15, Pv.Tinta, TextAnchor.MiddleCenter);
+            UIUtil.Esticar(t.rectTransform, 4);
+            b.onClick.AddListener(() => clique());
+        }
+
+        void CelulaIcone(Sprite icone, string nome, bool marcado, Action clique)
+        {
+            var b = Celula(marcado);
+            if (icone != null)
+            {
+                var im = UIUtil.Imagem(b.transform, "icone", icone, Color.white);
+                im.preserveAspect = true;
+                UIUtil.Esticar(im.rectTransform, 6);
+            }
+            else if (!string.IsNullOrEmpty(nome))
+            {
+                var t = Pv.Texto(b.transform, "t", nome, 12, Pv.Tinta, TextAnchor.MiddleCenter);
+                UIUtil.Esticar(t.rectTransform, 4);
+            }
+            b.onClick.AddListener(() => clique());
+        }
+
+        void CelulaCor(Color cor, Action clique)
+        {
+            var b = Celula(false);
+            var im = UIUtil.Imagem(b.transform, "cor", UIUtil.Circulo(), cor);
+            UIUtil.Ancorar(im.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(52, 52));
+            b.onClick.AddListener(() => clique());
+        }
+
+        /// <summary>Roda uma mudança no avatar (tudo local: é na hora).</summary>
+        void Aplicar(Action acao, Action depois = null)
+        {
+            if (avatar == null || avatar.Montado == null) return;
+            try { acao(); }
+            catch (Exception e) { Debug.LogWarning("AvatarProprio: mudança falhou: " + e); statusTexto.text = "não deu para aplicar"; }
+            depois?.Invoke();
+        }
+
+        void Aleatorio()
+        {
+            var m = avatar != null ? avatar.Montado : null;
+            if (m == null) return;
+            var r = new System.Random();
+            T Um<T>(IList<T> l) => l != null && l.Count > 0 ? l[r.Next(l.Count)] : default;
+            var cat = CatalogoAvatar.Instancia;
+            try
+            {
+                genero = new[] { "Male", "Female", "Androgynous" }[r.Next(3)];
+                corpo = new[] { "Skinny", "Medium", "Heavy" }[r.Next(3)];
+                m.DefinirCorpo(genero, corpo);
+                foreach (var tipo in new[] { "Skin", "Hair", "Eyes" })
+                {
+                    var op = Um(cat.Paleta(tipo)?.opcoes);
+                    if (op != null) for (int i = 0; i < op.chaves.Count && i < op.cores.Count; i++) m.cores[op.chaves[i]] = op.cores[i];
+                }
+                var cabelo = Um(cat.Lista(TipoPeca.Cabelo, "Hair").ToList());
+                if (cabelo != null) m.Vestir(cabelo.id);
+                foreach (var c in new[] { r.Next(2) == 0 ? "Shirt" : "Hoodie", r.Next(2) == 0 ? "Pants" : "Shorts", "Shoes" })
+                {
+                    var w = Um(cat.Lista(TipoPeca.Roupa, c).ToList());
+                    if (w != null) m.Vestir(w.id);
+                }
+                m.AplicarCores();
+            }
+            catch (Exception e) { Debug.LogWarning("AvatarProprio: aleatório falhou: " + e); }
+            Preencher();
+        }
+
+        // 15/10/2026 — Prólogo (Bíblia Mestra): a criação acontece por fragmentos de memória. O espelho define corpo, pele,
+        // cabelo e rosto; o guarda-roupa define as roupas. Cada fragmento abre só as abas dele, sem campo de nome.
+        bool modoEtapa;
+        Action aoEtapaPronta;
+        Vector2? posRoupas;
+
+        /// <summary>Abre a criação só com as abas de um fragmento; o botão principal fecha e chama <paramref name="aoPronto"/>.</summary>
+        public void MostrarEtapa(string tituloEtapa, string textoBotao, bool roupas, Action aoPronto)
+        {
+            Mostrar(true, "", false);
+            modoEtapa = true;
+            aoEtapaPronta = aoPronto;
+            nomeCampo.gameObject.SetActive(false);
+            titulo.text = tituloEtapa;
+            okTexto.text = textoBotao;
+            botoesAba[Aba.Corpo].gameObject.SetActive(!roupas);
+            botoesAba[Aba.Pele].gameObject.SetActive(!roupas);
+            botoesAba[Aba.Cabelo].gameObject.SetActive(!roupas);
+            botoesAba[Aba.Rosto].gameObject.SetActive(!roupas);
+            botoesAba[Aba.Roupas].gameObject.SetActive(roupas);
+            // sozinha, a aba Roupas vai para a primeira posição (não fica solta no fim da fileira)
+            var rtRoupas = (RectTransform)botoesAba[Aba.Roupas].transform;
+            if (posRoupas == null) posRoupas = rtRoupas.anchoredPosition;
+            rtRoupas.anchoredPosition = roupas ? new Vector2(20, posRoupas.Value.y) : posRoupas.Value;
+            MudarAba(roupas ? Aba.Roupas : Aba.Corpo);
+        }
+
+        void Confirmar()
+        {
+            if (ocupado > 0) return;
+            if (modoEtapa)
+            {
+                modoEtapa = false;
+                var cb = aoEtapaPronta; aoEtapaPronta = null;
+                botoesAba[Aba.Cabelo].gameObject.SetActive(true);
+                botoesAba[Aba.Rosto].gameObject.SetActive(true);
+                if (posRoupas != null) ((RectTransform)botoesAba[Aba.Roupas].transform).anchoredPosition = posRoupas.Value;
+                Mostrar(false);
+                cb?.Invoke();
+                return;
+            }
+            if (modoBarbearia) { aoFecharBarbearia?.Invoke(); return; }
+            var nome = string.IsNullOrWhiteSpace(nomeCampo.text) ? "Pipeiro" : nomeCampo.text.Trim();
+            aoConfirmar?.Invoke(nome, avatar != null ? avatar.Definicao() : "");
+        }
+
+        void AcaoBotaoSecundario()
+        {
+            if (modoBarbearia)
+            {
+                if (aoSairBarbearia != null) aoSairBarbearia.Invoke();
+                else Mostrar(false);
+            }
+            else Aleatorio();
+        }
+
+        // ------------------------------------------------------------ prévia
+        void LateUpdate()
+        {
+            if (!camPreview.enabled || alvo == null) return;
+            var raizVisivel = avatar != null && avatar.Raiz != null ? avatar.Raiz : alvo;
+            if (avatar != null && avatar.Raiz != null)
+            {
+                alvosCamadaPreview.Clear();
+                avatar.Raiz.GetComponentsInChildren(true, alvosCamadaPreview);
+                foreach (var t in alvosCamadaPreview)
+                    if (t.gameObject.layer != Tri.CamadaJogador) t.gameObject.layer = Tri.CamadaJogador;
+            }
+            if (modoBarbearia && avatar != null && avatar.AnimatorVisivel != null)
+            {
+                var hips = avatar.AnimatorVisivel.GetBoneTransform(HumanBodyBones.Hips);
+                var head = avatar.AnimatorVisivel.GetBoneTransform(HumanBodyBones.Head);
+                if (hips != null && head != null)
+                {
+                    var center = Vector3.Lerp(hips.position, head.position, 0.5f);
+                    var forward = alvo.forward;
+                    var posCam = center + Quaternion.AngleAxis(giro + 15f, Vector3.up) * forward * 2.7f + Vector3.up * 0.25f;
+                    // 20/10/2026: a 2,7 m a câmera saía pela vitrine (Collider_Frente_Vidro) e filmava o avatar através do
+                    // vidro da fachada — prévia lavada/esbranquiçada. Para antes de parede/vidro, como a câmera da cena (JogoCenasLoja).
+                    if (Physics.Linecast(center, posCam, out var bate, Tri.MascaraCenario, QueryTriggerInteraction.Ignore))
+                        posCam = bate.point + (center - posCam).normalized * 0.2f;
+                    camPreview.transform.position = posCam;
+                    camPreview.transform.LookAt(center);
+                    return;
+                }
+            }
+            zoom = Mathf.Lerp(zoom, zoomAlvo, Time.unscaledDeltaTime * 6f);
+            float altura = AlturaPersonagem(raizVisivel);
+            var centro = alvo.position + Vector3.up * Mathf.Lerp(altura * 0.55f, altura * 0.9f, zoom);
+            float dist = Mathf.Lerp(altura * 2.8f, altura * 1.25f, zoom);
+            var dir = Quaternion.Euler(0f, giro, 0f) * (alvo.rotation * Vector3.back);
+            camPreview.transform.position = centro - dir * dist + Vector3.up * altura * 0.05f;
+            camPreview.transform.LookAt(centro);
+        }
+
+        float alturaCache;
+        float AlturaPersonagem(Transform r)
+        {
+            if (alturaCache > 0.3f && Time.frameCount % 30 != 0) return alturaCache;
+            // altura pelas malhas do avatar visível (o osso da cabeça nem sempre está disponível)
+            float topo = 0f;
+            bool achou = false;
+            foreach (var rr in r.GetComponentsInChildren<Renderer>())
+            {
+                if (!rr.enabled) continue;
+                topo = achou ? Mathf.Max(topo, rr.bounds.max.y) : rr.bounds.max.y;
+                achou = true;
+            }
+            alturaCache = achou ? Mathf.Clamp(topo - alvo.position.y, 0.8f, 2.4f) : 1.6f;
+            return alturaCache;
+        }
+
+        void OnDestroy()
+        {
+            if (avatar != null) avatar.AoCarregar -= AoCarregarAvatar;
+            cts?.Cancel();
+            cts?.Dispose();
+            if (rt != null) rt.Release();
+        }
+    }
+
+    /// <summary>Arrastar/rolar sobre a prévia 3D.</summary>
+    public class ArrastoPreview : MonoBehaviour, IDragHandler, IScrollHandler
+    {
+        public Action<Vector2> aoArrastar;
+        public Action<float> aoRolar;
+        public void OnDrag(PointerEventData e) => aoArrastar?.Invoke(e.delta);
+        public void OnScroll(PointerEventData e) => aoRolar?.Invoke(e.scrollDelta.y);
+    }
+}
+#endif

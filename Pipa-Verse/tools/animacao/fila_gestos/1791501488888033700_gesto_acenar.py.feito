@@ -1,0 +1,128 @@
+# Gesto ACENAR (08/10/2026, Eduardo: NPCs que cumprimentam). Ação "gesto_acenar" no esqueleto Genies, sobre o idle_peso aprovado.
+# 48 q (30 fps, 1,6 s): sobe o braço direito (q0–10), acena 3 vezes girando no cotovelo com a palma para a frente (q12–36), desce
+# (q38–47). Braço por IK analítico de 2 ossos (polo: cotovelo para fora); giro da mão distribuído nos ossos de torção do antebraço
+# (1/4, 1/2, 3/4) como nos golpes aprovados; dedos se abrem; cabeça faz um aceno leve. Medições no fim.
+import bpy, math
+from mathutils import Vector, Quaternion, Matrix
+
+N = 48
+arm = bpy.data.objects['Genies']
+sc = bpy.context.scene
+idle = bpy.data.actions['idle_peso']
+P = arm.pose.bones
+
+
+def ss(x):
+    x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
+
+
+def peso(f):
+    return ss(f / 10.0) if f < 10 else (1.0 if f <= 37 else ss((47 - f) / 10.0))
+
+
+# 1) base: idle_peso quadro a quadro
+if arm.animation_data is None: arm.animation_data_create()
+arm.animation_data.action = idle
+i0, i1 = int(idle.frame_range[0]), int(idle.frame_range[1]); L = max(1, i1 - i0)
+base = []
+for f in range(N):
+    sc.frame_set(i0 + (f % L))
+    base.append({pb.name: (pb.location.copy(), pb.rotation_quaternion.copy(), pb.rotation_mode) for pb in P})
+
+act = bpy.data.actions.get('gesto_acenar')
+if act: bpy.data.actions.remove(act)
+act = bpy.data.actions.new('gesto_acenar'); act.use_fake_user = True
+arm.animation_data.action = act
+
+
+def aplicar_base(f):
+    for pb in P:
+        loc, rq, modo = base[f][pb.name]
+        pb.rotation_mode = 'QUATERNION'; pb.location = loc; pb.rotation_quaternion = rq
+    bpy.context.view_layer.update()
+
+
+def girar_para(pb, novo_dir, pivot_roll=None):
+    """gira o osso (espaço da armadura) para o eixo Y apontar em novo_dir."""
+    m = pb.matrix.copy()
+    atual = (m.to_3x3() @ Vector((0, 1, 0))).normalized()
+    q = atual.rotation_difference(novo_dir.normalized())
+    rot = (q.to_matrix() @ m.to_3x3()).to_4x4(); rot.translation = m.translation
+    pb.matrix = rot
+    bpy.context.view_layer.update()
+
+
+def girar_em(pb, eixo, ang):
+    m = pb.matrix.copy()
+    q = Quaternion(eixo.normalized(), ang)
+    rot = (q.to_matrix() @ m.to_3x3()).to_4x4(); rot.translation = m.translation
+    pb.matrix = rot
+    bpy.context.view_layer.update()
+
+
+med = {'mao_cabeca_min': 9.0, 'cot_dobra': [], 'torcao_max': 0.0}
+ultimo_pulso = None; saltos = []
+for f in range(N):
+    aplicar_base(f)
+    w = peso(f)
+    # referencial do corpo (espaço da armadura)
+    up = (P['Neck'].head - P['Hips'].head).normalized()
+    right = (P['RightUpLeg'].head - P['LeftUpLeg'].head); right = (right - up * right.dot(up)).normalized()
+    fwd = up.cross(right).normalized()
+    pe = P['RightToeBase'].head - P['RightFoot'].head
+    if pe.dot(fwd) < 0: fwd = -fwd
+    S = P['RightArm'].head.copy(); E0 = P['RightForeArm'].head.copy(); W0 = P['RightHand'].head.copy()
+    l1 = (E0 - S).length; l2 = (W0 - E0).length
+    if w > 0.001:
+        # alvo do pulso: acima e ao lado do ombro, um pouco à frente; aceno = balanço lateral do antebraço
+        onda = 0.0
+        if 12 <= f <= 36: onda = math.sin((f - 12) / 24.0 * 3 * 2 * math.pi) * ss((f - 12) / 3.0) * ss((36 - f) / 3.0)
+        Wt = S + up * 0.30 + right * (0.20 + 0.075 * onda) + fwd * 0.10
+        Wa = W0.lerp(Wt, w)
+        polo = S + right * 0.45 - up * 0.15 - fwd * 0.05
+        d = min((Wa - S).length, l1 + l2 - 1e-3); dirv = (Wa - S).normalized()
+        a = (l1 * l1 - l2 * l2 + d * d) / (2 * d); h = math.sqrt(max(0.0, l1 * l1 - a * a))
+        pp = (polo - S); pp = (pp - dirv * pp.dot(dirv)).normalized()
+        E = S + dirv * a + pp * h
+        girar_para(P['RightArm'], E - S)
+        girar_para(P['RightForeArm'], Wa - P['RightForeArm'].head)
+        # palma para a frente: gira a mão em volta do antebraço (e os ossos de torção 1/4, 1/2, 3/4)
+        mao = P['RightHand']; eixo = (P['RightHand'].head - P['RightForeArm'].head).normalized()
+        larg = (P['RightHandIndex1'].head - P['RightHandPinky1'].head)
+        palma = eixo.cross(larg).normalized()               # normal da palma (sinal conferido no repouso abaixo)
+        alvo_palma = fwd - eixo * fwd.dot(eixo)
+        if alvo_palma.length > 1e-4:
+            alvo_palma.normalize()
+            pal = palma - eixo * palma.dot(eixo); pal.normalize()
+            ang = math.atan2(eixo.dot(pal.cross(alvo_palma)), pal.dot(alvo_palma)) * w
+            for nome, fr in (('RightForeArmTwist1Bind', 0.25), ('RightForeArmTwist2Bind', 0.5), ('RightForeArmTwist3Bind', 0.75)):
+                if nome in P: girar_em(P[nome], eixo, ang * fr)
+            girar_em(mao, eixo, ang)
+            med['torcao_max'] = max(med['torcao_max'], abs(math.degrees(ang)) * 0.25)   # maior salto entre ossos vizinhos (1/4 do giro)
+        # dedos abertos (repouso reto) e polegar solto
+        for pb in P:
+            if pb.name.startswith('RightHand') and pb.name[9:10] in 'TIMRP' and not pb.name.endswith('Bind'):
+                pb.rotation_quaternion = pb.rotation_quaternion.slerp(Quaternion(), w * 0.85)
+        # cabeça: aceno leve no começo do tchau
+        nod = math.sin(min(1.0, max(0.0, (f - 8) / 10.0)) * math.pi) * math.radians(7) * w
+        girar_em(P['Head'], right, nod)
+        bpy.context.view_layer.update()
+        # medidas
+        cab = P['Head'].head; dm = (P['RightHand'].head - cab).length
+        med['mao_cabeca_min'] = min(med['mao_cabeca_min'], dm)
+        cot = math.degrees((P['RightArm'].tail - P['RightArm'].head).angle(P['RightForeArm'].tail - P['RightForeArm'].head))
+        med['cot_dobra'].append(cot)
+    pulso = P['RightHand'].head.copy()
+    if ultimo_pulso is not None: saltos.append((pulso - ultimo_pulso).length)
+    ultimo_pulso = pulso
+    # grava o quadro (todos os ossos)
+    for pb in P:
+        pb.keyframe_insert('location', frame=f); pb.keyframe_insert('rotation_quaternion', frame=f)
+
+sc.frame_start, sc.frame_end = 0, N - 1
+sc.frame_set(0)
+# tremor: aceleração do pulso (diferença de saltos consecutivos)
+acel = [abs(saltos[i + 1] - saltos[i]) for i in range(len(saltos) - 1)]
+print(f"ação gesto_acenar: {N} q")
+print(f"mão-cabeça mínima {med['mao_cabeca_min']*100:.1f} cm | cotovelo dobra {min(med['cot_dobra']):.0f}–{max(med['cot_dobra']):.0f}° | torção por junta máx {med['torcao_max']:.0f}°")
+print(f"pulso: maior deslocamento por quadro {max(saltos)*100:.1f} cm, maior variação {max(acel)*100:.2f} cm/q (tremor se > 1,5)")

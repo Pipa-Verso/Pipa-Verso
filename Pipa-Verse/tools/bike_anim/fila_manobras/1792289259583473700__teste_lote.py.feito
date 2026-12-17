@@ -1,0 +1,22 @@
+import math
+GEN = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/bike_anim/bmx_manobras.py"
+SRC = compile(open(GEN, encoding="utf-8").read(), "bmx_manobras.py", "exec")
+_KP = [(0, 0.0), (17, 0.0), (23, 1.0), (26, 1.0), (32, 0.0), (41, 0.0)]
+_INC2 = [(0, 1.0), (7, 1.0), (11, 1.25), (15, 0.45), (19, 0.6), (23, 0.25), (26, 0.25), (31, 0.7), (33, 1.1), (41, 1.0)]
+CASOS = [
+    ("can_can", "A direita cruza", {"INC": _INC2, "PE": {"Right": _KP}, "PE_POLO": {"Right": (0.5, -0.25, 0.6)},
+        "PE_CAMINHO": {"Right": [(0.0, 0.0, 0.0), (-0.02, -0.08, 0.30), (0.12, -0.16, 0.38), (0.26, -0.14, 0.20)]},
+        "JOELHO_FORA_Left": [(0, 0.0), (17, 0.0), (22, 0.18), (27, 0.18), (32, 0.0), (41, 0.0)], "JOELHO_FORA_Right": [(0, 0.0)]}, [20, 23, 26]),
+    ("can_can", "B esquerda INC baixo", {"INC": _INC2}, [23, 26]),
+    ("seat_grab", "palma 0.10", {"PALMA_BANCO": 0.10}, [23, 26]),
+    ("x_up", "75", {"STEER": [(0, 0.0), (17, 0.0), (22, 75.0), (25, 75.0), (30, 0.0), (41, 0.0)]}, [20, 23]),
+    ("tabletop", "-22", {"ROLL": [(0, 0.0), (17, 0.0), (23, -22.0), (27, -23.0), (32, 0.0), (51, 0.0)]}, [20, 24]),
+    ("toboggan", "45 palma 0.10", {"PALMA_BANCO": 0.10, "STEER": [(0, 0.0), (18, 0.0), (23, 45.0), (27, 45.0), (32, 0.0), (51, 0.0)]}, [20, 24]),
+]
+for man, rot, rt, qs in CASOS:
+    print(f"########## {man} {rot}")
+    g = {"__name__": "__teste__", "bpy": bpy, "MANOBRA_G": man, "RT_G": rt, "TESTE_G": qs}
+    try:
+        exec(SRC, g)
+    except RuntimeError as e:
+        if "TESTE_FIM" not in str(e): raise

@@ -1,0 +1,6 @@
+import bpy
+for n in ("reacao_golpe_cabeca", "reacao_golpe_tronco"):
+    a = bpy.data.actions[n]; a.name = n + "_APROVADA"; a.use_fake_user = True
+    print(a.name, tuple(a.frame_range))
+print(bpy.data.objects["Genies"].animation_data.action.name)
+bpy.ops.wm.save_mainfile()

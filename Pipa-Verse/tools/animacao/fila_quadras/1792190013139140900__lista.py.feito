@@ -1,0 +1,4 @@
+import bpy
+ap = sorted(a.name for a in bpy.data.actions if a.name.startswith("bq_") and a.name.endswith("_APROVADA"))
+print(len(ap)); print(" ".join(x[3:-9] for x in ap))
+print("ent:", [a.name for a in bpy.data.actions if "enterrada" in a.name])

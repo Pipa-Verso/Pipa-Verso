@@ -1,0 +1,8 @@
+import bpy
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/kb/golpe.py"
+g = {"__name__": "__main__", "GOLPE": "uppercut"}
+exec(compile(open(f, encoding="utf-8").read(), f, "exec"), g)
+G = bpy.data.objects["Genies"]; G.animation_data.action = None; G.animation_data.use_nla = False
+for fr in (0, 2, 3, 4, 6):
+    X = g["canais"](fr); info = g["pose"](fr, X)
+    print(fr, "pe dir (f,l,z,p,y)", tuple(round(v, 3) for v in X["pe"]["Right"]), "| info D (p, tz, erroIK)", info["Right"], "| hz", round(X["hz"], 3))

@@ -1,0 +1,9 @@
+LeftFoot <- LeftLeg | tail==filho: [('LeftFootBind', 0.0001)]
+LeftLeg <- LeftUpLeg | tail==filho: [('LeftLegTwist1Bind', 0.1546), ('LeftLegTwist2Bind', 0.0518), ('LeftLegTwist3Bind', 0.0515), ('LeftFoot', 0.1549)]
+LeftUpLeg <- Hips | tail==filho: [('LeftLeg', 0.1795), ('LeftUpLegTwist1Bind', 0.1788), ('LeftUpLegTwist2Bind', 0.0601), ('LeftUpLegTwist3Bind', 0.0594)]
+LeftHand <- LeftForeArm | tail==filho: [('LeftHandBind', 0.0001)]
+LeftForeArm <- LeftArm | tail==filho: [('LeftForeArmTwist1Bind', 0.1009), ('LeftForeArmTwist2Bind', 0.0338), ('LeftForeArmTwist3Bind', 0.0336), ('LeftHand', 0.1011)]
+LeftArm <- LeftShoulder | tail==filho: [('LeftForeArm', 0.1034), ('LeftArmTwist1Bind', 0.103), ('LeftArmTwist2Bind', 0.0346), ('LeftArmTwist3Bind', 0.0342)]
+LeftShoulder <- Spine2 | tail==filho: [('LeftArm', 0.0617), ('LeftShoulderBind', 0.0617)]
+Hips <- Root | tail==filho: [('LeftUpLeg', 0.086), ('RightUpLeg', 0.086), ('Spine', 0.0571), ('HipsBind', 0.0598)]
+OK

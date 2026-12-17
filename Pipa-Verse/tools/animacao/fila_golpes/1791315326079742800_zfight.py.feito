@@ -1,0 +1,23 @@
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; CORPO = bpy.data.objects["Default"]; ob = bpy.data.objects["Toalha"]
+for w in bpy.context.window_manager.windows:
+    for a in w.screen.areas:
+        if a.type == 'VIEW_3D':
+            sp = a.spaces.active; print("vista 3D: clip_start", sp.clip_start, "clip_end", sp.clip_end, "| câmera da cena:", sc.camera.name if sc.camera else None, sc.camera.data.clip_start if sc.camera else "", sc.camera.data.clip_end if sc.camera else "")
+sc.frame_set(80)
+J = [G.matrix_world @ G.pose.bones[b].head for b in ("LeftLeg", "RightLeg")]
+dg = bpy.context.evaluated_depsgraph_get(); me = CORPO.evaluated_get(dg).to_mesh()
+JOELHO = [i for i, v in enumerate(me.vertices) if min(((CORPO.matrix_world @ v.co) - j).length for j in J) < 0.07]; CORPO.evaluated_get(dg).to_mesh_clear()
+melhor = (9, None, None)
+for fr in range(80, 320):
+    sc.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get()
+    mt = ob.evaluated_get(dg).to_mesh(); arv = BVHTree.FromPolygons([ob.matrix_world @ v.co for v in mt.vertices], [tuple(p.vertices) for p in mt.polygons]); ob.evaluated_get(dg).to_mesh_clear()
+    mc = CORPO.evaluated_get(dg).to_mesh()
+    for i in JOELHO:
+        v = CORPO.matrix_world @ mc.vertices[i].co; d = arv.find_nearest(v)[3]
+        if d < melhor[0]: melhor = (d, fr, v.copy())
+    CORPO.evaluated_get(dg).to_mesh_clear()
+print("menor folga %.1f mm no quadro %d em" % (melhor[0] * 1000, melhor[1]), tuple(round(x, 3) for x in melhor[2]))
+bpy.context.scene["joelho_pior"] = (melhor[1], *melhor[2])

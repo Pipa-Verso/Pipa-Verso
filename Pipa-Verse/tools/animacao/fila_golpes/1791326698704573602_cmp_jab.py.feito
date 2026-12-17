@@ -1,0 +1,16 @@
+import bpy, math
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/kb/golpe.py"
+exec(compile(open(f, encoding="utf-8").read(), f, "exec"), {"__name__": "__main__", "GOLPE": "jab"})
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene
+A = bpy.data.actions["kb_jab_APROVADA"]; Bn = bpy.data.actions["kb_jab"]
+pior = 0.0; onde = None
+for fr in range(18):
+    pos = {}
+    for nome, ac in (("a", A), ("b", Bn)):
+        G.animation_data.action = ac; sc.frame_set(fr)
+        pos[nome] = {pb.name: (G.matrix_world @ pb.head).copy() for pb in G.pose.bones if not pb.name.endswith("Bind")}
+    for k in pos["a"]:
+        d = (pos["a"][k] - pos["b"][k]).length
+        if d > pior: pior, onde = d, (fr, k)
+print("diferença máxima jab aprovado x base nova: %.2f mm em" % (pior * 1000), onde)
+G.animation_data.action = None

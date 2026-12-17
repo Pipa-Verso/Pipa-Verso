@@ -1,0 +1,5 @@
+import bpy
+print("ARQUIVO", bpy.data.filepath, "sujo", bpy.data.is_dirty)
+print("NA MEMORIA:", sorted(a.name for a in bpy.data.actions if any(k in a.name for k in ("escalar", "pular", "rolar", "soco", "chute", "recolh", "pipa"))))
+with bpy.data.libraries.load(bpy.data.filepath) as (de, para): nomes = list(de.actions)
+print("NO DISCO:", sorted(n for n in nomes if any(k in n for k in ("escalar", "pular", "rolar", "soco", "chute", "recolh", "pipa"))))

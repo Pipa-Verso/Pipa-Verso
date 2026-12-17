@@ -1,0 +1,12 @@
+import bpy
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/kb/golpe.py"
+g = {"__name__": "__main__", "GOLPE": "gancho"}
+exec(compile(open(f, encoding="utf-8").read(), f, "exec"), g)
+X = g["canais"](0); print("canais q0:", {k: (v if not isinstance(v, dict) else {kk: tuple(round(x, 3) for x in vv) for kk, vv in v.items()}) for k, v in X.items()})
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene
+G.animation_data.action = None; G.animation_data.use_nla = False
+g["pose"](0, X); a = {n: (G.matrix_world @ G.pose.bones[n].head).copy() for n in ("RightUpLeg", "RightLeg", "RightFoot", "LeftLeg", "Hips")}
+G.animation_data.action = bpy.data.actions["kb_guarda_APROVADA"]; sc.frame_set(0)
+b = {n: (G.matrix_world @ G.pose.bones[n].head).copy() for n in a}
+for n in a: print(n, "%.1f mm" % ((a[n] - b[n]).length * 1000))
+G.animation_data.action = None

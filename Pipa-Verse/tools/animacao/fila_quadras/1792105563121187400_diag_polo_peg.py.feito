@@ -1,0 +1,13 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+PH = g["PH"]; T = g["TORCAO"]; bio = g["bio"]
+e, bola, cont = g["pose_pegar_do_chao"](14, 36)
+fc, rc, uc = g["eixos_peito"](); S = PH('RightArm')
+nR = (rc * 0.86 - fc * 0.10 + uc * 0.42).normalized(); dd = (fc * 0.7 - uc * 0.5).normalized()
+for nome, pv in (("fora", rc * 0.4), ("fora+frente", rc * 0.4 + fc * 0.15), ("fora+frente+", rc * 0.35 + fc * 0.3), ("frente", fc * 0.4), ("fora+cima", rc * 0.4 + uc * 0.2),
+                 ("fora+baixo", rc * 0.4 - uc * 0.2), ("fora+frente+cima", rc * 0.35 + fc * 0.2 + uc * 0.2), ("fora+trás", rc * 0.4 - fc * 0.14)):
+    c = {}; g["mao_bola_contato"]('Right', bola, nR, dd, True, c, polo=S + pv, so_palma=True); m = bio.medir()
+    print(f"{nome:18s} úmero {T['Right'].get('umero',0):+.0f} ombro {m['Right_ombro_flex']:.0f}/{m['Right_ombro_abd']:.0f} cot {m['Right_cotovelo_flex']:.0f} punho {m['Right_punho']:+.0f}/{m['Right_punho_lat']:+.0f} cont {c['Right']*1000:+.1f}")
+g["zerar"]()

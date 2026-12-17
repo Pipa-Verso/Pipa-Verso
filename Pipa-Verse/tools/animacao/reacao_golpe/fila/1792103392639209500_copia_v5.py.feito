@@ -1,0 +1,4 @@
+import bpy
+a = bpy.data.actions["reacao_golpe_tronco"]; old = bpy.data.actions.get("reacao_golpe_tronco_v5")
+if old: bpy.data.actions.remove(old)
+c = a.copy(); c.name = "reacao_golpe_tronco_v5"; c.use_fake_user = True; print(c.name)

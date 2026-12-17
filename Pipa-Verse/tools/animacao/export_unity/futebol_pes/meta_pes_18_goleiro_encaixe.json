@@ -1,0 +1,64 @@
+{
+ "pose": "pose_pes_18_goleiro_encaixe",
+ "acao": "PES_18_goleiro_encaixe_APROVADA",
+ "pasta": "18_goleiro_encaixe",
+ "variante": null,
+ "principal": true,
+ "animacao": "Encaixe",
+ "clipe_id": "0x23E",
+ "fps": 30,
+ "quadros": 30,
+ "contatos": [
+  {
+   "quadro": 8,
+   "parte": "mãos",
+   "vel_parte_rel_quadril_m_s": 0.63,
+   "janela": [
+    6,
+    10
+   ],
+   "origem": "tabela 0x38 do clipe"
+  }
+ ],
+ "fases": [
+  {
+   "fase": "preparação (mãos vão à bola)",
+   "de": 0,
+   "ate": 8,
+   "duracao_s": 0.267
+  },
+  {
+   "fase": "encaixe/amortecimento",
+   "de": 8,
+   "ate": 14,
+   "duracao_s": 0.2
+  },
+  {
+   "fase": "segurar a bola (recuperação)",
+   "de": 14,
+   "ate": 29,
+   "duracao_s": 0.5
+  }
+ ],
+ "eventos": [
+  {
+   "evento": "contato das mãos com a bola",
+   "quadro": 8,
+   "tempo_s": 0.267
+  }
+ ],
+ "bola_referencia": {
+  "quadro": 8,
+  "parte": "mãos",
+  "centro": [
+   -0.0061,
+   1.1274,
+   0.438
+  ],
+  "raio_m": 0.11,
+  "folga_malha_mm": 1.4,
+  "espaco": "armature do avatar (mesmo do 'quadril' do pose), eixos do Unity",
+  "recalculada": "15/10/2026 depois da correção do chão (Hips)"
+ },
+ "fonte": "PES 2013 (referência medida), aprovada pelo Eduardo no Blender em 15/10/2026 (futebol_pes_aprovada_2026-10-15.blend)"
+}

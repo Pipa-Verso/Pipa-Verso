@@ -1,0 +1,23 @@
+T07 DESEMPENHO DAS CASAS (Quadras, Quadras_T07, Praça, favela da Laje Nova) — 29/10/2026, agente T30
+Cópia da cena antes: tools/agentes_29-10/t07/ReeloCity_antes_t07p_1652.unity. Malhas novas: Assets/PipaVerse/Cenario/CasasNovas/LOD_T30/ (lod_t30.asset e favela_lod3_t30.asset). 0 blocos !u!115.
+Ferramenta: UnityMeshSimplifier (já no projeto). Scripts: tools/ue/rs/t07p_aplicar.cs, t07p_favela_lod3.cs (rodar com tools/rs_ms.sh), t07p_tris_calc.cs (medição).
+
+O QUE PESAVA (t07p_stats.cs): Praca_Casa1 tem 105 mil tris no LOD0 e são 167 casas; o Fer_forgé (grade de ferro trabalhada) tem 61.877 tris e o Concrete 38.100. Favela: 82–128 mil tris por casa, 168 casas. As casas da Vila têm menos de 1.000 tris.
+FEITO:
+1) LOD0 sem perda: Praca_Casa1_Fer_forgé 61.877 → 35.564 tris (−42 %, só saem vértices de erro zero, com bordas, costuras de UV e curvatura preservadas). Praca_Casa2: Material.023 82.410 → 44.294, PLASTIC 41.038 → 31.014, e .020/.021/.002. Soma do LOD0 das casas: 19,7 M → 15,1 M.
+2) LOD do meio na Praca_Casa1 (objeto LOD_meio dentro de cada casa): fica entre 45 % e 22 % da altura da tela. Concrete a 50 % (19.049 tris) e Fer_forgé a 30 % (18.563), com silhueta preservada; as peças leves continuam as mesmas. O LOD1 antigo (20 %) fica para depois de 22 %.
+3) Favela: LOD1 entra mais cedo (0,30 → 0,45) e LOD2 também (0,10 → 0,15). Novo LOD3 por casa (objeto LOD3_T30, 1 renderer em vez de 19–24): o LOD2 juntado e simplificado a 25 % (8.686–15.788 → 3.741–7.252 tris), usado abaixo de 6 % da tela, quando a casa tem uns 60 px de altura.
+Nada de material juntado entre objetos (o mapa por objeto foi mantido) e nada apagado.
+
+TRIÂNGULOS DESENHADOS pela câmera do jogo (frustum + LOD calculado com o lodBias 2 do jogo; t07p_tris_calc.cs), ANTES → DEPOIS:
+  print 40 (calçadão da Praça): cidade 4,71 M → 4,03 M | casas novas 2,51 M → 1,84 M (−27 %)
+  meio da Vila (olhando para a Laje/Centro): cidade 10,94 M → 9,98 M | casas novas 2,27 M → 1,31 M (−42 %) | renderers 17.946 → 14.927
+  meio da Laje Nova: cidade 6,22 M → 5,15 M | casas novas 2,79 M → 1,72 M (−38 %)
+  Praça vista do alto: cidade 4,36 M → 3,12 M | casas novas 2,97 M → 1,72 M (−42 %)
+QUADRO NO PLAY DO EDITOR (não é build; Blender aberto com 5,8 GB e outros agentes na máquina; 15 s parado antes, média de 8 s, 2 rodadas):
+  print 40: 49,5 ms → 48,7/50,3 ms (cerca de 20 fps, sem mudança: neste ponto o gargalo não é triângulo de casa; ver abaixo)
+  meio da Vila: 73,3 ms → 56,6/55,8 ms (14 → 18 fps, −24 %)
+  Laje Nova: 47,4/30,7 ms (21–33 fps)
+PERTO, SEM FACETAR (Play): APROVACAO_29-10/T07/perf_antes_depois_perto.jpg. Praca_Casa1 a 5, 15 e 30 m (LOD0 sem perda, LOD do meio e LOD1) e favela a 8, 18 e 32 m, antes e depois iguais. perf_depois_favela_longe_vila.png mostra o LOD3 visto da Vila.
+O QUE AINDA PESA E NÃO É CASA (para chegar a 60 fps no PC fraco é preciso atacar isto, e só medindo no build): MalhaViaria/LN_R1_Ruas 1,5–2,0 M tris (ruas da Laje Nova, sem LOD); RedeEletrica/RE_Postes 0,3–1,1 M (postes sem LOD); Bairro_Arena/Estatua_Digo 0,7 M; PrediosNovos do Centro 1,3 M vistos da Vila. No print 40 o tempo é de CPU/editor (2.142 renderers, NPCs, sombras), não de triângulo.
+NAVMESH (cachorro na laje do B154): o NavMesh do Centro foi refeito com os prédios marcados como NÃO ANDÁVEIS (área 1, NavMeshBuildMarkup em PrediosNovos, PrediosReais e Predio_*). No ponto do cachorro (498,3; 0,6; 302,7) não há mais NavMesh.

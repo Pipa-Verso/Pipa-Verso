@@ -1,0 +1,8 @@
+import bpy
+from mathutils import Vector
+G = bpy.data.objects["Genies"]; h = G.matrix_world @ G.pose.bones["Head"].head
+for o in bpy.data.objects:
+    if o.visible_get() and o.type == 'MESH':
+        c = o.matrix_world @ (sum((Vector(b) for b in o.bound_box), Vector()) / 8)
+        if (c - h).length < 0.9 and o.name not in ("Default", "unified-face") and not o.name.startswith(("mochila_", "pipa_loja")):
+            print(o.name, [round(x, 2) for x in c], o.dimensions[:])

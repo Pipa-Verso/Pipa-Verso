@@ -1,0 +1,25 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+C = g["CORPO"]; DONO = g["DONO"]; CHAO = g["CHAO"]
+def minimos():
+    dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world; r = {}
+    for i, v in enumerate(me.vertices):
+        d = DONO[i]; grp = 'pe' if ('Foot' in d or 'Toe' in d) else ('mao' if 'Hand' in d else 'corpo')
+        z = (M @ v.co).z - CHAO
+        if grp not in r or z < r[grp][0]: r[grp] = (z, d)
+    C.evaluated_get(dg).to_mesh_clear(); return r
+for nome, frs in (("pose_cair_falta", (20, 24, 26, 28, 32, 39)), ("pose_levantar", (0, 4, 8, 12, 16))):
+    for f in range(40):
+        g[nome](f, 40)
+        if f in frs:
+            r = minimos(); print(nome, f"q{f}", " | ".join(f"{k} {v[0]*1000:+.0f} mm ({v[1]})" for k, v in sorted(r.items())))
+g["_DS"].clear(); pior = None
+for f in range(45):
+    e, b, c = g["pose_disputa"](f, 45)
+    if 12 <= f < 21:
+        d = g["contato_mao"]('Right', b) * 1000
+        if pior is None or d < pior[0]: pior = (d, f)
+print("disputa: menor mão–bola antes do toque", f"{pior[0]:+.0f} mm q{pior[1]}")
+g["zerar"]()

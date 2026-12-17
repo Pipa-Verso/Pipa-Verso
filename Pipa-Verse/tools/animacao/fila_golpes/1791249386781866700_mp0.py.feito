@@ -1,0 +1,3 @@
+import bpy
+for o in list(bpy.data.objects):
+    if o.get("mochila") == "mochila_bat": bpy.data.objects.remove(o, do_unlink=True)

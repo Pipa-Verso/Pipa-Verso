@@ -1,0 +1,42 @@
+import bpy, math, itertools
+from mathutils import Vector
+G = bpy.data.objects["Genies"]; ad = G.animation_data; ad.action = None; ad.use_nla = False
+w = bpy.context.window_manager.windows[0]
+for _w in bpy.context.window_manager.windows:
+    if _w.screen.is_animation_playing:
+        _a = [a for a in _w.screen.areas if a.type == 'VIEW_3D'][0]
+        with bpy.context.temp_override(window=_w, area=_a): bpy.ops.screen.animation_cancel(restore_frame=False)
+def upd(): bpy.context.view_layer.update()
+for pb in G.pose.bones: pb.matrix_basis.identity()
+l = "Left"
+for d in ("Index", "Middle", "Ring", "Pinky"):
+    for k, ang in ((1, 85), (2, 95), (3, 70)):
+        pb = G.pose.bones[f"{l}Hand{d}{k}"]; pb.rotation_mode = 'XYZ'; pb.rotation_euler = (math.radians(ang), 0, 0)
+upd()
+def P(b, tail=False): pb = G.pose.bones[b]; return G.matrix_world @ (pb.tail if tail else pb.head)
+alvo = (P(l + "HandIndex2") + P(l + "HandMiddle2")) / 2          # por cima da 2ª falange do indicador/médio
+melhor = None
+T = [G.pose.bones[f"{l}HandThumb{k}"] for k in (1, 2, 3)]
+for t in T: t.rotation_mode = 'XYZ'
+for x1, z1, y1, b2 in itertools.product(range(-20, 61, 10), range(-60, 61, 10), (-30, 0, 30), (10, 30, 50)):
+    T[0].rotation_euler = (math.radians(x1), math.radians(y1), math.radians(z1))
+    T[1].rotation_euler = (math.radians(b2), 0, 0); T[2].rotation_euler = (math.radians(b2 * 0.8), 0, 0)
+    upd(); d = (P(l + "HandThumb3", True) - alvo).length
+    if melhor is None or d < melhor[0]: melhor = (d, x1, y1, z1, b2)
+print("polegar esquerdo melhor: dist %.1f mm  thumb1 (x,y,z) = (%d, %d, %d)  thumb2/3 dobra %d" % (melhor[0] * 1000, *melhor[1:]))
+# o lado direito é espelhado: confere a mesma regra
+l = "Right"
+for d in ("Index", "Middle", "Ring", "Pinky"):
+    for k, ang in ((1, 85), (2, 95), (3, 70)):
+        pb = G.pose.bones[f"{l}Hand{d}{k}"]; pb.rotation_mode = 'XYZ'; pb.rotation_euler = (math.radians(ang), 0, 0)
+upd(); alvo = (P(l + "HandIndex2") + P(l + "HandMiddle2")) / 2; melhor = None
+T = [G.pose.bones[f"{l}HandThumb{k}"] for k in (1, 2, 3)]
+for t in T: t.rotation_mode = 'XYZ'
+for x1, z1, y1, b2 in itertools.product(range(-20, 61, 10), range(-60, 61, 10), (-30, 0, 30), (10, 30, 50)):
+    T[0].rotation_euler = (math.radians(x1), math.radians(y1), math.radians(z1))
+    T[1].rotation_euler = (math.radians(b2), 0, 0); T[2].rotation_euler = (math.radians(b2 * 0.8), 0, 0)
+    upd(); d = (P(l + "HandThumb3", True) - alvo).length
+    if melhor is None or d < melhor[0]: melhor = (d, x1, y1, z1, b2)
+print("polegar direito melhor: dist %.1f mm  thumb1 (x,y,z) = (%d, %d, %d)  thumb2/3 dobra %d" % (melhor[0] * 1000, *melhor[1:]))
+for pb in G.pose.bones: pb.matrix_basis.identity()
+upd()

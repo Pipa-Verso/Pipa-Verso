@@ -1,0 +1,392 @@
+# Caminhos por usuario portateis nos scripts — 01/12/2026 10:56
+
+Pedido: trabalhar no projeto tambem no DESKTOP-BQJ15K6 (usuario USER) pela unidade D: mapeada.
+Causa: scripts com o caminho fixo do usuario do outro PC (`C:/Users/Usuário/...`) para o save do jogo (`AppData/LocalLow/Pipa Verse/Pipa Verse`) e para o `Editor.log` do Unity.
+Troca: `C:/Users/Usuário/AppData/...` e `/c/Users/Usuário/AppData/...` -> `$(cygpath -m "$USERPROFILE")/AppData/...` (no outro PC continua resolvendo para C:/Users/Usuário).
+Originais: `tools/caminhos_portateis_2026-12-01/antes/` (mesma estrutura de pastas). Sem commit.
+
+Resultado: 121 de 121 arquivos trocados e conferidos; falhas: 0.
+
+## Antes/depois
+
+- `tools\cen29_sessao.sh`
+  - antes: `S="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B="agentes_21-10/play_29-10/save_$(date +%H%M)"`
+  - depois: `S="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B="agentes_21-10/play_29-10/save_$(date +%H%M)"`
+- `tools\pedidos_2026-11-23\p01_skate_rampa\rodada_p01_skate.sh`
+  - antes: `SAVE="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p01_skate_rampa\rodada_p01_skate.sh`
+  - antes: `LOG_ED="/c/Users/Usuário/AppData/Local/Unity/Editor/Editor.log"`
+  - depois: `LOG_ED="$(cygpath -m "$USERPROFILE")/AppData/Local/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p01_skate_rampa\rodada_setor.sh`
+  - antes: `SAVE="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p01_skate_rampa\rodada_v2.sh`
+  - antes: `SAVE="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p01_skate_rampa\rodada_v3.sh`
+  - antes: `SAVE="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p01_skate_rampa\rodada_v4.sh`
+  - antes: `SAVE="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p01_skate_rampa\rodada_v4_etapas.sh`
+  - antes: `SAVE="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p01_skate_rampa\rodada_v4_etapas.sh`
+  - antes: `LOG_ED="/c/Users/Usuário/AppData/Local/Unity/Editor/Editor.log"`
+  - depois: `LOG_ED="$(cygpath -m "$USERPROFILE")/AppData/Local/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p01_skate_rampa\rodada_v4pre.sh`
+  - antes: `SAVE="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p02_pista_concreto\rodada.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+- `tools\pedidos_2026-11-23\p02_pista_concreto\rodada4.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; cd "$T"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; cd "$T"`
+- `tools\pedidos_2026-11-23\p02_pista_concreto\rodada5.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; cd "$T"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; cd "$T"`
+- `tools\pedidos_2026-11-23\p02_pista_concreto\rodada6.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; cd "$T"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; cd "$T"`
+- `tools\pedidos_2026-11-23\p02_pista_concreto\rodada7.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; REF="$PP/save/jogador_5e2f.json"; MD5=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; REF="$PP/save/jogador_5e2f.json"; MD5=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p02_pista_concreto\rodada8.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; REF="$PP/save/jogador_5e2f.json"; MD5=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; REF="$PP/save/jogador_5e2f.json"; MD5=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p02_pista_concreto\rodada9.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; REF="$PP/save/jogador_5e2f.json"; MD5=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; REF="$PP/save/jogador_5e2f.json"; MD5=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p02_pista_concreto\rodada_v3.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; REF="$PP/save/jogador_5e2f.json"; MD5=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; REF="$PP/save/jogador_5e2f.json"; MD5=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p02b_intertravado\rodada.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; mkdir -p "$M" "$P/save"; cd "$T"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; mkdir -p "$M" "$P/save"; cd "$T"`
+- `tools\pedidos_2026-11-23\p02b_intertravado\rodada2.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; mkdir -p "$M" "$P/save"; cd "$T"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; mkdir -p "$M" "$P/save"; cd "$T"`
+- `tools\pedidos_2026-11-23\p03_bancos\rodada_p03_final.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5="5e2f9d401ff689a8586e90df1911060b"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5="5e2f9d401ff689a8586e90df1911060b"`
+- `tools\pedidos_2026-11-23\p03_bancos\rodada_p03_final.sh`
+  - antes: `ELOG="C:/Users/Usuário/AppData/Local/Unity/Editor/Editor.log"; T0=$(date +%s); PLAY_S=0`
+  - depois: `ELOG="$(cygpath -m "$USERPROFILE")/AppData/Local/Unity/Editor/Editor.log"; T0=$(date +%s); PLAY_S=0`
+- `tools\pedidos_2026-11-23\p04_npcs\jb_play.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; LOGF="$M/jb.log"; ELOG="$LOCALAPPDATA/Unity/Editor/Editor.log"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; LOGF="$M/jb.log"; ELOG="$LOCALAPPDATA/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p04_npcs\jbc_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8)"`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8)"`
+- `tools\pedidos_2026-11-23\p04_npcs\jbd_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); LodPersonagens com o patch: $(grep -c AndandoSemprePose "$S/M`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); LodPersonagens com o patch: $(grep -c AndandoSemp`
+- `tools\pedidos_2026-11-23\p04_npcs\jbe_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); chave do LOD no arquivo: $(grep -o 'public static bool Andand`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); chave do LOD no arquivo: $(grep -o 'public static`
+- `tools\pedidos_2026-11-23\p04_npcs\jbf_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); ritmo único em Assets: $(py "$RIT" --conferir 2>&1 | tail -1)`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); ritmo único em Assets: $(py "$RIT" --conferir 2>&`
+- `tools\pedidos_2026-11-23\p04_npcs\jbg_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); em Assets agora: $(grep -o 'public static bool TravarAndando `
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); em Assets agora: $(grep -o 'public static bool Tr`
+- `tools\pedidos_2026-11-23\p04_npcs\jbi_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); constantes do jogador em Assets: $(py "$APL" --conferir 2>&1 `
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); constantes do jogador em Assets: $(py "$APL" --co`
+- `tools\pedidos_2026-11-23\p04_npcs\jbj_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); piso do andar do jogador em Assets: $(py "$APL" --conferir 2>`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); piso do andar do jogador em Assets: $(py "$APL" -`
+- `tools\pedidos_2026-11-23\p04_npcs\jbk_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado em Assets nem commitado por este roteiro"`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado em Assets nem commitado por este`
+- `tools\pedidos_2026-11-23\p04_npcs\jbl_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); constante do andar em Assets: $(py "$APL" --conferir 2>&1 | t`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); constante do andar em Assets: $(py "$APL" --confe`
+- `tools\pedidos_2026-11-23\p04_npcs\jbm2_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); QuadrilSegueRaizNpc em Assets: $(py "$APL" --conferir 2>&1 | `
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); QuadrilSegueRaizNpc em Assets: $(py "$APL" --conf`
+- `tools\pedidos_2026-11-23\p04_npcs\jbm_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); QuadrilSegueRaizNpc em Assets: $(py "$APL" --conferir 2>&1 | `
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); QuadrilSegueRaizNpc em Assets: $(py "$APL" --conf`
+- `tools\pedidos_2026-11-23\p04_npcs\jbm_tudo_coord.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); chave no arquivo: $(grep -o 'public static bool NpcAndarNovo `
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); chave no arquivo: $(grep -o 'public static bool N`
+- `tools\pedidos_2026-11-23\p04_npcs\jbm_tudo_coord2.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); chave no arquivo: $(grep -o 'public static bool NpcAndarNovo `
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); chave no arquivo: $(grep -o 'public static bool N`
+- `tools\pedidos_2026-11-23\p04_npcs\jbm_tudo_coord3.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); chave no arquivo: $(grep -o 'public static bool NpcAndarNovo `
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); chave no arquivo: $(grep -o 'public static bool N`
+- `tools\pedidos_2026-11-23\p04_npcs\jbm_tudo_coord4.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); chave no arquivo: $(grep -o 'public static bool NpcAndarNovo `
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); chave no arquivo: $(grep -o 'public static bool N`
+- `tools\pedidos_2026-11-23\p04_npcs\jbn_play.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; LOGF="$M/jb.log"; ELOG="$LOCALAPPDATA/Unity/Editor/Editor.log"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; LOGF="$M/jb.log"; ELOG="$LOCALAPPDATA/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p04_npcs\jbo_jogador_de_novo.sh`
+  - antes: `ELOG="$LOCALAPPDATA/Unity/Editor/Editor.log"; SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; cd "$T"`
+  - depois: `ELOG="$LOCALAPPDATA/Unity/Editor/Editor.log"; SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; cd "$T"`
+- `tools\pedidos_2026-11-23\p04_npcs\jbp_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); NaturalCorrerMedida em Assets: $(py "$APL" --conferir 2>&1 | `
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); NaturalCorrerMedida em Assets: $(py "$APL" --conf`
+- `tools\pedidos_2026-11-23\p04_npcs\jbp_vila_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado em Assets nem commitado por este roteiro"`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado em Assets nem commitado por este`
+- `tools\pedidos_2026-11-23\p04_npcs\jbq_clipes.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado no projeto"`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado no projeto"`
+- `tools\pedidos_2026-11-23\p04_npcs\jbq_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8)"`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8)"`
+- `tools\pedidos_2026-11-23\p04_npcs\jbr_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); chave de medida em Assets: $(py "$APL" --conferir 2>&1 | tail`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); chave de medida em Assets: $(py "$APL" --conferir`
+- `tools\pedidos_2026-11-23\p04_npcs\jbs_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado em Assets nem commitado por este roteiro"`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado em Assets nem commitado por este`
+- `tools\pedidos_2026-11-23\p04_npcs\jbt_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); RitmoFugaPelaNatural em Assets: $(py "$APL" --conferir 2>&1 |`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); RitmoFugaPelaNatural em Assets: $(py "$APL" --con`
+- `tools\pedidos_2026-11-23\p04_npcs\jbu_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado em Assets nem commitado por este roteiro"`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado em Assets nem commitado por este`
+- `tools\pedidos_2026-11-23\p04_npcs\jbv_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); FugaComoJogador em Assets: $(py "$APL" --conferir 2>&1 | tail`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); FugaComoJogador em Assets: $(py "$APL" --conferir`
+- `tools\pedidos_2026-11-23\p04_npcs\jbw2_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado em Assets nem commitado por este roteiro"`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado em Assets nem commitado por este`
+- `tools\pedidos_2026-11-23\p04_npcs\jbw_tudo.sh`
+  - antes: `log "save $(md5sum "C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado em Assets nem commitado por este roteiro"`
+  - depois: `log "save $(md5sum "$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json" | cut -c1-8); nada foi gravado em Assets nem commitado por este`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada2.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"; MD5_OK=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"; MD5_OK=5e2f9d401ff689a8586e90d`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada2_antes_2026-11-25_0151.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"; MD5_OK=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"; MD5_OK=5e2f9d401ff689a8586e90d`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada2_corrigido.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"; MD5_OK=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"; MD5_OK=5e2f9d401ff689a8586e90d`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada5.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada5b.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada5c.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada5d.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada5v.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada5w.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada5x.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada6.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada6b.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada7.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada8.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\rodada9.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sentar\vaga_banco.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sentar\vaga_clipes.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sentar\vaga_sentar.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_play.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_play10.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_play11.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_play12.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_play13.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_play14.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_play4.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_play5.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_play6.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_play8.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_play9.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_sessao.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+- `tools\pedidos_2026-11-23\p04_npcs\sola_apoio_vaga.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+- `tools\pedidos_2026-11-23\p05_postes_fios\p05_play_postes.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; LOGU="C:/Users/Usuário/AppData/Local/Unity/Editor/Editor.log"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; LOGU="$(cygpath -m "$USERPROFILE")/AppData/Local/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p05_postes_fios\p05_play_prova.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; LOGU="C:/Users/Usuário/AppData/Local/Unity/Editor/Editor.log"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; LOGU="$(cygpath -m "$USERPROFILE")/AppData/Local/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p05_postes_fios\rodada.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+- `tools\pedidos_2026-11-23\p05_postes_fios\rodada2.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+- `tools\pedidos_2026-11-23\p05_postes_fios\rodada3.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+- `tools\pedidos_2026-11-23\p05_postes_fios\rodada4.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+- `tools\pedidos_2026-11-23\p05_postes_fios\rodada5.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+- `tools\pedidos_2026-11-23\p05_postes_fios\rodada6.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+- `tools\pedidos_2026-11-23\p05_postes_fios\rodada7.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+- `tools\pedidos_2026-11-23\p05_postes_fios\rodada8.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+- `tools\pedidos_2026-11-23\p06_transito\csc_tmp\regressao_antes_0935.sh`
+  - antes: `SAVE="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p06_transito\csc_tmp\regressao_antes_0935.sh`
+  - antes: `CENA="$R/PipaVerse-Unity63/Assets/PipaVerse/Cenas/ReeloCity.unity"; LOG_ED="/c/Users/Usuário/AppData/Local/Unity/Editor/Editor.log"`
+  - depois: `CENA="$R/PipaVerse-Unity63/Assets/PipaVerse/Cenas/ReeloCity.unity"; LOG_ED="$(cygpath -m "$USERPROFILE")/AppData/Local/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p06_transito\regressao.sh`
+  - antes: `SAVE="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p06_transito\regressao.sh`
+  - antes: `CENA="$R/PipaVerse-Unity63/Assets/PipaVerse/Cenas/ReeloCity.unity"; LOG_ED="/c/Users/Usuário/AppData/Local/Unity/Editor/Editor.log"`
+  - depois: `CENA="$R/PipaVerse-Unity63/Assets/PipaVerse/Cenas/ReeloCity.unity"; LOG_ED="$(cygpath -m "$USERPROFILE")/AppData/Local/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p06_transito\rodada.sh`
+  - antes: `S="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+  - depois: `S="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+- `tools\pedidos_2026-11-23\p06_transito\rodada_rodas.sh`
+  - antes: `SAVE="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_SAVE=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p06_transito\rodada_rodas.sh`
+  - antes: `CENA="$R/PipaVerse-Unity63/Assets/PipaVerse/Cenas/ReeloCity.unity"; LOG_ED="/c/Users/Usuário/AppData/Local/Unity/Editor/Editor.log"`
+  - depois: `CENA="$R/PipaVerse-Unity63/Assets/PipaVerse/Cenas/ReeloCity.unity"; LOG_ED="$(cygpath -m "$USERPROFILE")/AppData/Local/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p07_pipas_fio\save.sh`
+  - antes: `S="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; C="D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-23/p07_pipas_fio/jogador_original.json"`
+  - depois: `S="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; C="D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-23/p07_pipas_fio/jogador_orig`
+- `tools\pedidos_2026-11-23\p07_pipas_fio\vaga_P04_PELE_BRACO_2.sh`
+  - antes: `EL="C:/Users/Usuário/AppData/Local/Unity/Editor/Editor.log"`
+  - depois: `EL="$(cygpath -m "$USERPROFILE")/AppData/Local/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p07_pipas_fio\vaga_P04_PELE_BRACO_3.sh`
+  - antes: `EL="C:/Users/Usuário/AppData/Local/Unity/Editor/Editor.log"`
+  - depois: `EL="$(cygpath -m "$USERPROFILE")/AppData/Local/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p07_pipas_fio\vaga_P04_PELE_BRACO_4.sh`
+  - antes: `EL="C:/Users/Usuário/AppData/Local/Unity/Editor/Editor.log"`
+  - depois: `EL="$(cygpath -m "$USERPROFILE")/AppData/Local/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p07_pipas_fio\vaga_P04_PELE_BRACO_5.sh`
+  - antes: `EL="C:/Users/Usuário/AppData/Local/Unity/Editor/Editor.log"`
+  - depois: `EL="$(cygpath -m "$USERPROFILE")/AppData/Local/Unity/Editor/Editor.log"`
+- `tools\pedidos_2026-11-23\p08_grama\build_teste\rodar.sh`
+  - antes: `S="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; EV="$R/production/qa/evidence/pedidos_2026-11-23/p08_grama"`
+  - depois: `S="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; EV="$R/production/qa/evidence/pedidos_2026-11-23/p08_grama"`
+- `tools\pedidos_2026-11-23\p08_grama\play.sh`
+  - antes: `S="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+  - depois: `S="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"`
+- `tools\pedidos_2026-11-23\p08_grama\regressao.sh`
+  - antes: `S="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; MD5="5e2f9d401ff689a8586e90df1911060b"; L="$D/regressao.log"`
+  - depois: `S="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; MD5="5e2f9d401ff689a8586e90df1911060b"; L="$D/regressao.log"`
+- `tools\pedidos_2026-11-23\p09_animais_flutuando\rodada.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+- `tools\pedidos_2026-11-23\p09_animais_flutuando\rodada2.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_105859.json"; MD5_OK=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_105859.json"; MD5_OK=5e2f9d401ff689a8586e90df191106`
+- `tools\pedidos_2026-11-23\p09_animais_flutuando\vaga3.sh`
+  - antes: `A="PipaVerse-Unity63/Assets/PipaVerse"; SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+  - depois: `A="PipaVerse-Unity63/Assets/PipaVerse"; SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+- `tools\pedidos_2026-11-23\p09_animais_flutuando\vaga4.sh`
+  - antes: `A="PipaVerse-Unity63/Assets/PipaVerse"; SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+  - depois: `A="PipaVerse-Unity63/Assets/PipaVerse"; SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+- `tools\pedidos_2026-11-23\p09_animais_flutuando\vaga5.sh`
+  - antes: `A="PipaVerse-Unity63/Assets/PipaVerse"; SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+  - depois: `A="PipaVerse-Unity63/Assets/PipaVerse"; SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"`
+- `tools\pedidos_2026-11-23\p10_memoria_play\rodada.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_EDUARDO=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_EDUARDO=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p11_manga_moletom\vaga_P11_QUADROS.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_EDUARDO=5e2f9d401ff689a8586e90df1911060b`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; MD5_EDUARDO=5e2f9d401ff689a8586e90df1911060b`
+- `tools\pedidos_2026-11-23\p12_braco_jogador\vaga_P12_JOGADOR.sh`
+  - antes: `SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; COPIA="$P/save/jogador_original.json"`
+  - depois: `SAVE="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; COPIA="$P/save/jogador_original.json"`
+- `tools\t07p_fps.sh`
+  - antes: `SV="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_29-10/t07/save_fps; mkdir -p $B; cp "$SV/jogador.json" "$SV/jogador.json.bak" $B/`
+  - depois: `SV="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_29-10/t07/save_fps; mkdir -p $B; cp "$SV/jogador.json" "$SV/jogador.json.bak" $B/`
+- `tools\t07p_play.sh`
+  - antes: `SV="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_29-10/t07/save_$E; mkdir -p $B; cp "$SV/jogador.json" "$SV/jogador.json.bak" $B/`
+  - depois: `SV="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_29-10/t07/save_$E; mkdir -p $B; cp "$SV/jogador.json" "$SV/jogador.json.bak" $B/`
+- `tools\t29v_play.sh`
+  - antes: `SV="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_21-10/T29_carros/save_bk_29-10; cp "$SV/jogador.json" "$SV/jogador.json.bak" $B/ && echo SAVE`
+  - depois: `SV="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_21-10/T29_carros/save_bk_29-10; cp "$SV/jogador.json" "$SV/jogador.json.bak" $B/ `
+- `tools\t29v_sair.sh`
+  - antes: `SV="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_21-10/T29_carros/save_bk_29-10`
+  - depois: `SV="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_21-10/T29_carros/save_bk_29-10`
+- `tools\t30_play.sh`
+  - antes: `SV="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_29-10/predios/save_bk; mkdir -p $B; cp "$SV/jogador.json" "$SV/jogador.json.bak" $B/; ls $B`
+  - depois: `SV="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_29-10/predios/save_bk; mkdir -p $B; cp "$SV/jogador.json" "$SV/jogador.json.bak" `
+- `tools\t30_play2.sh`
+  - antes: `SV="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_29-10/predios/save_bk2; mkdir -p $B; cp "$SV/jogador.json" "$SV/jogador.json.bak" $B/`
+  - depois: `SV="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_29-10/predios/save_bk2; mkdir -p $B; cp "$SV/jogador.json" "$SV/jogador.json.bak"`
+- `tools\t30_play3.sh`
+  - antes: `SV="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_29-10/predios/save_bk3; mkdir -p $B; cp "$SV/jogador.json" "$SV/jogador.json.bak" $B/`
+  - depois: `SV="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_29-10/predios/save_bk3; mkdir -p $B; cp "$SV/jogador.json" "$SV/jogador.json.bak"`
+- `tools\t9_play_off.sh`
+  - antes: `SV="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_20-10/T9/save_$1`
+  - depois: `SV="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_20-10/T9/save_$1`
+- `tools\t9_play_on.sh`
+  - antes: `SV="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_20-10/T9/save_$1; mkdir -p $B; cp "$SV/jogador.json" "$SV/jogador.json.bak" $B/ 2>/dev/null; `
+  - depois: `SV="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B=agentes_20-10/T9/save_$1; mkdir -p $B; cp "$SV/jogador.json" "$SV/jogador.json.bak" $B/ 2`
+- `tools\ue\rs\rodar_entrada.sh`
+  - antes: `S="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B="/d/Pipa Verse/Pipa-Verse/Backups/save_teste_grinds_1910"`
+  - depois: `S="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B="/d/Pipa Verse/Pipa-Verse/Backups/save_teste_grinds_1910"`
+- `tools\ue\rs\rodar_pes.sh`
+  - antes: `S="/c/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B="/d/Pipa Verse/Pipa-Verse/Backups/save_teste_grinds_1910"`
+  - depois: `S="$(cygpath -m "$USERPROFILE")/AppData/LocalLow/Pipa Verse/Pipa Verse/save"; B="/d/Pipa Verse/Pipa-Verse/Backups/save_teste_grinds_1910"`

@@ -1,0 +1,15 @@
+=== CONFERIDOR provocacao: 120 quadros (4.00 s a 30 fps)
+1) BIOMECÂNICA OK — todas as juntas dentro dos limites humanos
+   juntas mais perto do limite: Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_tornozelo -18.0° q2 (limite (-20, 35), folga 2.0°); Left_quadril_abd -17.6° q11 (limite (-25, 60), folga 7.4°); Left_tornozelo +23.7° q79 (limite (-20, 35), folga 11.3°); coluna_lat +13.4° q47 (limite (-30, 30), folga 16.6°)
+   tornozelos: {'Right_tornozelo': (-18.0, 2), 'Left_tornozelo': (23.7, 79)} | joelhos: {'Right_joelho_flex': (82.7, 26), 'Right_joelho_rot': (-13.7, 11), 'Left_joelho_flex': (59.4, 46), 'Left_joelho_rot': (7.6, 30)}
+2) torção braço (≤36°): OK {'R:ArmTwist3>ForeArmTwist1': (26.6, 27), 'R:ForeArmTwist1>ForeArmTwist2': (26.6, 27), 'R:ForeArmTwist2>ForeArmTwist3': (26.6, 27), 'R:ForeArmTwist3>Hand': (26.6, 27)}
+3) distorção da malha vs. linha de base das APROVADAS (arestas ≥3 mm; nº esmagadas<0,6/esticadas>1,5 e extremos por região): OK — nenhuma região pior que nas aprovadas
+   ombro/braço E 0.06 (q62)…2.26 (q56) [20 esmag/25 estic]; quadril/bacia 0.08 (q47)…4.09 (q11) [26 esmag/54 estic]; ombro/braço D 0.13 (q58)…2.05 (q58) [19 esmag/17 estic]; cotovelo/antebraço D 0.24 (q72)…2.25 (q34) [6 esmag/6 estic]; punho/mão D 0.25 (q7)…1.72 (q42) [41 esmag/9 estic]; punho/mão E 0.25 (q93)…1.72 (q58) [41 esmag/9 estic]; quadril/coxa E 0.28 (q62)…2.25 (q83) [12 esmag/24 estic]; cotovelo/antebraço E 0.37 (q55)…2.16 (q55) [7 esmag/6 estic]
+4) colisão (mm): 
+4b) mão/antebraço × ROSTO: maior penetração 0.3 mm (q48 LeftHandThumb2Bind) -> OK
+5) chão: maior penetração 1.3 mm (q56)
+   contato RightPe [(0, 119)]: maior vão 1.8 mm (q20), mais fundo -1.3 mm (q56) -> OK
+   contato LeftPe [(0, 43), (50, 79), (86, 119)]: maior vão 1.7 mm (q14), mais fundo 1.6 mm (q26) -> OK
+6) TREMOR: 0 []
+(conferidor 8 s)
+OK

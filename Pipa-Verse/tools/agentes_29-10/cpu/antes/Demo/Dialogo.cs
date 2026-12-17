@@ -1,0 +1,381 @@
+﻿using System.Collections.Generic;
+using PipaVerse.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace PipaVerse.Demo
+{
+    /// <summary>
+    /// Caixa de diálogo curta: nome de quem fala, texto (aparece letra a
+    /// letra) e "continuar" (E, A do controle, toque ou botão). Falas ficam
+    /// numa fila; ao terminar, avisa quem pediu.
+    /// </summary>
+    public class Dialogo : MonoBehaviour
+    {
+        public struct Fala
+        {
+            public string quem, texto;
+        }
+
+        RectTransform painel;
+        Text quemEl, textoEl, dicaEl;
+        RectTransform tagNome;
+        readonly Queue<Fala> fila = new Queue<Fala>();
+        System.Action aoTerminar;
+        string textoCompleto = "";
+        float letras;
+        bool mostrando;
+        Entrada entrada;
+        Button botao;
+        int quadroAberto;
+        BalaoCartoon balao;                // 09/10: balão em cima da cabeça (17/10: não é mais usado pelas falas da história — só moradores)
+        // 17/10/2026 (Eduardo): fala de personagem da história longe da câmera = cartão no alto à direita, ao lado do vento e do
+        // relógio (o balão do Digo ficava em cima de coisas importantes do jogo); balão só para os moradores (VidaNpc)
+        RectTransform canto, cantoTag;
+        Text cantoQuem, cantoTexto;
+        bool noCanto;
+        const float CANTO_L = 430f;
+        // 17/10/2026 (Eduardo): nas MISSÕES, quem fala é enquadrado pela câmera (da cintura para cima) e a fala vai no cartão de baixo,
+        // alinhado ao GPS. Balão só fora das missões ou com quem fala longe (ex.: o Digo vindo de longe até o jogador).
+        const float DIST_CINEMA = 14f;
+        Transform foco, focoCabeca, focoQuadril;   // quem a câmera enquadra agora (null = câmera do jogo)
+        float focoTopo;                    // topo da malha (cabelo) acima do osso da cabeça
+        Vector3 camDe; Quaternion camRotDe; float focoT;
+        Vector3 camAlvoSuave; bool temAlvo;
+
+        public bool Ativo => mostrando;
+
+        /// <summary>Fecha a fala sem chamar o fim (a missão foi reiniciada — vida zerada).</summary>
+        public void Cancelar()
+        {
+            fila.Clear(); aoTerminar = null; aoPular = null; aoOpcao1 = aoOpcao2 = null; perguntando = false;
+            mostrando = false;
+            if (painel != null) painel.gameObject.SetActive(false);
+            if (balao != null) { balao.Esconder(); balao = null; }
+            EsconderCanto();
+            foco = null;
+        }
+
+        /// <summary>12/10/2026: opção de pular (tecla P) enquanto as falas atuais estão abertas; some quando elas terminam.</summary>
+        System.Action aoPular;
+        public void OfertarPular(System.Action ao) => aoPular = ao;
+
+        // 13/10/2026 (Eduardo: "o Digo tem que perguntar no final da fala se o jogador quer fazer o tutorial ou pular"):
+        // pergunta com duas respostas — botões no cartão e teclas 1 / 2
+        Button opcao1, opcao2;
+        System.Action aoOpcao1, aoOpcao2;
+        bool perguntando;
+        public bool Perguntando => perguntando;
+
+        public void Configurar(Canvas canvas, Entrada entrada)
+        {
+            this.entrada = entrada;
+            // visual Pipaverso (08/10): cartão de papel embaixo, nome numa etiqueta laranja, texto em tinta, botão gordinho
+            painel = Pv.CartaoEm(canvas.transform, "dialogo", new Vector2(0.5f, 0f), new Vector2(0, 74), new Vector2(680, 134), null, 22f, 6f);
+            tagNome = Pv.Arredondado(painel, "nome", Pv.Laranja, 14f).rectTransform;
+            UIUtil.Ancorar(tagNome, new Vector2(0, 1), new Vector2(20, 14), new Vector2(150, 30));
+            quemEl = Pv.Texto(tagNome, "quem", "", 17, Color.white, TextAnchor.MiddleCenter, true);
+            UIUtil.Esticar(quemEl.rectTransform, 6);
+            textoEl = Pv.Texto(painel, "texto", "", 18, Pv.Tinta, TextAnchor.UpperLeft);
+            textoEl.fontStyle = FontStyle.Normal;
+            textoEl.rectTransform.anchorMin = new Vector2(0, 0);
+            textoEl.rectTransform.anchorMax = new Vector2(1, 1);
+            textoEl.rectTransform.offsetMin = new Vector2(22, 60);
+            textoEl.rectTransform.offsetMax = new Vector2(-22, -26);
+            dicaEl = Pv.Texto(painel, "dica", "E  continuar", 12, Pv.Mudo, TextAnchor.MiddleRight);
+            UIUtil.Ancorar(dicaEl.rectTransform, new Vector2(1, 0), new Vector2(-172, 22), new Vector2(160, 24));
+            botao = Pv.Botao(painel, "continuar", "Continuar", Pv.Laranja, Avancar, 140, 40, 18);
+            UIUtil.Ancorar((RectTransform)botao.transform, new Vector2(1, 0), new Vector2(-18, 18), new Vector2(140, 40));
+            opcao1 = Pv.Botao(painel, "opcao1", "", Pv.Laranja, () => Escolher(1), 300, 40, 16);
+            UIUtil.Ancorar((RectTransform)opcao1.transform, new Vector2(0, 0), new Vector2(18, 16), new Vector2(310, 40));
+            opcao2 = Pv.Botao(painel, "opcao2", "", Pv.Tinta, () => Escolher(2), 300, 40, 16);
+            UIUtil.Ancorar((RectTransform)opcao2.transform, new Vector2(1, 0), new Vector2(-18, 16), new Vector2(310, 40));
+            opcao1.gameObject.SetActive(false);
+            opcao2.gameObject.SetActive(false);
+            painel.gameObject.SetActive(false);
+            // cartão do alto, à esquerda do "Vento" (156 de largura, 16 da borda)
+            canto = Pv.CartaoEm(canvas.transform, "fala_canto", new Vector2(1f, 1f), new Vector2(-184f, -16f), new Vector2(CANTO_L, 92f), null, 18f, 4f);
+            canto.pivot = new Vector2(1f, 1f);
+            cantoTag = Pv.Arredondado(canto, "nome", Pv.Laranja, 12f).rectTransform;
+            UIUtil.Ancorar(cantoTag, new Vector2(0, 1), new Vector2(16, 10), new Vector2(120, 26));
+            cantoQuem = Pv.Texto(cantoTag, "quem", "", 15, Color.white, TextAnchor.MiddleCenter, true);
+            UIUtil.Esticar(cantoQuem.rectTransform, 4);
+            cantoTexto = Pv.Texto(canto, "texto", "", 16, Pv.Tinta, TextAnchor.UpperLeft);
+            cantoTexto.fontStyle = FontStyle.Normal;
+            cantoTexto.horizontalOverflow = HorizontalWrapMode.Wrap;
+            cantoTexto.rectTransform.anchorMin = Vector2.zero; cantoTexto.rectTransform.anchorMax = Vector2.one;
+            cantoTexto.rectTransform.offsetMin = new Vector2(18, 30); cantoTexto.rectTransform.offsetMax = new Vector2(-18, -22);
+            var dica = Pv.Texto(canto, "dica", "E  continuar", 12, Pv.Mudo, TextAnchor.MiddleRight);
+            UIUtil.Ancorar(dica.rectTransform, new Vector2(1, 0), new Vector2(-16, 8), new Vector2(160, 20));
+            var b = canto.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.AddListener(Avancar);
+            canto.gameObject.SetActive(false);
+        }
+
+        /// <summary>Mostra a fala no cartão do alto (altura cresce com o texto completo, para não pular enquanto as letras aparecem).</summary>
+        void MostrarCanto(string quem, string texto)
+        {
+            noCanto = true;
+            cantoQuem.text = quem;
+            cantoTag.sizeDelta = new Vector2(Mathf.Max(80f, cantoQuem.preferredWidth + 28f), 26f);
+            var cfg = cantoTexto.GetGenerationSettings(new Vector2(CANTO_L - 36f, 0f));
+            float h = cantoTexto.cachedTextGeneratorForLayout.GetPreferredHeight(texto, cfg) / cantoTexto.pixelsPerUnit;
+            canto.sizeDelta = new Vector2(CANTO_L, Mathf.Max(84f, h + 58f));
+            cantoTexto.text = "";
+            canto.gameObject.SetActive(true);
+        }
+
+        void EsconderCanto() { noCanto = false; if (canto != null) canto.gameObject.SetActive(false); }
+
+        /// <summary>
+        /// Pergunta de quem fala com duas respostas (1 e 2, ou clique). O cartão de baixo mostra a pergunta e os botões; o mouse
+        /// fica solto até a escolha.
+        /// </summary>
+        public void Perguntar(string quem, string texto, string resposta1, System.Action ao1, string resposta2, System.Action ao2)
+        {
+            fila.Clear();
+            aoTerminar = null;
+            aoPular = null;
+            if (balao != null) { balao.Esconder(); balao = null; }
+            EsconderCanto();
+            var quemOrador = Orador(quem);
+            Focar(quemOrador != null && EmMissao() && Perto(quemOrador) ? quemOrador : null);
+            quemEl.text = quem;
+            tagNome.sizeDelta = new Vector2(Mathf.Max(90f, quemEl.preferredWidth + 34f), 30f);
+            textoCompleto = texto;
+            letras = texto.Length;
+            textoEl.text = texto;
+            textoEl.rectTransform.offsetMin = new Vector2(22, 64);
+            opcao1.GetComponentInChildren<Text>().text = "1  " + resposta1;
+            opcao2.GetComponentInChildren<Text>().text = "2  " + resposta2;
+            aoOpcao1 = ao1; aoOpcao2 = ao2;
+            opcao1.gameObject.SetActive(true);
+            opcao2.gameObject.SetActive(true);
+            botao.gameObject.SetActive(false);
+            dicaEl.gameObject.SetActive(false);
+            perguntando = true;
+            mostrando = true;
+            quadroAberto = Time.frameCount;
+            painel.gameObject.SetActive(true);
+            entrada?.SoltarMouse();
+        }
+
+        void Escolher(int i)
+        {
+            if (!perguntando) return;
+            perguntando = false;
+            mostrando = false;
+            opcao1.gameObject.SetActive(false);
+            opcao2.gameObject.SetActive(false);
+            botao.gameObject.SetActive(true);
+            dicaEl.gameObject.SetActive(true);
+            textoEl.rectTransform.offsetMin = new Vector2(22, 60);
+            painel.gameObject.SetActive(false);
+            foco = null;
+            var cb = i == 1 ? aoOpcao1 : aoOpcao2;
+            aoOpcao1 = aoOpcao2 = null;
+            if (entrada != null && !entrada.touchMode) entrada.TravarMouse();
+            cb?.Invoke();
+        }
+
+        /// <summary>Enfileira falas e mostra a primeira.</summary>
+        public void Falar(System.Action aoTerminar, params Fala[] falas)
+        {
+            this.aoTerminar = aoTerminar;
+            fila.Clear();
+            foreach (var f in falas) fila.Enqueue(f);
+            Proxima();
+        }
+
+        public static Fala F(string quem, string texto) => new Fala { quem = quem, texto = texto };
+
+        /// <summary>Voz gravada do Digo da missão (null fora da missão).</summary>
+        static VozDigo VozDoDigo()
+        {
+            var m = FindFirstObjectByType<Missao>();
+            return m != null && m.digoP != null ? VozDigo.Em(m.digoP.gameObject) : null;
+        }
+
+        /// <param name="avancou">O jogador apertou para passar a fala (E): o áudio da fala anterior é cortado na hora (15/10/2026).</param>
+        void Proxima(bool avancou = false)
+        {
+            if (fila.Count == 0)
+            {
+                if (avancou) VozDoDigo()?.PararFala();
+                aoPular = null;
+                mostrando = false;
+                painel.gameObject.SetActive(false);
+                if (balao != null) { balao.Esconder(); balao = null; }
+                EsconderCanto();
+                foco = null;
+                var cb = aoTerminar;
+                aoTerminar = null;
+                cb?.Invoke();
+                return;
+            }
+            var f = fila.Dequeue();
+            quemEl.text = f.quem;
+            tagNome.sizeDelta = new Vector2(Mathf.Max(90f, quemEl.preferredWidth + 34f), 30f);
+            textoCompleto = f.texto;
+            letras = 0f;
+            textoEl.text = "";
+            mostrando = true;
+            quadroAberto = Time.frameCount;
+            // quem fala está na cena: balão em cima da cabeça; senão, o cartão de baixo (como antes)
+            var orador = Orador(f.quem);
+            // 17/10/2026: troca de quem fala esconde o balão de quem falou antes (ficava a fala velha do Digo na tela)
+            if (balao != null) { balao.Esconder(); balao = null; }
+            bool cinema = orador != null && EmMissao() && Perto(orador);
+            // perto, na missão: câmera em quem fala + cartão de baixo; longe (ou fora da missão): cartão do alto, sem balão
+            bool alto = orador != null && !cinema;
+            if (alto) MostrarCanto(f.quem, f.texto); else EsconderCanto();
+            painel.gameObject.SetActive(!alto);
+            Focar(cinema ? orador : null);
+            // 15/10/2026: voz gravada do Digo — cada fala toca o áudio dela; passar com E troca de um áudio para o outro
+            if (f.quem == "Digo") VozDoDigo()?.FalaDoDialogo(f.texto, avancou);
+            else if (avancou) VozDoDigo()?.PararFala();
+        }
+
+        void Avancar()
+        {
+            if (!mostrando || perguntando) return;
+            if (letras < textoCompleto.Length) { letras = textoCompleto.Length; textoEl.text = textoCompleto; if (noCanto) cantoTexto.text = textoCompleto; return; }
+            Proxima(true);
+        }
+
+        void Update()
+        {
+            if (!mostrando || perguntando) return;
+            letras = Mathf.Min(textoCompleto.Length, letras + Time.deltaTime * 45f);
+            textoEl.text = textoCompleto.Substring(0, Mathf.FloorToInt(letras));
+            if (noCanto) cantoTexto.text = textoEl.text;
+        }
+
+        /// <summary>Quem fala, na cena (o Digo da missão; senão um objeto com o nome).</summary>
+        static Transform Orador(string quem)
+        {
+            if (string.IsNullOrEmpty(quem)) return null;
+            if (quem == "Digo")
+            {
+                var m = FindFirstObjectByType<Missao>();
+                if (m != null && m.digo != null && m.digo.gameObject.activeInHierarchy) return m.digo.transform;
+            }
+            var go = GameObject.Find(quem);
+            if (go == null) go = GameObject.Find("Empinador_" + quem);   // crianças com nome (Marreco etc.)
+            return go != null && go.activeInHierarchy ? go.transform : null;
+        }
+
+        static bool EmMissao() => PipaVerse.Historia.MotorHistoria.EmMissao;
+
+        static PipaVerse.Jogador jogadorCache;
+        /// <summary>Quem fala está perto do jogador (a câmera pode ainda estar vindo de longe).</summary>
+        static bool Perto(Transform orador)
+        {
+            if (jogadorCache == null) jogadorCache = FindFirstObjectByType<PipaVerse.Jogador>();
+            var refPos = jogadorCache != null ? jogadorCache.transform.position : Camera.main != null ? Camera.main.transform.position : orador.position;
+            return Vector3.Distance(refPos, orador.position) <= DIST_CINEMA;
+        }
+
+        /// <summary>Começa a enquadrar quem fala (null volta para a câmera do jogo). A mesma pessoa falando de novo não refaz o corte.</summary>
+        void Focar(Transform orador)
+        {
+            if (orador == foco) return;
+            var cam = Camera.main;
+            if (cam != null) { camDe = cam.transform.position; camRotDe = cam.transform.rotation; }
+            foco = orador;
+            focoCabeca = orador != null ? BalaoCartoon.Cabeca(orador) : null;
+            MedirFoco();
+            focoT = 0f; temAlvo = false;
+        }
+
+        /// <summary>Quadril (cintura) e topo da cabeça com o cabelo de quem fala, medidos na malha visível.</summary>
+        void MedirFoco()
+        {
+            focoQuadril = null; focoTopo = 0.3f;
+            if (foco == null || focoCabeca == null) return;
+            var an = focoCabeca.GetComponentInParent<Animator>();
+            if (an != null && an.isHuman) focoQuadril = an.GetBoneTransform(HumanBodyBones.Hips);
+            float topo = float.MinValue;
+            foreach (var r in foco.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+                if (r.enabled && r.gameObject.activeInHierarchy) topo = Mathf.Max(topo, r.bounds.max.y);
+            if (topo > float.MinValue) focoTopo = Mathf.Clamp(topo - focoCabeca.position.y, 0.12f, 0.45f);
+        }
+
+        /// <summary>
+        /// Câmera da fala na missão: quem fala de frente, da cintura para cima, um pouco de lado (câmera de conversa).
+        /// Roda depois da câmera do jogo (LateUpdate) e a substitui só enquanto a fala está aberta; nunca atravessa parede.
+        /// </summary>
+        /// <summary>A câmera está enquadrando quem fala (os rótulos do mundo somem: ficariam por cima do rosto).</summary>
+        public static bool EmConversa { get; private set; }
+
+        void LateUpdate()
+        {
+            EmConversa = mostrando && foco != null && foco.gameObject.activeInHierarchy;
+            if (!EmConversa) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            if (focoCabeca == null || !focoCabeca.gameObject.activeInHierarchy) focoCabeca = BalaoCartoon.Cabeca(foco);
+            var cabeca = focoCabeca != null ? focoCabeca.position : foco.position + Vector3.up * 1.25f;
+            // da cintura (osso do quadril) até o topo do cabelo, com 4 cm de folga
+            float yCintura = focoQuadril != null && focoQuadril.gameObject.activeInHierarchy ? focoQuadril.position.y + 0.04f : cabeca.y - 0.38f;
+            if (cabeca.y - yCintura < 0.2f) yCintura = cabeca.y - 0.38f;
+            var cintura = new Vector3(cabeca.x, yCintura, cabeca.z);
+            var topo = cabeca.y + focoTopo + 0.04f;
+            // da cintura para cima: a cintura na borda de baixo da tela e o topo do cabelo a 90 % (o rosto fica acima do cartão da fala)
+            const float Y_CINTURA = 0.02f, Y_TOPO = 0.90f;
+            float tg = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float dist = (topo - cintura.y) / (2f * (Y_TOPO - Y_CINTURA) * tg);
+            var alvo = new Vector3(cabeca.x, cintura.y + (0.5f - Y_CINTURA) * 2f * dist * tg, cabeca.z);   // altura do centro da tela
+            // de frente para quem fala, 25° para o lado de onde a câmera do jogo estava (o corte não "pula" de lado)
+            var frente = foco.forward; frente.y = 0f;
+            if (frente.sqrMagnitude < 1e-4f) frente = Vector3.forward;
+            frente.Normalize();
+            var deCam = camDe - foco.position; deCam.y = 0f;
+            float lado = Vector3.Dot(Vector3.Cross(Vector3.up, frente), deCam) >= 0f ? 1f : -1f;
+            var dir = Quaternion.AngleAxis(25f * lado, Vector3.up) * frente;
+            var desejada = alvo + dir * dist;
+            var raio = desejada - alvo; float len = raio.magnitude;
+            if (Physics.SphereCast(alvo, 0.12f, raio / len, out var h, len, Tri.MascaraCamera, QueryTriggerInteraction.Ignore))
+            {
+                // parede atrás da câmera: tenta o outro lado; senão chega mais perto
+                var d2 = alvo + (Quaternion.AngleAxis(-50f * lado, Vector3.up) * dir) * dist;
+                var r2 = d2 - alvo;
+                if (!Physics.SphereCast(alvo, 0.12f, r2.normalized, out _, r2.magnitude, Tri.MascaraCamera, QueryTriggerInteraction.Ignore)) desejada = d2;
+                else desejada = alvo + raio / len * Mathf.Max(0.35f, h.distance - 0.1f);
+            }
+            // quem fala se mexe (respira, gesticula): a câmera acompanha suave, sem tremer
+            camAlvoSuave = temAlvo ? Vector3.Lerp(camAlvoSuave, alvo, 1f - Mathf.Exp(-6f * Time.deltaTime)) : alvo;
+            temAlvo = true;
+            var rot = Quaternion.LookRotation(camAlvoSuave - desejada, Vector3.up);
+            focoT = Mathf.Min(1f, focoT + Time.deltaTime / 0.35f);
+            float k = focoT * focoT * (3f - 2f * focoT);
+            cam.transform.SetPositionAndRotation(Vector3.Lerp(camDe, desejada, k), Quaternion.Slerp(camRotDe, rot, k));
+        }
+
+        /// <summary>Chamado pelo Jogo logo depois de ler a entrada (evita pular a fala no mesmo quadro em que abriu).</summary>
+        public void LerEntrada()
+        {
+            if (!mostrando || Time.frameCount == quadroAberto) return;
+            if (perguntando)
+            {
+                if (entrada == null) return;
+                if (entrada.TeclaPressionada(UnityEngine.InputSystem.Key.Digit1) || entrada.TeclaPressionada(UnityEngine.InputSystem.Key.Numpad1)) Escolher(1);
+                else if (entrada.TeclaPressionada(UnityEngine.InputSystem.Key.Digit2) || entrada.TeclaPressionada(UnityEngine.InputSystem.Key.Numpad2)) Escolher(2);
+                return;
+            }
+            if (aoPular != null && entrada != null && entrada.TeclaPressionada(UnityEngine.InputSystem.Key.P))
+            {
+                var p = aoPular; aoPular = null;
+                VozDoDigo()?.PararFala();
+                fila.Clear(); aoTerminar = null; mostrando = false;
+                painel.gameObject.SetActive(false);
+                if (balao != null) { balao.Esconder(); balao = null; }
+                EsconderCanto();
+                foco = null;
+                p();
+                return;
+            }
+            if (entrada != null && (entrada.acoes.interact || entrada.acoes.jump || entrada.PadPressionado(0) || entrada.TeclaPressionada(UnityEngine.InputSystem.Key.Enter)))
+                Avancar();
+        }
+    }
+}

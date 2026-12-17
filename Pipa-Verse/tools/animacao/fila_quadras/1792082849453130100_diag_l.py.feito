@@ -1,0 +1,11 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+PH = g["PH"]; T = g["TORCAO"]; A = g["AJ_PREV"]; A.clear(); ESC = g["ESC"]
+prev = None
+for f in range(0, 22):
+    e, bola, cont = g["pose_arremesso"](f, 48); h = PH('LeftHand')
+    d = (h - prev).length * 1000 if prev is not None else 0; prev = h.copy()
+    print(f"q{f:2d} contE {cont.get('Left', 0)*1000:+.1f} contD {cont.get('Right', 0)*1000:+.1f} ajE {A.get('Left',0)*1000:+.0f} ajD {A.get('Right',0)*1000:+.0f} antE {T['Left'].get('antebraco',0):+.0f} pE {T['Left'].get('punho',0):+.0f} | passo mãoE {d:.0f} mm")
+g["zerar"]()

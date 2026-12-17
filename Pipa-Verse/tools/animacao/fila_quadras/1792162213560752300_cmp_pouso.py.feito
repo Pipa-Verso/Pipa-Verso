@@ -1,0 +1,12 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+bio = g["bio"]; PH = g["PH"]
+for nome in ("pose_arremesso", "pose_fadeaway"):
+    out = []
+    for f in range(48):
+        e, b, c = g[nome](f, 48); m = bio.medir()
+        if 22 <= f <= 29: out.append(f"q{f} quadril {PH('Hips').z:.3f} joelhoE {m['Left_joelho_flex']:.0f} tornE {m['Left_tornozelo']:+.0f} pontaE z {PH('LeftToeBase').z:.3f} canelaE z {PH('LeftLeg').z:.3f}")
+    print(nome); print("\n".join(out))
+g["zerar"]()

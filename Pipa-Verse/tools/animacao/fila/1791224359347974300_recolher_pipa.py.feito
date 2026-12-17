@@ -1,0 +1,149 @@
+# Recolher a pipa (05/10/2026). Pedido do Eduardo: "ele apenas puxa a linha girando o carretel de linha na mão dele,
+# o corpo permanece parado" (a versão do jogo girava o corpo 360° atrás da pipa).
+# Corpo parado em pé, olhando para cima (para a pipa). Mão direita fecha no puxador do carretel (pegada de guidão,
+# palma para baixo, polegar do lado do tambor), carretel na frente da barriga com o eixo atravessado (esquerda-direita).
+# Mão esquerda gira o carretel: a ponta dos dedos encostada na face da aba esquerda faz um círculo em volta do eixo,
+# levando o alto do tambor para trás (enrola a linha que vem da frente, de cima). 1 volta por ciclo de 0,5 s (15 q).
+# Carretel com as medidas do jogo (16,5 cm do modelo reduzido para 14,5 cm: abas r 4,8 cm, tambor r 3,6 cm,
+# puxador r 1,4 cm). Grava SÓ a ação "recolher_pipa" (nova) e a ação do objeto carretel_ref.
+import bpy, math
+from mathutils import Vector, Matrix, Quaternion
+FONTE = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\base_subir_escada_mao_fonte.py"
+src = open(FONTE, encoding="utf-8").read(); src = src[:src.index("# ---- escada de referência")]
+g = {}; exec(compile(src, FONTE, "exec"), g)
+G = g["G"]; P = g["P"]; Wm = g["Wm"]; setW = g["setW"]; rotW = g["rotW"]; ik2 = g["ik2"]; upd = g["upd"]
+O, F, L, U, EIXO = g["O"], g["F"], g["L"], g["U"], g["EIXO"]
+RF = g["RF"]; quadro_mao = g["quadro_mao"]; OFF = g["OFF"]; envolver = g["envolver"]
+sc = bpy.context.scene
+NOME = "recolher_pipa"; N = 16; CICLO = 15                     # quadro 15 = quadro 0 (laço)
+
+# ---- carretel (medidas do modelo, já na escala do jogo)
+K = 0.145 / 0.165
+R_ABA, R_TAMBOR, R_PUX = 0.055 * K, 0.041 * K, 0.0155 * K
+X_ABA = 0.055 * K                                               # face de fora da aba (a partir do centro do tambor)
+X_PUX = 0.0825 * K                                              # meio do puxador
+
+# ---- repouso: pés e alturas
+A0 = {l: P(l + "Foot") for l in ("Left", "Right")}
+OMBRO_Z = (P("LeftArm").z + P("RightArm").z) * 0.5
+HIP0 = P("Hips")
+C = Vector((HIP0.x, HIP0.y, 0)) + F * 0.20 + U * (OMBRO_Z - 0.25)   # centro do tambor: frente do umbigo (braço do Genies: 41 cm)
+EIXO_C = L.copy()                                               # eixo do carretel: o puxador fica à direita (-L)
+
+# ---- dedos da mão esquerda: curvatura fixa e ponta do dedo médio medida no espaço da mão
+CURVA_E = {"Index": (8, 12, 8), "Middle": (8, 12, 8), "Ring": (14, 20, 12), "Pinky": (18, 24, 14)}
+def dedos_esquerda():
+    for d, angs in CURVA_E.items():
+        for k, a in zip((1, 2, 3), angs):
+            pb = G.pose.bones[f"LeftHand{d}{k}"]; pb.rotation_mode = 'XYZ'; pb.rotation_euler = (math.radians(a), 0, 0)
+    upd()
+for pb in G.pose.bones: pb.matrix_basis.identity()
+dedos_esquerda()
+Mh0 = Wm("LeftHand")
+PONTA = Mh0.to_3x3().normalized().inverted() @ ((G.matrix_world @ G.pose.bones["LeftHandMiddle3"].tail) - Mh0.translation)
+PONTA_I = Mh0.to_3x3().normalized().inverted() @ ((G.matrix_world @ G.pose.bones["LeftHandIndex3"].tail) - Mh0.translation)
+PONTA = (PONTA + PONTA_I) * 0.5                                   # entre as pontas do indicador e do médio
+NO_I = Mh0.to_3x3().normalized().inverted() @ (P("RightHandIndex1") - P("RightHandMiddle1"))
+for pb in G.pose.bones: pb.matrix_basis.identity()
+upd()
+LARG_NO = abs(NO_I.length)                                        # distância nó indicador -> nó médio
+D_MAO = X_ABA + 0.006 + LARG_NO                                   # nó do médio direito: indicador encostado na aba
+
+R_CIRC = 0.030                                                    # círculo da ponta dos dedos na face da aba
+ESP_DEDO = 0.009                                                  # meia espessura do dedo (osso -> pele da polpa)
+
+def ang(t): return -2 * math.pi * t                               # giro do carretel (alto do tambor vai para trás)
+
+def pose(fr):
+    t = fr / CICLO
+    for pb in G.pose.bones: pb.matrix_basis.identity()
+    upd()
+    Mh = Wm("Hips"); Mh.translation = HIP0 - U * 0.012; setW("Hips", Mh)       # joelhos destravados
+    rotW("Spine1", Quaternion(EIXO, math.radians(-2)))
+    rotW("Spine2", Quaternion(EIXO, math.radians(-2)))
+    rotW("Neck", Quaternion(EIXO, math.radians(-14)))               # olha para cima, para a pipa
+    rotW("Head", Quaternion(EIXO, math.radians(-10)))
+    info = {}
+    # ---- pernas: pés no lugar do repouso, sola plana
+    for l in ("Left", "Right"):
+        fora = L if l == "Left" else -L
+        polo = P(l + "UpLeg") + F * 0.6 + fora * 0.05
+        ik2(l + "UpLeg", l + "Leg", l + "Foot", A0[l], polo)
+        Mf = Wm(l + "Foot"); Rn = RF[l].to_4x4(); Rn.translation = Mf.translation; setW(l + "Foot", Rn @ Matrix.Diagonal(Mf.to_scale().to_4d()))
+    # ---- mão direita: punho fechado no puxador, palma para baixo, dedos para a frente e para baixo
+    y_t = (F * math.cos(math.radians(25)) - U * math.sin(math.radians(25))).normalized()
+    p_t = (-U * math.cos(math.radians(25)) - F * math.sin(math.radians(25))).normalized()
+    Rm = quadro_mao("Right", y_t, p_t)
+    eixo_pux = C - EIXO_C * D_MAO
+    no = eixo_pux - p_t * (R_PUX + 0.021) + y_t * 0.016
+    alvo = no - Rm @ OFF["Right"]
+    sh = P("RightArm"); polo = sh - U * 0.35 - L * 0.30 - F * 0.20
+    ik2("RightArm", "RightForeArm", "RightHand", alvo, polo)
+    Mh2 = Wm("RightHand"); Rn = Rm.to_4x4(); Rn.translation = Mh2.translation; setW("RightHand", Rn @ Matrix.Diagonal(Mh2.to_scale().to_4d()))
+    g["RAIO"] = R_PUX
+    envolver("Right", eixo_pux, 1.0)
+    info["D"] = round((P("RightHand") - alvo).length, 4)
+    # ---- mão esquerda: polpa do indicador+médio na face da aba esquerda, girando com o carretel
+    a = ang(t)
+    face = C + EIXO_C * X_ABA
+    contato = face + Quaternion(EIXO_C, a) @ (U * R_CIRC)
+    ponta = contato + EIXO_C * ESP_DEDO
+    # palma para a aba (-L); dedos para a frente e para baixo, acompanhando um pouco o giro (±12°)
+    giro_mao = math.radians(12) * math.sin(a)
+    y_e = Quaternion(EIXO_C, giro_mao) @ (F * math.cos(math.radians(35)) - U * math.sin(math.radians(35)))
+    Re = quadro_mao("Left", y_e.normalized(), -EIXO_C)
+    dedos_esquerda()
+    alvo_e = ponta - Re @ PONTA
+    sh = P("LeftArm"); polo = sh - U * 0.35 + L * 0.30 - F * 0.20
+    ik2("LeftArm", "LeftForeArm", "LeftHand", alvo_e, polo)
+    Mh3 = Wm("LeftHand"); Rn = Re.to_4x4(); Rn.translation = Mh3.translation; setW("LeftHand", Rn @ Matrix.Diagonal(Mh3.to_scale().to_4d()))
+    dedos_esquerda()
+    info["E"] = round((P("LeftHand") - alvo_e).length, 4)
+    return info, a
+
+# ---- carretel_ref: tambor centrado em C, puxador para a direita (-L), girando no eixo
+car = bpy.data.objects["carretel_ref"]
+car.rotation_mode = 'QUATERNION'
+if car.animation_data: car.animation_data_clear()
+B = Matrix((-EIXO_C, F, -EIXO_C.cross(F))).transposed()            # X do modelo (lado do puxador) -> -L
+def mat_carretel(a):
+    return Matrix.Translation(C) @ Quaternion(EIXO_C, a).to_matrix().to_4x4() @ B.to_4x4() @ Matrix.Scale(K, 4) @ Matrix.Translation((-0.049, 0, 0))
+
+# ---- linha saindo do alto do tambor para a pipa (só referência visual, sem animação)
+lin = bpy.data.objects.get("linha_ref")
+if lin is None:
+    cu = bpy.data.curves.new("linha_ref", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0012
+    sp = cu.splines.new('POLY'); sp.points.add(1)
+    lin = bpy.data.objects.new("linha_ref", cu); sc.collection.objects.link(lin)
+p0 = C + U * R_TAMBOR
+p1 = p0 + (F * 0.55 + U * 0.83).normalized() * 6.0
+lin.data.splines[0].points[0].co = (*p0, 1); lin.data.splines[0].points[1].co = (*p1, 1)
+
+old = bpy.data.actions.get(NOME)
+if old: bpy.data.actions.remove(old)
+acao = bpy.data.actions.new(NOME); acao.use_fake_user = True; G.animation_data.action = acao
+for o in ("laje_escalar_ref", "escada_mao_ref", "laje_ref", "escada_mao_longa_ref", "muro_ver", "cadeira_barbeiro", "vassoura"):
+    ob = bpy.data.objects.get(o)
+    if ob: ob.hide_set(True)
+LOG = []
+for i in range(N):
+    info, a = pose(i)
+    for pb in G.pose.bones:
+        if pb.name.endswith("Bind"): continue
+        pb.keyframe_insert("location", frame=i)
+        pb.keyframe_insert("rotation_quaternion" if pb.rotation_mode == 'QUATERNION' else "rotation_euler", frame=i)
+    car.matrix_world = mat_carretel(a)
+    if i > 0 and car.rotation_quaternion.dot(q_ant) < 0: car.rotation_quaternion = -car.rotation_quaternion
+    q_ant = car.rotation_quaternion.copy()
+    car.keyframe_insert("location", frame=i); car.keyframe_insert("rotation_quaternion", frame=i); car.keyframe_insert("scale", frame=i)
+    LOG.append(f"{i:2d} erroIK D {info['D']} E {info['E']}  giro {math.degrees(a):.0f}")
+if car.animation_data and car.animation_data.action:
+    car.animation_data.action.name = "carretel_recolher_pipa"; car.animation_data.action.use_fake_user = True
+    from bpy_extras import anim_utils
+    cb = anim_utils.action_get_channelbag_for_slot(car.animation_data.action, car.animation_data.action_slot)
+    for fc in cb.fcurves:
+        for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+sc.frame_start = 0; sc.frame_end = CICLO - 1; sc.frame_set(0)
+sc.render.fps = 30
+print("C", tuple(round(v, 3) for v in C), "D_MAO", round(D_MAO, 3))
+print("\n".join(LOG))

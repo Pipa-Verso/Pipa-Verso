@@ -1,0 +1,15 @@
+=== CONFERIDOR pegar_objeto: 42 quadros (1.40 s a 30 fps)
+1) BIOMECÂNICA FORA: Right_tornozelo -51…-22° (limite (-20, 35)) q11–32; Right_joelho_flex +141…+148° (limite (0, 140)) q17–25
+   juntas mais perto do limite: Right_tornozelo -51.1° q21 (limite (-20, 35), folga -31.1°); Right_joelho_flex +148.1° q21 (limite (0, 140), folga -8.1°); Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_tornozelo -13.4° q16 (limite (-20, 35), folga 6.6°); Left_quadril_abd -11.9° q36 (limite (-25, 60), folga 13.1°)
+   tornozelos: {'Right_tornozelo': (-51.1, 21), 'Left_tornozelo': (-13.4, 16)} | joelhos: {'Right_joelho_flex': (148.1, 21), 'Right_joelho_rot': (-11.6, 26), 'Left_joelho_flex': (110.1, 21), 'Left_joelho_rot': (13.5, 21)}
+2) torção braço (≤36°): OK {'L:ArmTwist3>ForeArmTwist1': (22.9, 21), 'L:ForeArmTwist1>ForeArmTwist2': (22.9, 21), 'L:ForeArmTwist2>ForeArmTwist3': (22.9, 21), 'L:ForeArmTwist3>Hand': (22.9, 21)}
+3) distorção da malha vs. linha de base das APROVADAS (arestas ≥3 mm; nº esmagadas<0,6/esticadas>1,5 e extremos por região): PIOR que as aprovadas em joelho/canela D (agora 8/3 0.02…1.66, base 17/8 0.07…3.44), pescoço (agora 1/0 0.57…1.14, base 0/0 0.82…1.50), tornozelo/pé D (agora 6/2 0.13…1.70, base 5/8 0.17…2.10)
+   joelho/canela D 0.02 (q24)…1.66 (q21) [8 esmag/3 estic]; ombro/braço E 0.04 (q23)…2.23 (q20) [21 esmag/23 estic]; quadril/bacia 0.05 (q36)…5.41 (q22) [67 esmag/99 estic]; quadril/coxa D 0.08 (q22)…1.76 (q21) [23 esmag/17 estic]; tornozelo/pé D 0.13 (q18)…1.70 (q21) [6 esmag/2 estic]; ombro/braço D 0.17 (q31)…2.03 (q21) [17 esmag/22 estic]; quadril/coxa E 0.19 (q29)…3.51 (q22) [22 esmag/56 estic]; cotovelo/antebraço D 0.24 (q6)…2.23 (q6) [6 esmag/6 estic]
+4) colisão (mm): perna_Left×corpo 4.5 q22
+4b) mão/antebraço × ROSTO: maior penetração 0.0 mm (q0 ) -> OK
+5) chão: maior penetração 9.3 mm (q13)
+   contato LeftPe [(0, 41)]: maior vão 1.7 mm (q19), mais fundo 1.6 mm (q29) -> OK
+   contato RightPe [(0, 41)]: maior vão -0.8 mm (q0), mais fundo -9.3 mm (q13) -> FORA
+6) TREMOR: 0 []
+(conferidor 3 s)
+OK

@@ -1,0 +1,14 @@
+import bpy
+A = bpy.data.actions
+def trava(nova, nome, velho_sufixo):
+    v = A.get(nome)
+    if v:
+        old = A.get(nome + velho_sufixo)
+        if old: A.remove(old)
+        v.name = nome + velho_sufixo; v.use_fake_user = True
+    c = A[nova].copy(); c.name = nome; c.use_fake_user = True
+trava("kb_guarda_nova", "kb_guarda_APROVADA", "_cotovelo_alto_0710")
+trava("kb_direto", "kb_direto_APROVADA", "_cotovelo_alto_0710")
+bpy.ops.wm.save_mainfile()
+bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath.replace(".blend", "_kb_guarda_direto_cotovelo_aprovados_2026-10-07.blend"), copy=True)
+print("travados:", sorted(a.name for a in A if a.name.startswith("kb_") and "APROVADA" in a.name))

@@ -1,0 +1,18 @@
+import bpy
+G = bpy.data.objects["Genies"]; B = G.data.bones
+for n in ("RightShoulder","RightArm","RightArmTwist1Bind","RightArmTwist2Bind","RightArmTwist3Bind","RightForeArm","RightForeArmTwist1Bind","RightForeArmTwist2Bind","RightForeArmTwist3Bind","RightHand"):
+    b = B.get(n)
+    if b: print(f"{n:24s} pai={b.parent.name if b.parent else None:24s} deform={b.use_deform} comp={b.length:.3f}")
+    else: print(n, "NAO EXISTE")
+c = [o for o in bpy.data.objects if o.type=='MESH' and o.find_armature()==G]
+print("malhas:", [o.name for o in c][:6])
+m = c[0]; tot = {}
+for v in m.data.vertices:
+    for g in v.groups:
+        nm = m.vertex_groups[g.group].name
+        if nm.startswith("Right") and ("Arm" in nm or "Hand" == nm[5:]): tot[nm] = tot.get(nm, 0) + g.weight
+print("peso total por osso (braço dir.):", {k: round(v,1) for k,v in sorted(tot.items())})
+cons = [(pb.name, [c.type for c in pb.constraints]) for pb in G.pose.bones if pb.constraints]
+print("constraints:", cons[:20])
+dr = G.animation_data.drivers if G.animation_data else []
+print("drivers:", len(dr))

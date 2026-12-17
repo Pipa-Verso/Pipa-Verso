@@ -1,0 +1,7 @@
+import bpy
+for _w in bpy.context.window_manager.windows:
+    if _w.screen.is_animation_playing:
+        _a = [a for a in _w.screen.areas if a.type == 'VIEW_3D'][0]
+        with bpy.context.temp_override(window=_w, area=_a): bpy.ops.screen.animation_cancel(restore_frame=False)
+bpy.data.objects["Genies"].animation_data.use_nla = False; bpy.context.scene.frame_set(0)
+print("parado:", not bpy.context.screen.is_animation_playing)

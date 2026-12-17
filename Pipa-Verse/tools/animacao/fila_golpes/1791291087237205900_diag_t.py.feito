@@ -1,0 +1,10 @@
+import bpy
+from mathutils import Vector
+sc = bpy.context.scene; ob = bpy.data.objects["Toalha"]; G = bpy.data.objects["Genies"]
+print("visivel", ob.visible_get(), "hide_viewport", ob.hide_viewport, "colecoes", [c.name for c in ob.users_collection])
+print("neck", G.matrix_world @ G.pose.bones["Neck"].head, "genies", G.matrix_world.translation)
+for fr in (-80, -79, -60, 0):
+    sc.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get(); me = ob.evaluated_get(dg).to_mesh()
+    vs = [ob.matrix_world @ v.co for v in me.vertices]; ob.evaluated_get(dg).to_mesh_clear()
+    mn = Vector([min(v[i] for v in vs) for i in range(3)]); mx = Vector([max(v[i] for v in vs) for i in range(3)])
+    print(fr, "obj", tuple(round(x, 2) for x in ob.matrix_world.translation), "min", tuple(round(x, 2) for x in mn), "max", tuple(round(x, 2) for x in mx), "n", len(vs))

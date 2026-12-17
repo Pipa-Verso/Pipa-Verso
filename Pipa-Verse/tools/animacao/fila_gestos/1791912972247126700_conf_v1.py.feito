@@ -1,0 +1,8 @@
+import bpy, math
+exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\biomecanica.py", encoding="utf-8").read())
+arm = bpy.data.objects['Genies']; P = arm.pose.bones; arm.animation_data.action = None
+for pb in P: pb.rotation_mode='QUATERNION'; pb.location=(0,0,0); pb.rotation_quaternion=(1,0,0,0)
+bpy.context.view_layer.update(); bio = Biomecanica(arm)
+for a in ("fut_base_atenta", "fut_passe_curto", "fut_conduzir_andando", "fut_dominio_rasteiro", "fut_chute_forte"):
+    if a not in bpy.data.actions: print(a, "não existe"); continue
+    pior, fora = bio.conferir_acao(a, passo=1); print(a + ": " + Biomecanica.resumo(pior, fora))

@@ -1,0 +1,10 @@
+import bpy
+from mathutils import Vector
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.action = bpy.data.actions["kb_circular"]
+F = Vector((0, -1, 0)); S = Vector((1, 0, 0))
+def P(b): return G.matrix_world @ G.pose.bones[b].head
+for fr in (0, 8, 10, 12):
+    sc.frame_set(fr)
+    for b in ("Hips", "LeftUpLeg", "Head"):
+        d = P(b) - P("LeftFoot")
+        print("q%d %s - pé apoio: frente %.2f lado %.2f" % (fr, b, d.dot(F), d.dot(S)))

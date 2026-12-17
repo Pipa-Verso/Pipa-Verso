@@ -1,0 +1,3 @@
+import bpy
+o = bpy.data.objects["Praca_Casa2_Material.004"]; velho = o.material_slots[0].material
+o.material_slots[0].material = bpy.data.materials["Grama_mansao_verde"]; print("trocado", velho.name)

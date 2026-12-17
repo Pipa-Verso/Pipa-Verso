@@ -1,0 +1,13 @@
+import bpy
+g = {"__name__": "__main__"}
+src = open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/segurar_pipa.py", encoding="utf-8").read()
+src = src[:src.index("pipa = criar_pipa()")]
+exec(compile(src, "sp", "exec"), g)
+sc = bpy.context.scene; G = g["G"]; G.animation_data.action = bpy.data.actions["segurar_pipa"]
+pior = {"Left": [0, 0, 0], "Right": [0, 0, 0]}
+for fr in range(0, 60, 3):
+    sc.frame_set(fr); Mp = g["pipa_matriz"](fr)
+    for l in ("Left", "Right"):
+        cruz, frente, atras = g["contato"](l, Mp); tw, bd = g["pulso"](l)
+        p = pior[l]; p[0] = max(p[0], cruz); p[1] = max(p[1], tw); p[2] = max(p[2], bd)
+print("pior no ciclo (arestas atravessando, torção°, dobra°):", {k: [round(x) for x in v] for k, v in pior.items()})

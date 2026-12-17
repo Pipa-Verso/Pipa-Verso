@@ -1,0 +1,14 @@
+=== CONFERIDOR esquiva_direita: 31 quadros (1.03 s a 30 fps)
+1) BIOMECÂNICA FORA: Right_tornozelo -27…-22° (limite (-20, 35)) q5–25
+   juntas mais perto do limite: Right_tornozelo -26.8° q16 (limite (-20, 35), folga -6.8°); Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_tornozelo -15.6° q25 (limite (-20, 35), folga 4.4°); coluna_lat +17.7° q23 (limite (-30, 30), folga 12.3°); Right_joelho_rot -31.2° q27 (limite (-45, 45), folga 13.8°)
+   tornozelos: {'Right_tornozelo': (-26.8, 16), 'Left_tornozelo': (-15.6, 25)} | joelhos: {'Right_joelho_flex': (121.5, 15), 'Right_joelho_rot': (-31.2, 27), 'Left_joelho_flex': (91.3, 6), 'Left_joelho_rot': (15.7, 4)}
+2) torção braço (≤36°): OK {'L:ArmTwist3>ForeArmTwist1': (25.0, 21), 'L:ForeArmTwist1>ForeArmTwist2': (25.0, 21), 'L:ForeArmTwist2>ForeArmTwist3': (25.0, 21), 'L:ForeArmTwist3>Hand': (25.0, 21)}
+3) distorção da malha vs. linha de base das APROVADAS (arestas ≥3 mm; nº esmagadas<0,6/esticadas>1,5 e extremos por região): PIOR que as aprovadas em ombro/braço D (agora 25/22 0.03…2.20, base 30/25 0.05…2.67), pescoço (agora 0/0 0.64…1.20, base 0/0 0.82…1.50)
+   ombro/braço D 0.03 (q5)…2.20 (q21) [25 esmag/22 estic]; ombro/braço E 0.04 (q18)…2.19 (q22) [22 esmag/24 estic]; quadril/bacia 0.05 (q28)…5.46 (q27) [64 esmag/88 estic]; quadril/coxa D 0.15 (q18)…1.76 (q15) [19 esmag/12 estic]; quadril/coxa E 0.20 (q9)…2.93 (q5) [21 esmag/43 estic]; cotovelo/antebraço D 0.23 (q25)…2.35 (q22) [6 esmag/9 estic]; punho/mão D 0.25 (q16)…1.72 (q29) [41 esmag/9 estic]; punho/mão E 0.25 (q29)…1.72 (q20) [41 esmag/9 estic]
+4) colisão (mm): 
+5) chão: maior penetração 14.0 mm (q23)
+   contato LeftPe [(0, 1), (7, 24), (29, 30)]: maior vão 1.7 mm (q21), mais fundo 1.6 mm (q9) -> OK
+   contato RightPe [(4, 26)]: maior vão -12.3 mm (q26), mais fundo -14.0 mm (q23) -> FORA
+6) TREMOR: 0 []
+(conferidor 2 s)
+OK

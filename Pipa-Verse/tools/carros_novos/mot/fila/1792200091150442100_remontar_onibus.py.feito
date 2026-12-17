@@ -1,0 +1,10 @@
+import bpy
+col = bpy.data.collections.get("Mot_Onibus")
+if col:
+    for o in list(col.all_objects): bpy.data.objects.remove(o, do_unlink=True)
+    for c in list(col.children_recursive): bpy.data.collections.remove(c)
+    bpy.data.collections.remove(col)
+for a in [a for a in bpy.data.actions if a.name.endswith("_onibus") and a.users == 0]: pass
+bpy.app.driver_namespace["carro_motorista"] = "Onibus"
+REF = "Onibus"; PES_REF = "Chevette"; TIRAR = ["sapata_abaixo"]
+exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\carros_novos\mot\montar_carro.py", encoding="utf-8").read())

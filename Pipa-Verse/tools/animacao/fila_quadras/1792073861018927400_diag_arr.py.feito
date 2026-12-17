@@ -1,0 +1,10 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+PH = g["PH"]; T = g["TORCAO"]; ESC = g["ESC"]; g["AJ_PREV"].clear()
+for f in list(range(8, 20)) + [22]:
+    e, bola, cont = g["pose_arremesso"](f, 48)
+    fc, rc, uc = g["eixos_peito"](); S = PH('RightArm'); b = (bola - S) / ESC
+    print(f"q{f:2d} bola rel ombro f{b.dot(fc):+.2f} l{b.dot(rc):+.2f} u{b.dot(uc):+.2f} | cont {({k: round(v*1000) for k,v in cont.items()})} | antD {T.get("Right",{}).get("antebraco",0):+.0f} pD {T.get("Right",{}).get("punho",0):+.0f} antE {T.get("Left",{}).get("antebraco",0):+.0f} pE {T.get("Left",{}).get("punho",0):+.0f} | úmeroD {T.get('Right',{}).get('umero',0):+.0f} úmeroE {T.get('Left',{}).get('umero',0):+.0f} | mãoD z-ombro {(PH('RightHand')-S).dot(uc)/ESC:+.2f} f {(PH('RightHand')-S).dot(fc)/ESC:+.2f}")
+g["zerar"]()

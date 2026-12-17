@@ -1,0 +1,281 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace PipaVerse.GTA4
+{
+    // MUN-01 — Ciclo de tempo: clima × horário. Origem: GTA IV pc\data\timecyc.dat (9 climas × 11 chaves:
+    // 0h, 5h, 6h, 7h, 9h, 12h, 18h, 19h, 20h, 21h, 22h). Aqui começamos com 4 climas (ensolarado, nublado, chuva, neblina).
+    // NÃO mexe na hora: lê CicloDiaNoite.Hora (1 dia = 1 h real) e aplica o clima POR CIMA do visual que o ciclo já calculou
+    // neste quadro (cor/força do sol, ambiente, névoa, céu, exposição), misturando pelo peso de cada ajuste.
+    public enum TipoClima { Ensolarado, Nublado, Chuva, Neblina }
+
+    [Serializable]
+    public struct ChaveClima
+    {
+        [Tooltip("Hora da chave (0–24).")] public float hora;
+        [Tooltip("Cor da luz direcional do timecyc.dat (RGB 0–255 convertido).")] public Color corLuz;
+        [Tooltip("Quanto a cor do timecyc substitui a cor calculada pelo CicloDiaNoite (0–1).")] [Range(0, 1)] public float pesoCorLuz;
+        [Tooltip("Multiplica a força do sol/lua do CicloDiaNoite.")] public float multLuz;
+        [Tooltip("Multiplica a luz ambiente.")] public float multAmbiente;
+        [Tooltip("Início da névoa linear (m) — coluna 'início da névoa' do timecyc.dat.")] public float nevoaInicio;
+        [Tooltip("Multiplica o fim da névoa da cena (o corte do GTA é 1 500 m em todos os climas).")] public float multNevoaFim;
+        [Tooltip("Tinta da névoa (multiplica a cor que o ciclo deu).")] public Color tintaNevoa;
+        [Tooltip("Multiplica a exposição do céu (panorama).")] public float multCeu;
+        [Tooltip("Soma na exposição do pós-processo (EV). Ajuste Pipa — a exposição do GTA é de outro sistema (guardada em exposicaoGta).")] public float deltaExposicao;
+        [Tooltip("Exposição do timecyc.dat (só referência).")] public float exposicaoGta;
+
+        public static ChaveClima Nova(float h, int r, int g, int b, float peso, float luz, float amb, float ini, float fim, Color tinta, float ceu, float ev, float expoGta)
+            => new ChaveClima { hora = h, corLuz = new Color(r / 255f, g / 255f, b / 255f), pesoCorLuz = peso, multLuz = luz, multAmbiente = amb, nevoaInicio = ini, multNevoaFim = fim, tintaNevoa = tinta, multCeu = ceu, deltaExposicao = ev, exposicaoGta = expoGta };
+
+        public static ChaveClima Misturar(ChaveClima a, ChaveClima b, float t) => new ChaveClima
+        {
+            hora = Mathf.Lerp(a.hora, b.hora, t), corLuz = Color.Lerp(a.corLuz, b.corLuz, t), pesoCorLuz = Mathf.Lerp(a.pesoCorLuz, b.pesoCorLuz, t),
+            multLuz = Mathf.Lerp(a.multLuz, b.multLuz, t), multAmbiente = Mathf.Lerp(a.multAmbiente, b.multAmbiente, t),
+            nevoaInicio = Mathf.Lerp(a.nevoaInicio, b.nevoaInicio, t), multNevoaFim = Mathf.Lerp(a.multNevoaFim, b.multNevoaFim, t),
+            tintaNevoa = Color.Lerp(a.tintaNevoa, b.tintaNevoa, t), multCeu = Mathf.Lerp(a.multCeu, b.multCeu, t),
+            deltaExposicao = Mathf.Lerp(a.deltaExposicao, b.deltaExposicao, t), exposicaoGta = Mathf.Lerp(a.exposicaoGta, b.exposicaoGta, t)
+        };
+    }
+
+    [CreateAssetMenu(menuName = "PipaVerse/GTA4/Perfil de Clima", fileName = "Clima_")]
+    public class PerfilClima : ScriptableObject
+    {
+        public TipoClima tipo;
+        [Tooltip("Intensidade de chuva 0–1 (outros sistemas leem ClimaHorario.Chuva: pegadas molhadas, sons, aderência).")]
+        [Range(0, 1)] public float chuva;
+        [Tooltip("11 chaves na ordem das horas (timecyc.dat).")]
+        public ChaveClima[] chaves = new ChaveClima[0];
+
+        public ChaveClima Amostrar(float hora)
+        {
+            if (chaves == null || chaves.Length == 0) return ClimaHorario.Neutra(hora);
+            int n = chaves.Length;
+            for (int i = 0; i < n; i++)
+            {
+                var a = chaves[i]; var b = chaves[(i + 1) % n];
+                float hb = b.hora <= a.hora ? b.hora + 24f : b.hora;
+                float h = hora < a.hora ? hora + 24f : hora;
+                if (h >= a.hora && h <= hb) return ChaveClima.Misturar(a, b, Mathf.InverseLerp(a.hora, hb, h));
+            }
+            return chaves[0];
+        }
+    }
+
+    [DefaultExecutionOrder(830)]
+    public class ClimaHorario : MonoBehaviour
+    {
+        [Tooltip("Perfis (assets). Vazio = os 4 climas padrão com os números do timecyc.dat.")]
+        public List<PerfilClima> perfis = new List<PerfilClima>();
+        public TipoClima climaInicial = TipoClima.Ensolarado;
+        [Tooltip("Tempo de transição entre climas (s reais).")]
+        public float transicao = 40f;
+        [Header("Troca automática (desligada: sem chuva visual ainda — MUN-03 não entrou)")]
+        public bool trocaAutomatica = false;
+        [Tooltip("De quantas em quantas horas DO JOGO sorteia o clima (1 h do jogo = 2,5 min reais).")]
+        public float horasEntreTrocas = 3f;
+        [Tooltip("Pesos do sorteio: ensolarado, nublado, chuva, neblina.")]
+        public float[] pesosSorteio = { 0.55f, 0.25f, 0.12f, 0.08f };
+        [Header("Névoa")]
+        [Tooltip("Liga: início da névoa em metros do timecyc. Desligado (padrão): proporcional — início da cena × (timecyc ÷ 73 m, o valor de dia do GTA), assim o ensolarado fica igual à cena de hoje.")]
+        public bool nevoaAbsoluta = false;
+        [Tooltip("Início da névoa de referência do timecyc (EXTRASUNNY de dia).")]
+        public float nevoaReferencia = 73f;
+        [Tooltip("Escala as distâncias de névoa do GTA para o mapa (Reelo City é menor que Liberty City).")]
+        public float escalaNevoa = 1f;
+
+        public static ClimaHorario Instancia { get; private set; }
+        /// <summary>Clima atual (destino da transição).</summary>
+        public static TipoClima Atual { get; private set; }
+        /// <summary>Chuva 0–1 já misturada pela transição.</summary>
+        public static float Chuva { get; private set; }
+
+        PerfilClima de, para; float tMistura = 1f; float proximaTrocaHora = -1f;
+        Light sol; Material ceu; ColorAdjustments ajuste;
+        // valores-base: o que o CicloDiaNoite (ou a cena) deixou; recapturados quando alguém reescreve
+        float solForcaBase, solForcaEscrita = -1f; Color solCorBase, solCorEscrita;
+        Color ambCBase, ambMBase, ambChBase, ambCEsc, ambMEsc, ambChEsc; SphericalHarmonicsL2 shBase, shEsc; bool ambOk;
+        Color nevoaBase, nevoaEsc; float nevIniBase, nevFimBase, nevIniEsc = -1f, nevFimEsc = -1f;
+        float ceuBase, ceuEsc = -1f; float expoBase, expoEsc = float.NaN;
+
+        void Awake() { Instancia = this; }
+        void OnDestroy() { if (Instancia == this) Instancia = null; }
+
+        void Start()
+        {
+            if (perfis.Count == 0) perfis = PadraoGta4();
+            sol = RenderSettings.sun;
+            if (sol == null) foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) { sol = l; break; }
+            foreach (var v in FindObjectsByType<Volume>(FindObjectsSortMode.None))
+                if (v.isGlobal && v.sharedProfile != null && v.profile.TryGet(out ColorAdjustments ca)) { ajuste = ca; break; }
+            Definir(climaInicial, 0f);
+        }
+
+        /// <summary>Muda o clima (transição em segundos; 0 = na hora).</summary>
+        public static void Definir(TipoClima tipo, float segundos = -1f)
+        {
+            var c = Instancia; if (c == null) return;
+            var p = c.Perfil(tipo); if (p == null) return;
+            c.de = c.para != null ? c.Agora() : p; c.para = p; Atual = tipo;
+            c.tMistura = 0f; c.duracaoMistura = segundos < 0f ? c.transicao : segundos;
+            if (c.duracaoMistura <= 0f) c.tMistura = 1f;
+        }
+        float duracaoMistura = 1f;
+        PerfilClima congelado;
+        // retrato do clima no meio de uma transição (para começar outra sem salto)
+        PerfilClima Agora()
+        {
+            if (tMistura >= 1f || de == null) return para;
+            if (congelado == null) congelado = ScriptableObject.CreateInstance<PerfilClima>();
+            float h = CicloHora();
+            congelado.chaves = new[] { ChaveClima.Misturar(de.Amostrar(h), para.Amostrar(h), tMistura) };
+            congelado.chaves[0].hora = 0f;
+            congelado.chuva = Mathf.Lerp(de.chuva, para.chuva, tMistura);
+            return congelado;
+        }
+
+        PerfilClima Perfil(TipoClima t) { foreach (var p in perfis) if (p != null && p.tipo == t) return p; return null; }
+        static float CicloHora() => PipaVerse.CicloDiaNoite.Instancia != null ? PipaVerse.CicloDiaNoite.Hora : 12f;
+
+        void LateUpdate()
+        {
+            if (para == null) return;
+            float h = CicloHora();
+            if (trocaAutomatica) SortearSePreciso(h);
+            if (tMistura < 1f) tMistura = Mathf.Min(1f, tMistura + Time.deltaTime / Mathf.Max(0.01f, duracaoMistura));
+            var k = de != null && tMistura < 1f ? ChaveClima.Misturar(de.Amostrar(h), para.Amostrar(h), Mathf.SmoothStep(0, 1, tMistura)) : para.Amostrar(h);
+            Chuva = de != null && tMistura < 1f ? Mathf.Lerp(de.chuva, para.chuva, tMistura) : para.chuva;
+
+            // MUN-02: zonas que contêm a câmera
+            var cam = Camera.main;
+            var z = ZonaClima.Combinar(cam != null ? cam.transform.position : Vector3.zero, Time.deltaTime);
+            Aplicar(k, z);
+        }
+
+        void SortearSePreciso(float h)
+        {
+            if (proximaTrocaHora < 0f) { proximaTrocaHora = Mathf.Repeat(h + horasEntreTrocas, 24f); return; }
+            if (Mathf.Abs(Mathf.DeltaAngle(h * 15f, proximaTrocaHora * 15f)) > 1.5f) return;     // 0,1 h de janela
+            proximaTrocaHora = Mathf.Repeat(h + horasEntreTrocas, 24f);
+            float soma = 0f; foreach (var w in pesosSorteio) soma += w;
+            float r = UnityEngine.Random.value * soma; int i = 0;
+            for (; i < pesosSorteio.Length - 1; i++) { r -= pesosSorteio[i]; if (r <= 0f) break; }
+            Definir((TipoClima)Mathf.Clamp(i, 0, 3));
+        }
+
+        static bool Igual(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) + Mathf.Abs(a.a - b.a) < 1e-4f;
+
+        void Aplicar(ChaveClima k, ZonaClima.Resultado z)
+        {
+            // sol/lua
+            if (sol != null)
+            {
+                if (solForcaEscrita < 0f || Mathf.Abs(sol.intensity - solForcaEscrita) > 1e-4f) solForcaBase = sol.intensity;
+                if (!Igual(sol.color, solCorEscrita)) solCorBase = sol.color;
+                sol.intensity = solForcaEscrita = solForcaBase * k.multLuz * z.multLuz;
+                sol.color = solCorEscrita = Color.Lerp(solCorBase, k.corLuz, k.pesoCorLuz);
+            }
+            // ambiente (o CicloDiaNoite não mexe dentro de loja: aí a base fica a última capturada, sem acumular)
+            {
+                var a1 = RenderSettings.ambientSkyColor; var a2 = RenderSettings.ambientEquatorColor; var a3 = RenderSettings.ambientGroundColor;
+                if (!ambOk || !Igual(a1, ambCEsc) || !Igual(a2, ambMEsc) || !Igual(a3, ambChEsc)) { ambCBase = a1; ambMBase = a2; ambChBase = a3; }
+                if (!ambOk || RenderSettings.ambientProbe != shEsc) shBase = RenderSettings.ambientProbe;
+                ambOk = true;
+                var m = z.tintaAmbiente * (k.multAmbiente * z.multAmbiente);
+                RenderSettings.ambientSkyColor = ambCEsc = ambCBase * m;
+                RenderSettings.ambientEquatorColor = ambMEsc = ambMBase * m;
+                RenderSettings.ambientGroundColor = ambChEsc = ambChBase * m;
+                var sh = shBase;
+                for (int c = 0; c < 9; c++) { sh[0, c] *= m.r; sh[1, c] *= m.g; sh[2, c] *= m.b; }
+                RenderSettings.ambientProbe = shEsc = sh;
+            }
+            // névoa (só a linear de superfície; embaixo d'água a VisualSubmerso troca o modo e aqui não mexe)
+            if (RenderSettings.fogMode == FogMode.Linear)
+            {
+                if (!Igual(RenderSettings.fogColor, nevoaEsc)) nevoaBase = RenderSettings.fogColor;
+                if (nevIniEsc < 0f || Mathf.Abs(RenderSettings.fogStartDistance - nevIniEsc) > 1e-3f) nevIniBase = RenderSettings.fogStartDistance;
+                if (nevFimEsc < 0f || Mathf.Abs(RenderSettings.fogEndDistance - nevFimEsc) > 1e-3f) nevFimBase = RenderSettings.fogEndDistance;
+                float alt = VisaoPorAltura.FatorNevoa;
+                float ini = (nevoaAbsoluta ? k.nevoaInicio * escalaNevoa : nevIniBase * k.nevoaInicio / Mathf.Max(1f, nevoaReferencia)) * alt;
+                float fim = Mathf.Max(ini + 5f, nevFimBase * k.multNevoaFim * alt);
+                if (z.nevoaFim > 0f) { fim = Mathf.Lerp(fim, z.nevoaFim, z.peso); ini = Mathf.Min(ini, fim - 5f); }
+                RenderSettings.fogStartDistance = nevIniEsc = ini;
+                RenderSettings.fogEndDistance = nevFimEsc = fim;
+                RenderSettings.fogColor = nevoaEsc = nevoaBase * k.tintaNevoa;
+            }
+            // céu
+            if (ceu == null) ceu = RenderSettings.skybox;
+            if (ceu != null && ceu.HasProperty("_Exposure"))
+            {
+                float e = ceu.GetFloat("_Exposure");
+                if (ceuEsc < 0f || Mathf.Abs(e - ceuEsc) > 1e-4f) ceuBase = e;
+                ceu.SetFloat("_Exposure", ceuEsc = ceuBase * k.multCeu);
+            }
+            // exposição do pós
+            if (ajuste != null)
+            {
+                float e = ajuste.postExposure.value;
+                if (float.IsNaN(expoEsc) || Mathf.Abs(e - expoEsc) > 1e-4f) expoBase = e;
+                ajuste.postExposure.value = expoEsc = expoBase + k.deltaExposicao + z.deltaExposicao;
+            }
+        }
+
+        // ------------------------------------------------ climas padrão (timecyc.dat)
+        public static ChaveClima Neutra(float h) => ChaveClima.Nova(h, 255, 255, 255, 0f, 1f, 1f, 73f, 1f, Color.white, 1f, 0f, 0.2f);
+
+        static readonly float[] HORAS = { 0f, 5f, 6f, 7f, 9f, 12f, 18f, 19f, 20f, 21f, 22f };
+
+        public static List<PerfilClima> PadraoGta4()
+        {
+            var l = new List<PerfilClima>();
+            var branco = Color.white;
+            // ENSOLARADO = EXTRASUNNY/SUNNY. Cores e início de névoa do timecyc.dat (tabela MUN-01); pesoCor baixo: o GTA tinge forte,
+            // o CicloDiaNoite já faz o dourado — o clima só puxa um pouco. (*) = chave sem valor medido, interpolada entre vizinhas.
+            l.Add(Criar(TipoClima.Ensolarado, 0f, new[]
+            {
+                ChaveClima.Nova(0f, 47,187,196, 0.15f, 1f, 1f, 50f, 1f, branco, 1f, 0f, 2.69f),     // EXTRASUNNY meia-noite
+                ChaveClima.Nova(5f, 150,215,213, 0.15f, 1f, 1f, 62f, 1f, branco, 1f, 0f, 1.4f),      // (*)
+                ChaveClima.Nova(6f, 255,242,230, 0.2f, 1f, 1f, 74f, 1f, branco, 1f, 0f, 0.24f),      // EXTRASUNNY 6h
+                ChaveClima.Nova(7f, 237,164,95, 0.25f, 1f, 1f, 73f, 1f, branco, 1f, 0f, 0.14f),      // EXTRASUNNY 7h (laranja)
+                ChaveClima.Nova(9f, 232,168,98, 0.15f, 1f, 1f, 73f, 1f, branco, 1f, 0f, 0.17f),      // (*)
+                ChaveClima.Nova(12f, 227,172,100, 0.1f, 1f, 1f, 73f, 1f, branco, 1f, 0f, 0.19f),     // EXTRASUNNY meio-dia
+                ChaveClima.Nova(18f, 255,150,60, 0.25f, 1f, 1f, 73f, 1f, branco, 1f, 0f, 0.14f),     // (*)
+                ChaveClima.Nova(19f, 255,134,42, 0.3f, 1f, 1f, 73f, 1f, branco, 1f, 0f, 0.14f),      // SUNNY 19h (pôr do sol)
+                ChaveClima.Nova(20f, 255,134,42, 0.3f, 1f, 1f, 73f, 1f, branco, 1f, 0f, 0.21f),      // SUNNY 20h
+                ChaveClima.Nova(21f, 250,125,117, 0.2f, 1f, 1f, 9f, 1f, branco, 1f, 0f, 2.85f),      // SUNNY 21h — névoa 9 m
+                ChaveClima.Nova(22f, 150,156,156, 0.15f, 1f, 1f, 30f, 1f, branco, 1f, 0f, 2.7f),     // (*)
+            }));
+            // NUBLADO = CLOUDY: luz cinza, sol enfraquecido, névoa média (valores Pipa sobre a base do timecyc).
+            var cinza = new Color(0.86f, 0.88f, 0.9f);
+            l.Add(Criar(TipoClima.Nublado, 0f, Uniforme(200, 205, 212, 0.5f, 0.55f, 0.9f, 60f, 0.7f, cinza, 0.75f, -0.15f, 0.2f)));
+            // CHUVA = RAIN 7h: luz 255 255 255, névoa começando a 40,5 m, exposição 0.11. LIGHTNING de dia igual (40,5 m, 0.20–0.28).
+            var chuvaTinta = new Color(0.72f, 0.76f, 0.8f);
+            l.Add(Criar(TipoClima.Chuva, 1f, Uniforme(255, 255, 255, 0.6f, 0.35f, 0.8f, 40.5f, 0.45f, chuvaTinta, 0.55f, -0.3f, 0.11f)));
+            // NEBLINA = FOGGY 7h–meio-dia: luz 254–255, névoa 73 m com sol 2,4× maior (halo); fim da névoa bem perto.
+            var neb = new Color(0.95f, 0.95f, 0.97f);
+            l.Add(Criar(TipoClima.Neblina, 0f, Uniforme(255, 254, 250, 0.5f, 0.6f, 1f, 10f, 0.22f, neb, 0.8f, 0.1f, 0.12f)));
+            return l;
+        }
+
+        static ChaveClima[] Uniforme(int r, int g, int b, float peso, float luz, float amb, float ini, float fim, Color tinta, float ceu, float ev, float expoGta)
+        {
+            var c = new ChaveClima[HORAS.Length];
+            for (int i = 0; i < c.Length; i++)
+            {
+                c[i] = ChaveClima.Nova(HORAS[i], r, g, b, peso, luz, amb, ini, fim, tinta, ceu, ev, expoGta);
+                bool noite = HORAS[i] < 5.5f || HORAS[i] > 19.5f;
+                if (noite) { c[i].pesoCorLuz *= 0.3f; c[i].multLuz = Mathf.Lerp(luz, 1f, 0.5f); }   // à noite a lua do ciclo manda
+            }
+            return c;
+        }
+
+        static PerfilClima Criar(TipoClima t, float chuva, ChaveClima[] chaves)
+        {
+            var p = ScriptableObject.CreateInstance<PerfilClima>();
+            p.name = "Clima_" + t; p.tipo = t; p.chuva = chuva; p.chaves = chaves;
+            return p;
+        }
+    }
+}

@@ -1,0 +1,9 @@
+import bpy
+ns = bpy.app.driver_namespace; ns["_pend"] = []
+L = ["passo_lado_ia","provocacao","recoil","hit_counter","queda_alta","pegar_objeto","arremessar","encolher_medo"]
+for n in L:
+    a = bpy.data.actions.get(n)
+    if a is None: print("FALTA", n); continue
+    a.name = n + "_APROVADA"; a.use_fake_user = True; print("ok", a.name)
+bpy.data.objects["Genies"].animation_data.action = None
+print("renomeadas (SEM salvar: build da 6b em andamento)")

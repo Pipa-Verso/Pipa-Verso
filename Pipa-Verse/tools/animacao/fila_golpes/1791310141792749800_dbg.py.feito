@@ -1,0 +1,11 @@
+import bpy
+from mathutils import Vector
+sc = bpy.context.scene; ob = bpy.data.objects["Toalha"]
+def caixa(vs): return tuple(round(min(v[i] for v in vs), 3) for i in range(3)), tuple(round(max(v[i] for v in vs), 3) for i in range(3))
+print("visível", ob.visible_get(), "| mods", [(m.name, m.show_viewport) for m in ob.modifiers])
+print("base local", caixa([v.co for v in ob.data.vertices]))
+print("chaves", [(k.name, caixa([d.co for d in k.data])) for k in ob.data.shape_keys.key_blocks])
+print("mundo matriz", [round(x, 3) for x in ob.matrix_world.translation], "escala", [round(x, 3) for x in ob.matrix_world.to_scale()])
+sc.frame_set(80); dg = bpy.context.evaluated_depsgraph_get(); me = ob.evaluated_get(dg).to_mesh()
+print("avaliada local", len(me.vertices), caixa([v.co for v in me.vertices])); ob.evaluated_get(dg).to_mesh_clear()
+print("cache", ob.modifiers["Tecido"].point_cache.frame_start, ob.modifiers["Tecido"].point_cache.frame_end, "cena", sc.frame_start, sc.frame_current)

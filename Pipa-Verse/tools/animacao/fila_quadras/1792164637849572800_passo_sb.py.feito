@@ -1,0 +1,8 @@
+import bpy
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; P = G.pose.bones
+G.animation_data.action = bpy.data.actions["bq_step_back"]
+for b in ('RightHand', 'LeftHand', 'Hips', 'LeftFoot'):
+    pos = []
+    for f in range(18, 27):
+        sc.frame_set(f); pos.append((G.matrix_world @ P[b].head).copy())
+    print(b, " ".join(f"{(pos[k+1]-pos[k]).length*1000:.0f}" for k in range(len(pos) - 1)))

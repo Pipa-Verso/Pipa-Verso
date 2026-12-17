@@ -1,0 +1,4 @@
+import bpy, sys
+_tm = sys.modules.get("_bq_player")
+if _tm: _tm.acao = None
+bpy.ops.wm.save_mainfile(); print("salvo")

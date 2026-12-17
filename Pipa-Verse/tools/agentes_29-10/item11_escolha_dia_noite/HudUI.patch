@@ -1,0 +1,14 @@
+--- antes/HudUI.cs	2026-10-29 13:27:00.110907800 -0300
++++ novo/HudUI.cs	2026-10-29 13:28:29.558406300 -0300
+@@ -460,6 +460,11 @@
+                 bt.entrada = entrada;
+                 if (i >= 6) { kiteButtons.Add(b.gameObject); b.gameObject.SetActive(false); }
+             }
++            // 29/10/2026 (item 11): no celular não havia como abrir a pausa/Configurações (Esc é só teclado). Botão "Menu" em cima,
++            // à esquerda do cartão do vento; o JogoDemo trata o toque "menu" como o Esc.
++            var bm = Pv.Botao(touchRoot, "menu", "Menu", Pv.Papel, () => { }, 76, 38, 16);
++            UIUtil.Ancorar((RectTransform)bm.transform, new Vector2(1, 1), new Vector2(-182, -16), new Vector2(76, 38));
++            var btm = bm.gameObject.AddComponent<BotaoToque>(); btm.nome = "menu"; btm.entrada = entrada;
+             touchRoot.gameObject.SetActive(entrada.touchMode);
+         }
+ 

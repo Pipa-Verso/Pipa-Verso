@@ -1,0 +1,18 @@
+import bpy
+from mathutils import Vector
+G = bpy.data.objects["Genies"]; G.animation_data.action = None
+for pb in G.pose.bones: pb.matrix_basis.identity()
+bpy.context.view_layer.update()
+MESH = bpy.data.objects["Default"]
+GRP = {gr.index: gr.name for gr in MESH.vertex_groups}
+for l in ("Left", "Right"):
+    M = G.matrix_world @ G.pose.bones[l + "Hand"].matrix; R = M.to_3x3().normalized(); p = M.translation
+    # centro dos vertices da mao e do lado da palma: media dos vertices da mao vs eixo do osso
+    vs = [MESH.matrix_world @ v.co for v in MESH.data.vertices if v.groups and GRP[max(v.groups, key=lambda x: x.weight).group] == l + "Hand"]
+    c = sum(vs, Vector()) / len(vs)
+    print(l, "eixos locais no mundo:", {a: tuple(round(x, 2) for x in (R @ Vector(v))) for a, v in (("X", (1, 0, 0)), ("Y", (0, 1, 0)), ("Z", (0, 0, 1)))}, "centro malha - osso:", tuple(round(x, 3) for x in (c - p)))
+# polegar indica o lado: posicao do polegar relativa a mao
+for l in ("Left", "Right"):
+    t = G.matrix_world @ G.pose.bones[l + "HandThumb1"].head - G.matrix_world @ G.pose.bones[l + "Hand"].head if (l + "HandThumb1") in G.pose.bones else None
+    print(l, "polegar - mao:", None if t is None else tuple(round(x, 3) for x in t))
+print([b.name for b in G.pose.bones if "Hand" in b.name][:12])

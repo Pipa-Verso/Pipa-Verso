@@ -1,0 +1,10 @@
+import bpy
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; P = G.pose.bones
+d0 = G.delta_location.copy(); a0 = G.animation_data.action
+G.animation_data.action = bpy.data.actions["bq_deslize_lateral"]; G.delta_location = (0, 0, 0)
+sc.frame_set(0); t0 = G.matrix_world @ P['RightToeBase'].head; sc.frame_set(8); t1 = G.matrix_world @ P['RightToeBase'].head
+dd = t0 - t1; dd.z = 0; L = dd.normalized(); V = dd.length / 8.0; pts = []
+for n in range(0, 11):
+    G.delta_location = L * (V * n); sc.frame_set(n); bpy.context.view_layer.update(); pts.append(G.matrix_world @ P['RightToeBase'].head)
+print("pé direito apoiado na prévia (q0–10):", round(max((p - pts[0]).length for p in pts) * 1000, 1), "mm")
+G.animation_data.action = a0; G.delta_location = d0

@@ -1,0 +1,24 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+from mathutils.bvhtree import BVHTree
+C = g["CORPO"]; DONO = g["DONO"]
+pior = (9, 0)
+for f in range(40):
+    g["pose_lamentar"](f, 40)
+    if 10 <= f <= 32 and f % 2 == 0:
+        dg = bpy.context.evaluated_depsgraph_get(); ev = C.evaluated_get(dg); me = ev.to_mesh(); M = C.matrix_world
+        vs = [M @ v.co for v in me.vertices]
+        cab = [i for i in range(len(vs)) if DONO[i].startswith(('Head', 'Neck'))]
+        mao = [i for i in range(len(vs)) if 'Hand' in DONO[i]]
+        tris = [p.vertices[:] for p in me.polygons if all(DONO[k].startswith(('Head', 'Neck')) for k in p.vertices)]
+        bvh = BVHTree.FromPolygons(vs, tris)
+        for i in mao:
+            loc, nor, idx, d = bvh.find_nearest(vs[i])
+            if loc is None: continue
+            dd = d if (vs[i] - loc).dot(nor) >= 0 else -d
+            if dd < pior[0]: pior = (dd, f)
+        ev.to_mesh_clear()
+print(f"mão × cabeça: menor {pior[0]*1000:+.1f} mm no q{pior[1]}")
+g["zerar"]()

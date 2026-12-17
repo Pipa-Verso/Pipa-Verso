@@ -1,0 +1,55 @@
+set -u
+FASE="${1:?fase: cadeira | banco | deslize_antes | deslize_depois}"
+T="D:/Pipa Verse/Pipa-Verse/tools"; RS="$T/ue/rs"; W="$T/pedidos_2026-11-23/p04_npcs"; M="$W/medidas"
+SAVE="C:/Users/Usuário/AppData/LocalLow/Pipa Verse/Pipa Verse/save/jogador.json"; SAVE_OK="$W/save/jogador_ORIGINAL_2126.json"
+cd "$T"
+log() { echo "$(date +%H:%M:%S) [sola_apoio] $*" | tee -a "$([ "${P04_ENSAIO_MEM:-0}" = 1 ] && echo "$W/ensaio_v5g_tmp/memoria.log" || echo "$M/rodada2.log")"; }
+rs() { [ "${P04_ENSAIO_MEM:-0}" = 1 ] && { echo "\"result\":\"ensaio: $1\""; return; }; timeout $(( ${2:-60} + 40 )) bash rs.sh "$1" "${2:-60}" 2>&1 | grep -o '"result":"[^"]*"\|"error":"[^"]*"\|error CS[^"]*' | head -3; }
+censo() { sed "s#@ARG@#$1#g" "$RS/p04_censo.cs" > "$RS/p04tmp.cs"; rs p04tmp.cs "${2:-60}"; }
+arg() { sed "s#@ARG@#$2#g" "$RS/$1.cs" > "$RS/p04tmp_$1.cs"; rs "p04tmp_$1.cs" "${3:-60}"; }
+livre() { [ -n "${P04_LIVRE_FAKE:-}" ] && { echo "$P04_LIVRE_FAKE"; return; }; powershell -c "[math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB,2)" | tr -d '\r' | tr ',' '.'; }
+esperar() { local s=$1; while [ $s -gt 0 ]; do awk -v l="$(livre)" -v g="${LIVRE_GUARDA:-6.5}" 'BEGIN{exit !(l >= g)}' || { log "GUARDA: livre $(livre) GB"; rs parar_play.cs 30; exit 3; }; sleep 5; s=$((s-5)); done; }
+# 25/11 (coordenador, corrigido): entra no Play só com ≥ 9 GB (coordenador 12:32) livres medidos com o editor RECÉM-ABERTO (editor ≈ 7 GB; sobram ~11,4 numa
+# máquina sã); dentro do Play a guarda (esperar) corta aos 6,5 GB livres, conferida a cada 5 s.
+LIVRE_ENTRADA=9; LIVRE_GUARDA=6.5
+[ "$(awk -v l="$(livre)" -v m=$LIVRE_ENTRADA 'BEGIN{print (l >= m) ? 1 : 0}')" = 1 ] || { log "ABORTA antes do Play: livre $(livre) GB < $LIVRE_ENTRADA"; exit 8; }
+if [ "${P04_ENSAIO_MEM:-0}" = 1 ]; then log "ensaio de memória: entrada ok com $(livre) GB"; [ -n "${P04_LIVRE_DEPOIS:-}" ] && P04_LIVRE_FAKE=$P04_LIVRE_DEPOIS; esperar 5; log "ensaio de memória: guarda não cortou"; exit 0; fi
+L0=$(grep -c "" "$LOCALAPPDATA/Unity/Editor/Editor.log")
+log "entrar no Play (livre $(livre) GB)"
+# 25/11 (V5f 14:15: o Play não abriu e a rodada seguiu 6 min no laço do db_entrar_cidade): só pede o Play com o editor parado
+# (compilando=False duas vezes seguidas) e, se em 90 s não estiver em Play, ABORTA com o estado do editor — nunca segue sem Play
+for i in $(seq 1 24); do e=$(rs so_play.cs 20); echo "$e" | grep -q "compilando=False" && { sleep 3; rs so_play.cs 20 | grep -q "compilando=False" && break; }; sleep 5; done
+log "antes do Play: $(rs so_play.cs 20 | paste -sd' ' - | cut -c1-80)"
+rs sem_gravar.cs 30; log "play_on: $(rs play_on.cs 30 | paste -sd' ' - | cut -c1-80)"; esperar 25
+emplay=0; for i in $(seq 1 13); do rs so_play.cs 20 | grep -q "play=True" && { emplay=1; break; }; esperar 5; done
+if [ $emplay = 0 ]; then e=$(rs so_play.cs 20); log "PLAY NÃO ABRIU em 90 s ($e) | Editor.log: $(tail -n +"$((L0+1))" "$LOCALAPPDATA/Unity/Editor/Editor.log" | grep -a "All compiler errors\|error CS\|Exception\|playmode" | tail -2 | paste -sd' ' - | cut -c1-240)"; cp "$LOCALAPPDATA/Unity/Editor/Editor.log" "$M/editor_v5g_${FASE}_sem_play.log" 2>/dev/null; exit 10; fi
+rs fundo_on.cs 30; esperar 3
+ok=0; for i in $(seq 1 10); do rs db_entrar_cidade.cs 40 | grep -q "jogo=True" && { ok=1; break; }; esperar 8; done
+[ $ok = 1 ] || { log "CIDADE NÃO CARREGOU (10 tentativas) — saio do Play"; rs parar_play.cs 30; exit 11; }
+esperar 15; rs continuar_sem_gravar.cs 40; esperar 20; rs fundo_on.cs 30; rs db_modo_livre.cs 40; esperar 8; rs db_modo_livre.cs 40
+rs p04_dlg.cs 30; rs p04_leve.cs 30
+if tail -n +"$((L0+1))" "$LOCALAPPDATA/Unity/Editor/Editor.log" | grep -q "derivados desatualizados\|cidade inteira"; then log "CIDADE INTEIRA — saio do Play"; rs parar_play.cs 30; exit 7; fi
+log "carga: $(tail -n +"$((L0+1))" "$LOCALAPPDATA/Unity/Editor/Editor.log" | grep -o "derivados em dia[^\"]*" | head -1 | cut -c1-90)"
+# ============ P04 SOLA DO APOIO (26/11, Play da v6b): <= 5 min de Play. Soma dos 'esperar' deste trecho no pior caso:
+# 12 + 17 (loja: vendedora, vendedor de pipas, Morador 38, amarelinha) + 12 + 20 (espera da partida) + 42 (Vila + pelada, raio 90 m: Digo,
+# Alice, Vendedor da Reelo Bikes, os 6 com o clipe do PES por quadro) + 12 + 27 (Campao: quem anda la - Moco/Senhor com o cachorro,
+# empinadores - com o MEU medidor, que converte a malha assada com a escala) + 10 (parar) = 152 s; entrada + carga 107-111 s medidos;
+# ~15 chamadas da fila a ~1,5 s = ~23 s. Total ~287 s no pior caso. Sem foto.
+T0P=$SECONDS
+censo "tp 15.5 0.5 56.9" 30; esperar 12
+log "apoio loja: $(arg p04_sola_apoio "${FASE}_loja 15 60" 30 | cut -c1-200)"; esperar 17
+censo "tp -8 6.5 -20" 30; esperar 12
+log "posto x skate: $(arg p04_alice_skate Empinador_Alice 30 | cut -c1-600)"
+part=False; r=""; for i in $(seq 1 4); do r=$(arg p04_pelada_estado x 30); part=$(echo "$r" | sed -n 's/.*PARTIDA=\([A-Za-z]*\).*/\1/p'); [ "$part" = True ] && break; esperar 5; done
+log "pelada depois de $((i*5)) s: $(echo "$r" | cut -c1-420)"
+[ "$part" = True ] || log "PARTIDA NAO COMECOU em 20 s (PeladaPES.cs:272) - meco assim mesmo"
+log "apoio vila+pelada (40 s, raio 90 m): $(arg p04_sola_apoio "${FASE}_pelada 40 90" 30 | cut -c1-200)"; esperar 42
+log "custo (Vila): $(arg p04_custo_sola 60 30 | cut -c1-520)"
+censo "tp 752 1.2 38" 30; esperar 12
+log "custo (Campao): $(arg p04_custo_sola 60 30 | cut -c1-520)"
+log "apoio campao (quem anda): $(arg p04_sola_apoio "${FASE}_campao 25 60" 30 | cut -c1-200)"; esperar 27
+log "trecho medido em $((SECONDS-T0P)) s"
+tail -n +"$((L0+1))" "$LOCALAPPDATA/Unity/Editor/Editor.log" > "$M/editor_sola_apoio_$FASE.log"; grep -E "^[A-Za-z.]*Exception:" "$M/editor_sola_apoio_$FASE.log" > "$M/excecoes_sola_apoio_$FASE.txt"; log "exceções: $(grep -c "" "$M/excecoes_sola_apoio_$FASE.txt")"
+rs parar_play.cs 30; esperar 10
+cmp -s "$SAVE" "$SAVE_OK" && log "save idêntico" || { cp "$SAVE_OK" "$SAVE"; log "save DEVOLVIDO"; }
+log "sola_apoio $FASE terminada"

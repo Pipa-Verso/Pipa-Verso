@@ -1,0 +1,19 @@
+import bpy
+from mathutils import Vector
+g = {"__name__": "__main__", "SO_DEFINIR": True}
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/barbearia_sentado.py"
+try: exec(compile(open(f, encoding="utf-8").read(), f, "exec"), g)
+except RuntimeError as e:
+    if str(e) != "SO_DEFINIR": raise
+G = g["G"]; ARV = g["ARV_C"]; MESH = g["MESH"]; DONO = g["DONO"]; pose = g["pose"]; O = g["O"]
+D = [Vector(d) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+G.animation_data.action = None
+for fr in range(0, 40, 4):
+    pose(fr); dg = bpy.context.evaluated_depsgraph_get(); me = MESH.evaluated_get(dg).to_mesh()
+    for i, v in enumerate(me.vertices):
+        if not DONO[i].startswith(("LeftLeg", "RightLeg")): continue
+        w = MESH.matrix_world @ v.co; loc, nrm, _, d = ARV.find_nearest(w)
+        if loc is None or (w - loc).dot(nrm) >= 0 or d < 0.01: continue
+        if sum(1 for dd in D if (lambda h: h[0] is not None and h[1].dot(dd) > 0)(ARV.ray_cast(w + dd * 0.0005, dd, 1.5))) >= 5:
+            r = w - O; print("quadro", fr, DONO[i], "ponto (x, y, z)", round(r.x, 3), round(r.y, 3), round(w.z, 3), "fundo", round(d * 1000), "mm"); break
+    MESH.evaluated_get(dg).to_mesh_clear()

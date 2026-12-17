@@ -1,0 +1,12 @@
+import bpy
+B = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/kb/"
+g = {"__name__": "kb_base"}
+exec(compile(open(B + "base_luta.py", encoding="utf-8").read(), B + "base_luta.py", "exec"), g)
+G = g["G"]; P = g["P"]; O, F, L, U = g["O"], g["F"], g["L"], g["U"]
+G.animation_data.use_nla = False; G.animation_data.action = None
+print("aprovadas:", sorted(a.name for a in bpy.data.actions if a.name.startswith("kb_") and a.name.endswith("APROVADA")))
+g["pose"](0, {})
+def rel(v): d = v - O; return tuple(round(x, 3) for x in (d.dot(F), d.dot(L), v.z))
+for b in ("Hips", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase", "LeftUpLeg", "LeftFoot", "RightArm", "Head"): print(b, rel(P(b)))
+print("coxa", round((P("RightLeg") - P("RightUpLeg")).length, 3), "canela", round((P("RightFoot") - P("RightLeg")).length, 3), "pé", round((P("RightToeBase") - P("RightFoot")).length, 3))
+print("O", tuple(round(x, 3) for x in O), "F", tuple(round(x, 3) for x in F), "L", tuple(round(x, 3) for x in L))

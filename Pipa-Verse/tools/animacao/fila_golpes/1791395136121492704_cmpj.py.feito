@@ -1,0 +1,10 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.use_nla = False
+def pos(a, fr):
+    G.animation_data.action = bpy.data.actions[a]; sc.frame_set(fr)
+    return {pb.name: (G.matrix_world @ pb.head).copy() for pb in G.pose.bones}
+m = max(max((pos("kb_guarda_teste", fr)[k] - pos("kb_guarda_APROVADA", fr)[k]).length for k in pos("kb_guarda_teste", fr)) for fr in range(0, 60, 4))
+print("guarda regerada x aprovada: %.1f mm" % (m * 1000))
+for fr in (0, 17):
+    A, B = pos("kb_jabg", fr), pos("kb_guarda_APROVADA", 0); print("jabg q%d x guarda q0: %.1f mm" % (fr, max((A[k] - B[k]).length for k in A) * 1000))
+A = pos("kb_jabg", 6); B = pos("kb_guarda_APROVADA", 40); print("jabg q6 (impacto) mão esq x guarda q40: %.1f mm" % ((A["LeftHand"] - B["LeftHand"]).length * 1000))

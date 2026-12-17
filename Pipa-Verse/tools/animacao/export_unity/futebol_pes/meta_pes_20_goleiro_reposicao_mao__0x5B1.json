@@ -1,0 +1,66 @@
+{
+ "pose": "pose_pes_20_goleiro_reposicao_mao__0x5B1",
+ "acao": "PES_20_goleiro_reposicao_mao__0x5B1_APROVADA",
+ "pasta": "20_goleiro_reposicao_mao",
+ "variante": "0x5B1",
+ "principal": false,
+ "animacao": "Reposição com a mão",
+ "clipe_id": "0x5B1",
+ "fps": 30,
+ "quadros": 81,
+ "contatos": [
+  {
+   "quadro": 30,
+   "parte": "mão D",
+   "vel_parte_rel_quadril_m_s": 17.52,
+   "janela": null,
+   "origem": "evento de toque u16 0x24 do cabeçalho (getter +0x34, ×2 = quadro a 60 Hz)"
+  }
+ ],
+ "fases": [
+  {
+   "fase": "preparação (leva a bola para trás)",
+   "de": 0,
+   "ate": 27,
+   "duracao_s": 0.9
+  },
+  {
+   "fase": "arremesso",
+   "de": 27,
+   "ate": 30,
+   "duracao_s": 0.1
+  },
+  {
+   "fase": "acompanhamento",
+   "de": 30,
+   "ate": 80,
+   "duracao_s": 1.667
+  }
+ ],
+ "eventos": [
+  {
+   "evento": "braço mais atrás (mão D)",
+   "quadro": 27,
+   "tempo_s": 0.9
+  },
+  {
+   "evento": "soltura (pico de velocidade da mão D, 17.5 m/s, a 1.89 m)",
+   "quadro": 30,
+   "tempo_s": 1.0
+  }
+ ],
+ "bola_referencia": {
+  "quadro": 30,
+  "parte": "mão D",
+  "centro": [
+   0.1853,
+   1.4916,
+   0.5471
+  ],
+  "raio_m": 0.11,
+  "folga_malha_mm": -0.0,
+  "espaco": "armature do avatar (mesmo do 'quadril' do pose), eixos do Unity",
+  "recalculada": "15/10/2026 depois da correção do chão (Hips)"
+ },
+ "fonte": "PES 2013 (referência medida), aprovada pelo Eduardo no Blender em 15/10/2026 (futebol_pes_aprovada_2026-10-15.blend)"
+}

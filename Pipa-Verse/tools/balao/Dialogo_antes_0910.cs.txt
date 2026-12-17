@@ -1,0 +1,111 @@
+using System.Collections.Generic;
+using PipaVerse.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace PipaVerse.Demo
+{
+    /// <summary>
+    /// Caixa de diálogo curta: nome de quem fala, texto (aparece letra a
+    /// letra) e "continuar" (E, A do controle, toque ou botão). Falas ficam
+    /// numa fila; ao terminar, avisa quem pediu.
+    /// </summary>
+    public class Dialogo : MonoBehaviour
+    {
+        public struct Fala
+        {
+            public string quem, texto;
+        }
+
+        RectTransform painel;
+        Text quemEl, textoEl, dicaEl;
+        RectTransform tagNome;
+        readonly Queue<Fala> fila = new Queue<Fala>();
+        System.Action aoTerminar;
+        string textoCompleto = "";
+        float letras;
+        bool mostrando;
+        Entrada entrada;
+        Button botao;
+        int quadroAberto;
+
+        public bool Ativo => mostrando;
+
+        public void Configurar(Canvas canvas, Entrada entrada)
+        {
+            this.entrada = entrada;
+            // visual Pipaverso (08/10): cartão de papel embaixo, nome numa etiqueta laranja, texto em tinta, botão gordinho
+            painel = Pv.CartaoEm(canvas.transform, "dialogo", new Vector2(0.5f, 0f), new Vector2(0, 74), new Vector2(680, 134), null, 22f, 6f);
+            tagNome = Pv.Arredondado(painel, "nome", Pv.Laranja, 14f).rectTransform;
+            UIUtil.Ancorar(tagNome, new Vector2(0, 1), new Vector2(20, 14), new Vector2(150, 30));
+            quemEl = Pv.Texto(tagNome, "quem", "", 17, Color.white, TextAnchor.MiddleCenter, true);
+            UIUtil.Esticar(quemEl.rectTransform, 6);
+            textoEl = Pv.Texto(painel, "texto", "", 18, Pv.Tinta, TextAnchor.UpperLeft);
+            textoEl.fontStyle = FontStyle.Normal;
+            textoEl.rectTransform.anchorMin = new Vector2(0, 0);
+            textoEl.rectTransform.anchorMax = new Vector2(1, 1);
+            textoEl.rectTransform.offsetMin = new Vector2(22, 60);
+            textoEl.rectTransform.offsetMax = new Vector2(-22, -26);
+            dicaEl = Pv.Texto(painel, "dica", "E  continuar", 12, Pv.Mudo, TextAnchor.MiddleRight);
+            UIUtil.Ancorar(dicaEl.rectTransform, new Vector2(1, 0), new Vector2(-172, 22), new Vector2(160, 24));
+            botao = Pv.Botao(painel, "continuar", "Continuar", Pv.Laranja, Avancar, 140, 40, 18);
+            UIUtil.Ancorar((RectTransform)botao.transform, new Vector2(1, 0), new Vector2(-18, 18), new Vector2(140, 40));
+            painel.gameObject.SetActive(false);
+        }
+
+        /// <summary>Enfileira falas e mostra a primeira.</summary>
+        public void Falar(System.Action aoTerminar, params Fala[] falas)
+        {
+            this.aoTerminar = aoTerminar;
+            fila.Clear();
+            foreach (var f in falas) fila.Enqueue(f);
+            Proxima();
+        }
+
+        public static Fala F(string quem, string texto) => new Fala { quem = quem, texto = texto };
+
+        void Proxima()
+        {
+            if (fila.Count == 0)
+            {
+                mostrando = false;
+                painel.gameObject.SetActive(false);
+                var cb = aoTerminar;
+                aoTerminar = null;
+                cb?.Invoke();
+                return;
+            }
+            var f = fila.Dequeue();
+            quemEl.text = f.quem;
+            tagNome.sizeDelta = new Vector2(Mathf.Max(90f, quemEl.preferredWidth + 34f), 30f);
+            textoCompleto = f.texto;
+            letras = 0f;
+            textoEl.text = "";
+            mostrando = true;
+            quadroAberto = Time.frameCount;
+            painel.gameObject.SetActive(true);
+        }
+
+        void Avancar()
+        {
+            if (!mostrando) return;
+            if (letras < textoCompleto.Length) { letras = textoCompleto.Length; textoEl.text = textoCompleto; return; }
+            Proxima();
+        }
+
+        void Update()
+        {
+            if (!mostrando) return;
+            letras = Mathf.Min(textoCompleto.Length, letras + Time.deltaTime * 45f);
+            textoEl.text = textoCompleto.Substring(0, Mathf.FloorToInt(letras));
+        }
+
+        /// <summary>Chamado pelo Jogo logo depois de ler a entrada (evita pular a fala no mesmo quadro em que abriu).</summary>
+        public void LerEntrada()
+        {
+            if (!mostrando || Time.frameCount == quadroAberto) return;
+            if (entrada != null && (entrada.acoes.interact || entrada.acoes.jump || entrada.PadPressionado(0) || entrada.TeclaPressionada(UnityEngine.InputSystem.Key.Enter)))
+                Avancar();
+        }
+    }
+}

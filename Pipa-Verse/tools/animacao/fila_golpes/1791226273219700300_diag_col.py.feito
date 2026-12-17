@@ -1,0 +1,26 @@
+import bpy
+f = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\golpes.py"
+src = open(f, encoding="utf-8").read(); src = src[:src.index("old = bpy.data.actions.get(GOLPE)")]
+g = {"__name__": "x", "GOLPE": "soco_cruzado"}; exec(compile(src, f, "exec"), g)
+from mathutils.bvhtree import BVHTree
+sc = bpy.context.scene; G = g["G"]; G.animation_data.action = bpy.data.actions["soco_cruzado"]
+MESH = g["MESH"]; DONO = g["DONO"]; P = g["P"]
+for fr in (4, 6, 8, 20):
+    sc.frame_set(fr); bpy.context.view_layer.update()
+    for l in ("Left", "Right"):
+        dg = bpy.context.evaluated_depsgraph_get(); me = MESH.evaluated_get(dg).to_mesh(); W = MESH.matrix_world
+        vs = [W @ v.co for v in me.vertices]; jt = P(l + "Arm")
+        tris = [tuple(p.vertices) for p in me.polygons if not any(g["do_braco"](l, DONO[i]) or (vs[i] - jt).length < 0.09 for i in p.vertices)]
+        rosto = bpy.data.objects["unified-face"]; mr = rosto.evaluated_get(dg).to_mesh(); base = len(vs)
+        vs2 = vs + [rosto.matrix_world @ v.co for v in mr.vertices]; tris += [tuple(base + i for i in p.vertices) for p in mr.polygons]; rosto.evaluated_get(dg).to_mesh_clear()
+        arv = BVHTree.FromPolygons(vs2, tris)
+        pior = (0, "", "")
+        for i in range(len(DONO)):
+            if not DONO[i].startswith((l + "Hand", l + "ForeArm", l + "Arm")): continue
+            if DONO[i].startswith(l + "Arm") and (vs[i] - jt).length < 0.10: continue
+            loc, nrm, idx, d = arv.find_nearest(vs[i])
+            if loc is not None and (vs[i] - loc).dot(nrm) < 0 and d > pior[0]:
+                alvo = "rosto" if idx is not None and tris[idx][0] >= base else DONO[tris[idx][0]]
+                pior = (d, DONO[i], alvo)
+        MESH.evaluated_get(dg).to_mesh_clear()
+        print(fr, l, "dentro %.1f cm" % (pior[0] * 100), pior[1], "->", pior[2])

@@ -1,0 +1,12 @@
+import bpy
+arm = bpy.data.objects['Genies']; sc = bpy.context.scene
+for w in bpy.context.window_manager.windows:
+    for a in w.screen.areas:
+        if a.type == 'VIEW_3D':
+            with bpy.context.temp_override(window=w, area=a):
+                if bpy.context.screen.is_animation_playing: bpy.ops.screen.animation_cancel(restore_frame=False)
+arm.animation_data.action = None
+for pb in arm.pose.bones: pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
+b = bpy.data.objects.get('Bola')
+if b: b.hide_set(True)
+sc.frame_set(0); print("viewport limpo (repouso, sem ação)")

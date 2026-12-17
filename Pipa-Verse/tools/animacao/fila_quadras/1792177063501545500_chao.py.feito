@@ -1,0 +1,21 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+C = g["CORPO"]; DONO = g["DONO"]; CHAO = g["CHAO"]
+def minimos():
+    dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world; r = {}
+    for i, v in enumerate(me.vertices):
+        d = DONO[i]; grp = 'pe' if ('Foot' in d or 'Toe' in d) else ('mao' if 'Hand' in d else 'corpo')
+        z = (M @ v.co).z - CHAO
+        if grp not in r or z < r[grp]: r[grp] = z
+    C.evaluated_get(dg).to_mesh_clear(); return r
+for nome in ("pose_cair_falta", "pose_levantar"):
+    pior = {}
+    for f in range(40):
+        g[nome](f, 40)
+        if f % 2 == 0:
+            for k, v in minimos().items():
+                if k not in pior or v < pior[k][0]: pior[k] = (v, f)
+    print(nome, " | ".join(f"{k} {v*1000:+.0f} mm q{q}" for k, (v, q) in sorted(pior.items())))
+g["zerar"]()

@@ -1,0 +1,5 @@
+import bpy
+a = bpy.data.actions.get("recolher_pipa")
+print("recolher_pipa:", a is not None, a.frame_range[:] if a else None, "carretel:", "carretel_recolher_pipa" in bpy.data.actions)
+bpy.ops.wm.save_as_mainfile(filepath=r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\Animacoes\Blender\pipa_genies.blend", copy=True)
+print("copia ok")

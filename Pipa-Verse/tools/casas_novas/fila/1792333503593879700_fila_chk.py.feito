@@ -1,0 +1,4 @@
+import bpy
+for o in bpy.data.collections["B_grama_verde"].objects:
+    if o.type=='MESH' and o.material_slots and o.material_slots[0].material and o.material_slots[0].material.name.startswith("Material.0"):
+        print(o.name, o.data.name, o.material_slots[0].material.name, o.material_slots[0].link, round(o.dimensions.x,1), round(o.dimensions.y,1), round(o.dimensions.z,1))

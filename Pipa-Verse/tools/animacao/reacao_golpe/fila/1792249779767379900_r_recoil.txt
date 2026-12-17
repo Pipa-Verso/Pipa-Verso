@@ -1,0 +1,15 @@
+=== CONFERIDOR recoil: 24 quadros (0.80 s a 30 fps)
+1) BIOMECÂNICA FORA: Left_ombro_abd -34…-32° (limite (-30, 180)) q4–5
+   juntas mais perto do limite: Left_ombro_abd -34.2° q4 (limite (-30, 180), folga -4.2°); Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_tornozelo -17.9° q13 (limite (-20, 35), folga 2.1°); pescoco_rot -65.6° q4 (limite (-70, 70), folga 4.4°); Left_quadril_abd -17.9° q3 (limite (-25, 60), folga 7.1°)
+   tornozelos: {'Right_tornozelo': (-17.9, 13), 'Left_tornozelo': (-12.5, 9)} | joelhos: {'Right_joelho_flex': (88.3, 2), 'Right_joelho_rot': (-14.0, 3), 'Left_joelho_flex': (64.3, 8), 'Left_joelho_rot': (24.3, 4)}
+2) torção braço (≤36°): OK {'R:ArmTwist3>ForeArmTwist1': (16.9, 12), 'R:ForeArmTwist1>ForeArmTwist2': (16.9, 12), 'R:ForeArmTwist2>ForeArmTwist3': (16.9, 12), 'R:ForeArmTwist3>Hand': (16.9, 12)}
+3) distorção da malha vs. linha de base das APROVADAS (arestas ≥3 mm; nº esmagadas<0,6/esticadas>1,5 e extremos por região): PIOR que as aprovadas em ombro/braço D (agora 21/20 0.02…2.67, base 30/25 0.05…2.67)
+   ombro/braço D 0.02 (q7)…2.67 (q4) [21 esmag/20 estic]; quadril/bacia 0.05 (q2)…4.06 (q3) [34 esmag/52 estic]; tronco 0.09 (q7)…2.75 (q5) [7 esmag/12 estic]; ombro/braço E 0.16 (q1)…3.09 (q5) [18 esmag/46 estic]; cotovelo/antebraço E 0.21 (q3)…2.25 (q2) [6 esmag/6 estic]; cotovelo/antebraço D 0.25 (q11)…2.24 (q10) [6 esmag/8 estic]; punho/mão E 0.25 (q20)…1.72 (q4) [44 esmag/9 estic]; punho/mão D 0.25 (q18)…1.72 (q16) [44 esmag/9 estic]
+4) colisão (mm): 
+4b) mão/antebraço × ROSTO: maior penetração 0.0 mm (q0 ) -> OK
+5) chão: maior penetração 25.5 mm (q4)
+   contato LeftPe [(0, 23)]: maior vão 41.2 mm (q2), mais fundo 0.8 mm (q3) -> FORA
+   contato RightPe [(0, 23)]: maior vão -0.0 mm (q1), mais fundo -25.5 mm (q4) -> FORA
+6) TREMOR: 5 [('LeftHand', 9), ('LeftFoot', 2), ('RightFoot', 3), ('LeftLeg', 6), ('RightLeg', 3)]
+(conferidor 3 s)
+OK

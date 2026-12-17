@@ -1,0 +1,137 @@
+# Tarefa 8 (05/10/2026): na loja de pipas o avatar SEGURA a pipa escolhida, em tamanho real (pipa de 60 cm, escolha do
+# Eduardo). Pose: em pé, relaxado, segurando com as duas mãos pela vareta atravessada, pipa em pé na frente do corpo na
+# altura da cintura (rosto livre). Ciclo de 2 s: respiração leve; a pipa balança um pouco junto com as mãos.
+# Mesmo método das aprovadas: quadros calculados (IK + quadro da mão), pés no chão, corpo sólido (giro do cotovelo).
+# Gera a ação "segurar_pipa" e o objeto "pipa_loja_ref" (a mesma malha da pipa do jogo, na escala de 60 cm) animado
+# junto, para ver no Blender. A pipa do Unity usa o mesmo referencial (exportado em pipa_na_mao.json).
+import bpy, bmesh, math, json
+from mathutils import Vector, Matrix, Quaternion
+from mathutils.bvhtree import BVHTree
+FONTE = r"C:\Users\USURIO~2\AppData\Local\Temp\claude\C--Users-Usu-rio-Documents-Pipa-Verse\7af13e26-9d13-4f12-807e-58006d789b6f\scratchpad\bl\subir_escada_mao_aprovada_fonte.py"
+src = open(FONTE, encoding="utf-8").read(); src = src[:src.index("# ---- escada de referência")]
+g = {}; exec(compile(src, FONTE, "exec"), g)
+G = g["G"]; P = g["P"]; Wm = g["Wm"]; setW = g["setW"]; rotW = g["rotW"]; ik2 = g["ik2"]; upd = g["upd"]
+O, F, L, U, EIXO = g["O"], g["F"], g["L"], g["U"], g["EIXO"]
+D_BOLA = g["D_BOLA"]; RF = g["RF"]; quadro_mao = g["quadro_mao"]; tornozelo_pitch = g["tornozelo_pitch"]
+sc = bpy.context.scene
+N = 60
+ERRO = {}
+ALT_PIPA = 0.60                      # a malha do jogo tem 1,0 de altura (bico +0,55, pé −0,45)
+S = ALT_PIPA / 1.0
+FRENTE = 0.21                        # plano da pipa à frente do eixo do corpo (m)
+Z_CENTRO = 0.72                      # origem da malha da pipa (o bico fica em Z_CENTRO + 0,33)
+PEGA = 0.215                         # mãos na vareta atravessada, a 21,5 cm do centro (a ponta está a 25,2)
+HZ = 0.718; LAT_PE = 0.085
+def fora_de(l): return L if l == "Left" else -L
+
+def pipa_matriz(fr):
+    """referencial da pipa no quadro fr (respira junto com o corpo): +Y da malha = cima, +Z da malha = para longe do avatar"""
+    fase = 2 * math.pi * fr / N
+    sobe = 0.006 * math.sin(fase); balanco = math.radians(1.6) * math.sin(fase + 0.6)
+    eixo_x = -L; eixo_y = U; eixo_z = F                                   # malha: X para a esquerda de quem olha a pipa
+    R = Matrix((eixo_x, eixo_y, eixo_z)).transposed()
+    R = Quaternion(F, balanco).to_matrix() @ Quaternion(L, math.radians(-6)).to_matrix() @ R   # topo um pouco para a frente
+    M = R.to_4x4() @ Matrix.Scale(S, 4); M.translation = O + F * FRENTE + U * (Z_CENTRO + sobe - O.z)
+    return M
+def pega(l, fr):
+    M = pipa_matriz(fr)
+    lado = 1.0 if l == "Left" else -1.0
+    return M @ Vector((-lado * PEGA / S, 0.08, 0.0))                       # vareta atravessada em y = 0,08 da malha
+
+def _ang0():
+    for pb in G.pose.bones: pb.matrix_basis.identity()
+    upd(); c = (P("LeftFoot") - P("LeftLeg")); c = c - EIXO * c.dot(EIXO); c.normalize()
+    return math.degrees(math.atan2(c.cross(F).dot(EIXO), c.dot(F)))
+ANG_S0 = _ang0()
+def tz_de(l, p):
+    c = (P(l + "Foot") - P(l + "Leg")); c = c - EIXO * c.dot(EIXO); c.normalize()
+    pe = Quaternion(EIXO, math.radians(-p)) @ F
+    return math.degrees(math.atan2(c.cross(pe).dot(EIXO), c.dot(pe))) - ANG_S0
+
+def pose(fr):
+    for pb in G.pose.bones: pb.matrix_basis.identity()
+    upd()
+    fase = 2 * math.pi * fr / N
+    Mh = Wm("Hips"); Mh.translation = O + U * (HZ + 0.003 * math.sin(fase) - O.z); setW("Hips", Mh)
+    for b in ("Spine", "Spine1", "Spine2"): rotW(b, Quaternion(EIXO, math.radians(-(1.2 + 0.6 * math.sin(fase)))))   # leve para a frente
+    rotW("Neck", Quaternion(EIXO, math.radians(6))); rotW("Head", Quaternion(EIXO, math.radians(8)))                # olha a pipa
+    for l in ("Left", "Right"):
+        fora = fora_de(l); polo = P(l + "UpLeg") + F * 0.6 + fora * 0.12
+        b = O + F * (D_BOLA + (0.02 if l == "Left" else -0.03)) + L * (LAT_PE if l == "Left" else -LAT_PE) + U * 0.014
+        p = 0.0; a = tornozelo_pitch(b, p)
+        for _ in range(40):
+            ik2(l + "UpLeg", l + "Leg", l + "Foot", a, polo)
+            if tz_de(l, p) <= 18.0 or p >= 40: break
+            p += 1.0; a = tornozelo_pitch(b, p)
+        Rf = Quaternion(EIXO, math.radians(-p)).to_matrix() @ RF[l]
+        Mf = Wm(l + "Foot"); Rn = Rf.to_4x4(); Rn.translation = Mf.translation; setW(l + "Foot", Rn @ Matrix.Diagonal(Mf.to_scale().to_4d()))
+    Mp = pipa_matriz(fr)
+    for l in ("Left", "Right"):
+        fora = fora_de(l); sh = P(l + "Arm")
+        ponto = pega(l, fr)                                               # ponto da vareta que fica DENTRO da mão fechada
+        vareta = (Mp.to_3x3().normalized() @ Vector((1, 0, 0))).normalized()
+        polo = sh - U * 0.35 + fora * 0.25 - F * 0.05
+        def fechar():
+            ante = (P(l + "Hand") - P(l + "ForeArm")).normalized()
+            Rm = quadro_mao(l, ante, -F)                                  # palma virada para o corpo; nós dos dedos ao longo da vareta
+            Mh2 = Wm(l + "Hand"); Rn = Rm.to_4x4(); Rn.translation = Mh2.translation; setW(l + "Hand", Rn @ Matrix.Diagonal(Mh2.to_scale().to_4d()))
+            for d in ("Index", "Middle", "Ring", "Pinky"):
+                for k, ang in ((1, 75), (2, 90), (3, 60)):                    # dedos fechados em volta da vareta
+                    pb = G.pose.bones[f"{l}Hand{d}{k}"]; pb.rotation_mode = 'XYZ'; pb.rotation_euler = (math.radians(ang), 0, 0)
+            for k, ang in ((1, 30), (2, 40), (3, 35)):
+                pb = G.pose.bones[f"{l}HandThumb{k}"]; pb.rotation_mode = 'XYZ'; pb.rotation_euler = (math.radians(ang), 0, 0)
+            upd()
+        def oco():
+            """centro do vão da mão fechada: entre a base e a ponta dobrada dos dedos do meio"""
+            return (P(l + "HandMiddle1") + P(l + "HandMiddle3") + P(l + "HandRing1") + P(l + "HandRing3")) / 4
+        alvo = ponto.copy()
+        for _ in range(20):                                               # o vão da mão vai para o ponto da vareta
+            ik2(l + "Arm", l + "ForeArm", l + "Hand", alvo, polo); fechar()
+            alvo += ponto - oco()
+        ERRO[(fr, l)] = (oco() - ponto).length
+    return Mp
+
+# ---- pipa de referência (mesma geometria do Pipa.ConstruirMalha, em metros, frente +Z)
+def criar_pipa():
+    velho = bpy.data.objects.get("pipa_loja_ref")
+    if velho: bpy.data.objects.remove(velho, do_unlink=True)
+    top, right, bottom, left, center = Vector((0, .55, 0)), Vector((.42, .08, 0)), Vector((0, -.45, 0)), Vector((-.42, .08, 0)), Vector((0, .08, .02))
+    me = bpy.data.meshes.new("pipa_loja_ref")
+    me.from_pydata([top, left, center, bottom, right], [], [(0, 1, 2), (1, 3, 2), (3, 4, 2), (4, 0, 2)])
+    ob = bpy.data.objects.new("pipa_loja_ref", me); sc.collection.objects.link(ob)
+    mat = bpy.data.materials.get("pipa_branca_ref") or bpy.data.materials.new("pipa_branca_ref"); mat.diffuse_color = (0.96, 0.95, 0.92, 1)
+    me.materials.append(mat)
+    for nome, esc, rot, pos in (("vareta_em_pe", (0.016, 0.5, 0.016), (0, 0, 0), (0, 0.05, 0)), ("vareta_deitada", (0.016, 0.42, 0.016), (0, 0, math.radians(90)), (0, 0.08, 0))):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=1.0, depth=2.0)   # cilindro do Unity: raio 0,5 e altura 2 em escala 1
+        c = bpy.context.active_object; c.name = "pipa_loja_" + nome
+        c.data.transform(Matrix.Rotation(math.radians(90), 4, 'X'))                 # eixo do cilindro em Y, como no Unity
+        c.scale = (esc[0] * 0.5, esc[1], esc[2] * 0.5); c.rotation_euler = rot; c.location = pos
+        c.parent = ob
+        m2 = bpy.data.materials.get("vareta_ref") or bpy.data.materials.new("vareta_ref"); m2.diffuse_color = (0.54, 0.42, 0.27, 1)
+        c.data.materials.append(m2)
+    return ob
+pipa = criar_pipa()
+
+NOME = "segurar_pipa"
+old = bpy.data.actions.get(NOME)
+if old: bpy.data.actions.remove(old)
+acao = bpy.data.actions.new(NOME); acao.use_fake_user = True; G.animation_data.action = acao
+pipa.animation_data_clear()
+rel = []
+for fr in range(N):
+    Mp = pose(fr)
+    for pb in G.pose.bones:
+        if pb.name.endswith("Bind"): continue
+        pb.keyframe_insert("location", frame=fr)
+        pb.keyframe_insert("rotation_quaternion" if pb.rotation_mode == 'QUATERNION' else "rotation_euler", frame=fr)
+    pipa.matrix_world = Mp; pipa.keyframe_insert("location", frame=fr); pipa.keyframe_insert("rotation_euler", frame=fr); pipa.keyframe_insert("scale", frame=fr)
+    # pipa no referencial do avatar (origem nos pés, x direita, y cima, z frente — o mesmo do pose_*.json)
+    Mo = Matrix((-L, U, F)).transposed().to_4x4(); Mo.translation = O
+    R = Mo.inverted() @ Mp
+    loc, q, s = R.decompose()
+    rel.append(dict(pos=[round(loc.x, 5), round(loc.y, 5), round(loc.z, 5)], rot=[round(q.x, 6), round(q.y, 6), round(q.z, 6), round(q.w, 6)], esc=round(s.x, 5)))
+sc.frame_start = 0; sc.frame_end = N - 1; sc.frame_set(0)
+json.dump(dict(acao=NOME, quadros=N, altura_m=ALT_PIPA, quadros_pipa=rel), open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\pipa_na_mao.json", "w"))
+for l in ("Left", "Right"):
+    print(l, "centro da mão fechada até a vareta (máx. no ciclo):", round(max(e for (f_, l_), e in ERRO.items() if l_ == l) * 1000, 1), "mm")
+print(NOME, N, "quadros; pipa", ALT_PIPA, "m")

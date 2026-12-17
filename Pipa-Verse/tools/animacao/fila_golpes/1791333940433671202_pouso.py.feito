@@ -1,0 +1,15 @@
+import bpy, math
+from mathutils import Vector
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.use_nla = False; G.animation_data.action = bpy.data.actions["kb_circular"]
+def P(b, t=False): pb = G.pose.bones[b]; return G.matrix_world @ (pb.tail if t else pb.head)
+sc.frame_set(29); d0 = P("RightToeBase") - P("RightFoot"); d0.z = 0; a0 = math.atan2(d0.y, d0.x)
+for fr in range(16, 30):
+    sc.frame_set(fr); d = P("RightToeBase") - P("RightFoot"); h = Vector((d.x, d.y, 0))
+    print("q%d pé: giro vs pouso %+5.0f°  altura tornozelo %.2f" % (fr, math.degrees(math.atan2(h.y, h.x) - a0), P("RightFoot").z))
+w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sp.overlay.show_overlays = False; sc.render.resolution_x, sc.render.resolution_y = 400, 500
+for fr in (18, 20, 22, 24, 26, 28):
+    sc.frame_set(fr); rv.view_location = P("RightFoot") + Vector((0, 0, 0.1)); rv.view_distance = 1.0; rv.view_rotation = Vector((0.9, -0.6, 0.25)).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=area): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\kb\fotos\pouso_%02d.png" % fr)
+sp.overlay.show_overlays = True

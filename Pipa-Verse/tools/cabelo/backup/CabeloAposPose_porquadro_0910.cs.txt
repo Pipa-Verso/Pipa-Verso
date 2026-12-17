@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Cabelo com física do Genies (09/10/2026; Eduardo: "o cabelo só fica certo quando o avatar anda normal ou fica parado, o
+    /// restante das animações estão quebrando o cabelo").
+    /// CAUSA: a física das mechas (DynamicsStructure/DynamicsParticle, Fixed_Update + LateUpdate de ordem 0) calcula as mechas em
+    /// volta da cabeça que o ANIMATOR deixou. As nossas poses (PoseCalculadaGenies 20000: bike, escada, golpes, gestos, escalar…)
+    /// giram a cabeça DEPOIS — as mechas ficavam penduradas na cabeça errada. Medido no vértice do cabelo, em relação à cabeça:
+    /// sem física 0 cm; com física e pose calculada até 16 cm.
+    /// CORREÇÃO (vale para qualquer sistema de pose, sem precisar conhecê-los): guarda a cabeça de cada avatar ANTES da física
+    /// (ordem −100) e compara no fim de tudo (ordem 30000). Se algum sistema mexeu na cabeça depois da física, as mechas daquele
+    /// avatar voltam para a posição natural em volta da cabeça final (ResetParticlesToHomeTransforms). Com andar/parado
+    /// (Animator), a cabeça não muda depois e a física segue normal (o cabelo balança).
+    /// (A versão anterior reescrevia as mechas pela simulação depois da pose — piorava: até 16 cm. Desfeita.)
+    /// CORRENDO (09/10 tarde; Eduardo: "ainda tá quebrando quando corre"): a física das mechas vinha do Genies no passo FIXO
+    /// (Fixed_Update) e o personagem anda a cada QUADRO — as mechas ficavam para trás da cabeça e a parte de trás do cabelo abria
+    /// (couro aparecendo). Testado correndo, na resolução da tela: passo fixo = buraco em metade das fotos; física desligada = sem
+    /// buraco; física A CADA QUADRO (UpdateMethod.Update) = sem buraco e o cabelo continua balançando. Todas as estruturas passam
+    /// para Update.
+    /// </summary>
+    [DefaultExecutionOrder(30000)]
+    public class CabeloAposPose : MonoBehaviour
+    {
+        const float LIMIAR_POS = 0.005f, LIMIAR_ANG = 1.5f;      // cabeça mexida depois da física (m, graus)
+
+        class Avatar { public Transform cabeca; public Vector3 pos; public Quaternion rot; public readonly List<Behaviour> estruturas = new List<Behaviour>(); }
+        static FieldInfo fMetodo; static object porQuadro;
+
+        static Type tipo; static MethodInfo mReset;
+        readonly Dictionary<Animator, Avatar> avatares = new Dictionary<Animator, Avatar>();
+        float proximaBusca;
+        public static int Recolocados;                             // para teste
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Criar()
+        {
+            if (SceneManager.GetActiveScene().name != "ReeloCity") return;
+            foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                try { tipo = a.GetType("Genies.Components.Dynamics.DynamicsStructure"); } catch { tipo = null; }
+                if (tipo != null) break;
+            }
+            if (tipo == null) return;
+            mReset = tipo.GetMethod("ResetParticlesToHomeTransforms", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, Type.EmptyTypes, null);
+            if (mReset == null) return;
+            var F = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+            fMetodo = tipo.GetField("DynamicsUpdateMethod", F);
+            if (fMetodo != null) try { porQuadro = Enum.Parse(fMetodo.FieldType, "Update"); } catch (Exception) { fMetodo = null; }
+            var go = new GameObject("CabeloAposPose");
+            DontDestroyOnLoad(go);
+            var c = go.AddComponent<CabeloAposPose>();
+            go.AddComponent<CabeloAntesDaFisica>().dono = c;
+        }
+
+        void Buscar()
+        {
+            avatares.Clear();
+            foreach (var o in FindObjectsByType(tipo, FindObjectsSortMode.None))
+            {
+                if (!(o is Behaviour b)) continue;
+                if (fMetodo != null && !Equals(fMetodo.GetValue(b), porQuadro)) fMetodo.SetValue(b, porQuadro);
+                var an = b.GetComponentInParent<Animator>();
+                if (an == null || !an.isHuman) continue;
+                if (!avatares.TryGetValue(an, out var av))
+                {
+                    var cab = an.GetBoneTransform(HumanBodyBones.Head);
+                    if (cab == null) continue;
+                    avatares[an] = av = new Avatar { cabeca = cab };
+                }
+                av.estruturas.Add(b);
+            }
+        }
+
+        /// <summary>Ordem −100: onde está a cabeça de cada avatar antes da física das mechas.</summary>
+        public void Guardar()
+        {
+            if (Time.unscaledTime >= proximaBusca) { proximaBusca = Time.unscaledTime + 2f; Buscar(); }   // avatares nascem/somem
+            foreach (var av in avatares.Values)
+                if (av.cabeca != null) { av.pos = av.cabeca.position; av.rot = av.cabeca.rotation; }
+        }
+
+        void LateUpdate()
+        {
+            foreach (var av in avatares.Values)
+            {
+                if (av.cabeca == null) continue;
+                if ((av.cabeca.position - av.pos).sqrMagnitude < LIMIAR_POS * LIMIAR_POS && Quaternion.Angle(av.cabeca.rotation, av.rot) < LIMIAR_ANG) continue;
+                // a cabeça foi mexida depois da física: mechas no lugar natural em volta da cabeça final
+                foreach (var b in av.estruturas)
+                {
+                    if (b == null || !b.isActiveAndEnabled) continue;
+                    try { mReset.Invoke(b, null); Recolocados++; } catch (Exception) { }
+                }
+            }
+        }
+    }
+
+    /// <summary>Roda antes da física das mechas (LateUpdate de ordem 0) para guardar a cabeça.</summary>
+    [DefaultExecutionOrder(-100)]
+    public class CabeloAntesDaFisica : MonoBehaviour
+    {
+        public CabeloAposPose dono;
+        void LateUpdate() { if (dono != null) dono.Guardar(); }
+    }
+}

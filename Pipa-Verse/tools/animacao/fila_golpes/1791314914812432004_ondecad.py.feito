@@ -1,0 +1,22 @@
+import bpy, math
+from collections import Counter
+from mathutils import Vector
+g = {"__name__": "x"}
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/verificar_toalha.py"
+src = open(f, encoding="utf-8").read(); src = src[:src.index("pior = {")]
+exec(compile(src, f, "exec"), g)
+sc = bpy.context.scene; ob = g["ob"]; dentro = g["dentro"]; ARV_C = g["ARV_C"]; G = bpy.data.objects["Genies"]
+def PW(b): return G.matrix_world @ G.pose.bones[b].head
+for fr in (80, 208):
+    sc.frame_set(fr)
+    FR = (PW("LeftLeg") + PW("RightLeg") - PW("LeftUpLeg") - PW("RightUpLeg")); FR.z = 0; FR.normalize(); LAT = FR.cross(Vector((0, 0, 1)))
+    c0 = ob.matrix_world.translation
+    dg = bpy.context.evaluated_depsgraph_get(); mt = ob.evaluated_get(dg).to_mesh(); ws = [ob.matrix_world @ v.co for v in mt.vertices]; ob.evaluated_get(dg).to_mesh_clear()
+    c = Counter(); fundo = 0; peso = ob.vertex_groups["gola"]
+    for w in ws:
+        d = dentro(ARV_C, w)
+        if d > 0.002:
+            r = w - c0; fr_ = r.dot(FR); la = r.dot(LAT)
+            zona = ("frente" if fr_ > abs(la) else "costas" if -fr_ > abs(la) else "lado")
+            c[(zona, round(r.z, 1))] += 1; fundo = max(fundo, d)
+    print(fr, dict(c), "fundo mm", round(fundo * 1000))

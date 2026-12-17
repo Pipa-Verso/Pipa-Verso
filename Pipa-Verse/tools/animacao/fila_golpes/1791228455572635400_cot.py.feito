@@ -1,0 +1,5 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]
+P = lambda b: G.matrix_world @ G.pose.bones[b].head
+for fr in range(2, 13):
+    sc.frame_set(fr); print(fr, "cot", [round(x, 3) for x in P("RightForeArm")], "mao", [round(x, 3) for x in P("RightHand")], "omb", [round(x, 3) for x in P("RightArm")])

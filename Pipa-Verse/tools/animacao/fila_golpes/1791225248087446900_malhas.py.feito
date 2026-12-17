@@ -1,0 +1,4 @@
+import bpy
+for o in bpy.data.objects:
+    if o.type == 'MESH' and any(m.type == 'ARMATURE' for m in o.modifiers):
+        print(o.name, len(o.data.vertices), "visivel", o.visible_get())

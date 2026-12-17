@@ -1,0 +1,44 @@
+# Casas novas: fotografa cada CASA_<id> no viewport (Material Preview) em 3/4 de frente.
+# ALVOS vazio = todas; fotos em tools/casas_novas/fotos/<id>.png
+import bpy, os, math
+from mathutils import Vector, Euler
+
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\casas_novas\fotos"
+ALVOS = globals().get("ALVOS") or []
+os.makedirs(PASTA, exist_ok=True)
+
+
+def caixa(raiz):
+    lo = Vector((1e18,) * 3); hi = Vector((-1e18,) * 3)
+    for o in raiz.children_recursive:
+        if o.type != 'MESH' or o.hide_get(): continue
+        for c in o.bound_box:
+            p = o.matrix_world @ Vector(c)
+            lo = Vector(map(min, lo, p)); hi = Vector(map(max, hi, p))
+    return lo, hi
+
+
+def area3d():
+    for w in bpy.context.window_manager.windows:
+        for a in w.screen.areas:
+            if a.type == 'VIEW_3D':
+                return w, a
+    return None, None
+
+
+w, a = area3d()
+r3 = a.spaces.active.region_3d
+for raiz in [o for o in bpy.data.objects if o.name.startswith("CASA_")]:
+    ident = raiz.name[5:]
+    if ALVOS and ident not in ALVOS: continue
+    for yaw, suf in ((-35, ""), (145, "_fundo")):
+        lo, hi = caixa(raiz)
+        c = (lo + hi) / 2; tam = (hi - lo).length
+        r3.view_location = c
+        r3.view_rotation = Euler((math.radians(70), 0, math.radians(yaw))).to_quaternion()
+        r3.view_distance = tam * 0.95
+        r3.view_perspective = 'PERSP'
+        bpy.ops.wm.redraw_timer(type='DRAW_WIN_SWAP', iterations=2)
+        with bpy.context.temp_override(window=w, area=a):
+            bpy.ops.screen.screenshot_area(filepath=os.path.join(PASTA, ident + suf + ".png"))
+    print(ident, "tam", [round(v, 2) for v in (hi - lo)])

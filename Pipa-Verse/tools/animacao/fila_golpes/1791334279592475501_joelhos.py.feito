@@ -1,0 +1,19 @@
+import bpy
+from mathutils import Vector
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; ad = G.animation_data
+w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]
+if bpy.context.screen.is_animation_playing:
+    with bpy.context.temp_override(window=w, area=area): bpy.ops.screen.animation_cancel(restore_frame=False)
+ad.use_nla = False
+def P(b): return G.matrix_world @ G.pose.bones[b].head
+for nome, frs in (("kb_circular", (0, 4, 8, 10, 14, 18, 22, 25, 27, 29)),):
+    ad.action = bpy.data.actions[nome]; print(nome)
+    for fr in frs:
+        sc.frame_set(fr); out = []
+        for l in ("Left", "Right"):
+            H, K, A = P(l + "UpLeg"), P(l + "Leg"), P(l + "Foot")
+            n = (A - H).normalized(); d = (K - H) - n * (K - H).dot(n)       # desvio do joelho da linha quadril-tornozelo
+            lat = Vector((1, 0, 0)) if l == "Left" else Vector((-1, 0, 0))   # para fora (lado do próprio lutador)
+            pe_lat = (A - H).dot(lat)
+            out.append("%s joelho p/ fora %+5.1f cm (frente %+5.1f)  pé p/ fora do quadril %+5.1f cm" % (l[0], d.dot(lat) * 100, d.dot(Vector((0, -1, 0))) * 100, pe_lat * 100))
+        print(" q%02d " % fr + " | ".join(out))

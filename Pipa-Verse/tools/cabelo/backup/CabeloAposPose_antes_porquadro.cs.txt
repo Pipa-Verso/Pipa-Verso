@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Cabelo com física do Genies (09/10/2026; Eduardo: "o cabelo só fica certo quando o avatar anda normal ou fica parado, o
+    /// restante das animações estão quebrando o cabelo").
+    /// CAUSA: a física das mechas (DynamicsStructure/DynamicsParticle, Fixed_Update + LateUpdate de ordem 0) calcula as mechas em
+    /// volta da cabeça que o ANIMATOR deixou. As nossas poses (PoseCalculadaGenies 20000: bike, escada, golpes, gestos, escalar…)
+    /// giram a cabeça DEPOIS — as mechas ficavam penduradas na cabeça errada. Medido no vértice do cabelo, em relação à cabeça:
+    /// sem física 0 cm; com física e pose calculada até 16 cm.
+    /// CORREÇÃO (vale para qualquer sistema de pose, sem precisar conhecê-los): guarda a cabeça de cada avatar ANTES da física
+    /// (ordem −100) e compara no fim de tudo (ordem 30000). Se algum sistema mexeu na cabeça depois da física, as mechas daquele
+    /// avatar voltam para a posição natural em volta da cabeça final (ResetParticlesToHomeTransforms). Com andar/parado
+    /// (Animator), a cabeça não muda depois e a física segue normal (o cabelo balança).
+    /// (A versão anterior reescrevia as mechas pela simulação depois da pose — piorava: até 16 cm. Desfeita.)
+    /// </summary>
+    [DefaultExecutionOrder(30000)]
+    public class CabeloAposPose : MonoBehaviour
+    {
+        const float LIMIAR_POS = 0.005f, LIMIAR_ANG = 1.5f;      // cabeça mexida depois da física (m, graus)
+
+        class Avatar { public Transform cabeca; public Vector3 pos; public Quaternion rot; public readonly List<Behaviour> estruturas = new List<Behaviour>(); }
+        struct Osso { public Transform t; public Quaternion casa; }
+        readonly List<Osso> ossos = new List<Osso>();
+        static FieldInfo fParticulas, fCasa, fAncora;
+
+        static Type tipo; static MethodInfo mReset;
+        readonly Dictionary<Animator, Avatar> avatares = new Dictionary<Animator, Avatar>();
+        float proximaBusca;
+        public static int Recolocados;                             // para teste
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Criar()
+        {
+            if (SceneManager.GetActiveScene().name != "ReeloCity") return;
+            foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                try { tipo = a.GetType("Genies.Components.Dynamics.DynamicsStructure"); } catch { tipo = null; }
+                if (tipo != null) break;
+            }
+            if (tipo == null) return;
+            mReset = tipo.GetMethod("ResetParticlesToHomeTransforms", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, Type.EmptyTypes, null);
+            if (mReset == null) return;
+            var F = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+            fParticulas = tipo.GetField("Particles", F);
+            var go = new GameObject("CabeloAposPose");
+            DontDestroyOnLoad(go);
+            var c = go.AddComponent<CabeloAposPose>();
+            go.AddComponent<CabeloAntesDaFisica>().dono = c;
+        }
+
+        void Buscar()
+        {
+            avatares.Clear(); ossos.Clear();
+            foreach (var o in FindObjectsByType(tipo, FindObjectsSortMode.None))
+            {
+                if (!(o is Behaviour b)) continue;
+                var an = b.GetComponentInParent<Animator>();
+                if (an == null || !an.isHuman) continue;
+                if (!avatares.TryGetValue(an, out var av))
+                {
+                    var cab = an.GetBoneTransform(HumanBodyBones.Head);
+                    if (cab == null) continue;
+                    avatares[an] = av = new Avatar { cabeca = cab };
+                }
+                av.estruturas.Add(b);
+                if (fParticulas != null && fParticulas.GetValue(b) is System.Collections.IList ps)
+                    foreach (var p in ps)
+                    {
+                        if (!(p is Component c)) continue;
+                        if (fCasa == null) { var F = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance; fCasa = p.GetType().GetField("LocalHomeRotation", F); fAncora = p.GetType().GetField("RotationAnchor", F); }
+                        if (fCasa == null || fAncora == null || (float)fAncora.GetValue(p) >= 1f) continue;   // a raiz da mecha não gira
+                        ossos.Add(new Osso { t = c.transform, casa = (Quaternion)fCasa.GetValue(p) });
+                    }
+            }
+        }
+
+        /// <summary>Ordem −100: onde está a cabeça de cada avatar antes da física das mechas.</summary>
+        public void Guardar()
+        {
+            if (Time.unscaledTime >= proximaBusca) { proximaBusca = Time.unscaledTime + 2f; Buscar(); }   // avatares nascem/somem
+            foreach (var av in avatares.Values)
+                if (av.cabeca != null) { av.pos = av.cabeca.position; av.rot = av.cabeca.rotation; }
+        }
+
+        void OnEnable() { RenderPipelineManager.beginContextRendering += Destorcer; }
+        void OnDisable() { RenderPipelineManager.beginContextRendering -= Destorcer; }
+
+        /// <summary>
+        /// Torção das mechas (09/10, medido com o jogador correndo: osso RightSidehair0Dyn2 parado em 82° de torção).
+        /// A física do Genies acerta para onde a mecha balança, mas a torção dela em volta do próprio eixo (X do osso) fica
+        /// indefinida: às vezes 0°, às vezes 180° (a mecha fica no mesmo lugar) e às vezes no meio — aí a mecha fica DE LADO e
+        /// abre buraco no cabelo. Antes de desenhar, a torção vai para o 0°/180° mais próximo; o balanço continua o da física.
+        /// </summary>
+        void Destorcer(ScriptableRenderContext ctx, List<Camera> cams)
+        {
+            for (int i = 0; i < ossos.Count; i++)
+            {
+                var o = ossos[i];
+                if (o.t == null) continue;
+                var d = Quaternion.Inverse(o.casa) * o.t.localRotation;
+                float teta = 2f * Mathf.Atan2(d.x, d.w) * Mathf.Rad2Deg;            // torção em volta do X
+                teta = Mathf.DeltaAngle(0f, teta);
+                float alvo = Mathf.Abs(teta) < 90f ? 0f : (teta > 0f ? 180f : -180f);
+                if (Mathf.Abs(alvo - teta) < 2f) continue;
+                o.t.localRotation = o.casa * d * Quaternion.AngleAxis(alvo - teta, Vector3.right);
+            }
+        }
+
+        void LateUpdate()
+        {
+            foreach (var av in avatares.Values)
+            {
+                if (av.cabeca == null) continue;
+                if ((av.cabeca.position - av.pos).sqrMagnitude < LIMIAR_POS * LIMIAR_POS && Quaternion.Angle(av.cabeca.rotation, av.rot) < LIMIAR_ANG) continue;
+                // a cabeça foi mexida depois da física: mechas no lugar natural em volta da cabeça final
+                foreach (var b in av.estruturas)
+                {
+                    if (b == null || !b.isActiveAndEnabled) continue;
+                    try { mReset.Invoke(b, null); Recolocados++; } catch (Exception) { }
+                }
+            }
+        }
+    }
+
+    /// <summary>Roda antes da física das mechas (LateUpdate de ordem 0) para guardar a cabeça.</summary>
+    [DefaultExecutionOrder(-100)]
+    public class CabeloAntesDaFisica : MonoBehaviour
+    {
+        public CabeloAposPose dono;
+        void LateUpdate() { if (dono != null) dono.Guardar(); }
+    }
+}

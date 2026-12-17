@@ -1,0 +1,27 @@
+# Ajuste visual do viewport: materiais das palmeiras/arbustos com recorte de alfa, cor sólida próxima da textura,
+# e vista em Material Preview (mostra as texturas das folhas como no mapa aprovado).
+import bpy
+for m in bpy.data.materials:
+    if not m.use_nodes: continue
+    tem_img = any(n.type == 'TEX_IMAGE' and n.image for n in m.node_tree.nodes)
+    if m.name.startswith(("Palm", "mata_folha", "material_0", "SimplygonCast")):
+        try:
+            m.blend_method = 'CLIP'
+        except Exception:
+            pass
+        try:
+            m.surface_render_method = 'DITHERED'
+        except Exception:
+            pass
+        m.diffuse_color = (0.30, 0.55, 0.20, 1.0)
+    print(m.name, "img" if tem_img else "-")
+for w in bpy.context.window_manager.windows:
+    for a in w.screen.areas:
+        if a.type == 'VIEW_3D':
+            s = a.spaces[0]
+            s.shading.type = 'MATERIAL'
+            s.shading.use_scene_world = False
+            s.shading.studiolight_intensity = 1.2
+            s.overlay.show_floor = False
+            s.overlay.show_axis_x = False; s.overlay.show_axis_y = False
+            a.tag_redraw()

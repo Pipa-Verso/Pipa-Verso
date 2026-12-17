@@ -1,0 +1,13 @@
+=== CONFERIDOR esquiva_longa: 27 quadros (0.90 s a 30 fps)
+1) BIOMECÂNICA OK — todas as juntas dentro dos limites humanos
+   juntas mais perto do limite: Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_tornozelo -18.9° q5 (limite (-20, 35), folga 1.1°); Left_tornozelo +28.4° q6 (limite (-20, 35), folga 6.6°); pescoco_flex +42.8° q7 (limite (-90, 50), folga 7.2°); Left_quadril_abd -10.9° q26 (limite (-25, 60), folga 14.1°)
+   tornozelos: {'Right_tornozelo': (-18.9, 5), 'Left_tornozelo': (28.4, 6)} | joelhos: {'Right_joelho_flex': (97.7, 4), 'Right_joelho_rot': (-12.7, 5), 'Left_joelho_flex': (66.8, 10), 'Left_joelho_rot': (6.5, 21)}
+2) torção braço (≤36°): OK {'R:ArmTwist3>ForeArmTwist1': (16.2, 26), 'R:ForeArmTwist1>ForeArmTwist2': (16.2, 26), 'R:ForeArmTwist2>ForeArmTwist3': (16.2, 26), 'R:ForeArmTwist3>Hand': (16.2, 26)}
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\fila_reacao.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\reacao_golpe\fila\1792196366100186700_r_esquiva_longa.py", line 138, in <module>
+    pd = sorted(dist.items(), key=lambda x: min(x[1][0], 1 / max(x[1][1], 1e-6)))
+                ^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'items'

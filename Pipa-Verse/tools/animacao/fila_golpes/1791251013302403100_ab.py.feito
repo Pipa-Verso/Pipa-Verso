@@ -1,0 +1,19 @@
+import bpy, json, itertools
+g = {"__name__": "__main__", "SO_DEFINIR": True}
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/busca_pega.py"
+src = open(f, encoding="utf-8").read(); src = src[:src.index("import os\n_PB")]
+exec(compile(src, f, "exec"), g)
+G = g["G"]; colocar_mao = g["colocar_mao"]; medir = g["medir"]; pulso = g["pulso"]; Mp = g["Mp"]
+PJ = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/pega_borda.json"
+prm0 = json.load(open(PJ))
+for l in ("Left", "Right"):
+    best = None
+    for c1, c2, dz, dn, giro, incl in itertools.product((12, 22), (20, 32), (-0.07, -0.055, -0.04, -0.025), (-0.03, -0.015, 0.0), (-40, -20, 0), (25, 40, 55, 70)):
+        p = dict(prm0[l], curva=(c1, c2, int(c2 * 0.6)), dz=dz, dn=dn, giro=giro, incl=incl)
+        colocar_mao(l, Mp, p); cruz, pz, polz, npnt, npol = medir(l); tw, bd = pulso(l)
+        tot = sum(cruz.values())
+        sc_ = (tot, max(0, bd - 30), 0 if (pz is not None and 0.003 <= pz <= 0.012) else 1, -(40 - c1 - c2 / 3), abs((pz or 1) - 0.006))
+        if best is None or sc_ < best[0]: best = (sc_, p, pz, tw, bd, cruz)
+    print(l, "atravessa", best[5], "pontas a", None if best[2] is None else round(best[2] * 1000, 1), "mm; torção", round(best[3]), "dobra", round(best[4]), best[1])
+    prm0[l] = best[1]
+json.dump(prm0, open(PJ, "w"))

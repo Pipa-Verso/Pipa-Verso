@@ -1,0 +1,7 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.use_nla = False
+def mostra(acao, fr):
+    G.animation_data.action = bpy.data.actions[acao]; sc.frame_set(fr)
+    for b in ("RightLeg", "RightFoot", "RightToeBase"):
+        pb = G.pose.bones[b]; q = pb.matrix_basis.to_quaternion(); print(acao, fr, b, [round(v, 3) for v in q], [round(v, 3) for v in pb.matrix_basis.translation])
+mostra("kb_guarda_APROVADA", 0); mostra("kb_circular", 0); mostra("kb_circular", 1)

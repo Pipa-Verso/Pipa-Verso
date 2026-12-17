@@ -1,0 +1,9 @@
+import bpy
+sc=bpy.context.scene; G=bpy.data.objects["Genies"]; c=bpy.data.objects["Celular_filmar"]
+a=bpy.data.actions["filmar_celular"]
+print("slots", [s.identifier for s in a.slots], "slot atual", c.animation_data.action_slot)
+c.animation_data.action_slot=a.slots[0]
+for f in (0,60,120):
+    sc.frame_set(f); bpy.context.view_layer.update()
+    h=G.matrix_world@G.pose.bones["RightHand"].head
+    print(f, "dist cel-mao", round((c.matrix_world.translation-h).length,3))

@@ -1,0 +1,25 @@
+import bpy, math
+from mathutils import Vector
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; ad = G.animation_data
+w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+if bpy.context.screen.is_animation_playing:
+    with bpy.context.temp_override(window=w, area=area): bpy.ops.screen.animation_cancel(restore_frame=False)
+ad.use_nla = False; ad.action = bpy.data.actions["kb_circular"]
+def P(b, t=False): pb = G.pose.bones[b]; return G.matrix_world @ (pb.tail if t else pb.head)
+ml = G.data.bones
+r_ang = math.degrees((ml["RightFoot"].tail_local - ml["RightFoot"].head_local).angle(ml["RightLeg"].tail_local - ml["RightLeg"].head_local))
+print("repouso: ângulo canela->pé %.0f" % r_ang)
+for fr in (0, 6, 8, 10, 12, 15):
+    sc.frame_set(fr)
+    a = math.degrees((P("RightFoot", True) - P("RightFoot")).angle(P("RightLeg", True) - P("RightLeg")))
+    j = math.degrees((P("RightLeg") - P("RightUpLeg")).angle(P("RightFoot") - P("RightLeg")))
+    js = math.degrees((P("LeftLeg") - P("LeftUpLeg")).angle(P("LeftFoot") - P("LeftLeg")))
+    print("q%d pé-canela %.0f (repouso %.0f)  joelho chute dobra %.0f  joelho apoio dobra %.0f" % (fr, a, r_ang, j, js))
+sp.overlay.show_overlays = False; sc.render.resolution_x, sc.render.resolution_y = 520, 620
+c = G.matrix_world.translation.copy(); c.z = 0.7
+for fr in (4, 7, 9, 10, 12, 15):
+    sc.frame_set(fr)
+    rv.view_location = c; rv.view_distance = 2.6; rv.view_rotation = Vector((0.9, -0.6, 0.25)).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=area): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\kb\fotos\ele_%02d.png" % fr)
+sp.overlay.show_overlays = True

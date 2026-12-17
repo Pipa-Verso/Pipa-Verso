@@ -1,0 +1,11 @@
+import bpy, sys
+src = open(r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/Animacoes/CMU/exportar_pose_json.py", encoding="utf-8").read()
+DEDOS = [f"{l}Hand{d}{k}" for l in ("Left", "Right") for d in ("Thumb", "Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3)]
+x = '"RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]'
+src = src.replace(x, x + ' + ' + repr(DEDOS))
+R = r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/PipaVerse-Unity63/Assets/PipaVerse/Resources/"
+for ac, sai in (("chute_APROVADA", "pose_chute.json"), ("reacao_cambalear_APROVADA", "pose_reacao_cambalear.json"),
+                ("reacao_cair_APROVADA", "pose_reacao_cair.json"), ("reacao_levantar_APROVADA", "pose_reacao_levantar.json")):
+    sys.argv = ["blender", "--", R + sai, ac]
+    exec(compile(src, "exportar_pose_json.py", "exec"), {"__name__": "__main__"})
+bpy.data.objects["Genies"].animation_data.action = bpy.data.actions["reacao_levantar_APROVADA"]

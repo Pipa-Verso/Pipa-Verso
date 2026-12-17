@@ -1,0 +1,10 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+bio = g["bio"]; PH = g["PH"]
+for f in range(48):
+    e, b, c = g["pose_fadeaway"](f, 48); m = bio.medir()
+    if 12 <= f <= 32:
+        print(f"q{f} IK {e*1000:5.1f} | torn D {m['Right_tornozelo']:+.0f} E {m['Left_tornozelo']:+.0f} | joelho D {m['Right_joelho_flex']:.0f} E {m['Left_joelho_flex']:.0f} | quadril z {PH('Hips').z:.3f} | mão D {tuple(round(v,3) for v in PH('RightHand'))}")
+g["zerar"]()

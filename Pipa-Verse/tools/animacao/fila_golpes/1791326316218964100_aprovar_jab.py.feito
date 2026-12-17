@@ -1,0 +1,7 @@
+import bpy
+a = bpy.data.actions["kb_jab"]; v = bpy.data.actions.get("kb_jab_APROVADA")
+if v: bpy.data.actions.remove(v)
+c = a.copy(); c.name = "kb_jab_APROVADA"; c.use_fake_user = True
+bpy.ops.wm.save_mainfile()
+bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath.replace(".blend", "_kb_jab_aprovado_2026-10-06.blend"), copy=True)
+print("kb_jab_APROVADA travado + cópia")

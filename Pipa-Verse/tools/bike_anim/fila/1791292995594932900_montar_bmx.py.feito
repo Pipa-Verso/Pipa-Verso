@@ -1,0 +1,42 @@
+# Junta as peças de cada BMX (Bike.blend, 4 cores) num Empty "BMX_<cor>", escala real (aro 20: roda de 0,508 m) e origem
+# no chão sob o eixo do pedivela, frente para -Y (igual ao avatar). As quatro ficam lado a lado perto do avatar; a bike
+# antiga (BikeTest) é escondida.
+import bpy
+from mathutils import Vector, Matrix
+col = bpy.data.collections["BMX"]
+ESC = 0.508 / 1.778
+CORES = {"Azul": 0.0, "Vermelha": 2.18, "Lilas": 4.30, "Preta": -2.11}
+G = bpy.data.objects["Genies"]; O = G.matrix_world.translation.copy(); O.z = 0
+for o in bpy.data.collections["Bike"].objects: o.hide_set(True)
+def centro_x(o):
+    cs = [o.matrix_world @ Vector(c) for c in o.bound_box]; return sum(c.x for c in cs) / 8
+pecas = {k: [] for k in CORES}
+for o in col.objects:
+    if o.type != 'MESH': continue
+    cx = centro_x(o)
+    k = min(CORES, key=lambda c: abs(CORES[c] - cx))
+    pecas[k].append(o)
+desloc = {"Azul": 0.0, "Vermelha": -1.2, "Lilas": -2.4, "Preta": 1.6}
+for cor, lista in pecas.items():
+    raiz = bpy.data.objects.get("BMX_" + cor)
+    if raiz is None:
+        raiz = bpy.data.objects.new("BMX_" + cor, None); col.objects.link(raiz)
+    # eixo do pedivela: centro da coroa ("Dental wheel")
+    coroa = [o for o in lista if o.name.startswith("Dental wheel")][0]
+    cc = sum((coroa.matrix_world @ Vector(c) for c in coroa.bound_box), Vector()) / 8
+    piso = min(min((o.matrix_world @ Vector(c)).z for c in o.bound_box) for o in lista if "Wheel" in o.name)
+    base = Vector((CORES[cor], cc.y, piso))
+    raiz.matrix_world = Matrix.Identity(4)
+    for o in lista:
+        mw = o.matrix_world.copy()
+        o.parent = raiz; o.matrix_parent_inverse.identity()
+        o.matrix_world = Matrix.Scale(ESC, 4) @ Matrix.Translation(-base) @ mw
+    raiz.location = O + Vector((desloc[cor], 0, 0))
+    print(cor, len(lista), "peças; eixo do pedivela (escala real) a", round((cc.z - piso) * ESC, 3), "m do chão")
+bpy.context.view_layer.update()
+r = bpy.data.objects["BMX_Azul"]
+def mm(o):
+    cs = [o.matrix_world @ Vector(c) for c in o.bound_box]; return [round(min(c.z for c in cs) - O.z, 3), round(max(c.z for c in cs) - O.z, 3)]
+for o in r.children:
+    if o.type == 'MESH': print("  ", o.name, "z", mm(o))
+bpy.ops.wm.save_mainfile()

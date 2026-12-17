@@ -1,0 +1,10 @@
+import bpy
+A = bpy.data.actions
+velha = A["kb_guarda_APROVADA"]; velha.name = "kb_guarda_APROVADA_joelho_aberto_0610"; velha.use_fake_user = True
+c = A["kb_guarda_nova"].copy(); c.name = "kb_guarda_APROVADA"; c.use_fake_user = True
+v = A.get("kb_circular_APROVADA")
+if v: A.remove(v)
+c = A["kb_circular"].copy(); c.name = "kb_circular_APROVADA"; c.use_fake_user = True
+bpy.ops.wm.save_mainfile()
+bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath.replace(".blend", "_kb_guarda2_circular_aprovados_2026-10-07.blend"), copy=True)
+print("travados:", sorted(a.name for a in A if a.name.startswith("kb_") and "APROVADA" in a.name))

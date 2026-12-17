@@ -1,0 +1,21 @@
+import bpy, json, itertools
+g = {"__name__": "__main__", "SO_DEFINIR": True}
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/busca_pega.py"
+src = open(f, encoding="utf-8").read(); src = src[:src.index("import os\n_PB")]
+exec(compile(src, f, "exec"), g)
+colocar_mao = g["colocar_mao"]; medir = g["medir"]; pulso = g["pulso"]; Mp = g["Mp"]
+PJ = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/pega_borda.json"
+prm0 = json.load(open(PJ))
+for l in ("Left", "Right"):
+    best = None
+    for c1, c2, incl, dz, dn, giro in itertools.product((15, 25, 35), (30, 45, 60), (0, 15, 30), (-0.08, -0.07, -0.06, -0.05, -0.04, -0.03), (-0.035, -0.025, -0.015), (-40, -20, 0)):
+        p = dict(prm0[l], curva=(c1, c2, int(c2 * 0.7)), dz=dz, dn=dn, giro=giro, incl=incl)
+        colocar_mao(l, Mp, p); cruz, pz, polz, npnt, npol = medir(l)
+        if sum(cruz.values()) or pz is None or not (0.003 <= pz <= 0.012): continue
+        tw, bd = pulso(l)
+        if bd > 32: continue
+        sc_ = (c1 + c2, bd)
+        if best is None or sc_ < best[0]: best = (sc_, p, pz, tw, bd)
+    if best: print(l, "dobra dos dedos", best[1]["curva"], "pontas a", round(best[2] * 1000, 1), "mm; torção", round(best[3]), "dobra pulso", round(best[4]), best[1]); prm0[l] = best[1]
+    else: print(l, "nenhuma combinação com contato e sem atravessar")
+json.dump(prm0, open(PJ, "w"))

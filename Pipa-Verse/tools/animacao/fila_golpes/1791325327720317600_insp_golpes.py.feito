@@ -1,0 +1,5 @@
+import bpy
+G = bpy.data.objects["Genies"]
+print("ações:", sorted(a.name for a in bpy.data.actions if not a.name.startswith(("barbearia",)))[:60])
+print("cena objs:", [o.name for o in bpy.context.scene.objects if o.visible_get()][:30])
+print("Genies em", tuple(round(x, 3) for x in G.matrix_world.translation), "ação ativa", G.animation_data.action.name if G.animation_data and G.animation_data.action else None)

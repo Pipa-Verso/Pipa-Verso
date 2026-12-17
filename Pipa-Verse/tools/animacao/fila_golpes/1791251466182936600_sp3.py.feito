@@ -1,0 +1,8 @@
+import bpy
+from mathutils import Vector
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; sc.frame_set(0); sc.frame_start, sc.frame_end = 0, 59
+w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sp.shading.type = 'MATERIAL'
+rv.view_location = G.matrix_world @ G.pose.bones["Hips"].head + Vector((0, 0, 0.15)); rv.view_distance = 1.8
+rv.view_rotation = Vector((0.35, -1, 0.2)).normalized().to_track_quat('Z', 'Y')
+bpy.ops.wm.save_mainfile()

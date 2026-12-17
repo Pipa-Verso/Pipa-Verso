@@ -1,0 +1,20 @@
+11:06:33 | INFO: Data are loaded, start creating Blender stuff
+11:06:33 | INFO: Blender create Mesh node Folhas01_Folhas01_0
+11:06:33 | INFO: Blender create Mesh node Tronco_Tronco_0
+11:06:34 | INFO: glTF import finished in 0.34s
+ArvGLB_folhas                      tam   5.65   5.33   7.00  (h orig 8566.453, esc 0.0008)  faces 13107  mats ['Folhas01.002', 'Tronco.002']
+11:06:34 | INFO: Data are loaded, start creating Blender stuff
+11:06:34 | INFO: Blender create Mesh node Palm Leaves_Palm Tree by 00amza_0
+11:06:34 | INFO: Blender create Mesh node Palm Stem_Palm Tree by 00amza_0
+11:06:34 | INFO: glTF import finished in 0.22s
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\centro\fila_centro.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\centro\fila\1791209193534489300_prep_biblioteca2.py", line 67, in <module>
+    importa_unico(os.path.join(A, "palm_tree_png_realistic.glb"), "ArvGLB_palmeira", 9.0, centro_por=1)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\centro\fila\1791209193534489300_prep_biblioteca2.py", line 54, in importa_unico
+    c = Vector((sum(v.x for v in pts) / len(pts), sum(v.y for v in pts) / len(pts), mn.z))
+                ~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~
+ZeroDivisionError: division by zero

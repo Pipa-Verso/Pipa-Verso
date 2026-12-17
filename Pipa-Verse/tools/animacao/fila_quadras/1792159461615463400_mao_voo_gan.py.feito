@@ -1,0 +1,13 @@
+import bpy
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+g["_CX"].clear(); pior = {}
+for f in range(48):
+    e, b, c = g["pose_gancho"](f, 48)
+    if 25 <= f <= 47:
+        for l in ('Right', 'Left'):
+            d = g["contato_mao"](l, b) * 1000
+            if l not in pior or d < pior[l][0]: pior[l] = (d, f)
+print("menor distância mão–bola no voo:", {l: f"{d:+.0f} mm q{f}" for l, (d, f) in pior.items()})
+g["zerar"]()

@@ -1,0 +1,10 @@
+Genies (4.0, 48.0996, 0.0) rot (0.0, -0.0, 0.0)
+BMX (4.027, 48.0032, 0.6179) parent None act bmx_hop_180_bike
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\bike_anim\fila_manobras.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\bike_anim\fila_manobras\1792281744328538200__pos.py", line 6, in <module>
+    for fc in a.fcurves: print(fc.data_path, fc.array_index, [round(k.co[1],4) for k in fc.keyframe_points][:3])
+              ^^^^^^^^^
+AttributeError: 'Action' object has no attribute 'fcurves'

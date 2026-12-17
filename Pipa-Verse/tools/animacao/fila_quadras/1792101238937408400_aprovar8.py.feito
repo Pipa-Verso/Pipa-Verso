@@ -1,0 +1,12 @@
+import bpy, sys
+_tm = sys.modules.get("_bq_player")
+if _tm: _tm.acao = None
+G = bpy.data.objects["Genies"]; G.delta_location = (0, 0, 0); bpy.data.objects["BolaBasquete"].delta_location = (0, 0, 0)
+for n in ("bq_rebote", "bola_bq_rebote", "bq_roubo", "bola_bq_roubo"):
+    a = bpy.data.actions[n]; nome = n + "_APROVADA"
+    old = bpy.data.actions.get(nome)
+    if old: bpy.data.actions.remove(old)
+    c = a.copy(); c.name = nome; c.use_fake_user = True
+bpy.ops.wm.save_mainfile()
+bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath.replace("quadras_genies.blend", "quadras_genies_rebote_roubo_aprovado_2026-10-15.blend"), copy=True)
+print("salvo", sorted(a.name for a in bpy.data.actions if a.name.endswith("_APROVADA") and a.name.startswith("bq_")))

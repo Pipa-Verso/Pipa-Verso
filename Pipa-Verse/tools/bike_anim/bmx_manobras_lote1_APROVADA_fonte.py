@@ -1,0 +1,508 @@
+# MANOBRAS DA BMX (17/10/2026, Eduardo: "faça as animações ... da bike" — catálogo Bike.Catalogo, lote 1).
+# Gerador ÚNICO da família, derivado do bmx_bunnyhop_APROVADA (só lendo): mesmas medidas da BMX azul, mão fechada na
+# manopla, pé no pedal com a lei do tornozelo e contato da sola pela malha, pedais nivelados com o pé direito na frente.
+# Cada manobra é um ROTEIRO (chaves Catmull-Rom): quadril no mundo, inclinação do tronco, giro da bike em volta do contato
+# de uma roda (pitch), voo de gravidade real, giro do conjunto no ar (yaw), inclinação lateral (roll), guidão (steer),
+# mão solta e pé solto. Conferências DENTRO do gerador, em TODOS os quadros: Biomecanica (todas as juntas), tornozelo,
+# torção do antebraço repartida nos ForeArmTwist (≤ 36° por junta), membro × corpo / membro × membro (colisao.py),
+# corpo × peças da BMX pela malha (manoplas e pedais = contatos de propósito, fora), sola × pedal, tremor.
+# Grava SÓ ações novas bmx_<id> (corpo) + bmx_<id>_bike (BMX_Azul) [+ bmx_<id>_guidao_<peça> quando o guidão vira].
+# Uso: MANOBRA_G = "manual"; exec(open(este arquivo).read())
+import bpy, math
+from mathutils import Vector, Matrix, Quaternion
+from mathutils.bvhtree import BVHTree
+SPRINT = r"D:\Pipa Verse\Pipa-Verse\tools\bike_anim\pedalar_bmx_sprint_APROVADA_fonte.py"
+_s = open(SPRINT, encoding="utf-8").read()
+_base = _s[:_s.index("DEDOS = None; LOG = []")]
+_pecas = _s[_s.index("# ---- peças da BMX azul"):_s.index("def pecas_bmx(th, fr):")]
+exec(compile(_base, SPRINT, "exec"), globals())
+MAN = globals()["MANOBRA_G"]; NOME = "bmx_" + MAN; G_ACEL = 9.81; FPS = 30
+
+
+def cr(keys, f, i=1):
+    """Catmull-Rom nas chaves (quadro, v1, v2...): velocidade contínua; patamar segura parado."""
+    ks = [(k[0], k[i]) for k in keys]
+    if f <= ks[0][0]: return ks[0][1]
+    if f >= ks[-1][0]: return ks[-1][1]
+    for j in range(len(ks) - 1):
+        if ks[j][0] <= f <= ks[j + 1][0]: break
+    p0 = ks[max(0, j - 1)]; p1 = ks[j]; p2 = ks[j + 1]; p3 = ks[min(len(ks) - 1, j + 2)]
+    t = (f - p1[0]) / (p2[0] - p1[0])
+    m1 = (p2[1] - p0[1]) / max(1e-6, (p2[0] - p0[0])) * (p2[0] - p1[0])
+    m2 = (p3[1] - p1[1]) / max(1e-6, (p3[0] - p1[0])) * (p2[0] - p1[0])
+    if p1[1] == p2[1]: m1 = m2 = 0.0
+    t2, t3 = t * t, t * t * t
+    return (2 * t3 - 3 * t2 + 1) * p1[1] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[1] + (t3 - t2) * m2
+
+
+def ss(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
+
+
+# ---------------------------------------------------------------- roteiros
+# QUAD (q, y, z): quadril no mundo em relação ao chão sob o pedivela (+y = para trás); INC: fração da inclinação do tronco
+# do pedalar em pé; PITCH graus (+ = frente sobe) em volta do contato da roda PIVO; VOO (decola, pousa) da roda PIVO… e o
+# conjunto; YAW graus (giro no ar); ROLL graus (+ = bike para a esquerda); LAT m (quadril para a esquerda); STEER graus;
+# MAO / PE: {lado: chaves (q, peso 0..1)}; SEGUE: quanto o corpo acompanha o pitch; LACO: ciclo (último = primeiro).
+# Bunny hop aprovado (referência dos saltos): QUAD/INC/PITCH/VOO abaixo em HOP.
+HOP = dict(QUAD=[(0, 0.12, 0.88), (7, 0.12, 0.88), (11, 0.15, 0.80), (15, 0.37, 0.94), (19, 0.28, 1.12), (24, 0.14, 1.15),
+                 (29, 0.12, 1.02), (33, 0.11, 0.84), (41, 0.12, 0.88)],
+           INC=[(0, 1.0), (7, 1.0), (11, 1.25), (15, 0.45), (19, 1.15), (24, 1.0), (29, 0.9), (33, 1.1), (41, 1.0)],
+           PITCH=[(0, 0.0), (11, 0.0), (15, 20.0), (19, 15.0), (24, 0.0), (28, -2.0), (31, 0.0), (41, 0.0)],
+           VOO=(16, 31), N=42)
+
+
+def esticar_hop(voo_q, extra_alto=0.0):
+    """Bunny hop com o voo esticado para voo_q quadros (giros pedem mais tempo no ar): as chaves do voo e do pouso andam."""
+    d = voo_q - (HOP["VOO"][1] - HOP["VOO"][0])
+    def mv(ks):
+        out = []
+        for k in ks:
+            q = k[0]
+            if q > 16: q = q + d if q >= 24 else 16 + (q - 16) * (voo_q / 15.0)
+            out.append((round(q, 2),) + tuple(k[1:]))
+        return out
+    quad = [(q, y, z + (extra_alto * ss(1 - abs((q - (16 + voo_q / 2)) / (voo_q / 2))) if 16 < q < 16 + voo_q else 0.0)) for q, y, z in mv(HOP["QUAD"])]
+    return dict(QUAD=quad, INC=mv(HOP["INC"]), PITCH=mv(HOP["PITCH"]), VOO=(16, 16 + voo_q), N=HOP["N"] + d)
+
+
+R = {}
+# manual: equilíbrio na roda de trás, sem pedalar — quadril baixo e para trás, braços estendidos, joelhos dobrados
+# (a frente é segurada pelo peso do quadril atrás do eixo de trás; o equilíbrio é fino: ±1,5° de pitch, quadril ±1 cm).
+R["manual"] = dict(N=41, LACO=True, PIVO="tras",
+                   QUAD=lambda f: (0.30 + 0.010 * math.sin(2 * math.pi * f / 40), 1.00 - 0.006 * math.sin(2 * math.pi * f / 40 + 0.8)),
+                   INC=lambda f: 0.5, PITCH=lambda f: 18.0 + 1.5 * math.sin(2 * math.pi * f / 40 + 0.5), SEGUE=0.6)
+# nose manual: na roda da frente, traseira no ar; quadril à frente sobre o guidão, cotovelos dobrados absorvendo
+R["nose_manual"] = dict(N=41, LACO=True, PIVO="frente",
+                        QUAD=lambda f: (-0.04 - 0.010 * math.sin(2 * math.pi * f / 40), 0.97 + 0.006 * math.sin(2 * math.pi * f / 40 + 0.8)),
+                        INC=lambda f: 1.15, PITCH=lambda f: -9.0 - 1.2 * math.sin(2 * math.pi * f / 40 + 0.5), SEGUE=0.5)
+# endo (pesquisa: chega devagar com pedais nivelados, mergulha os joelhos, freia a frente empurrando o guidão, cabeça sobre a
+# roda da frente; a traseira sobe e o corpo controla a altura; sai jogando o peso para trás): pedivela sobe para ~0,55 m e vai
+# 16 cm à frente no pico (−24°), então o quadril vai para a frente e para cima junto
+R["endo"] = dict(N=50, PIVO="frente",
+                 QUAD=[(0, 0.12, 0.88), (6, 0.10, 0.88), (10, 0.04, 0.85), (18, -0.24, 1.03), (24, -0.31, 1.06), (30, -0.30, 1.05),
+                       (38, -0.02, 0.92), (44, 0.10, 0.87), (49, 0.12, 0.88)],
+                 INC=[(0, 1.0), (6, 1.0), (10, 1.1), (18, 1.0), (24, 0.95), (30, 0.95), (38, 1.05), (44, 1.0), (49, 1.0)],
+                 PITCH=[(0, 0.0), (8, 0.0), (18, -14.0), (24, -18.0), (30, -17.5), (38, -5.0), (42, 0.0), (49, 0.0)], SEGUE=0.2)
+# track stand (pesquisa: guidão 30–45° para o lado do pé da frente, pedais nivelados, pressão no pedal da frente, olhar
+# adiante): parado, em pé, micro-balanço de lado
+R["track_stand"] = dict(N=41, LACO=True, PIVO="tras",
+                        QUAD=lambda f: (0.0, 0.90), INC=lambda f: 0.9, PITCH=lambda f: 0.0, SEGUE=0.0,
+                        ROLL=lambda f: 1.6 * math.sin(2 * math.pi * f / 40),
+                        LAT=lambda f: -0.014 * math.sin(2 * math.pi * f / 40 + 0.4),
+                        STEER=lambda f: -25.0 + 2.0 * math.sin(2 * math.pi * f / 40 + 1.2))
+_h180 = esticar_hop(15)
+R["hop_180"] = dict(_h180, PIVO="tras", SEGUE=0.6, YAW=[(0, 0.0), (15, 0.0), (17, 6.0), (24, 95.0), (31, 175.0), (33, 180.0), (_h180["N"] - 1, 180.0)])
+_h360 = esticar_hop(17, extra_alto=0.07)
+R["hop_360"] = dict(_h360, PIVO="tras", SEGUE=0.6, YAW=[(0, 0.0), (12, 0.0), (16, 40.0), (24, 200.0), (31, 350.0), (33, 360.0), (_h360["N"] - 1, 360.0)])
+R["one_hander"] = dict(HOP, PIVO="tras", SEGUE=0.6, MAO={"Right": [(0, 0.0), (19, 0.0), (23, 1.0), (26, 1.0), (31, 0.0), (41, 0.0)]})
+R["one_footer"] = dict(HOP, PIVO="tras", SEGUE=0.6, PE={"Left": [(0, 0.0), (17, 0.0), (22, 1.0), (25, 1.0), (30, 0.0), (41, 0.0)]})
+
+RT = dict(R[MAN], **globals().get("RT_G", {})); N = RT["N"]; LACO = RT.get("LACO", False)
+
+
+def chave(nome, f, i=1, padrao=0.0):
+    v = RT.get(nome)
+    if v is None: return padrao
+    if callable(v):
+        r = v(f); return r[i - 1] if isinstance(r, tuple) else r
+    return cr(v, f, i)
+
+
+def peso(dic, l, f):
+    ks = RT.get(dic, {}).get(l)
+    return 0.0 if not ks else max(0.0, min(1.0, cr(ks, f)))
+
+
+VOO = RT.get("VOO")
+
+
+def altura_voo(f):
+    """Parábola de gravidade real (como no bunny hop aprovado): decola em VOO[0], pousa em VOO[1]."""
+    if not VOO: return 0.0
+    a, b = VOO
+    if f <= a or f >= b: return 0.0
+    T = (b - a) / FPS; t = (f - a) / FPS; v0 = G_ACEL * T / 2
+    return (v0 * t - G_ACEL * t * t / 2) * ss((f - a) / 3.0) * ss((b - f) / 2.0)
+
+
+# ---------------------------------------------------------------- bike: pitch em volta do contato, voo, roll, yaw
+for _o in [bpy.data.objects["BMX_Azul"]] + list(bpy.data.objects["BMX_Azul"].children):
+    if _o.animation_data and _o.animation_data.action: _o.animation_data.action.use_fake_user = True
+_BR = bpy.data.objects["BMX_Azul"]
+if _BR.animation_data: _BR.animation_data.action = None
+_BR.location = (O.x, O.y, 0.0); bpy.context.view_layer.update()   # a BMX no lugar do corpo (o empurrar a deixou de lado)
+exec(compile(_pecas, SPRINT, "exec"), globals())     # BR, BR0, PECAS, M0, CR_W (repouso FIXO gravado)
+for n in ('BMX_Vermelha', 'BMX_Lilas', 'BMX_Preta'):
+    if bpy.data.objects.get(n): bpy.data.objects[n].hide_set(True)
+_rb = CR_W[[n for n in CR_W if n.startswith("Back")][0]]
+_rf = CR_W[[n for n in CR_W if n.startswith("Front")][0]]
+CONTATO = {"tras": Vector((O.x, _rb.y, O.z)), "frente": Vector((O.x, _rf.y, O.z))}
+MEIO = Vector((O.x, (_rb.y + _rf.y) / 2, O.z))
+PIVO = CONTATO[RT.get("PIVO", "tras")]
+
+
+def B4(f):
+    """Bike no quadro f SEM o giro do conjunto (yaw)."""
+    p = math.radians(chave("PITCH", f)); h = altura_voo(f); ro = math.radians(chave("ROLL", f))
+    Rp = Matrix.Translation(PIVO) @ Matrix.Rotation(p, 4, EIXO) @ Matrix.Translation(-PIVO)
+    Rr = Matrix.Translation(O) @ Matrix.Rotation(-ro, 4, F) @ Matrix.Translation(-O)     # + = topo para a esquerda (como o sprint)
+    return Matrix.Translation(U * h) @ Rp @ Rr
+
+
+def Y4(f):
+    """Giro do conjunto (bike + corpo) em volta da vertical pelo meio da bike."""
+    return Matrix.Translation(MEIO) @ Matrix.Rotation(math.radians(chave("YAW", f)), 4, 'Z') @ Matrix.Translation(-MEIO)
+
+
+def Bf(f): return Y4(f) @ B4(f)
+
+
+# guidão: Bars, Stem, Forks, roda da frente, manoplas, pegs da frente giram no eixo da caixa de direção
+FRENTE = [n for n in PECAS if n.startswith(("Bars", "Stem", "Forks", "Front", "Grip", "Silver")) or n in ("Peg.002", "Peg.003")]
+def _cen(n): bb = [M0[n] @ Vector(c) for c in PECAS[n].bound_box]; return sum(bb, Vector()) / 8
+_stem = _cen("Stem"); _hub = _cen("Front Wheel")
+EIXO_DIR = (_stem - _hub).normalized()
+
+
+STEER0 = False                               # True só para calcular a mão fechada (dedos) com o guidão reto
+
+
+def Rs4(f):
+    a = 0.0 if STEER0 else math.radians(chave("STEER", f))
+    return Matrix.Translation(_stem) @ Matrix.Rotation(a, 4, EIXO_DIR) @ Matrix.Translation(-_stem)
+
+
+# ---------------------------------------------------------------- conferidores
+exec(open(r"D:\Pipa Verse\Pipa-Verse\tools\animacao\biomecanica.py", encoding="utf-8").read())
+CORPO = bpy.data.objects["Default"]
+PH = P; W = G.matrix_world
+exec(open(r"D:\Pipa Verse\Pipa-Verse\tools\animacao\colisao.py", encoding="utf-8").read())
+PB = G.pose.bones; Minv = G.matrix_world.inverted()
+
+
+def rot_w(b): return (W @ PB[b].matrix).to_3x3().normalized()
+def girar_w(b, q):
+    mm = W @ PB[b].matrix; M_ = (q.to_matrix() @ rot_w(b)).to_4x4(); M_.translation = mm.translation; PB[b].matrix = Minv @ M_; upd()
+def torcao_par(a, b):
+    ra = G.data.bones[a].matrix_local.to_3x3().normalized(); rb = G.data.bones[b].matrix_local.to_3x3().normalized()
+    q = ((ra.inverted() @ rb).inverted() @ rot_w(a).inverted() @ rot_w(b)).to_quaternion(); t = math.degrees(2 * math.atan2(q.y, q.w)); return (t + 180) % 360 - 180
+def distribuir_torcao(l):
+    """Torção antebraço→mão repartida nos ForeArmTwist1-3 (¼ ½ ¾) e a mão volta à orientação de antes."""
+    TW = [f'{l}ForeArmTwist{k}Bind' for k in (1, 2, 3)]; PAR = [(l + 'ForeArm', TW[0]), (TW[0], TW[1]), (TW[1], TW[2]), (TW[2], l + 'Hand')]
+    Mh_ = Wm(l + "Hand")
+    for b in TW: PB[b].rotation_mode = 'QUATERNION'; PB[b].rotation_quaternion = (1, 0, 0, 0); PB[b].location = (0, 0, 0)
+    upd(); t = torcao_par(l + 'ForeArm', l + 'Hand'); fa = (P(l + 'Hand') - P(l + 'ForeArm')).normalized(); melhor = None
+    for sg in (1, -1):
+        for b in TW: PB[b].rotation_quaternion = (1, 0, 0, 0)
+        upd()
+        for b, fr in zip(TW, (0.25, 0.5, 0.75)): girar_w(b, Quaternion(fa, math.radians(t * fr * sg)))
+        setW(l + "Hand", Mh_)
+        pior = max(abs(torcao_par(a, b)) for a, b in PAR)
+        if melhor is None or pior < melhor[0]: melhor = (pior, sg)
+    for b in TW: PB[b].rotation_quaternion = (1, 0, 0, 0)
+    upd()
+    for b, fr in zip(TW, (0.25, 0.5, 0.75)): girar_w(b, Quaternion(fa, math.radians(t * fr * melhor[1])))
+    setW(l + "Hand", Mh_)
+    return t, melhor[0]
+
+
+DEDOS = None; LOG = []; AJ = {}; DIAG = {}; CORR = {}; SOBE = {}
+for pb in G.pose.bones: pb.matrix_basis.identity()
+upd()
+bio = Biomecanica(G)
+BRACO = {l: (P(l + "ForeArm") - P(l + "Arm")).length + (P(l + "Hand") - P(l + "ForeArm")).length + 0.10 for l in ("Left", "Right")}
+LBRACO = {l: (P(l + "ForeArm") - P(l + "Arm")).length + (P(l + "Hand") - P(l + "ForeArm")).length for l in ("Left", "Right")}
+_GR = {gr.index: gr.name for gr in CORPO.vertex_groups}
+VPE = {l: [v.index for v in CORPO.data.vertices if v.groups and _GR[max(v.groups, key=lambda x: x.weight).group].startswith((l + "Foot", l + "Toe"))] for l in ("Left", "Right")}
+TH0 = min([(pedal_b("Right", th).y, th) for th in (math.pi / 2, -math.pi / 2)])[1]     # pé direito na frente (frente = −y)
+
+
+def pedal_w(l, f): return Bf(f) @ pedal_b(l, TH0)
+
+
+def folga_sola(l, f):
+    """Sola mais baixa sobre a área do pedal menos o topo do pedal, no referencial da bike (m): + flutua, − entra."""
+    Bi = Bf(f).inverted(); c = pedal_b(l, TH0); topo = c.z + 0.0115
+    dg = bpy.context.evaluated_depsgraph_get(); m = CORPO.evaluated_get(dg).to_mesh(); M = CORPO.matrix_world
+    pts = [Bi @ (M @ m.vertices[i].co) for i in VPE[l]]
+    zs = [p.z for p in pts if abs(p.x - c.x) < 0.047 and abs(p.y - c.y) < 0.039]
+    CORPO.evaluated_get(dg).to_mesh_clear()
+    return (min(zs) - topo) if zs else None
+
+
+def pose(f):
+    """Corpo no quadro f (sem o yaw; o yaw gira o conjunto no fim, rígido)."""
+    global DEDOS
+    for pb in G.pose.bones: pb.matrix_basis.identity()
+    upd()
+    B = B4(f); Rb_ = B.to_3x3(); inc = chave("INC", f, padrao=1.0); RS = Rs4(f); RS3 = RS.to_3x3()
+    hy, hz = chave("QUAD", f, 1), chave("QUAD", f, 2)
+    Mh = Wm("Hips"); Mh.translation = O + Vector((0.0, hy, hz)) + L * chave("LAT", f) + CORR.get(f, Vector()) + U * SOBE.get(f, 0.0); setW("Hips", Mh)
+    pit = math.radians(chave("PITCH", f)); seg = RT.get("SEGUE", 0.6)
+    rotW("Hips", Quaternion(EIXO, seg * pit))
+    rotW("Hips", Quaternion(EIXO, math.radians(-INCL_TRONCO[0] * inc)))
+    rotW("Spine1", Quaternion(EIXO, math.radians(-INCL_TRONCO[1] * inc)))
+    rotW("Spine2", Quaternion(EIXO, math.radians(-INCL_TRONCO[2] * inc)))
+    ro = chave("ROLL", f)
+    if ro: rotW("Spine1", Quaternion(F, math.radians(-0.6 * ro)))          # o tronco fica mais na vertical que a bike
+    st = chave("STEER", f)
+    if st: rotW("Spine2", Quaternion(U, math.radians(0.25 * st)))          # ombros acompanham o guidão virado
+    msol = {l: ss(peso("MAO", l, f)) for l in ("Left", "Right")}
+    psol = {l: ss(peso("PE", l, f)) for l in ("Left", "Right")}
+    # alcance real do braço (só das mãos que seguram): o quadril vai na direção da manopla o que faltar
+    DIAG["falta"] = 0.0; DIAG["vec"] = Vector()
+    for _ in range(6):
+        falta = 0.0; dirs = Vector()
+        for l in ("Left", "Right"):
+            if msol[l] > 0.01: continue
+            ombro = P(l + "Arm"); alvo_m = B @ (RS @ (O + MANOPLA[l])) - (Rb_ @ (-U)) * (R_MANOPLA + 0.024)
+            d = alvo_m - ombro; dmax = BRACO[l] * 0.97
+            if d.length > dmax: falta = max(falta, d.length - dmax); dirs += d.normalized()
+        if falta < 0.002: break
+        DIAG["falta"] += falta; DIAG["vec"] += dirs.normalized() * falta
+        Mh = Wm("Hips"); Mh.translation = Mh.translation + dirs.normalized() * falta; setW("Hips", Mh)
+    olhar = 14 + 0.5 * (sum(INCL_TRONCO) * inc - 30) - math.degrees(seg * pit) * 0.7
+    rotW("Neck", Quaternion(EIXO, math.radians(olhar)))
+    rotW("Head", Quaternion(EIXO, math.radians(12 + 0.5 * (sum(INCL_TRONCO) * inc - 30))))
+    pf = bio.medir()["pescoco_flex"]
+    if pf < -86.0: rotW("Neck", Quaternion(EIXO, math.radians(-(-86.0 - pf))))        # extensão do pescoço no limite humano
+    yaw_v = math.radians(chave("YAW", f)); yaw_d = (chave("YAW", f + 1) - chave("YAW", f - 1)) * 0.5
+    if abs(yaw_d) > 0.1: rotW("Neck", Quaternion(U, math.radians(max(-18, min(18, yaw_d * 1.6)))))   # a cabeça puxa o giro
+    info = {}
+    for l in ("Left", "Right"):
+        fora = L if l == "Left" else -L
+        phi = 10.0
+        bola_p = B @ pedal_b(l, TH0) + Rb_ @ (U * (0.025 + AJ.get((f, l), 0.0)))
+        w = psol[l]
+        bola_l = B @ (pedal_b(l, TH0) + fora * 0.22 - F * 0.08 + U * 0.06)   # pé solto: para trás, para cima e um pouco para fora (passa por fora do pedivela)
+        bola = bola_p.lerp(bola_l, w)
+        polo = P(l + "UpLeg") + Rb_ @ (F * 0.6 + fora * ((0.16 if l == "Right" else 0.10) + 0.06 * w) + U * 0.25)
+        phi0 = 10.0 + 8.0 * w
+        phi = phi0
+        for _ in range(60):
+            qf = Quaternion(EIXO, math.radians(-phi))
+            tornozelo = bola - Rb_ @ (qf @ PE0[l])
+            e = ik2(l + "UpLeg", l + "Leg", l + "Foot", tornozelo, polo)
+            canela = (P(l + "Foot") - P(l + "Leg")).normalized(); pe = (Rb_ @ (qf @ PE0[l])).normalized()
+            if N0[l] - math.degrees(canela.angle(pe)) >= -18 or phi >= 60: break
+            phi += 1.0
+        Mf = Wm(l + "Foot"); Rn = (Rb_ @ qf.to_matrix() @ RF[l]).to_4x4(); Rn.translation = Mf.translation
+        setW(l + "Foot", Rn @ Matrix.Diagonal(Mf.to_scale().to_4d()))
+        if w > 0.0:
+            # pé solto: a ponta fica no plano da perna (perpendicular à canela, do lado do joelho) e desce 20°
+            hip_, kn_, an_ = P(l + "UpLeg"), P(l + "Leg"), P(l + "Foot"); canela_ = (an_ - kn_).normalized()
+            nrm_ = (kn_ - hip_).cross(an_ - kn_)
+            if nrm_.length > 1e-6:
+                fw_ = nrm_.normalized().cross(canela_).normalized()
+                if fw_.dot(kn_ - (hip_ + an_) * 0.5) < 0: fw_ = -fw_
+                alvo_ = (fw_ * math.cos(math.radians(20)) + canela_ * math.sin(math.radians(20))).normalized()
+                cur_ = (P(l + "ToeBase") - an_).normalized()
+                rotW(l + "Foot", cur_.rotation_difference(cur_.lerp(alvo_, w).normalized()))
+        c = (P(l + "Foot") - P(l + "Leg")).normalized(); fo = (P(l + "ToeBase") - P(l + "Foot")).normalized()
+        info[l] = (round(e, 4), round(N0[l] - math.degrees(c.angle(fo))), round(math.degrees((P(l + "UpLeg") - P(l + "Leg")).angle(P(l + "Foot") - P(l + "Leg")))))
+    erros = {}
+    for l in ("Left", "Right"):
+        fora = L if l == "Left" else -L
+        c = B @ (RS @ (O + MANOPLA[l]))
+        y_t = (Rb_ @ RS3 @ (F - U * 0.35)).normalized(); p_t = Rb_ @ RS3 @ (-U)
+        Rm = quadro_mao(l, y_t, p_t)
+        no = c - p_t * (R_MANOPLA + 0.024)
+        alvo = no - Rm @ OFF[l]
+        w = msol[l]
+        if w > 0.0:
+            # mão solta: o braço abre para o lado e para cima, mão aberta com a palma para baixo
+            ombro = P(l + "Arm"); dirl = (fora * 0.90 + F * 0.35 + U * 0.20).normalized()   # para o lado, um pouco à frente (o tronco está inclinado)
+            alvo_l = ombro + dirl * LBRACO[l] * 0.90
+            Rl = quadro_mao(l, (fora * 0.85 + U * 0.25 + F * 0.25).normalized(), (-U + fora * 0.2).normalized())
+            alvo = alvo.lerp(alvo_l, w) + U * 0.10 * math.sin(math.pi * w)
+            Rm = Rm.to_quaternion().slerp(Rl.to_quaternion(), w).to_matrix()
+        ik2(l + "Arm", l + "ForeArm", l + "Hand", alvo, P(l + "Arm") - U * 0.30 + fora * 0.30 - Rb_ @ F * (0.35 * w))   # braço solto: cotovelo para trás
+        Mh2 = Wm(l + "Hand"); Rn = Rm.to_4x4(); Rn.translation = Mh2.translation
+        setW(l + "Hand", Rn @ Matrix.Diagonal(Mh2.to_scale().to_4d()))
+        erros[l] = round((P(l + "Hand") - alvo).length, 4)
+    if DEDOS is None:
+        for l in ("Left", "Right"): fechar_na_manopla(l, B @ (O + MANOPLA[l]), R_MANOPLA)
+        DEDOS = {n: tuple(G.pose.bones[n].rotation_euler) for n in (f"{l}Hand{d}{k}" for l in ("Left", "Right") for d in ("Thumb", "Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3))}
+    else:
+        for n, e in DEDOS.items():
+            pb = G.pose.bones[n]; pb.rotation_mode = 'XYZ'
+            l = "Left" if n.startswith("Left") else "Right"; k = 1.0 - msol[l]
+            pb.rotation_euler = (e[0] * k, e[1] * k, e[2] * k)
+        upd()
+    torc = {l: distribuir_torcao(l) for l in ("Left", "Right")}
+    # giro do conjunto: o corpo inteiro gira rígido com a bike (o quadril é a raiz de tudo abaixo do Root)
+    if abs(yaw_v) > 1e-6:
+        setW("Hips", Y4(f) @ Wm("Hips"))
+    return info, erros, torc, msol, psol
+
+
+# ---------------------------------------------------------------- peças paradas no repouso, pedivela em TH0
+for n, o in PECAS.items(): o.matrix_world = M0[n]
+upd()
+C_W = O + CENTRO
+_rot = Matrix.Translation(C_W) @ Matrix.Rotation(TH0, 4, 'X') @ Matrix.Translation(-C_W)
+for n in GIRA_PEDIVELA: PECAS[n].matrix_world = _rot @ M0[n]
+for l, n in PEDAIS.items():
+    m = M0[n].copy(); m.translation = M0[n].translation + (pedal_b(l, TH0) - (O + PEDAL0[l])); PECAS[n].matrix_world = m
+upd()
+LOC_PECAS = {n: o.matrix_local.copy() for n, o in PECAS.items()}
+BR_LOC0 = BR0
+
+
+def colocar_bike(f):
+    BR.matrix_world = Bf(f) @ BR0
+    for n, o in PECAS.items():
+        o.matrix_local = (BR0.inverted() @ Rs4(f) @ BR0 @ LOC_PECAS[n]) if (n in FRENTE and RT.get("STEER")) else LOC_PECAS[n]
+    upd()
+
+
+# mão fechada (dedos) calculada uma vez com o guidão reto: a pegada é a mesma na manopla virada
+STEER0 = True; colocar_bike(0); pose(0); STEER0 = False
+
+if globals().get("TESTE_G"):                 # modo de teste: só posa os quadros pedidos e mede (não grava nada)
+    _POL = [tuple(p.vertices) for p in CORPO.data.polygons]
+    for f in TESTE_G:
+        colocar_bike(f); info, erros, torc, msol, psol = pose(f)
+        fs = {l: folga_sola(l, f) for l in ("Left", "Right")}
+        vs = _malha(); arv = BVHTree.FromPolygons(vs, _POL); toq = {}
+        for o in PECAS.values():
+            if o.type != 'MESH' or o.name.startswith(("Grip", "Pedal")): continue
+            for ia, ib in arv.overlap(_bvh_obj(o)):
+                k = (o.name, _DONO[_POL[ia][0]]); toq[k] = toq.get(k, 0) + 1
+        print(f"TESTE q{f}: tornozelo E {info['Left'][1]} D {info['Right'][1]} | joelho E {info['Left'][2]} D {info['Right'][2]} | mãos {erros['Left']*1000:.0f}/{erros['Right']*1000:.0f} mm | sola {fs} | alcance {DIAG['falta']*1000:.0f} mm")
+        print("   bio fora:", bio.fora(bio.medir()), "| colisão:", {k: round(v[0]*1000, 1) for k, v in colisoes().items() if v[0] > 0}, "| bike:", toq)
+    raise RuntimeError("TESTE_FIM (nada gravado)")
+
+# alcance do braço suave (3 passadas, gaussiana σ 1,5 q; em laço a vizinhança dá a volta)
+BR.animation_data_create(); BR.animation_data.action = None
+for o in PECAS.values():
+    if o.animation_data: o.animation_data.action = None
+for passada in range(2):
+    _vec = {}
+    for i in range(N):
+        colocar_bike(i); pose(i); _vec[i] = DIAG["vec"].copy()
+    for i in range(N):
+        acc = Vector(); wsum = 0.0
+        for j in range(N):
+            dj = abs(i - j)
+            if LACO: dj = min(dj, (N - 1) - dj)
+            w = math.exp(-(dj ** 2) / (2 * 1.5 ** 2)); acc += _vec[j] * w; wsum += w
+        CORR[i] = CORR.get(i, Vector()) + acc / wsum * 1.2
+    LOG.append(f"alcance passada {passada} (mm, faltava máx): {max(v.length for v in _vec.values())*1000:.0f}")
+
+# contato da sola quadro a quadro (1 mm de folga) — só pé no pedal
+for i in range(N):
+    colocar_bike(i)
+    for _ in range(12):
+        info, erros, torc, msol, psol = pose(i); mudou = False
+        for l in ("Left", "Right"):
+            if psol[l] > 0.01: AJ[(i, l)] = AJ.get((i - 1, l), 0.0); continue     # pé saindo: mantém a altura do pedal
+            fs = folga_sola(l, i)
+            if fs is not None and abs(fs - 0.001) > 0.001:
+                AJ[(i, l)] = AJ.get((i, l), 0.0) - 0.8 * (fs - 0.001); mudou = True
+        if not mudou: break
+if LACO:                                     # laço: o último quadro é o primeiro
+    for l in ("Left", "Right"): AJ[(N - 1, l)] = AJ.get((0, l), 0.0)
+
+# corpo × selim/canote/quadro: o quadril sobe (1 cm por vez) até sair; depois máximo numa janela de ±3 q e gaussiana
+_POL0 = [tuple(p.vertices) for p in CORPO.data.polygons]
+SELA = [PECAS[n] for n in ("Seat", "Iron Bar", "Frameset") if n in PECAS]
+def toca_sela():
+    vs = _malha(); arv = BVHTree.FromPolygons(vs, _POL0)
+    return any(len(arv.overlap(_bvh_obj(o))) for o in SELA)
+_bruto = {}
+for i in range(N):
+    colocar_bike(i); s_ = 0.0
+    for _ in range(14):
+        SOBE[i] = s_; pose(i)
+        if not toca_sela(): break
+        s_ += 0.01
+    _bruto[i] = s_
+_jan = {}
+for i in range(N):
+    viz = [(j % (N - 1)) if LACO else j for j in range(i - 3, i + 4) if LACO or 0 <= j < N]
+    _jan[i] = max(_bruto[j] for j in viz)
+for i in range(N):
+    acc = 0.0; ws = 0.0
+    for j in range(N):
+        dj = abs(i - j)
+        if LACO: dj = min(dj, (N - 1) - dj)
+        w = math.exp(-(dj ** 2) / (2 * 1.5 ** 2)); acc += _jan[j] * w; ws += w
+    SOBE[i] = max(_jan[i], acc / ws)
+LOG.append("quadril sobe (selim/quadro), cm: " + " ".join(f"q{i}:{SOBE[i]*100:.0f}" for i in range(N) if SOBE[i] > 0.001))
+
+# ---------------------------------------------------------------- grava + confere todos os quadros
+for nm in [NOME, NOME + "_bike"] + [f"{NOME}_guidao_{n}" for n in FRENTE]:
+    a = bpy.data.actions.get(nm)
+    if a: bpy.data.actions.remove(a)
+acao = bpy.data.actions.new(NOME); acao.use_fake_user = True; G.animation_data.action = acao
+BR.animation_data.action = bpy.data.actions.new(NOME + "_bike"); BR.animation_data.action.use_fake_user = True
+BR.rotation_mode = 'XYZ'
+if RT.get("STEER"):
+    for n in FRENTE:
+        o = PECAS[n]; o.animation_data_create(); o.animation_data.action = bpy.data.actions.new(f"{NOME}_guidao_{n}")
+        o.animation_data.action.use_fake_user = True; o.rotation_mode = 'XYZ'
+PECAS_CHECA = [o for n, o in PECAS.items() if o.type == 'MESH' and not n.startswith(("Grip", "Pedal"))]
+_POLYS_ALL = [tuple(p.vertices) for p in CORPO.data.polygons]
+OSSOS_TREMOR = [b.name for b in G.pose.bones if not any(s in b.name for s in ("Thumb", "Index", "Middle", "Ring", "Pinky")) and (not b.name.endswith("Bind") or "ForeArmTwist" in b.name)]
+Q = {}
+PIOR = {"torn_cima": 0, "torn_baixo": 0, "mao": 0.0, "sola_min": 9.0, "sola_max": -9.0, "col_mm": 0.0, "bike": {}, "twist": 0.0, "bio": []}
+_prevq = {}
+for i in range(N):
+    colocar_bike(i)
+    BR.keyframe_insert("location", frame=i); BR.keyframe_insert("rotation_euler", frame=i)
+    if RT.get("STEER"):
+        for n in FRENTE:
+            o = PECAS[n]; o.keyframe_insert("location", frame=i); o.keyframe_insert("rotation_euler", frame=i)
+    info, erros, torc, msol, psol = pose(i)
+    for l in ("Left", "Right"):
+        PIOR["torn_cima"] = min(PIOR["torn_cima"], info[l][1]); PIOR["torn_baixo"] = max(PIOR["torn_baixo"], info[l][1])
+        if msol[l] < 0.01: PIOR["mao"] = max(PIOR["mao"], erros[l])
+        if psol[l] < 0.01:
+            fs = folga_sola(l, i)
+            if fs is not None: PIOR["sola_min"] = min(PIOR["sola_min"], fs); PIOR["sola_max"] = max(PIOR["sola_max"], fs)
+        PIOR["twist"] = max(PIOR["twist"], torc[l][1])
+    for k, v, lim in bio.fora(bio.medir()): PIOR["bio"].append((i, k, v, lim))
+    col = colisoes(); cm = max(c[0] for c in col.values()); PIOR["col_mm"] = max(PIOR["col_mm"], cm * 1000)
+    if cm > 0.002: LOG.append(f"   ! q{i} membro×corpo {cm*1000:.1f} mm " + ", ".join(f"{k} {v[0]*1000:.1f}" for k, v in col.items() if v[0] > 0.002))
+    vs = _malha(); arv = BVHTree.FromPolygons(vs, _POLYS_ALL)
+    for o in PECAS_CHECA:
+        n_ = 0; partes = {}
+        for ia, ib in arv.overlap(_bvh_obj(o)):
+            pt = _PARTE[_POLYS_ALL[ia][0]]; partes[pt] = partes.get(pt, 0) + 1
+        if partes:
+            PIOR["bike"].setdefault(o.name, []).append((i, partes))
+    for pb in G.pose.bones:
+        if pb.name.endswith("Bind") and "ForeArmTwist" not in pb.name: continue
+        if pb.rotation_mode == 'QUATERNION':                  # quaternion contínuo (o giro de 180°/360° não troca de sinal)
+            q_ = pb.rotation_quaternion.copy()
+            if pb.name in _prevq: q_.make_compatible(_prevq[pb.name])
+            pb.rotation_quaternion = q_; _prevq[pb.name] = q_.copy()
+        pb.keyframe_insert("location", frame=i)
+        pb.keyframe_insert("rotation_quaternion" if pb.rotation_mode == 'QUATERNION' else "rotation_euler", frame=i)
+    Q[i] = {b: G.pose.bones[b].matrix_basis.to_quaternion() for b in OSSOS_TREMOR}
+    if i % 5 == 0 or i == N - 1:
+        LOG.append(f"q{i:2d} pitch {chave('PITCH', i):5.1f}° voo {altura_voo(i)*100:4.1f} cm yaw {chave('YAW', i):5.1f}° | tornozelo E {info['Left'][1]:+d}° D {info['Right'][1]:+d}° "
+                   f"joelho E {info['Left'][2]}° D {info['Right'][2]}° | mãos {erros['Left']*1000:.0f}/{erros['Right']*1000:.0f} mm | torção {torc['Left'][1]:.0f}/{torc['Right'][1]:.0f}° | alcance {DIAG['falta']*1000:.0f} mm")
+
+# tremor: 2ª diferença do giro local de cada osso (°/quadro²); manobra planejada acelera de propósito, então o relatório
+# dá o pior osso e o quadro para eu olhar
+tremor = (0.0, "", 0)
+for i in range(1, N - 1):
+    for b in OSSOS_TREMOR:
+        a, m_, c = Q[i - 1][b], Q[i][b], Q[i + 1][b]
+        meio = a.slerp(c, 0.5); d = math.degrees(2 * math.acos(min(1.0, abs(m_.dot(meio))))) * 2
+        if d > tremor[0]: tremor = (d, b, i)
+sc.frame_start = 0; sc.frame_end = N - 1; sc.frame_set(0); sc.render.fps = FPS
+print(f"=== {NOME}: {N} quadros ({N / FPS:.2f} s){' em laço' if LACO else ''} | pivô {RT.get('PIVO')} | voo {VOO}")
+print("\n".join(LOG))
+bike_txt = "nenhuma" if not PIOR["bike"] else "; ".join(f"{k}: q{v[0][0]}–q{v[-1][0]} {v[0][1]}" for k, v in PIOR["bike"].items())
+print(f"RESUMO {NOME}: tornozelo {PIOR['torn_cima']}°…{PIOR['torn_baixo']:+d}° | mão fora da manopla máx {PIOR['mao']*1000:.0f} mm | "
+      f"sola {PIOR['sola_min']*1000:.1f}…{PIOR['sola_max']*1000:.1f} mm | membro×corpo {PIOR['col_mm']:.1f} mm | corpo×bike: {bike_txt} | "
+      f"torção por junta máx {PIOR['twist']:.0f}° | tremor máx {tremor[0]:.1f}°/q² ({tremor[1]} q{tremor[2]})")
+if PIOR["bio"]:
+    juntas = {}
+    for f_, k, v, lim in PIOR["bio"]: juntas.setdefault(k, []).append((f_, v))
+    print("BIOMECÂNICA FORA: " + "; ".join(f"{k} {min(x[1] for x in q):+.0f}…{max(x[1] for x in q):+.0f}° q{min(x[0] for x in q)}–{max(x[0] for x in q)}" for k, q in juntas.items()))
+else:
+    print("BIOMECÂNICA OK — todas as juntas dentro dos limites humanos em todos os quadros")

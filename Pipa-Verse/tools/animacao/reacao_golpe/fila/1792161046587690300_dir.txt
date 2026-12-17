@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\fila_reacao.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\reacao_golpe\fila\1792161046587690300_dir.py", line 2, in <module>
+    _f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/reacao_golpe/reacao.py"; exec(compile(open(_f, encoding="utf-8").read(), _f, "exec"))
+                                                                                                   ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/reacao_golpe/reacao.py", line 178, in <module>
+    X = canais(fr)
+  File "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/reacao_golpe/reacao.py", line 170, in canais
+    X["pe"] = {l: (suave(d["f"], fr), suave(d["l"], fr), (sum(h * math.sin(math.pi * (fr - a) / (b - a)) ** 2 for a, b, h in d["zb"] if a < fr < b) if "zb" in d else max(0.0, suave(d["z"], fr))), sum(h * math.sin(math.pi * (fr - a) / (b - a)) ** 2 for a, b, h in d.get("pb", ()) if a < fr < b), suave(d["y"], fr) if "y" in d else 0.0) for l, d in PES.items()}
+                                                                                                                                                                                     ~^^^^^
+KeyError: 'z'

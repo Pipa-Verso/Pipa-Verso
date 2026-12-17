@@ -1,0 +1,78 @@
+{
+ "pose": "pose_pes_16_carrinho__0x359",
+ "acao": "PES_16_carrinho__0x359_APROVADA",
+ "pasta": "16_carrinho",
+ "variante": "0x359",
+ "principal": false,
+ "animacao": "Carrinho",
+ "clipe_id": "0x359",
+ "fps": 30,
+ "quadros": 40,
+ "contatos": [
+  {
+   "quadro": 10,
+   "parte": "pé D",
+   "vel_parte_rel_quadril_m_s": 1.2,
+   "janela": [
+    8,
+    12
+   ],
+   "origem": "tabela 0x38 do clipe"
+  }
+ ],
+ "fases": [
+  {
+   "fase": "aproximação/apoio",
+   "de": 0,
+   "ate": 1,
+   "duracao_s": 0.033
+  },
+  {
+   "fase": "balanço da perna até o contato",
+   "de": 1,
+   "ate": 10,
+   "duracao_s": 0.3
+  },
+  {
+   "fase": "acompanhamento",
+   "de": 10,
+   "ate": 27,
+   "duracao_s": 0.567
+  },
+  {
+   "fase": "recuperação",
+   "de": 27,
+   "ate": 39,
+   "duracao_s": 0.4
+  }
+ ],
+ "eventos": [
+  {
+   "evento": "preparação: máx. flexão do joelho D",
+   "quadro": 1,
+   "tempo_s": 0.033
+  },
+  {
+   "evento": "contato",
+   "quadro": 10,
+   "tempo_s": 0.333
+  },
+  {
+   "evento": "acompanhamento: máx. flexão do quadril D",
+   "quadro": 27,
+   "tempo_s": 0.9
+  }
+ ],
+ "bola_referencia": {
+  "quadro": 10,
+  "parte": "pé D",
+  "centro": [
+   -0.1365,
+   0.2522,
+   2.0843
+  ],
+  "raio_m": 0.11,
+  "espaco": "armature do avatar (mesmo do 'quadril' do pose), eixos do Unity"
+ },
+ "fonte": "PES 2013 (referência medida), aprovada pelo Eduardo no Blender em 15/10/2026 (futebol_pes_aprovada_2026-10-15.blend)"
+}

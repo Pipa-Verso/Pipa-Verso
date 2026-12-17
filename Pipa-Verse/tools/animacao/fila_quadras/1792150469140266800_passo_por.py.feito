@@ -1,0 +1,10 @@
+import bpy
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; P = G.pose.bones
+G.animation_data.action = bpy.data.actions["bq_por_tras"]
+pos = {l: [] for l in ('RightHand', 'LeftHand')}
+for f in range(36):
+    sc.frame_set(f)
+    for l in pos: pos[l].append((G.matrix_world @ P[l].head).copy())
+for l in pos:
+    st = [(pos[l][(k + 1) % 36] - pos[l][k]).length * 1000 for k in range(36)]
+    print(l, "maior passo", f"{max(st):.0f} mm em q{st.index(max(st))}→", "emenda q35→q0", f"{st[35]:.0f} mm", "| média", f"{sum(st)/36:.0f}")

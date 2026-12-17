@@ -1,0 +1,56 @@
+FONTES FIXAS — 16/10/2026
+=========================
+
+Por quê: às 15h30 de 16/10 uma limpeza do Temp apagou subir_escada_mao_aprovada_fonte.py (scratchpad da sessão
+7af13e26) e quebrou geradores de animações APROVADAS. Agora NENHUM .py de tools\ aponta para o Temp/scratchpad.
+Tudo de que eles dependem está nesta pasta (ou no próprio projeto).
+
+Regra: nunca mais apontar script do projeto para C:\Users\USURIO~2\AppData\Local\Temp\... nem
+C:\Users\Usuário\AppData\Local\Temp\... — copiar o arquivo para cá antes.
+
+O QUE ESTÁ AQUI
+---------------
+1) subir_escada_mao_aprovada_fonte.py   md5 c08356dc7b2f83c08971c31648c46c6a
+   De: C:\Users\USURIO~2\AppData\Local\Temp\claude\C--Users-Usu-rio-Documents-Pipa-Verse\7af13e26-9d13-4f12-807e-58006d789b6f\scratchpad\bl\subir_escada_mao_aprovada_fonte.py
+   (o arquivo tinha sido recolocado no Temp às 16:00 de 16/10; copiado de lá.)
+   Idêntico (mesmo md5) a tools\animacao\base_subir_escada_mao_fonte.py e tools\animacao\gta4_luta\base_esqueleto_fonte.py.
+   Usado (FONTE = ...) por 60 scripts: tools\animacao\ (barbearia_sentado*, escalar_laje_*, golpes*, pular_correndo_*,
+   reacao_cair*, reacao_levantar*, reacoes*, rolar_*, segurar_pipa*), tools\animacao\kb\ (base_luta_* e guarda_viva_*,
+   exceto base_luta.py que já apontava para base_subir_escada_mao_fonte.py) e tools\animacao\gta4_luta\
+   (levantar_costas_*, queda_ko_costas_*, queda_ko_frente_*). Lista completa no _log_trocas.json.
+
+2) tornozelo.py   md5 81a734f4659f361d62c93eb61b1f5777   (medidor/corretor do tornozelo; TZ_ACAO, TZ_APLICAR)
+   De: ...\7af13e26-9d13-4f12-807e-58006d789b6f\scratchpad\bl\tornozelo.py — JÁ TINHA SIDO APAGADO do Temp.
+   RECUPERADO do histórico da sessão 7af13e26 (comando que o criou em 01/10 14:43). Conferido: o conteúdo é igual
+   (byte a byte, fora a quebra de linha final) às duas leituras completas do arquivo feitas em 06/10 e 07/10
+   (sessão 0c4999fc). Não há cópia dele em disco no projeto. Se foi alterado depois de 07/10, essa mudança não foi
+   vista em nenhum histórico.
+   Usado por: tools\animacao\kb\conferir.py
+
+3) mats_unity_all.txt   (lista dos .mat do Unity, para os exportadores reaproveitarem material pelo nome)
+   De: ...\1209818a-bfbb-45d1-b649-fc9ab537aba9\scratchpad\mats_unity_all.txt — o ORIGINAL (03/10, 243 linhas) está PERDIDO.
+   Este aqui foi REGERADO em 16/10 com o mesmo comando original, só lendo arquivos (sem abrir o Unity):
+       find PipaVerse-Unity63/Assets -name "*.mat" | sed 's#^PipaVerse-Unity63/##'
+   Hoje dá 1494 linhas (o projeto Unity tem muito mais materiais que em 03/10, inclusive de pacotes de terceiros),
+   então o exportador pode casar mais materiais pelo nome do que casava em 03/10. Conferir antes de exportar.
+   Usado por: tools\exportar_unity_blender.py, tools\centro\exportar_centro_unity.py, tools\uniao\exportar_cidade_unity.py
+
+4) analise_bugs_mapa\   (pasta de trabalho de tools\analise_bugs_mapa.py: lê unity_dump.json, grava bugs.json)
+   De: ...\1209818a-bfbb-45d1-b649-fc9ab537aba9\scratchpad  (pasta inteira apagada)
+   unity_dump.json está PERDIDO (era gerado no Unity por um dump_unity.cs que só existia no scratchpad).
+   tools\analise_bugs_mapa.py NÃO roda até um novo unity_dump.json ser colocado nesta pasta.
+
+Outro caminho trocado (saída, não fonte):
+   tools\asset-pipeline\_vista.py  FOTO: ...\58f9a34d-...\scratchpad\foto.png  ->  tools\asset-pipeline\foto.png
+
+COMO FOI FEITO
+--------------
+- Em cada script mudou SÓ o texto do caminho dentro do r"..." (mesma linha, mesmo resto da linha, mesma quantidade
+  de linhas, bytes/CRLF/BOM preservados). Nenhuma lógica ou número mudou, inclusive nos *_APROVADA_fonte.py e
+  *aprovada_fonte.py.
+- Cópia de cada arquivo ANTES da troca: backup_antes_caminhos_2026-10-16\<subpasta relativa a tools>\
+- _log_trocas.json (na pasta do backup): arquivo, linha alterada, caminho antigo -> novo.
+- 66 arquivos alterados; os 66 + as 2 fontes desta pasta passam no py_compile.
+- Não mexido: os .py.feito das filas (histórico de comandos já executados) ainda citam o Temp, mas não são usados por
+  nenhum gerador. Os 5 base_reacao*.py e o kb\base_luta.py já apontavam para tools\animacao\base_subir_escada_mao_fonte.py
+  (cópia idêntica) — continuam assim.

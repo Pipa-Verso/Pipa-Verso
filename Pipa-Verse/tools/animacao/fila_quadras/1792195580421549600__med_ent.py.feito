@@ -1,0 +1,23 @@
+import bpy, math
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+CHAO = g["CHAO"]; ESC = g["ESC"]; R_B = g["R_B"]; ARO_R = g["ARO_R"]; C = g["CORPO"]; DONO = g["DONO"]
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; BO = bpy.data.objects["BolaBasquete"]; P = G.pose.bones; W = G.matrix_world
+cab = bpy.data.objects.get("unified-face")
+for acao in ("bq_enterrada_1mao", "bq_enterrada_2maos"):
+    G.animation_data.action = bpy.data.actions[acao]; BO.animation_data.action = bpy.data.actions["bola_" + acao]
+    g["pose_enterrada"](0, 48, acao.endswith("1mao")); A = g["_ENT"]["ARO"]
+    hA = A.z - CHAO; print(acao, "centro do aro", tuple(round(c, 3) for c in A))
+    zs = []; topo = 0; passa = None; prev = None; minb = 9; pz = 9
+    for q in range(48):
+        sc.frame_set(q); b = BO.matrix_world.translation.copy()
+        dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world
+        zmin = min((M @ v.co).z for v in me.vertices) - CHAO
+        topo = max(topo, max((M @ v.co).z for v in me.vertices) - CHAO); C.evaluated_get(dg).to_mesh_clear()
+        pz = min(pz, zmin)
+        minb = min(minb, b.z - R_B - CHAO)
+        if prev is not None and prev.z >= A.z > b.z:
+            u = (prev.z - A.z) / (prev.z - b.z); c = prev.lerp(b, u); passa = (q, math.hypot(c.x - A.x, c.y - A.y))
+        prev = b
+    print(acao, f"aro baixo a {hA:.2f} m do chão no jogo (= {hA/ESC:.2f} m de adulto; oficial 3,05) | raio aro {ARO_R*100:.1f} cm, bola {R_B*100:.1f} cm | bola cruza o aro no q{passa[0]} a {passa[1]*100:.1f} cm do centro (folga {(ARO_R-R_B-passa[1])*100:.1f} cm) | bola mín. acima do chão {minb*1000:+.1f} mm | corpo mín. {pz*1000:+.1f} mm")

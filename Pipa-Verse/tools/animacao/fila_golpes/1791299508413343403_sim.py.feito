@@ -1,0 +1,17 @@
+import bpy
+from mathutils import Vector
+sc = bpy.context.scene; ob = bpy.data.objects["Toalha"]; G = bpy.data.objects["Genies"]
+def PW(b): return G.matrix_world @ G.pose.bones[b].head
+sc.frame_set(80)
+FR = (PW("LeftLeg") + PW("RightLeg") - PW("LeftUpLeg") - PW("RightUpLeg")); FR.z = 0; FR.normalize()
+LAT = FR.cross(Vector((0, 0, 1))).normalized()
+c = ob.matrix_world.translation
+pres = [v for v in ob.data.vertices if v.groups]
+lat = [ (v.co).dot(LAT) for v in pres]; fr = [(v.co).dot(FR) for v in pres]
+print("gola presa: lateral", round(min(lat),3), round(max(lat),3), "| frente", round(min(fr),3), round(max(fr),3), "| n", len(pres))
+print("cotovelos lateral:", round((PW("LeftForeArm") - c).dot(LAT), 3), round((PW("RightForeArm") - c).dot(LAT), 3), "| LAT aponta para", "esquerda" if (PW("LeftArm") - c).dot(LAT) > 0 else "direita")
+for fr_ in (0, 5, 10, 20, 40, 60, 80, 120, 200, 300):
+    sc.frame_set(fr_); dg = bpy.context.evaluated_depsgraph_get(); me = ob.evaluated_get(dg).to_mesh()
+    ws = [ob.matrix_world @ v.co for v in me.vertices]; ob.evaluated_get(dg).to_mesh_clear()
+    m = sum(ws, Vector()) / len(ws)
+    print(fr_, "centro do pano: lateral", round((m - c).dot(LAT), 3), "frente", round((m - c).dot(FR), 3), "z", round(m.z, 3))

@@ -1,0 +1,5 @@
+import bpy
+print([ (o.name,o.type) for o in bpy.context.scene.objects][:40])
+print([a.name for a in bpy.data.actions])
+arm=[o for o in bpy.context.scene.objects if o.type=='ARMATURE']
+for a in arm: print(a.name, a.animation_data.action.name if a.animation_data and a.animation_data.action else None, len(a.pose.bones))

@@ -1,0 +1,13 @@
+import bpy
+G = bpy.data.objects["Genies"]; BO = bpy.data.objects["BolaBasquete"]; C = bpy.data.objects["Default"]; sc = bpy.context.scene
+a = "bq_drible_parado"; G.animation_data.action = bpy.data.actions[a]; BO.animation_data.action = bpy.data.actions["bola_" + a]
+grp = {g.index: g.name for g in C.vertex_groups}
+dono = [grp[max(v.groups, key=lambda x: x.weight).group] if v.groups else '' for v in C.data.vertices]
+vm = [i for i, d in enumerate(dono) if d.startswith('RightHand')]
+r = max(BO.dimensions) / 2
+out = []
+for f in range(0, 37):
+    sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world
+    c = BO.matrix_world.translation; d = min((M @ me.vertices[i].co - c).length for i in vm) - r
+    C.evaluated_get(dg).to_mesh_clear(); out.append(f"q{f}:{d*1000:+.0f}")
+print("raio bola", round(r, 4)); print(" ".join(out))

@@ -1,0 +1,4 @@
+import bpy
+ab = bpy.data.objects["AroBaixo"]; G = bpy.data.objects["Genies"]
+print("loc", tuple(ab.location), "esc", tuple(ab.scale), "vis", ab.visible_get(), "hide_vp", ab.hide_viewport, "cols", [c.name for c in ab.users_collection], "verts", len(ab.data.vertices), "edges", len(ab.data.edges))
+print("hips", tuple(G.matrix_world @ G.pose.bones['Hips'].head))

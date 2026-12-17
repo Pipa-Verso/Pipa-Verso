@@ -1,0 +1,7 @@
+import bpy
+sc=bpy.context.scene; G=bpy.data.objects["Genies"]; c=bpy.data.objects["Celular_filmar"]
+G.animation_data.action=bpy.data.actions["filmar"]; c.animation_data.action=bpy.data.actions["filmar_celular"]
+for f in (0,30,60,120):
+    sc.frame_set(f); bpy.context.view_layer.update()
+    h=G.matrix_world@G.pose.bones["RightHand"].head
+    print(f, "cel", tuple(round(v,3) for v in c.matrix_world.translation), "mao", tuple(round(v,3) for v in h), "G", tuple(round(v,3) for v in G.matrix_world.translation))

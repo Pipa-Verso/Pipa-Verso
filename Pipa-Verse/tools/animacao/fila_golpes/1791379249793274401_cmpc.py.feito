@@ -1,0 +1,10 @@
+import bpy
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; G.animation_data.use_nla = False
+def pos(a, fr):
+    G.animation_data.action = bpy.data.actions[a]; sc.frame_set(fr)
+    return {pb.name: (G.matrix_world @ pb.head).copy() for pb in G.pose.bones if not pb.name.endswith("Bind")}
+m = max((max((pos("kb_circular", fr)[k] - pos("kb_circular_APROVADA", fr)[k]).length for k in pos("kb_circular", fr))) for fr in range(0, 30, 3))
+print("circular x aprovado: %.1f mm" % (m * 1000))
+for a in ("kb_jab", "kb_jab_APROVADA"):
+    pp = [pos(a, fr)["LeftFoot"] for fr in range(8)]
+    print(a, "pé da frente acel (mm):", [round(((pp[k + 1] - pp[k]) - (pp[k] - pp[k - 1])).length * 1000, 1) for k in range(1, 7)], "altura:", [round(p.z, 3) for p in pp])

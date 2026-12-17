@@ -1,0 +1,20 @@
+REACAO = "tronco"
+FOTOS_T = ()
+_f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/reacao_golpe/reacao.py"; exec(compile(open(_f, encoding="utf-8").read(), _f, "exec"))
+ACAO = "reacao_golpe_tronco"; FOTOS = globals().get("FOTOS_T", ())
+CONTATOS = {"LeftPe": [(0, 1), (10, 23), (33, 47)], "RightPe": [(0, 10), (17, 33), (42, 47)]}
+PASTA_FOTOS = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/reacao_golpe/fotos/"
+_f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/gta4_luta/conferir_gta4.py"; exec(compile(open(_f, encoding="utf-8").read(), _f, "exec"))
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene; W = G.matrix_world; G.animation_data.use_nla = False
+B = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/"
+G.animation_data.action = None
+for pb in G.pose.bones: pb.matrix_basis.identity()
+bpy.context.view_layer.update()
+ns = {"__name__": "b", "bpy": bpy}; exec(open(B + "biomecanica.py", encoding="utf-8").read(), ns); bio = ns["Biomecanica"](G)
+def h(b): return W @ G.pose.bones[b].head
+for a, frs in (("reacao_golpe_tronco", (0, 8, 14, 20, 26, 47)), ):
+    G.animation_data.action = bpy.data.actions[a]
+    for f in frs:
+        sc.frame_set(f); bpy.context.view_layer.update(); m = bio.medir()
+        v = (h("Neck") - h("Hips")); inc = math.degrees(math.atan2(math.hypot(v.x, v.y), v.z))
+        print(a, f, "tronco do vertical %.0f°" % inc, "coluna_flex %.0f pescoco_flex %.0f quadril_flex E %.0f D %.0f" % (m["coluna_flex"], m["pescoco_flex"], m["Left_quadril_flex"], m["Right_quadril_flex"]))

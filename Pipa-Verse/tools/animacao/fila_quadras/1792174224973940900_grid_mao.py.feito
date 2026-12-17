@@ -1,0 +1,19 @@
+import bpy, math
+from mathutils import Vector
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\basquete\basquete.py", encoding="utf-8").read()
+src = src[:src.index("# ================================================================ gera, confere")]
+g = {"__name__": "diag", "bpy": bpy}; exec(compile(src, "defs", "exec"), g)
+C = g["CORPO"]; DONO = g["DONO"]; CHAO = g["CHAO"]; PH = g["PH"]; bio = g["bio"]; FWD = g["FWD"]; RIGHT = g["RIGHT"]; UP = g["UP"]
+g["_SENT"].clear(); r = g["maos_sentado"]()
+def minmao():
+    dg = bpy.context.evaluated_depsgraph_get(); me = C.evaluated_get(dg).to_mesh(); M = C.matrix_world
+    z = min((M @ v.co).z for i, v in enumerate(me.vertices) if DONO[i].startswith('RightHand')) - CHAO
+    C.evaluated_get(dg).to_mesh_clear(); return z
+for nome, dd in (("trás", -FWD), ("fora", RIGHT), ("trás-fora", -FWD + RIGHT), ("frente-fora", FWD + RIGHT), ("frente", FWD), ("dentro-trás", -FWD - RIGHT)):
+    for polo_n, pv in (("trás", -FWD * 0.5 + UP * 0.2), ("fora", RIGHT * 0.5 - FWD * 0.1)):
+        g["zerar"](); g["sentado"]()
+        S = PH('RightArm'); g["braco_ik"]('Right', r['Right'], S + pv)
+        g["mao_orientar"]('Right', dd.normalized(), -UP, so_palma=True); g["dedos"]('Right', g["palma_atual"]('Right'), 0, 0, 3)
+        m = bio.medir(); pc, pa = g["palma_centro"]('Right')
+        print(f"dedos {nome:12s} cotovelo {polo_n:5s} | mão mais baixa {minmao()*1000:+5.0f} mm | palma z {pa.z:+.2f} | punho {m['Right_punho']:+.0f} lat {m['Right_punho_lat']:+.0f}")
+g["zerar"]()

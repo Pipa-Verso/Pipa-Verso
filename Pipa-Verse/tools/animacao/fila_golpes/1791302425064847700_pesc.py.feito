@@ -1,0 +1,26 @@
+import bpy, math
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+sc = bpy.context.scene; sc.frame_set(80); G = bpy.data.objects["Genies"]; CORPO = bpy.data.objects["Default"]
+nk = G.pose.bones["Neck"]; NB = G.matrix_world @ nk.head; NT = G.matrix_world @ nk.tail
+print("osso do pescoço: base", tuple(round(x, 3) for x in NB), "ponta", tuple(round(x, 3) for x in NT), "comprimento", round((NT - NB).length, 3))
+dg = bpy.context.evaluated_depsgraph_get(); VS=[];FS=[]
+for o in [CORPO, bpy.data.objects["unified-face"]]:
+    m = o.evaluated_get(dg).to_mesh(); b=len(VS); VS += [o.matrix_world @ v.co for v in m.vertices]; FS += [tuple(b+i for i in p.vertices) for p in m.polygons]; o.evaluated_get(dg).to_mesh_clear()
+print("malhas:", [o.name for o in G.children if o.type=="MESH"])
+arv = BVHTree.FromPolygons(VS, FS)
+def eixo_em(z): return NB.lerp(NT, (z - NB.z) / (NT.z - NB.z))
+def pele(a, z):
+    dr = Vector((math.cos(a), math.sin(a), 0)); o = eixo_em(z); dist = 0.0
+    for _ in range(6):
+        h = arv.ray_cast(o, dr, 0.2)
+        if h[0] is None: return None
+        dist += (h[0] - o).length
+        if h[1].dot(dr) > 0: return dist
+        o = h[0] + dr * 0.0005; dist += 0.0005
+    return None
+for i in range(-4, 16):
+    z = NB.z + i * 0.006
+    rr = [pele(2 * math.pi * k / 72, z) for k in range(72)]
+    ok = [r for r in rr if r is not None]
+    print("z %+.3f" % (z - NB.z), "sem pele:", 72 - len(ok), "raio %.1f a %.1f cm" % (min(ok) * 100, max(ok) * 100) if ok else "")

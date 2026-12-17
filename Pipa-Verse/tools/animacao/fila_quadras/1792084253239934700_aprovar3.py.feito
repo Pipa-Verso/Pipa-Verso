@@ -1,0 +1,11 @@
+import bpy, sys
+_tm = sys.modules.get("_bq_player")
+if _tm: _tm.acao = None
+for n in ("bq_arremesso", "bola_bq_arremesso"):
+    a = bpy.data.actions[n]; nome = n + "_APROVADA"
+    old = bpy.data.actions.get(nome)
+    if old: bpy.data.actions.remove(old)
+    c = a.copy(); c.name = nome; c.use_fake_user = True
+bpy.ops.wm.save_mainfile()
+bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath.replace("quadras_genies.blend", "quadras_genies_arremesso_aprovado_2026-10-15.blend"), copy=True)
+print("salvo", [a.name for a in bpy.data.actions if a.name.endswith("_APROVADA") and "bq_" in a.name])

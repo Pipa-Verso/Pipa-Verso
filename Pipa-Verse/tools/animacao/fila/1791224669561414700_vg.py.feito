@@ -1,0 +1,3 @@
+import bpy
+for n in ("Default","unified-face"):
+    o = bpy.data.objects[n]; print(n, len(o.data.vertices), len(o.vertex_groups), [g.name for g in o.vertex_groups][:60], [m.type for m in o.modifiers], o.parent.name if o.parent else None)

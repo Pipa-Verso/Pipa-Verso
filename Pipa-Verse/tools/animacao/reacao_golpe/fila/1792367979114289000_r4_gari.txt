@@ -1,0 +1,15 @@
+=== CONFERIDOR gari: 72 quadros (2.40 s a 30 fps)
+1) BIOMECÂNICA OK — todas as juntas dentro dos limites humanos
+   juntas mais perto do limite: Left_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_cotovelo_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Right_joelho_hiperext +0.0° q0 (limite (0, 5), folga 0.0°); Left_tornozelo -17.0° q1 (limite (-20, 35), folga 3.0°); Right_tornozelo -17.0° q52 (limite (-20, 35), folga 3.0°); Left_cotovelo_flex +5.9° q71 (limite (0, 145), folga 5.9°); Left_punho_lat +22.7° q7 (limite (-30, 30), folga 7.3°)
+   tornozelos: {'Right_tornozelo': (-17.0, 52), 'Left_tornozelo': (-17.0, 1)} | joelhos: {'Right_joelho_flex': (48.6, 48), 'Right_joelho_rot': (-12.6, 8), 'Left_joelho_flex': (52.3, 12), 'Left_joelho_rot': (11.7, 27)}
+2) torção braço (≤36°): OK {'R:ForeArmTwist3>Hand': (26.6, 22), 'R:ArmTwist3>ForeArmTwist1': (20.0, 0), 'R:ForeArmTwist1>ForeArmTwist2': (20.0, 71), 'R:ForeArmTwist2>ForeArmTwist3': (20.0, 67)}
+3) distorção da malha vs. linha de base das APROVADAS (arestas ≥3 mm; nº esmagadas<0,6/esticadas>1,5 e extremos por região): OK — nenhuma região pior que nas aprovadas
+   ombro/braço E 0.19 (q4)…1.83 (q27) [16 esmag/11 estic]; punho/mão D 0.21 (q13)…1.59 (q10) [28 esmag/5 estic]; punho/mão E 0.36 (q18)…1.59 (q8) [26 esmag/4 estic]; quadril/coxa D 0.37 (q48)…1.56 (q48) [6 esmag/2 estic]; ombro/braço D 0.37 (q8)…1.80 (q1) [20 esmag/15 estic]; cotovelo/antebraço D 0.38 (q25)…1.58 (q14) [6 esmag/6 estic]; cotovelo/antebraço E 0.43 (q11)…1.41 (q13) [3 esmag/0 estic]; quadril/bacia 0.45 (q48)…2.00 (q12) [11 esmag/16 estic]
+4) colisão (mm): braco_Left×corpo 3.5 q25; braco_Right×corpo 1.1 q32
+4b) mão/antebraço × ROSTO: maior penetração 0.0 mm (q0 ) -> OK
+5) chão: maior penetração 0.0 mm (q2)
+   contato LeftPe [(0, 6), (18, 71)]: maior vão 0.8 mm (q20), mais fundo -0.0 mm (q2) -> OK
+   contato RightPe [(0, 42), (54, 71)]: maior vão 0.8 mm (q22), mais fundo -0.0 mm (q23) -> OK
+6) TREMOR: 0 []
+(conferidor 6 s)
+OK
