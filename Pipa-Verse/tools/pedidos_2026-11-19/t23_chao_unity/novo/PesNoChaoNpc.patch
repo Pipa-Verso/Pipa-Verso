@@ -1,0 +1,114 @@
+--- a
++++ b
+@@ -221,6 +221,103 @@
+ 
+         Vector3? quadrilDeixado; Quaternion rotDeixada;
+ 
++        // ------------------------------------------------------------------ 22/11/2026 (T23): corpo DEITADO no chão
++        // LEI "nada entra em nada": na pose de caído (reacao_cair do T21) só os pés iam ao chão e o corpo ficava inclinado — o vértice
++        // mais baixo, perto do pescoço, ficava 49 mm DENTRO do chão (medido no Play, r4–r13). Deitado (pescoço a menos de 30 cm acima do
++        // quadril), o corpo inteiro é que encosta: pela MALHA visível (assada a cada DEITADO_MEDIR_S s), o ponto mais baixo da parte de
++        // cima (cabeça/ombros) e o da parte de baixo (pernas/pés) vão ao chão girando o corpo um pouco em volta dos pés (≤ 10°), e
++        // depois o ponto mais baixo de todos fica no chão. Entra e sai em DEITADO_MISTURA_S s, sem tranco. Sem animação nova.
++        /// <summary>s entre as medições da malha do corpo deitado (a pose de caído fica parada).</summary>
++        public static float DEITADO_MEDIR_S = 0.25f;
++        /// <summary>s para a correção do deitado entrar/sair (queda e levantar continuam sem tranco).</summary>
++        public static float DEITADO_MISTURA_S = 0.15f;
++        float pesoDeitado, deitadoMedidoEm = -99f, giroDeitado, subidaDeitado;
++        Vector3 locCima, locBaixo, locMin; float chaoDeitado; bool temDeitado;
++        Mesh malhaDeitado;
++        /// <summary>T23: menor folga (m) da malha do corpo deitado ao chão depois da correção (para a prova); NaN se não deitado.</summary>
++        public float FolgaDeitado { get; private set; } = float.NaN;
++
++        void CorrigirDeitado()
++        {
++            var pescoco = anim.GetBoneTransform(HumanBodyBones.Neck);
++            bool deitado = pescoco != null && pescoco.position.y - quadril.position.y < 0.3f;
++            pesoDeitado = Mathf.MoveTowards(pesoDeitado, deitado ? 1f : 0f, Time.deltaTime / Mathf.Max(0.01f, DEITADO_MISTURA_S));
++            if (pesoDeitado <= 0f) { temDeitado = false; FolgaDeitado = float.NaN; return; }
++            if (deitado && (!temDeitado || Time.time - deitadoMedidoEm > DEITADO_MEDIR_S)) MedirDeitado(pescoco);
++            if (!temDeitado) return;
++            if (deitado)
++            {
++                var wc = quadril.TransformPoint(locCima); var wb = quadril.TransformPoint(locBaixo);
++                var eixo = wc - wb; eixo.y = 0f; float dist = eixo.magnitude;
++                giroDeitado = 0f;
++                if (dist > 0.3f)
++                {
++                    // quanto a parte de cima tem de subir em relação à de baixo para as duas encostarem
++                    float sobe = (chaoDeitado - wc.y) - (chaoDeitado - wb.y);
++                    giroDeitado = Mathf.Clamp(Mathf.Atan2(sobe, dist) * Mathf.Rad2Deg, -10f, 10f);
++                }
++                // subida: depois do giro, o ponto mais baixo (das 3 medidas) fica exatamente no chão
++                var g = Giro(wb, eixo);
++                float menor = float.MaxValue;
++                foreach (var l in new[] { locCima, locBaixo, locMin })
++                {
++                    var w = quadril.TransformPoint(l); w = wb + g * (w - wb);
++                    menor = Mathf.Min(menor, w.y - chaoDeitado);
++                }
++                subidaDeitado = Mathf.Clamp(-menor, -0.15f, 0.15f);
++                FolgaDeitado = menor + subidaDeitado;
++            }
++            // aplica (misturado): gira o corpo em volta do ponto de baixo e sobe/desce
++            {
++                var wb = quadril.TransformPoint(locBaixo); var wc = quadril.TransformPoint(locCima);
++                var eixo = wc - wb; eixo.y = 0f;
++                var g = Quaternion.Slerp(Quaternion.identity, Giro(wb, eixo), pesoDeitado);
++                quadril.position = wb + g * (quadril.position - wb) + Vector3.up * (subidaDeitado * pesoDeitado);
++                quadril.rotation = g * quadril.rotation;
++            }
++        }
++
++        /// <summary>Giro de <see cref="giroDeitado"/>° que levanta a ponta 'eixo' (horizontal, de baixo para cima) em volta do eixo lateral.</summary>
++        Quaternion Giro(Vector3 pivo, Vector3 eixo)
++        {
++            if (eixo.sqrMagnitude < 1e-6f) return Quaternion.identity;
++            var lat = Vector3.Cross(eixo.normalized, Vector3.up);
++            var q = Quaternion.AngleAxis(giroDeitado, lat);
++            // sinal: o giro tem de SUBIR a ponta de cima quando giroDeitado > 0
++            if ((q * eixo).y * Mathf.Sign(giroDeitado) < 0f) q = Quaternion.AngleAxis(-giroDeitado, lat);
++            return q;
++        }
++
++        /// <summary>Assa a malha visível e guarda (no espaço do quadril) o ponto mais baixo da parte de cima, da de baixo e de todos.</summary>
++        void MedirDeitado(Transform pescoco)
++        {
++            deitadoMedidoEm = Time.time;
++            var eixo = pescoco.position - quadril.position; eixo.y = 0f;
++            if (eixo.sqrMagnitude < 1e-4f) return;
++            eixo.Normalize();
++            if (malhaDeitado == null) malhaDeitado = new Mesh();
++            float yc = float.MaxValue, yb = float.MaxValue, ym = float.MaxValue; Vector3 pc = default, pb = default, pm = default;
++            foreach (var smr in anim.GetComponentsInChildren<SkinnedMeshRenderer>(false))
++            {
++                if (!smr.enabled || smr.sharedMesh == null) continue;
++                smr.BakeMesh(malhaDeitado, true); var m = smr.transform.localToWorldMatrix; var v = malhaDeitado.vertices;
++                for (int i = 0; i < v.Length; i++)
++                {
++                    var w = m.MultiplyPoint3x4(v[i]);
++                    float t = Vector3.Dot(w - quadril.position, eixo);
++                    if (w.y < ym) { ym = w.y; pm = w; }
++                    if (t > 0.15f && w.y < yc) { yc = w.y; pc = w; }        // cabeça, ombros, braços
++                    if (t < -0.25f && w.y < yb) { yb = w.y; pb = w; }       // pernas e pés
++                }
++            }
++            if (yc == float.MaxValue || yb == float.MaxValue) { temDeitado = false; return; }
++            float ch = ChaoSemMovel(quadril.position);
++            if (float.IsNaN(ch)) { temDeitado = false; return; }
++            chaoDeitado = ch;
++            locCima = quadril.InverseTransformPoint(pc); locBaixo = quadril.InverseTransformPoint(pb); locMin = quadril.InverseTransformPoint(pm);
++            temDeitado = true;
++        }
++
+         void Ajustar()
+         {
+             // o avatar visível tem de estar onde o morador está: no plano, o quadril dele
+@@ -265,6 +362,7 @@
+             else soltando = 0f;
+             primeiro = false;
+             quadril.position += Vector3.up * ajuste;
++            CorrigirDeitado();   // 22/11/2026 (T23): deitado, o corpo inteiro encosta no chão (não só os pés)
+             Residuo = f + ajuste;
+             TravarPes();   // 16/11/2026 (t17 rodada19)
+             if (suspenso) { congelado = ajuste; soltando = SOLTAR_S; }   // 11/11/2026: sentado já na montagem — congela daqui

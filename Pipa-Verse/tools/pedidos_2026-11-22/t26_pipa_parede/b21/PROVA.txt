@@ -1,0 +1,189 @@
+T26 b21 — A NOSSA VEZ NO UNITY EM UM COMANDO (24/11/2026)
+
+USO (uma linha, em primeiro plano, com tools/.trava_unity/dono.txt contendo o texto RODADA_b21):
+  bash "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b21/rodada_b21.sh"
+Opções: --seco (imprime os comandos, não executa)   --so-etapas A,B,C (F sempre roda)   --com-rabiola (liga a etapa D; desligada por padrão)
+Acompanhar: tools/pedidos_2026-11-22/RODADA_b21_andamento.txt (cada linha tem a hora e os segundos desde o começo).
+Resultados: tools/pedidos_2026-11-22/rodada_b21_resultados/ (memoria_play_normal.txt, memoria_play_leve.txt, escada_subida_antes.txt,
+escada_subida_depois.txt, escada_comparacao.txt, vigia_durante.txt = linha da vigia a cada 5 s, vigia_pico.txt = menor livre).
+Fotos: production/qa/evidence/pedidos_2026-11-22/t26_escadas/b21_<antes|depois>_<id>_<pe|meio|topo>.png
+
+ARQUIVOS
+  rodada_b21.sh          o comando único (relógio, guarda de memória, tetos)
+  t26_escada_subida.cs   teste de subida/descida da escada de agarrar, em Play (modo antes/depois = só rótulo)
+  comparar.py            antes x depois (depois PASSOU; alturas ± 2 cm; tempos ± 10 %); saída 0 = igual
+  compilar.py            compila o .cs fora do Unity -> compilacao.txt (0 erros; 1 aviso CS0162 da constante ARG, inofensivo)
+  seco_saida.txt         o ensaio --seco (ordem dos comandos)
+
+TEMPO ESTIMADO (não medido: nenhuma destas etapas rodou inteira no Unity) E O QUE CADA ETAPA PROVA
+  conferências  ~10 s   trava nossa, sem .PARAR_MEMORIA/.janela_blender, save = cópia 5e2f, livre > 6,5 GB, 0 colisores de escada no disco.
+                        Qualquer falha: PARA SEM ABRIR NADA.
+  abrir Unity   60–120 s  -force-d3d11; pronto = so_play.cs responde compilando=False e 0 "error CS" no Editor.log (máx. 30 tentativas).
+  A             ~320 s (Play ~300 s)  entra no Play sem gravar (modelo t23_chao_unity/rodada.sh), vai à Vila (4.84, 52.04);
+                        MEMÓRIA normal 60 s -> t26_play_leve.cs -> 10 s -> MEMÓRIA leve 60 s (prova: quanto o Play parado ocupa nos dois
+                        modos; a linha da vigia — livre do PC e tamanho do Unity — é gravada antes do Play, antes e depois de cada medida
+                        e a cada 5 s); depois subida ANTES das escadas 4027 e 4086 (~55 s: prova que elas sobem e descem hoje, sem colisor).
+  B             ~60 s   fora do Play: t26_escada_colisor_aplicar.cs (o mesmo que rodou 19:03). Só roda com o ANTES medido e com
+                        300 s de total / 190 s de Play sobrando; senão NADA é aplicado.
+  C             ~170 s (Play ~160 s)  Play leve, subida DEPOIS, comparar.py. Prova: com as caixas T26_ColisorEscada o jogador engata, chega à
+                        laje, desce, nos mesmos tempos e alturas, e a cápsula nunca encosta nas caixas (distância > 0).
+                        Igual = colisores FICAM. Diferente / não passou / não mediu = F desfaz.
+  D             (só --com-rabiola; precisa 400 s de total, 240 s de Play e livre > 9 GB — NÃO CABE nos 13 min junto com A+B+C; usar
+                        --so-etapas "" --com-rabiola numa vez separada) fecha o Unity, aplica b19 (laco,fita) + b19_corpo + b20/lote.py,
+                        tools/.t26_lote.txt, reabre, Play leve, rodar.sh b21 300; SEMPRE desfaz os três na ordem inversa.
+  F             30–100 s  sai do Play; desfaz os colisores se ficaram sem prova e confere 0 no disco; fecha o Unity pela janela;
+                        restaura QualitySettings.asset se mudou; cmp do save; md5 de Pipa.cs, CaudaFisica.cs, PipaParede.cs, t26_teste.cs; RESUMO.
+  TOTAL A+B+C+F: ~11–12 min; Play ~7,5–8 min. Tetos: 780 s até entrar em F, 600 s de Play (variáveis no topo do .sh).
+
+ONDE PODERIA TRAVAR E O QUE LIMITA
+  - toda chamada ao Unity (rs.sh) tem `timeout` (tempo do script + 40 s); toda espera é um laço com número máximo de voltas;
+  - 3 chamadas seguidas sem resposta (MUDO_MAX) = Unity travado -> pula para F (fecha pela janela);
+  - guarda em segundo plano, a cada 5 s: livre <= 6,5 GB ou tools/.PARAR_MEMORIA -> sai do Play, fecha o Unity, marca ESTOURO (o script não
+    entra em Play de novo); 780 s -> marca TETO e o script vai para F na próxima conferência;
+  - o teste de subida tem tempo máximo por fase (chão 15 s, engate 4 s, subida/descida proporcional à altura + folga, resgate 30 s) e
+    captura qualquer exceção (grava "FIM ERRO ..."); o .sh espera o FIM no máximo 150 s.
+  - o que NÃO é limitado pelo teto: a etapa F em si (desfazer até 280 s no pior caso + fechar 90 s), porque desfazer é obrigatório.
+  - se a guarda fechar o Unity com colisores aplicados sem prova, F só reabre o Unity (sem Play) se houver memória; senão escreve
+    "PENDENTE GRAVE" com o comando de desfazer.
+
+COMO O TESTE ACIONA A SUBIDA (código real do jogo)
+  Jogo.DirTeste (Scripts/Jogo.cs:56; aplicado em :564; entregue ao EscadaMaoControle em :573) = gancho de teste que o jogo já tem.
+  Pé: Jogador.Teleportar para Pe + Normal*0,55 (EscadasMao.cs:61) e DirTeste = -Normal -> NoPe (:106) -> Comecar (:107) -> sobe (:122)
+  -> saída no topo (:126) -> em pé na laje a topo + 0,02 (:215). Descida: teleporte ao vão do topo (Pe - Normal*0,40, :43) e
+  DirTeste = +Normal -> NoTopo (:108) -> ComecarTopo (:109) -> desce (:123) -> Soltar no chão (:125, :223). No fim DirTeste = null.
+
+O QUE NUNCA RODOU NO UNITY (só o Unity prova)
+  - t26_escada_subida.cs (compila; nunca executou): se o engate acontece com o teleporte + DirTeste; se o setor da 4027 (a ~47 m da Vila,
+    chão a 6,0 m) carrega em 15 s no modo leve; se o teleporte ao vão do topo engata a descida; se ScreenCapture grava as 3 fotos.
+  - a descida começa por TELEPORTE ao vão do topo (não andando da saída até o vão): o desvio entre onde a saída deixa o jogador e o vão
+    é só anotado ("a X m do vão").
+  - b20/t26_memoria_play.cs e b20/t26_play_leve.cs (nunca executaram).
+  - a sequência inteira do rodada_b21.sh (só ensaiada com --seco e `bash -n`): tempos reais de abrir o Unity e de entrar na cidade.
+  - etapa D (b20/lote.py no Unity e o caso "b21" do t26_teste.cs): nunca rodou.
+  - a distância às caixas é medida por amostragem (5 pontos do eixo da cápsula x BoxCollider.ClosestPoint, um por quadro do editor),
+    não por Physics.ComputePenetration (durante a subida o CharacterController fica desligado — EscadasMao.cs:178).
+  - o p10_mem.cs da outra sessão NÃO foi usado nem avaliado até o fim (o coordenador dispensou): a rodada mede a memória por conta própria.
+
+
+FOTOS DE PROVA — 2ª VERSÃO (24/11/2026, 21:07) — COMPILADA A SECO, NUNCA RODOU NO UNITY
+  Por que as fotos da 1ª rodada não servem (b21_depois_4027_meio.png, b21_depois_4086_topo.png):
+  1) cartão "REELO CITY — Clique para jogar" no centro. Quem desenha: UI/HudUI.cs:71-85 (painel "start"); liga/desliga em HudUI.cs:404
+     (start.SetActive(e.showStart && !EsconderInicio)). showStart = Jogo.cs:931: tela Jogo, mouse NÃO travado (Entrada.cs:218,
+     Cursor.lockState) e (nunca travou — everLocked, Jogo.cs:392 — ou perdeu o foco — Entrada.recapturarMouse, Entrada.cs:125).
+     Rodando pelo editor sem clicar na janela do jogo, o mouse nunca trava: o cartão fica.
+     Caminho do jogo para esconder: HudUI.EsconderInicio (HudUI.cs:400), que o Jogo reescreve TODO quadro em JogoDemo.cs:1363
+     (= revisaoFotos || dialogo.Ativo || inventario.Aberto). Por isso o teste liga Jogo.revisaoFotos (JogoDemo.cs:29, o sinal da
+     revisão por fotos do próprio jogo; só é lido na :1363) por reflexão durante a foto e devolve o valor anterior. Não trava o mouse
+     do PC, não mexe em everLocked, não edita Assets.
+  2) câmera colada na cabeça (só mãos e parede). O jogo NÃO força 1ª pessoa na escada: EscadasMao.cs não toca em
+     CameraRig.primeiraPessoa (quem escreve nela: CameraRig.cs:93 tecla de alternar, JogoDemo.cs:862, JogoPercurso.cs:67/90/91/96,
+     JogoPrologo.cs:139/178/681). Duas causas possíveis, que só a próxima rodada separa (o log de cada foto agora diz "antes da foto:
+     1ª pessoa sim/não, câmera a X m do ponto"): o jogador estava em 1ª pessoa, ou a 3ª pessoa encostou na cabeça pela colisão de
+     câmera junto da parede (CameraRig.cs:165-166 e :174-175). A foto contorna as duas.
+  O que o teste faz agora em cada foto (pé, meio, topo) — classe FotoProva no fim do t26_escada_subida.cs:
+     - CameraRig.primeiraPessoa = false (CameraRig.cs:26) -> corpo inteiro visível (Jogo.cs:481);
+     - CameraRig.retrato = (centro da cápsula, direção, distância) (CameraRig.cs:106; aplicado em :110-117): câmera do jogo parada
+       mirando o jogador, sem ombro/assistência/colisão; a pose exata é reafirmada em RenderPipelineManager.beginCameraRendering
+       (mesmo recurso do tools/ue/rs/t26_teste.cs:29-32). Nenhuma câmera temporária, nenhuma RenderTexture;
+     - enquadramento: esfera de raio (altura da cápsula/2 + 0,35 m) no centro do jogador, câmera na altura dele, a 3–4 m, de LADO
+       (20° fora do plano da parede: Normal×0,35 + tangente×0,94). Linecast (Tri.MascaraCamera) do jogador à câmera; tapado, tenta o
+       outro lado, as duas diagonais de 45° e por fim de frente (perpendicular à parede). Todas tapadas: usa a de maior vão, encurtada,
+       e escreve "TAPADA" no log;
+     - espera 3 quadros de jogo, ScreenCapture.CaptureScreenshot, segura 2 quadros, restaura primeiraPessoa, retrato e revisaoFotos
+       (também em Fim/erro/saída do Play; limite de 6 s reais).
+  Medição e tempos: NÃO mudaram. O jogo não pausa; a subida continua durante a foto do meio. tempo_subida_s e tempo_descida_s seguem
+     medidos do engate (fases 4 e 8) até Ativo = false. A única mudança de fluxo: as fases 2, 5 e 6 (e a 0 da escada seguinte) esperam a
+     foto terminar além dos 0,6 s que já esperavam — todas fora dos dois tempos medidos.
+  Compilação: python compilar.py -> t26_escada_subida.cs: 0 erros, 1 aviso (CS0162 na linha do ARG == "ler", já existia). compilacao.txt.
+     A compilação é contra Assembly-CSharp.ref.dll: os campos privados "rig" (Jogo.cs:38) e "revisaoFotos" (JogoDemo.cs:29) são pegos
+     por reflexão, então a compilação NÃO prova que existem — foram conferidos lendo o código; se faltarem, o log da foto avisa.
+  SÓ O UNITY PROVA (nada disto foi visto): se o cartão some mesmo; se o corpo aparece inteiro em 3 quadros (avatar religar os
+     renderers); se a escada aparece no quadro e de que lado; se o Linecast escolhe um lado limpo; se a câmera volta ao que era; se
+     algum efeito depois do CameraRig (CameraCinema, TremorCamera) interfere. As fotos antigas b21_*_pe/meio/topo.png serão
+     sobrescritas na próxima rodada; até lá continuam sendo as ruins.
+
+FUNÇÃO REUTILIZÁVEL PARA O TESTE DA RABIOLA (não editado)
+  FotoProva.Pedir(arquivoPng, pontoX, raioR, direcaoD, distMin, distMax, alternativas...) + FotoProva.Passo() por quadro +
+  FotoProva.Restaurar() no fim. Bloco copiável marcado no fim do t26_escada_subida.cs (precisa só de using UnityEngine, UnityEditor,
+  System.Collections.Generic).
+  Onde tools/ue/rs/t26_teste.cs já fotografa: :328 (zoom do pior ponto), :336 (caso, frente/lado, via Olhar), :379 (jogador, câmera do
+  jogo com aviso na tela), :385 (jogador frente/lado). Ele prende a câmera com camPos/camAlvo no beginCameraRendering (:28-32) e solta
+  com camPos = null (:330, :385, :413). O que teria de mudar: (a) colar o bloco FotoProva; (b) chamar FotoProva.Passo() no Tick;
+  (c) trocar cada "camPos = ...; esperar 1,2–1,5 s; ScreenCapture" por FotoProva.Pedir(...) e avançar quando !FotoProva.Ocupada
+  (isso também esconde o cartão e tira a 1ª pessoa, que o teste hoje não trata); (d) FotoProva.Restaurar() onde hoje faz camPos = null.
+  Chamadas sugeridas: fita no patamar = Pedir(f, pontoDaFita, 0.8f, normalDaParede*0.6f + Vector3.up*0.5f + tangente*0.6f);
+  poste (w0_M45) = Pedir(f, meioDoPoste, alturaDoPoste*0.5f + 0.5f, normal, 0, 0, tangente, -tangente);
+  borda (w2_V0) = Pedir(f, pontoDaBorda, 1.0f, tangente*0.94f + normal*0.35f, 0, 0, -tangente*0.94f + normal*0.35f).
+
+ATUALIZAÇÃO 24/11 21:20 (b23) — rabiola e golpe na mesma vez
+  Etapa D: depois do lote entra b23_fotos/fotos.py (fotos por FotoProva + espera dos setores); desfaz antes do lote.
+  Etapa E nova (--com-golpe): 1º golpe do T23 (novo5, teste r18); tetos 1380/900 s com ela. Trava: RODADA_b21 T23 T26.
+  Comando: rodada_b21.sh --so-etapas "" --com-rabiola --com-golpe. Tudo em b23_fotos/PROVA.txt; ensaio em b21/seco_saida_b23.txt.
+
+ATUALIZAÇÃO 24/11 22:45 (b24) — ordem nova G -> D -> A,B,C -> E; rabiola só LAÇO + CORPO; molduras; golpe r19 com novo6
+  Por quê: na rodada das 22:19 (laco,fita + corpo + lote + fotos, 48 casos) corpo e linha deram 0 mm e o laço 0 mm no colisor, mas a
+  FITA reprovou (39 mm num caso; mediana 82 mm de folga). Fica no jogo só LAÇO + CORPO — combinação que nunca rodou no Play.
+
+  OPÇÕES NOVAS do rodada_b21.sh (as antigas continuam; sem opção nova o script faz o mesmo de antes, só A,B,C com memória):
+    --partes-rabiola laco|laco,fita   etapa D: b19/aplicar.py --partes P -> b19_corpo -> b20/lote.py -> b23_fotos/fotos.py; desfaz na ordem
+                                      inversa com as MESMAS partes. Padrão laco,fita. Outro valor: código 2, nada roda.
+    --sem-memoria                     etapa A sem as duas medidas de memória (2 x 66 s + folgas = ~150 s a menos): Vila, play leve, subida ANTES.
+    --com-molduras                    etapa G nova (sem Play): conta no disco (b20/contar_disco.py -> rodada_b21_resultados/
+                                      molduras_contagem_antes.txt), copia as 16 cenas da lista rodada_b19_resultados/cenas_alteradas_D.txt
+                                      + .meta para rodada_b21_resultados/cenas_molduras_antes/ (cp -n + cmp; se a pasta já existe, _HHMMSS),
+                                      abre o Unity, roda b19/t26_guarnicoes_colisor_aplicar.cs (240 s), conta de novo (..._depois.txt).
+                                      Só aplica se a contagem de antes for 0 e as 16 cópias conferirem; se já for 454, não faz nada.
+                                      NÃO é desfeita no fechamento; o resumo traz o comando: bash tools/rs.sh
+                                      ".../t26_pipa_parede/b20/t26_guarnicoes_colisor_desfazer.cs" 240 (Unity aberto, fora do Play).
+    etapa E (--com-golpe)             teste r19 (não cobre o log da r18); depois do novo5, se tools/pedidos_2026-11-19/t23_chao_unity/
+                                      novo6/aplicar.py existir e --conferir der código 0, aplica o novo6 (patch só do teste); ausente ou
+                                      não casa = segue só com o novo5 e registra no resumo. Desfaz novo6 antes do novo5. Espera do RESUMO
+                                      330 s (eram 210). Às 22:45 a pasta novo6 só tinha DIAGNOSTICO.txt (aplicar.py ainda não existia).
+  ORDEM: G -> D -> A,B,C -> E -> F. Cada etapa abre o Unity quando precisa: G abre; D fecha, aplica, abre (compila), Play, fecha, desfaz;
+    A,B,C abrem de novo (compila o projeto limpo); E fecha, aplica, abre, Play, fecha, desfaz. Se o Unity não fechar depois da D, a rabiola
+    NÃO é desfeita com ele aberto, as escadas e o golpe não rodam e o fechamento registra PENDENTE GRAVE com a ordem de desfazer.
+  TETOS (total até entrar na F / Play): 780/600 s (como antes); escadas + rabiola 960/780 s; + molduras 1080/780 s; com --com-golpe 1380/900 s.
+  MD5 no fim: Pipa.cs, CaudaFisica.cs, PipaParede.cs, t26_teste.cs = os originais (fixos); CorpoLuta.cs, ReacaoNpc.cs, t23_chao_diag.cs =
+    os do COMEÇO da chamada (o resumo diz se são "de antes do novo5" ou "novo5 APLICADO"); com --com-golpe a rodada nem começa se eles
+    não estiverem como antes do novo5 (22:45: estão — 89c421f7… 56e851a6… b4d6460f…, novo5 revertido no commit cf0a6d779).
+
+  OS APLICADORES CASAM SÓ COM O LAÇO (b20/lote.py e b23_fotos/fotos.py NÃO foram alterados) — b21/compilar_laco.py, saída em
+  b21/compilacao_laco_b24.txt (24/11 22:31, tudo em cópia na pasta temporária, csc do editor 6000.3.25f1):
+    laco,fita: b19 (teste 76239a08…) -> corpo -> lote (--conferir 0; teste 6cca37c4…) -> fotos (--conferir 0; teste
+               b4cbcf3758e4e5fa34376bee6f328047 = o MESMO md5 da rodada das 22:19); volta: os 4 md5 originais.
+    laco:      b19 (teste d35f157f31c65a0fb646fc325f1b2ffa) -> corpo -> lote (--conferir 0; 6ef5f1d87eb91057ead993a36852ec24) -> fotos
+               (--conferir 0; d6c43f3f33b3b08c4e762ddcc203ff97). Pipa.cs 04a0b93b36377762f09a7291d2254589 e PipaParede.cs
+               37c93f2bf18241a9fbf57058715fc782 (os MESMOS da combinação laco,fita: a fita não mexe neles); CaudaFisica.cs NÃO é tocado
+               (f93e3085d8fc8dc0fdf36a1a0d1e83a5).
+               Compilação: Assembly-CSharp (526 .cs; Pipa.cs e PipaParede.cs da cópia, CaudaFisica.cs ORIGINAL) 0 erros; t26_teste.cs
+               (laco + lote + fotos) contra ele 0 erros.
+               Volta (fotos -> lote -> corpo -> b19 laco, todos código 0): Pipa.cs 0ba02eacba5d93877cc348c128f3c556, CaudaFisica.cs
+               f93e3085d8fc8dc0fdf36a1a0d1e83a5, PipaParede.cs c0c8a6af70e77946194fe64cfb4081a5, t26_teste.cs f41e98c6263c2edd53b96252012dd7f0.
+  ATENÇÃO — o que NÃO existe sem a fita: a linha "RESUMO b19 fita: folga no pouso por trecho ..." e as linhas "<caso>: folga no pouso por
+    trecho (mm)" são trechos da parte FITA do b19 (FITA_T) e chamam CaudaFisica.FolgaPorTrecho(), método que só o patch da fita cria. Com
+    --partes-rabiola laco elas não saem (e não dá para mantê-las sem tocar no CaudaFisica.cs). O que continua medindo a fita do jogo ATUAL
+    nos casos M: "RESUMO b19 penetração: FITA (casos M) máx no colisor / na malha desenhada" (parte laço). A rodada copia para o andamento
+    todas as linhas RESUMO e a linha "fim:" do b21_log.txt.
+
+  TEMPO ESTIMADO com os tempos MEDIDOS hoje (20:50: abrir sem compilar 36 s, entrar no Play 99 s, subida antes 45 s, B 31 s, C 152 s;
+  22:19: abrir + compilar 60 s, etapa D inteira 296 s com 224 s de Play; 22:24: abrir + compilar o golpe 89 s, entrar no Play 113 s,
+  teste r18 75 s):
+    conferências 11 s | G ~120 s (abrir 36 + aplicar em 16 cenas e 2 contagens: NÃO medido no script, estimado 30–80 s; teto do rs 240 s)
+    | D 296 s (Play 224) | A,B,C sem memória ~415 s (abrir + compilar 60, A 171, B 31, C 152; Play ~317) | E ~310 s com o teste da r18
+    (fechar/aplicar 10, abrir + compilar 89, Play 113 + 75, fechar/desfazer 20); o teste com o novo6 é mais lento e não foi medido | F ~15 s
+    escadas + rabiola laço/corpo (sem G, sem E):  11 + 296 + 415 + 15 = ~12,5 min (Play ~541 s de 780)
+    vez completa (G, D, A,B,C, E):                11 + 120 + 296 + 415 + 310 + 15 = ~19,5 min com o teste do golpe em 75 s; cada minuto a
+                                                  mais do teste novo soma um minuto. Play: 541 s antes da E; a E tem 900 − 541 − 113 = ~245 s
+                                                  de Play para o teste — a espera de 330 s NÃO cabe inteira no teto de 900 s de Play (se o
+                                                  teste do novo6 passar de ~4 min, o Play acaba antes do RESUMO; o resumo registra).
+    Se passar de 23 min: cortar na ordem inversa — tirar --com-golpe (−5 a −9 min); depois as escadas (--so-etapas "", −7 min).
+  ENSAIOS a seco (b21/seco_saida_b24.txt, bash -n OK): 1 vez completa; 2 escadas + rabiola laco; 3 só a rabiola laco; 4 como antes
+    (A,B,C com memória); 5 opções erradas (--partes-rabiola fita e --golpe-ja-aplicado: código 2).
+  O QUE SÓ O UNITY PROVA: laço + corpo sem a fita nos 48 casos (mm no colisor e na malha desenhada, com e sem colisor nas molduras); a
+    etapa G dentro do script (0 -> 454 e a duração); o caminho novo "D, fecha, desfaz, reabre, escadas" e "escadas, fecha, golpe" (cada
+    metade já rodou hoje, a emenda não); o novo6; a duração do teste r19.
+  Comandos:
+    escadas + rabiola laço/corpo (trava com "RODADA_b21"):
+      bash "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b21/rodada_b21.sh" --so-etapas A,B,C --com-rabiola --partes-rabiola laco --sem-memoria
+    vez completa (trava "RODADA_b21 T23 T26"):
+      bash "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b21/rodada_b21.sh" --so-etapas A,B,C --com-molduras --com-rabiola --partes-rabiola laco --sem-memoria --com-golpe

@@ -1,0 +1,119 @@
+T26 b31 — leitura da rodada b28 (D:\Pipa Verse\Pipa-Verse\tools\pedidos_2026-11-22\rodada_b28_resultados\b28_log.txt)
+  RESUMO b19 penetração: FITA (casos M: 16) máx no colisor 4 mm, na malha desenhada 3 mm; LAÇO (casos C e V: 0) no colisor 0 mm, na malha desenhada 0 mm; malhas puladas por forceRenderingOff: 103509
+  RESUMO b19 fita: folga no pouso por trecho: mín 1 / mediana 107 / máx 250 mm; trechos a <= 8 mm: 59 de 464; cauda com cenário perto: 0,594 ms por quadro (pior 2,803 ms) em 1392 quadros, 33,2 consultas novas e 12,3 ossos deitados por quadro
+  RESUMO b28 fita: penetração máx no colisor 4,3 mm, na malha desenhada 3,3 mm; ossos com apoio embaixo (<= 0,3 m): 335, com a pele a <= 8 mm: 59 (17,6%), pior folga 226 mm; pendurados/vão (fora da conta, listados por caso): 113; medidas da pele por quadro: 0,00
+  VEREDITO b28: NÃO PASSA (critério: 0 mm dentro no colisor e na malha desenhada, e >= 95% dos ossos com apoio embaixo com a pele a <= 8 mm)
+casos com linha de pouso: 16; ossos com apoio 335, a <= 8 mm 59, altos 276, pendurados 113; linhas ALTO lidas 276 (não casaram: 0)
+
+1. A MEDIDA DA PELE RODOU?
+   'medido' nas 276 linhas ALTO: {0: 276}  -> raio medido = 0 em TODOS: MedirPele nunca gravou um raio.
+   Portas do MedirPele (CaudaFisica_com_b28_como_rodou.cs:478–480) refeitas com os campos gravados por osso:
+     porta 1  apOk (campo 'cabe')         : passam 247 de 276
+     porta 2  não avisando levantar        : passam 250
+     porta 3  orientação deitada aplicada  : passam 255
+     as três juntas                        : 247 de 276 ALTOS  (os outros 29: {'LARGO/de-pé cabe=n levanta=s': 21, 'LARGO/deitada cabe=n levanta=s': 5, 'LARGO/deitada cabe=n levanta=n': 3})
+     porta 4  mesmo plano (nAplic·apN > 0,97): não gravada; nAplic é a normal do apoio do quadro anterior, parado é a mesma
+     porta 5  osso com vértices            : todo osso listado tem folga medida = tem vértices
+     porta 6  'parado já medido'           : só vale com raio medido > 0 — nunca foi
+     porta 7  vez no quadro (orçamento > 0): NUNCA — linha 580: a atribuição 'orcamento = MED_POR_QUADRO;' ficou DEPOIS do '//' do
+              comentário da mesma linha; o campo (linha 149) fica 0 para sempre e a linha 482 ('if (orcamento <= 0) continue;') pula todos.
+   => com a porta 7 consertada, 247 dos 276 ALTOS passam todas as portas que o log permite conferir.
+
+2. OS ALTOS POR MOTIVO (raio usado x pele real do osso)
+  FINO fixo (deitado, raio fino do b19): 171 ossos
+     raio usado ........ n=171 mín 26 / p25 46 / mediana 98 / p75 137 / máx 174
+     pele real do osso . n=171 mín 1 / p25 18 / mediana 26 / p75 44 / máx 139
+     osso ao apoio ..... n=171 mín 27 / p25 95 / mediana 130 / p75 143 / máx 210
+     pele ao cenário ... n=171 mín 10 / p25 39 / mediana 81 / p75 115 / máx 185
+     osso − raio usado . n=171 mín -1 / p25 1 / mediana 1 / p75 25 / máx 121
+     cabe {'s': 171} | levanta {'n': 171} | bloq > 0: 0 | apoio é PAREDE (n y <= 0,5): 18
+  LARGO com orientação deitada: 84 ossos
+     raio usado ........ n=84 mín 39 / p25 171 / mediana 173 / p75 173 / máx 174
+     pele real do osso . n=84 mín 0 / p25 24 / mediana 43 / p75 109 / máx 163
+     osso ao apoio ..... n=84 mín 42 / p25 174 / mediana 176 / p75 180 / máx 295
+     pele ao cenário ... n=84 mín 18 / p25 80 / mediana 140 / p75 153 / máx 218
+     osso − raio usado . n=84 mín -4 / p25 2 / mediana 3 / p75 7 / máx 122
+     cabe {'s': 76, 'n': 8} | levanta {'n': 79, 's': 5} | bloq > 0: 44 | apoio é PAREDE (n y <= 0,5): 22
+  LARGO de pé (sem lugar: quina/pé de parede): 21 ossos
+     raio usado ........ n=21 mín 165 / p25 172 / mediana 173 / p75 173 / máx 174
+     pele real do osso . n=21 mín 21 / p25 77 / mediana 114 / p75 137 / máx 176
+     osso ao apoio ..... n=21 mín 175 / p25 210 / mediana 237 / p75 261 / máx 296
+     pele ao cenário ... n=21 mín 44 / p25 96 / mediana 116 / p75 150 / máx 226
+     osso − raio usado . n=21 mín 2 / p25 37 / mediana 65 / p75 88 / máx 125
+     cabe {'n': 21} | levanta {'s': 21} | bloq > 0: 5 | apoio é PAREDE (n y <= 0,5): 0
+  comparação com a b25 (b28_fita/DIAGNOSTICO_numeros.txt): lá LARGO SOBRE PLANO rUso mediana 172 e DEITADO ALTO rUso mediana 61 x pele real 25.
+  raio usado == largo em 117; == fino fixo em 149; outro valor em 10 de 276  -> nenhum raio saiu da medida da pele.
+     'outro valor' = raio fino rígido (finoR, o do 1º osso ou sem vizinho): osso {'c00_01': 10}; raio n=10 mín 135 / p25 135 / mediana 135 / p75 135 / máx 135
+
+3. O QUE A MEDIDA DARIA (conta com os campos do log; aproximação: usa a pele dos vértices em que o osso pesa MAIS, o jogo usa > 1%)
+   ossos que passam as portas: 247; raio de hoje n=247 mín 26 / p25 56 / mediana 137 / p75 172 / máx 174
+   raio medido previsto (pele real + 4 mm): n=247 mín 5 / p25 24 / mediana 31 / p75 55 / máx 167
+   descida prevista do osso (osso ao apoio − raio previsto): n=247 mín 6 / p25 45 / mediana 89 / p75 122 / máx 181
+   deles, apoio no CHÃO: 208; apoio em PAREDE (fita pendurada encostada, n y <= 0,5): 39
+   previsão do critério (se todo osso que passa as portas assentar a <= 8 mm): 59 + 247 = 306 de 335 com apoio = 91.3% (pede 95%)
+   ficam altos de qualquer jeito: 29 ossos sem lugar/avisando levantar (raio do b19) = 8.7% dos com apoio
+   por caso (altos que passam as portas / altos): w3_M45 21/21 w2_M45 19/23 w3_M0 13/15 w2_M0 18/23 w2_Mdesc 1/1 w1_M-45 16/18 w1_Mdesc 15/18 w2_M-45 21/23 w3_M-45 23/25 w0_M45 17/21 w0_M0 21/22 w1_M0 19/19 w3_Mdesc 15/16 w0_M-45 7/10 w0_Mdesc 21/21
+
+4. OS 29 OSSOS QUE NÃO PASSAM AS PORTAS, OSSO A OSSO (motivo físico pelos campos do log e a regra do b31 para cada um)
+   w2_M45    c00_13 p=(7.68,0.14,51.97) pele a  81 mm | osso a 218 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.05s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w2_M45    c00_14 p=(7.77,0.16,51.83) pele a 129 mm | osso a 243 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.05s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w2_M45    c00_15 p=(7.85,0.18,51.68) pele a 112 mm | osso a 261 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.00s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w2_M45    c00_16 p=(7.84,0.21,51.51) pele a 142 mm | osso a 286 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.00s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w3_M0     c00_09 p=(2.52,5.32,8.25) pele a 112 mm | apoio só em parede (n y 0.00), pendurado: fora da conta A -> b31: conta B: só assenta se a fita encostar na parede
+   w3_M0     c00_28 p=(1.73,6.23,6.21) pele a 205 mm | osso a 226 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 1.23s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w2_M0     c00_17 p=(7.84,0.10,48.30) pele a  44 mm | osso a 182 mm do piso = raio largo; a caixa de 'cabe' do b19 (altura = 2 x fino rígido) não coube -> b31: caixa rente ao apoio (48 mm de altura); se ainda não couber: face ao lado por 4 raios, deita e mede pele x piso e x face
+   w2_M0     c00_24 p=(7.78,0.21,47.14) pele a  91 mm | osso a 208 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 1.51s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w2_M0     c00_25 p=(7.74,0.23,46.97) pele a  96 mm | osso a 231 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 1.51s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w2_M0     c00_26 p=(7.72,0.20,46.81) pele a 106 mm | osso a 202 mm do piso = raio largo; a caixa de 'cabe' do b19 (altura = 2 x fino rígido) não coube -> b31: caixa rente ao apoio (48 mm de altura); se ainda não couber: face ao lado por 4 raios, deita e mede pele x piso e x face
+   w2_M0     c00_27 p=(7.67,0.24,46.65) pele a 118 mm | osso a 238 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.11s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w1_M-45   c00_18 p=(-14.41,3.21,11.41) pele a 149 mm | osso a 210 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.22s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w1_M-45   c00_23 p=(-15.13,3.26,11.11) pele a 181 mm | osso a 258 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 2.85s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w1_Mdesc  c00_24 p=(-9.71,6.25,7.22) pele a 114 mm | osso a 253 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.15s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w1_Mdesc  c00_25 p=(-9.87,6.27,7.16) pele a 218 mm | osso a 270 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.00s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w1_Mdesc  c00_26 p=(-10.03,6.29,7.11) pele a 218 mm | osso a 295 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.00s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w2_M-45   c00_01 p=(74.64,0.43,55.97) pele a 226 mm | osso a 265 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 1.00s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w2_M-45   c00_12 p=(74.55,0.34,54.79) pele a  72 mm | osso a 175 mm do piso = raio largo; a caixa de 'cabe' do b19 (altura = 2 x fino rígido) não coube -> b31: caixa rente ao apoio (48 mm de altura); se ainda não couber: face ao lado por 4 raios, deita e mede pele x piso e x face
+   w3_M-45   c00_23 p=(12.24,3.30,-3.57) pele a 144 mm | osso a 296 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.19s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w3_M-45   c00_26 p=(12.19,3.18,-3.80) pele a  77 mm | osso a 177 mm do piso = raio largo; a caixa de 'cabe' do b19 (altura = 2 x fino rígido) não coube -> b31: caixa rente ao apoio (48 mm de altura); se ainda não couber: face ao lado por 4 raios, deita e mede pele x piso e x face
+   w0_M45    c00_21 p=(15.56,3.14,26.89) pele a 118 mm | osso a 140 mm no raio fino fixo 137, bloqueio de 0,5 s recém-armado (caixa não coube) -> b31: idem: caixa rente; raio medido 26 mm (pele real 22 + 4)
+   w0_M45    c00_22 p=(15.49,3.11,26.73) pele a  18 mm | osso a 113 mm no raio fino fixo 110, bloqueio de 0,5 s recém-armado (caixa não coube) -> b31: idem: caixa rente; raio medido 99 mm (pele real 95 + 4)
+   w0_M45    c00_23 p=(15.43,3.04,26.59) pele a  22 mm | osso a 42 mm no raio fino fixo 39, bloqueio de 0,5 s recém-armado (caixa não coube) -> b31: idem: caixa rente; raio medido 24 mm (pele real 20 + 4)
+   w0_M45    c00_24 p=(15.43,3.21,26.59) pele a  85 mm | osso a 210 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.00s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w0_M0     c00_21 p=(15.28,3.28,28.36) pele a 105 mm | osso a 281 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.39s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w3_Mdesc  c00_20 p=(12.30,3.24,-10.96) pele a 150 mm | osso a 237 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 1.69s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w0_M-45   c00_12 p=(15.52,3.18,33.19) pele a 116 mm | osso a 175 mm do piso = raio largo; a caixa de 'cabe' do b19 (altura = 2 x fino rígido) não coube -> b31: caixa rente ao apoio (48 mm de altura); se ainda não couber: face ao lado por 4 raios, deita e mede pele x piso e x face
+   w0_M-45   c00_24 p=(15.36,3.21,32.04) pele a  84 mm | osso a 213 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 0.47s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   w0_M-45   c00_25 p=(15.35,3.28,31.89) pele a 173 mm | osso a 283 mm do piso, ALÉM do alcance do raio de apoio (203): sem apoio há 1.33s; raio largo; a corrente o segura/joga para cima -> b31: sem o salto de 13 cm (medida não cai mais com aviso do vizinho) o osso cai até o alcance e vira osso com apoio
+   grupos: {'NO AR': 20, 'PAREDE': 1, 'SEM LUGAR (largo)': 5, 'SEM LUGAR (acabou de perder o fino)': 3}
+   O que o log NÃO diz: qual obstáculo fez a caixa do b19 não caber nos 'SEM LUGAR' (o teste não grava o colisor da caixa).
+
+5. PREVISÃO DO CRITÉRIO COM A REGRA DO b31 — as duas contas lado a lado
+   base: 335 ossos com apoio na conta da b28; 59 a <= 8 mm; 276 altos = 247 que passam as portas (208 chão + 39 parede) + 20 no ar + 8 sem lugar + 1 parede sem porta
+   conta A (a do VEREDITO, superfície EMBAIXO): tira os 40 de parede -> 295 ossos (supondo que nenhum dos 59 já assentados é de parede: o log não lista os assentados)
+   conta B (a da b28, com os de parede): 335 ossos
+   cenário                                                            conta A                conta B
+   1. só a vez consertada (b31 de 07:45): portas que passam assentam  267/295 =  90.5% não   306/335 =  91.3% não
+   2. + sem lugar resolvidos (caixa rente / face ao lado)             275/295 =  93.2% não   314/335 =  93.7% não
+   3. + ossos no ar descem (sem o salto) = regra completa do b31      295/295 = 100.0% PASSA 334/335 =  99.7% PASSA
+   4. regra completa, mas os de parede NÃO encostam                   295/295 = 100.0% PASSA 295/335 =  88.1% não
+   5. regra completa, mas os no ar continuam no ar                    275/295 =  93.2% não   314/335 =  93.7% não
+   Leitura: a conta A só passa (>= 95%) se os 20 ossos NO AR descerem (cenário 3: 100%; cenário 5: 93.2%). Eles estão a 208–296 mm do piso,
+   acima do raio largo (173): não é apoio, é a corrente pulando. No b28 cada volta fino->largo (aviso de vizinho, bloqueio de 0,5 s) joga o osso
+   13 cm para cima em 1 quadro; o b31 tira as duas causas (a medida não cai com o aviso; sem lugar não volta ao largo). A conta B só passa se,
+   além disso, os 40 ossos pendurados encostados em parede assentarem nela (cenário 3 x 4): por isso o veredito usa a conta A.
+   NADA disto foi simulado: é a conta com os campos gravados; o que cada osso faz depois de descer só o Unity mostra.
+
+6. OS 3–4 mm DENTRO (c00_05 de w3_Mdesc e w1_M-45) COM A REGRA DO b31
+   w3_Mdesc: vértice (13.45,3.00,-13.08) a 0,14 m do osso c00_05; dentro 4 mm no colisor / 3 mm na malha; trecho 5 com folga 1 mm (assentado, tem apoio embaixo)
+      conta do MedirPele: altura do vértice sobre o plano do apoio = −4.5 mm (pior, com o arredondamento) -> falta 4.5 + 4 (pele) = 8.5 mm
+      a) todos os ossos que pesam nesse vértice medidos no mesmo quadro (cada um sobe 8.5 mm): vértice a −4.5 + 8.5 = +4.0 mm em 1 medida
+      b) só o c00_05 sobe, com peso 0.50 no vértice (o dono do vértice entre até 4 ossos pesa >= 0,25): -0.2 -> +1.9 mm -> fora (>= 0) em 2 medida(s); tende a +4
+      b) só o c00_05 sobe, com peso 0.25 no vértice (o dono do vértice entre até 4 ossos pesa >= 0,25): -2.4 -> -0.8 -> +0.4 mm -> fora (>= 0) em 3 medida(s); tende a +4
+   w1_M-45: vértice (-13.79,3.00,13.05) a 0,19 m do osso c00_05; dentro 3 mm no colisor / 3 mm na malha; trecho 5 com folga 1 mm (assentado, tem apoio embaixo)
+      conta do MedirPele: altura do vértice sobre o plano do apoio = −3.5 mm (pior, com o arredondamento) -> falta 3.5 + 4 (pele) = 7.5 mm
+      a) todos os ossos que pesam nesse vértice medidos no mesmo quadro (cada um sobe 7.5 mm): vértice a −3.5 + 7.5 = +4.0 mm em 1 medida
+      b) só o c00_05 sobe, com peso 0.50 no vértice (o dono do vértice entre até 4 ossos pesa >= 0,25): +0.2 mm -> fora (>= 0) em 1 medida(s); tende a +4
+      b) só o c00_05 sobe, com peso 0.25 no vértice (o dono do vértice entre até 4 ossos pesa >= 0,25): -1.6 -> -0.2 -> +0.8 mm -> fora (>= 0) em 3 medida(s); tende a +4
+   Vale com ou sem lugar: no b31 todo osso com apoio ao alcance confere a pele; sem as condições do raio medido ele não desce, mas é
+   EMPURRADO para fora pelo que falta (porta 'só conferido/empurrado'). O vértice entra na medida do c00_05: o teste o atribui a esse osso
+   pelos pesos ('pesos sim'), logo o peso é > 1%. Limite: 1 quadro de atraso e no máximo 6 ossos medidos por quadro por cauda.

@@ -1,0 +1,107 @@
+T26 b30 — CORREÇÃO DEPOIS DA RODADA DE 25/11 07:41–07:45 (escrito 07:56; fora do Unity)
+
+O QUE ACONTECEU (evidência: rodada_b30_console.txt, resultados/molduras_custo2.txt, RODADA_b30_andamento.txt)
+  07:44:40 INICIADA_OK -> 07:44:49,63 o script gravou o relatório com "saiu do Play no meio da medição" (duração 10,386 s: 3,2 s de
+  espera + par 1 inteiro + ~1,3 s da 1ª fase do par 2) -> 07:44:50 o shell viu a linha "CUSTO DAS MOLDURAS", registrou e foi para o
+  FECHAR (07:44:51), que só então chamou parar_play.cs. Ou seja:
+  - O Play caiu ANTES de o shell pedir saída (arquivo de 07:44:49,63; "== FECHAR" às 07:44:51). O shell não saiu cedo.
+  - O script não disparou "à toa": a frase só é escrita em dois pontos — Passo() ao ver EditorApplication.isPlaying=false e
+    AoMudarPlay() no evento ExitingPlayMode (t26_molduras_custo2.cs, funções Passo e AoMudarPlay) — e nenhum trecho do script pede
+    saída do Play. A recarga de scripts teria outra frase ("scripts recarregados").
+  - QUEM tirou o editor do Play NÃO FOI IDENTIFICADO: o Editor.log da rodada foi regravado às 07:46 pela sessão seguinte (P04) —
+    hoje tem a sessão dela e o Editor-prev.log é das 05:09. Do log da rodada só ficou o que li antes de ele sumir: uma
+    MissingReferenceException (GameObject destruído) perto do fim, que é efeito comum da saída, não causa provada. Não houve estouro
+    de memória (menor livre 8,6 GB; guarda só age com <= 6,5) nem pedido na fila RevisaoFila (revisao_resultado.txt é das 07:47).
+  - SUSPEITOS, sem prova: (1) a pausa do StreamingSetores (enabled=false), única ação que o b25 — que mediu 28 s no mesmo roteiro
+    sem cair — não fazia; o Play caiu ~7 s depois dela; (2) o relay do Unity repetindo chamada pendente e forçando modo de edição
+    (o "Play cai sozinho" de 08/10, tools/diag_sair_play.txt).
+  - DEFEITOS NOSSOS, estes provados: (a) o script escrevia a linha final COM NÚMERO e "intervalo inteiro DENTRO do limite" com 1 par
+    de 8 (resultados/molduras_custo2.txt, última linha); (b) o shell contava "tem a linha" como medida feita (CUSTO_MEDIU=1, código 0,
+    "pendência: não") sem olhar quantos pares; (c) ninguém guardava o Editor.log antes de fechar.
+
+O QUE FOI CORRIGIDO
+  t26_molduras_custo2.cs
+   - linha "MEDIU n pares válidos de 8 (mínimo para qualquer veredito: 6)" antes de qualquer número; com n < 6 a linha final é
+     "CUSTO DAS MOLDURAS: NÃO MEDIDO — só n pares válidos de 8 (mínimo 6): <motivo> (limite 0,3) — INCONCLUSIVO, sem veredito"
+     (a tabela por par continua no arquivo como dado bruto; sem resumo e sem "DENTRO do limite").
+   - CONFERÊNCIA nos primeiros segundos, que ABORTA com o motivo (linha "CONFERÊNCIA: OK …" ou "ABORTADA — …"): molduras ligadas =
+     todas as carregadas; setores parados 3 s (antes media assim mesmo); timeScale != 0 e >= 10 quadros; marcadores do Profiler com
+     amostra; pelo menos 1 raio com moldura como 1º acerto; pausa do streaming efetiva quando pedida.
+   - pausa do StreamingSetores DESLIGADA por padrão (só com o arquivo vazio b30_custo/PAUSAR_STREAMING); a trava que fica é a
+     assinatura dos setores por fase (par descartado e repetido se mudar). Na rodada das 07:44 as cenas não mudaram (33) e a fila de
+     carga estava em 0.
+   - se alguém tirar o editor do Play: a pilha do ExitingPlayMode vai para a linha "QUEM SAIU DO PLAY" e para o Editor.log
+     ("[T26 b30] ExitingPlayMode …"), e o motivo diz qual dos dois detectores disparou e aos quantos segundos.
+  rodada_b30.sh
+   - a medida só VALE (código 0) com "RESTAURADO: sim" + "MEDIU n pares" (n >= 6) + linha final com número; qualquer outra coisa
+     = "A MEDIDA NÃO VALE"/"NÃO MEDIDO" no resumo e código 1. Reserva (religar2) só quando falta "RESTAURADO: sim".
+   - guarda as últimas 1200 linhas do Editor.log em resultados/editor_log_fim_HHMMSS.txt logo depois da medida, antes de fechar.
+   - --ensaio ARQ|nada: roda o roteiro inteiro fora do Unity com as respostas reais de hoje (pasta temporária; nada do projeto).
+
+PROVADO AGORA (sem Unity)
+  - compilar_custo2.py 07:50:33: Assembly-CSharp 0 erros, t26_molduras_custo2.cs 0 erros, t26_molduras_religar2.cs 0 erros. Depois
+    só mudei o comentário do cabeçalho do custo2 e recompilei às 07:54:29: custo2 0 erros; nesse instante apareceu tools/.PARAR_MEMORIA
+    e o religar2 (NÃO alterado desde 07:02, md5 6c07c44a…, 0 erros às 07:02 e às 07:50) foi recusado — por isso o
+    compilacao_custo2.txt termina em "1 FALHA(S)": é a recusa por memória, não erro de compilação. Não recompilei de novo (regra).
+  - bash -n rodada_b30.sh e ensaio.sh: sem erro. --seco: código 0 nos dois modos.
+  - ensaio.sh: 8 casos, TUDO OK (ensaio_saida.txt): saída REAL de hoje -> código 1 "A MEDIDA NÃO VALE"; 8 pares -> código 0;
+    sem linha final -> código 1 + reserva; formato novo com 1 par -> 1; RESTAURADO: CONFERIR -> 1 + reserva; 5 pares com número -> 1;
+    os dois primeiros repetidos com --unity-aberto-em-play.
+NÃO PROVADO: o script corrigido não rodou no Play (conferência, MEDIU, pilha da saída). Se o Play cair de novo, a causa não está na
+  pausa do streaming e a pilha/Editor.log guardados vão dizer quem pediu. O arquivo "completo" do ensaio é sintético.
+
+TEMPO: igual — medida 47 a 50 s; rodada ~256 s de 300 (a de hoje levou 208 s com a medida interrompida aos 10 s; Play 164 s).
+
+======================================================================================================================================
+T26 b30 — CUSTO DAS MOLDURAS, 2ª MEDIDA — PROVA (25/11/2026 07:05) — nada do projeto foi tocado; o Unity não foi aberto
+(as partes abaixo sobre a pausa do streaming valem só com o arquivo b30_custo/PAUSAR_STREAMING)
+
+ARQUIVOS (todos em tools/pedidos_2026-11-22/t26_pipa_parede/b30_custo/)
+  analise.py / analise_numeros.txt / analise.txt ... análise do csv de 25/11 06:42 (o que a medida de hoje prova e não prova)
+  t26_molduras_custo2.cs ........................... a medida nova (cópia melhorada do b25_fita/t26_molduras_custo.cs; o original não mudou)
+  t26_molduras_religar2.cs ......................... reserva: religa colisores das molduras E o StreamingSetores
+  compilar_custo2.py / compilacao_custo2.txt ....... compilação a seco em pasta temporária nova
+  rodada_b30.sh / seco_saida.txt / seco_saida_ja_play.txt
+
+USO (trava tools/.trava_unity/dono.txt contendo "RODADA_b30")
+  bash "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b30_custo/rodada_b30.sh"
+  --seco = só imprime | --unity-aberto-em-play [--dono TEXTO] = chamada por outra rodada já no Play, na Vila, em modo leve: só mede
+  (não abre, não teleporta, não sai, não fecha; a trava pode conter TEXTO no lugar de RODADA_b30).
+  Só a medida, com o Unity já em Play:  bash tools/rs.sh ".../b30_custo/t26_molduras_custo2.cs" 60
+  Saída: b30_custo/molduras_custo2.txt (linha "CUSTO DAS MOLDURAS: X ms/quadro ± Y (limite 0,3) — CONCLUSIVO/INCONCLUSIVO"),
+  b30_custo/molduras_custo2_quadros.csv, cópias em b30_custo/resultados/, andamento em b30_custo/RODADA_b30_andamento.txt.
+
+TEMPO: medida 47 a 50 s (3 a 8 s de espera dos setores + 8 pares de 5,5 s; teto 50 s — se a espera passar de ~5 s, mede 7 pares).
+  Rodada inteira estimada ~256 s (abrir 60 + Play 99 + leve/Vila 25 + medida 52 + sair/fechar 20); TETO_TOTAL 300 s, TETO_PLAY 220 s
+  (Play estimado ~185 s). Os tempos de abrir/Play são os medidos em 24 e 25/11 pela rodada_b25; os da medida nova NÃO foram medidos.
+
+PROVADO (sem Unity)
+  - compilar_custo2.py: Assembly-CSharp do projeto como está (528 .cs) 0 erros; t26_molduras_custo2.cs 0 erros; t26_molduras_religar2.cs
+    0 erros (compilacao_custo2.txt; md5 do custo2 46ff09cd…, do religar2 6c07c44a…).
+  - bash -n rodada_b30.sh: sem erro. --seco: código 0, nada gravado (seco_saida.txt; com a trava de agora, do P07, a rodada pararia).
+    --seco --unity-aberto-em-play --dono P07: só a chamada da medida (seco_saida_ja_play.txt).
+  - analise.py roda e repete os números (semente fixa).
+
+NÃO PROVADO (precisa da vez no Unity)
+  - Nenhuma linha do custo2 rodou no Play. Em especial: (1) desligar o StreamingSetores (enabled=false) por ~45 s com o jogador parado
+    e religar — o arquivo não tem OnDisable/OnEnable e o Update/LateUpdate só pedem cargas/descargas e seguram o jogador, mas o efeito
+    no jogo não foi visto; (2) a contagem de passos por Time.fixedTime bater com o marcador FixedUpdate.PhysicsFixedUpdate (a conta por
+    fase não depende do alinhamento quadro a quadro; a coluna "passos fixos" do csv mostra); (3) a meia-largura que 8 pares de
+    2,5 s (~65 quadros por fase) alcançam: pode sair INCONCLUSIVO de novo — aí o relatório diz se o intervalo inteiro fica abaixo de 0,3.
+  - As funções de abrir/Play/fechar são cópia das da rodada_b25 (que rodou em 25/11 06:39), não reexecutadas aqui.
+
+STREAMING: PipaVerse-Unity63/Assets/PipaVerse/Scripts/Mundo/StreamingSetores.cs NÃO tem flag de pausa. O que é público: Fixar (:95),
+  ProntoEm (:102), Segurando (:110), Estado (:116), PedirLimpeza (:454); o trabalho está em Update (:238) e LateUpdate (:388). A pausa
+  usada é a do Unity (Behaviour.enabled do componente criado em :171), restaurada no Fim por qualquer caminho. A conferência usa
+  CenasSetores.Carregadas (CenasSetores.cs:35) e TotalCargas/TotalDescargas (:47): mudou no meio da fase = par descartado e repetido.
+
+MEDIDA REALISTA (cauda): o contador "cauda com cenário perto: X ms por quadro" é CaudaFisica.custoTicks/custoQuadros/custoConsultas,
+  que só existe com o b19 --partes fita aplicado (b28_fita/base/CaudaFisica_b19_fita.cs:239; o CaudaFisica do projeto hoje não tem).
+  O custo2 lê por reflexão no começo e no fim de cada fase: com a fita aplicada E uma pipa no ar encostada em parede com janela
+  durante os 45 s, sai a linha "CAUDA REAL … DIFERENÇA (com − sem)"; senão "CAUDA REAL: SEM MEDIDA" e o custo de consultas fica no
+  pior caso das 400. A rodada_b30 sozinha (jogador parado, sem pipa, sem patch) vai dar SEM MEDIDA: para tê-la, chamar com
+  --unity-aberto-em-play de dentro de uma rodada da fita com a pipa presa na parede.
+
+LIMITES: (1) rodar.sh "ir …" regrava tools/ue/rs/t26_teste_r.cs, como em toda rodada (não no modo --unity-aberto-em-play).
+  (2) QualitySettings.asset só é restaurado (git checkout) se estava limpo no começo da rodada. (3) Se o editor travar com o
+  streaming desligado, sair do Play devolve tudo (estado de Play); reserva: t26_molduras_religar2.cs.

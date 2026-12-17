@@ -1,0 +1,14 @@
+T29 etapa 4 (23/11/2026) — Unity FORA do Play, trava pega (mkdir tools/.trava_unity)
+  cd "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t29_banco_npc"
+  python etapa4/aplicar.py --conferir && python etapa4/aplicar.py   # 15 edições em 4 arquivos + copia t29_banco4.cs p/ tools/ue/rs
+  (Unity compila: 0 erros) ; bash etapa4/rodada4.sh e4      -> medidas/e4_log.txt
+O que muda no jogo:
+  LugaresCidade.ChegadaBanco (NOVO): chegada do banco só no NavMesh do chão real (raio p/ baixo, |y − chão| < 0,08 m) e com caminho
+    completo (NavMeshPath PathComplete) a partir da calçada 2 m à frente; procura ao longo da frente (0,45…0,85 m); nenhuma serve =
+    o lugar NÃO entra na lista (fica em LugaresCidade.BancosRejeitados). Causa do 11 na e3: chegada do Banco_025 a 0,434 m (0,31 m acima do chão).
+  PesNoChaoNpc: altura do quadril pela malha sobre o assento (3 mm), frente = 55 % da coxa no assento (−10…+15 cm), IK dos pés, sola 0…4 mm.
+No log conferir: "bancos rejeitados pelo jogo: N", "Banco_025 ... -> o 11 vai de novo a ele" (e depois sentou=True no RESUMO)
+  ou "-> SAIU DA LISTA DO JOGO". Os 3 moradores achados (inativos são ligados, cenário encerrado).
+Meta: pernas/corpo×banco 0 vért; pé×chão 0…8 mm; joelho 0…140°; tornozelo −35…+20°; pele×assento 0…8 mm.
+Desfazer: python etapa4/aplicar.py --desfazer   (antes/*_2026-11-23.cs = estado atual)
+Compilado fora do Unity (dotnet): Assembly-CSharp 0 erros; prova t29_banco4 (Editor) 0 erros.

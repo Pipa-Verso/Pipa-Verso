@@ -1,0 +1,100 @@
+T26 b23 — FOTOS DE PROVA DA RABIOLA + ESPERA DOS SETORES + ETAPAS D/E DA RODADA_b21 (24/11/2026)
+NADA DISTO RODOU NO UNITY. Compilado fora do Unity em cópias; o projeto e tools/ue/rs não foram tocados.
+
+ARQUIVOS (tools/pedidos_2026-11-22/t26_pipa_parede/b23_fotos/)
+  fotos.py              aplicador blindado (molde do b20/lote.py): --conferir | --aplicar | --desfazer [--copia PASTA]; sem modo não grava
+  foto_prova_bloco.cs   cópia congelada do bloco FotoProva de b21/t26_escada_subida.cs (md5 201b4752…; fotos.py recusa se mudar)
+  compilar.py           prova do fotos.py em cópias + ida e volta dos 4 patches + compilação  -> compilacao.txt
+  compilar_golpe.py     prova da etapa E (T23 novo5) em cópia + compilação                    -> compilacao_golpe.txt
+  (b21/rodada_b21.sh: etapa D ligada ao fotos.py, etapa E nova; b21/seco_saida_b23.txt = ensaio --seco das duas juntas)
+
+O QUE O fotos.py MUDA NO tools/ue/rs/t26_teste.cs — 7 trechos (5 âncoras exatas + 2 faixas conferidas por md5)
+  1. Run() deixa de achar paredes no mesmo quadro: arma a espera (fase -1) e devolve; o corpo antigo vira Iniciar()
+  2. depois de achar as paredes: B23ConferirParedes() compara com as da rodada b19 e escreve IGUAL/DIFERENTE no log
+  3. Tick: FotoProva.Passo() em todo quadro; na fase -1 só B23Esperar()
+  4. fase 3 (antes :323–:338, fotos _zoom_ e _frente/_lado com camPos + Olhar): por caso, B23Foto geral e B23Foto de perto
+  5. caso do jogador (antes :378–:386, fotos jogador_jogo/_frente/_lado): 2 fotos por B23Foto (geral e de perto)
+  6. Fim(): FotoProva.Restaurar()
+  7. funções novas (B23Esperar, B23ConferirParedes, B23Cauda, B23Resultado, B23Foto) + o bloco FotoProva
+  NÃO muda: Medir, Pen*, AcharParedes, Criar, os 25 s por caso, o csv, o RESUMO do b19, o lote/teto do b20. O relógio do teste (t0)
+  só começa em Iniciar(), depois da espera. O jogador NÃO é mais teleportado para fotografar (Olhar deixa de ser chamado).
+
+FOTOS (production/qa/evidence/pedidos_2026-11-22/t26_pipa_parede/)
+  b21_rabiola_<id>_geral.png   câmera do jogo em 3ª pessoa/retrato, cartão "Clique para jogar" escondido (Jogo.revisaoFotos), de lado
+                               (tangente à parede, 20° acima), a 3–6 m: pipa + todos os pontos da cauda (laços da rabiola e ossos
+                               cNN_NN da fita) + a superfície achada embaixo (raios de 1,5 m) + a parede em frente (se a < 2 m) +
+                               POSTE (colisor fino e alto a < 60 cm da pipa/cauda: entra 1,2 m acima e 0,6 m abaixo do ponto de contato).
+                               8 direções alternativas por Linecast; todas tapadas = a de maior vão, com "TAPADA" no log.
+  b21_rabiola_<id>_perto.png   a 1–1,5 m do ponto de MAIOR PENETRAÇÃO medido pelo teste (zP/zProf do caso). Sem penetração: o ponto da
+                               cauda com a maior folga até a superfície embaixo (raio de até 1 m; medida só da foto, vai só ao log).
+  ids: os casos do lote (w0_M45 w2_V0 w1_M0 w1_Mdesc w0_Mdesc w1_M-45) e "jogador". Até 8 casos fotografa todos; acima disso, os que
+  o teste já escolhia (1 por tipo + piores). O log de cada foto diz o que entrou no quadro ("POSTE no quadro: …", "a cauda desce —
+  borda/degrau no quadro", superfície sob N pontos) e, na linha seguinte, "foto …: gravada" ou o motivo.
+  w0_M45 (poste) e w2_V0 (borda do patamar): o enquadramento é pela geometria (colisor fino e alto perto; desnível da cauda), não
+  por nome de objeto. Se o poste estiver fundido num colisor grande, não é reconhecido como poste — mas a cauda encostada nele entra.
+
+SETORES — o que foi conferido lendo o código
+  - t26_teste.cs:119–151 (AcharParedes): paredes por Physics.Raycast em volta do jogador (9 origens × 24 direções × 2 alturas, máscara
+    Tri.MascaraCenario). NENHUM nome fixo: Platibanda_G82_Oeste, Vila_Patamares_pedra e Poste_04 não aparecem no teste.
+  - t26_teste.cs:105: o id do caso é w<índice da parede>_<tipo><ângulo>. O índice vem da ordem da :150 (mais altas primeiro, depois
+    mais perto, a ≥ 15 m uma da outra). Então os ids do lote só são as mesmas pipas se as MESMAS paredes forem achadas na MESMA
+    ordem — é isto que depende de tudo em volta estar carregado, não o nome.
+  - medidas/b19_log.txt:3–6 (rodada de hoje, jogador em 4.84/52.04): as paredes JÁ vinham de cenas de setor — Perto_0_0/
+    Platibanda_G82_Oeste (w0), Perto_-1_0/Casa_G88_Laje (w1), Perto_0_1/Casa_G122_Laje (w2), Perto_0_0/Casa_G63_Laje (w3). Os nomes
+    não ganham sufixo novo; como os setores não serão regerados, devem repetir. Estes 4 pontos são a referência do trecho 2.
+  - rodada_b21.sh (ir_vila): o "60" do rodar.sh "ir 4.84 52.04" 60 é o tempo máximo da chamada, não uma espera; a espera real era
+    "dorme 8" e o teste procurava paredes logo em seguida — com setores, cedo demais.
+  - t26_teste.cs:68–70 ("ir"): a altura do destino sai de RaycastAll/NavMesh no instante do teleporte; com o setor do destino ainda
+    fora, o jogador pode ficar sem chão. rodar.sh não depende de cena nenhuma (só troca @ARG@ e chama o rs.sh).
+  O que o patch faz: espera até StreamingSetores.ProntoEm(jogador, 60 m) (StreamingSetores.cs:102), jogador não segurado (:110),
+  chão sob o jogador, nenhuma cena com isLoaded falso e contagem de cenas parada há 2 s; mínimo 3 s, MÁXIMO 30 s (aí começa e avisa
+  "TEMPO MÁXIMO"). Sem chão depois de 5 s: põe o jogador no chão real uma vez. Log: "b23 setores: … cenas carregadas N (Perto_ N,
+  Medio_ N; CenasSetores.Carregadas N) …", a lista de cenas, cada parede IGUAL/DIFERENTE da b19. Se não começar (sem parede, lote
+  sem caso, memória acima do teto): "b23 setores: TESTE NÃO INICIADO: motivo … NADA foi medido" e o log é gravado (com RESUMO, para a
+  rodada não ficar esperando). Paredes diferentes NÃO param o teste: mede e avisa "ATENÇÃO" (a rodada copia o aviso para o resumo).
+
+COMPILAÇÃO E MD5 (compilar.py, 24/11/2026 21:15:53 — compilacao.txt; .PARAR_MEMORIA não existia)
+  t26_teste.cs original                         f41e98c6263c2edd53b96252012dd7f0
+  + b19 laco,fita + lote                        6cca37c451495d4b80753dea22025278
+  + fotos (o que roda na etapa D)               b4cbcf3758e4e5fa34376bee6f328047
+  (fotos direto sobre o original, sem b19/lote  a670bcfe8979202abd6dad5cad2ac0f9)
+  21:15:59  Assembly-CSharp da cópia (527 .cs, b19 laco,fita + corpo): 0 erros
+  21:16:00  t26_teste.cs com b19 + lote + fotos contra ele: 0 erros
+  desfazer fotos -> lote -> corpo -> b19: os 4 com código 0; t26_teste.cs de volta f41e98c6263c2edd53b96252012dd7f0; Pipa.cs
+  0ba02eac…, CaudaFisica.cs f93e3085…, PipaParede.cs c0c8a6af… iguais aos do projeto.
+  Blindagem: sem argumento/--help/--aplcar/dois modos -> código 2; 2º --aplicar -> 3; dono.txt de outro dono -> 3, arquivo intacto;
+  dono.txt "RODADA_b21 T23 T26" -> aceito.
+  Etapa E (compilar_golpe.py, 21:19:14 — compilacao_golpe.txt): novo5 --aplicar em cópia; 21:19:18 Assembly-CSharp com CorpoLuta.cs
+  e ReacaoNpc.cs do novo5: 0 erros; 21:19:19 t23_chao_diag.cs do novo5: 0 erros; --desfazer -> CorpoLuta 89c421f7…, ReacaoNpc
+  56e851a6…, t23_chao_diag b4d6460f… (os da rodada). novo5/aplicar.py --conferir no projeto: "10 edições casam em 3 arquivos".
+  A compilação é contra as classes do jogo; os campos pegos por reflexão (rig, revisaoFotos, rabiola, points, kiteMesh) NÃO são
+  provados por ela.
+
+RODADA (b21/rodada_b21.sh) — bash -n OK; ensaios --seco passando: --so-etapas "" --com-rabiola   e   … --com-rabiola --com-golpe
+  Trava: tools/.trava_unity/dono.txt com o texto   RODADA_b21 T23 T26
+  Comando (uma vez de 25 min, rabiola + golpe):
+     bash "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b21/rodada_b21.sh" --so-etapas "" --com-rabiola --com-golpe
+  Tetos: com --com-golpe 1380 s até entrar no fechamento e 900 s de Play; sem ele 780/600 como antes.
+  Sem etapa A/B/C o Unity não é mais aberto antes (abria só para a D fechar em seguida).
+  D: fecha o Unity; b19 -> b19_corpo -> lote -> fotos; tira da frente o medidas/b21_log.txt antigo (senão o RESUMO velho encerrava a
+     espera); abre e compila; Play; play leve; ir à Vila; teste (rodar.sh b21, chamada com timeout 100 s — Run() agora volta na
+     hora); espera RESUMO até 240 s; sai do Play; fecha; desfaz fotos -> lote -> corpo -> b19.
+     Tempo estimado: 6 a 7 min (abrir + compilar ~1,5; entrar no Play ~1,7 — medido hoje 99 s; leve + ir ~0,5; teste 1,3 a 2 —
+     espera 3–30 s + casos ≤ 27 s + 12 fotos ~10 s + caso do jogador ≤ 30 s; sair + fechar ~0,6). Pior caso preso pelos tetos.
+  E: só começa com ≥ 360 s de total, ≥ 200 s de Play e livre > 9 GB — senão "GOLPE NÃO COUBE" e nada é aplicado. Fecha o Unity;
+     novo5/aplicar.py --aplicar; abre e compila; Play (entrada daqui, com as guardas; o save não é trocado: o "save de teste" do
+     t23 rodada.sh é cópia byte a byte do 5e2f); t23_chao_diag "r18 Adolescente no topo da escadaria" (o teste leva o jogador ao
+     morador); espera RESUMO até 210 s; copia r18_log.txt para rodada_b21_resultados/; sai; fecha; novo5 --desfazer.
+     Tempo estimado: 5 a 7 min. D + E: 11 a 14 min — cabe nos 23 min; NÃO cabia nos 13.
+  F: se o Unity não fechou, NÃO desfaz com ele aberto (avisa PENDENTE GRAVE com a ordem); senão desfaz o que sobrou das duas;
+     confere save 5e2f e os 7 md5 (Pipa, CaudaFisica, PipaParede, t26_teste, CorpoLuta, ReacaoNpc, t23_chao_diag).
+
+O QUE SÓ O UNITY PROVA
+  - se FotoProva tira o cartão e a 1ª pessoa (nunca rodou; nas escadas a 2ª versão também ainda não rodou)
+  - se o enquadramento mostra a fita inteira, o poste (w0_M45) e a borda do patamar (w2_V0): olhar as 14 fotos
+  - se ProntoEm/contagem de cenas param em menos de 30 s na Vila, e quantas cenas Perto_/Medio_ ficam
+  - se as 4 paredes repetem (linhas "b23 setores: parede N: IGUAL")
+  - o tempo real de compilar/abrir com os 3 scripts do jogo alterados e o tempo do teste r18
+NÃO FEITO
+  - a etapa E roda em Play normal (não "play leve"), como o rodada.sh do T23; não medi a memória desse Play
+  - D e E abrem o Unity uma vez cada (2 aberturas); juntar os dois patches numa só abertura pouparia ~3 min, mas misturaria os testes

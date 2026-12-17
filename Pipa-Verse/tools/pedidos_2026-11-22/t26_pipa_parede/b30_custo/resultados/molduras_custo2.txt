@@ -1,0 +1,30 @@
+T26 b30 — CUSTO DE FÍSICA DAS MOLDURAS DE JANELA (MeshCollider LOD2), 2ª medida — 25/11/2026 08:42:12 — medição completa com 6 pares (não coube o 7º em 50.000 s)
+jogador (4.840,-0.080,52.040); setores no fim: 32 cenas, 31 de setor, cargas 39, descargas 8; Physics.simulationMode FixedUpdate; fixedDeltaTime 0.017 s; maximumDeltaTime 0.100 s; timeScale 1.000; 8 pares ABBA de 2 x 2.500 s (+0.250 s de assentamento fora da medida); duração 47.786 s
+MOLDURAS: guarnições de janela carregadas 313; com MeshCollider nosso 313 (malha igual à do filtro em 313); ligados no início 313; religadas no fim 0; ligados depois de restaurar 313 (destruídos por descarga de setor 0); outros colisores dentro das guarnições (não tocados) 0; religados de uma chamada anterior 0
+RESTAURADO: sim (colisores ligados 313 + destruídos 0 x 313 no início; streaming não foi pausado)
+STREAMING: NÃO pausado (padrão desde a rodada de 25/11 07:44, em que o Play caiu 7 s depois da pausa e o Editor.log se perdeu: a pausa era a única ação nova em relação ao b25; para pausar, criar o arquivo vazio b30_custo/PAUSAR_STREAMING); a trava é a assinatura dos setores conferida em cada fase; pares descartados e repetidos por mudança de cena 4
+CONSULTAS por quadro: 200 Physics.Raycast (2.500 m) + 200 Physics.CheckSphere (raio 0.050 m), máscara Tri.MascaraCenario, pontos fixos em volta de: Guarnicao_G107_janela [Perto_0_0] a 13.354 m, 48 triângulos; Guarnicao_G107_janela [Perto_0_0] a 14.625 m, 48 triângulos; Guarnicao_G107_janela [Perto_0_0] a 15.573 m, 48 triângulos
+CONFERÊNCIA: OK aos 3.203 s — molduras ligadas 313 = esperado 313; setores parados 3.158 s; marcadores com amostra em 83 (FixedUpdate.PhysicsFixedUpdate) e 83 (Physics.Simulate) de 83 quadros; 14 de 200 raios acertam moldura primeiro; streaming: não pausado
+setores parados por 3.158 s antes de medir (29 cenas, 28 de setor, cargas 35, descargas 7; molduras ligadas 313; fila de carga 0)
+par 1 DESCARTADO na 1ª fase: os setores mudaram (30 cenas, 28 de setor, cargas 35, descargas 7 -> 30 cenas, 29 de setor, cargas 36, descargas 7; colisores destruídos 0)
+par 3 DESCARTADO na 1ª fase: os setores mudaram (30 cenas, 29 de setor, cargas 36, descargas 7 -> 32 cenas, 31 de setor, cargas 38, descargas 7; colisores destruídos 0)
+par 5 DESCARTADO na 1ª fase: os setores mudaram (32 cenas, 31 de setor, cargas 38, descargas 7 -> 33 cenas, 32 de setor, cargas 39, descargas 7; colisores destruídos 0)
+par 6 DESCARTADO na 1ª fase: os setores mudaram (33 cenas, 32 de setor, cargas 39, descargas 7 -> 32 cenas, 31 de setor, cargas 39, descargas 8; colisores destruídos 0)
+MEDIU 6 pares válidos de 8 (mínimo para qualquer veredito: 6); descartados 4; fim: medição completa com 6 pares (não coube o 7º em 50.000 s)
+
+simulação = marcador FixedUpdate.PhysicsFixedUpdate; por PASSO = soma do marcador na fase / passos fixos da fase
+par; ordem; cenas; quadros COM/SEM; colisores ligados COM/SEM; raios cujo 1º acerto é moldura COM/SEM; quadro mediana COM/SEM; passos por quadro COM/SEM; simulação por passo COM/SEM; consultas mediana COM/SEM; DIF simulação por passo; DIF simulação por quadro; DIF consultas; DIF TOTAL por quadro
+1; COM,SEM; 30/30; 65/63; 313/0; 14/0; 37.925/38.104; 2.292/2.381; 0.416/0.412; 0.527/0.489; 0.003; 0.007; 0.038; 0.045
+2; SEM,COM; 30/30; 47/66; 313/0; 14/0; 50.140/36.418; 3.170/2.227; 0.434/0.412; 0.621/0.491; 0.023; 0.061; 0.129; 0.190
+3; COM,SEM; 32/32; 56/65; 313/0; 14/0; 43.034/38.285; 2.679/2.338; 0.411/0.405; 0.543/0.474; 0.006; 0.015; 0.069; 0.084
+4; SEM,COM; 32/32; 66/60; 313/0; 14/0; 37.302/40.920; 2.288/2.483; 0.416/0.411; 0.562/0.478; 0.005; 0.011; 0.084; 0.095
+5; COM,SEM; 33/33; 63/61; 313/0; 14/0; 38.884/38.713; 2.381/2.459; 0.408/0.406; 0.533/0.485; 0.002; 0.004; 0.048; 0.052
+6; SEM,COM; 32/32; 63/65; 313/0; 14/0; 39.119/38.654; 2.397/2.323; 0.406/0.409; 0.563/0.477; -0.004; -0.008; 0.086; 0.077
+
+DIFERENÇA (com − sem) simulação por PASSO fixo (ms): mediana 0.004; intervalo [-0.004; 0.023] (meia-largura 0.013); mín -0.004; máx 0.023; 6 pares
+DIFERENÇA (com − sem) simulação por quadro, na taxa medida (ms): mediana 0.009; intervalo [-0.008; 0.061] (meia-largura 0.035); mín -0.008; máx 0.061; 6 pares
+DIFERENÇA (com − sem) consultas, 400 por quadro miradas em moldura (ms): mediana 0.076; intervalo [0.038; 0.129] (meia-largura 0.046); mín 0.038; máx 0.129; 6 pares
+DIFERENÇA (com − sem) quadro inteiro, mediana (ms; só informativo): mediana 0.318; intervalo [-3.618; 13.722] (meia-largura 8.670); mín -3.618; máx 13.722; 6 pares
+CUSTO a 60 qps (1 passo por quadro) = simulação por passo + consultas (ms/quadro): mediana 0.079; intervalo [0.041; 0.152] (meia-largura 0.055); mín 0.041; máx 0.152; 6 pares
+CAUDA REAL: SEM MEDIDA — o CaudaFisica carregado não tem custoTicks/custoQuadros (só existem com o b19 --partes fita aplicado); o custo de consultas fica no pior caso das 400
+CUSTO DAS MOLDURAS: 0.081 ms/quadro ± 0.072 (limite 0,3) — CONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [0.045; 0.190], mín 0.045, máx 0.190, 6 pares válidos de 8 (4 descartados); = simulação 0.009 + consultas 0.076 (medianas); 313 molduras ligadas na Vila

@@ -1,0 +1,334 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// 23/11/2026 (P04, Eduardo: "a gente já tinha arrumado a pose pra um NPC, porque não corrigiu de todos os NPCs que sentam em bancos
+    /// e cadeiras?"): morador sentado num BANCO da cidade (LugaresCidade, pela AgendaNpc ou pelo cenário SentarBanco) com o mesmo método
+    /// da cadeira de plástico (Objetos.MedirCadeira), só que quem se move é o CORPO e não o banco:
+    ///  • sentado e assentado há <see cref="ESPERA_POSE"/> s, a malha do avatar (BakeMesh) é amostrada <see cref="AMOSTRAS"/> vezes no
+    ///    referencial do morador (o ponto mais baixo de cada vértice, sem a subida/ida à frente já aplicadas);
+    ///  • o banco é lido da MALHA do colisor dele (o "_colisor" do núcleo ou o do objeto, a mesma malha do visual) numa grade de
+    ///    triângulos com raios verticais (ponto dentro = número ímpar de cascas acima; o encosto e o assento são volumes fechados);
+    ///  • procura a ida à frente (−5…+30 cm, a menor primeiro) em que NENHUM vértice da faixa coxa→costas fica dentro do banco, com o
+    ///    bumbum apoiado no topo do assento a <see cref="FOLGA"/> (a subida sai daí, −4…+20 cm);
+    ///  • aplica pelo PesNoChaoNpc (elevacao + frente, pés congelados como na cadeira) e liga o plantarSentado: os pés descem ao chão
+    ///    só pela canela e pela ponta do pé (joelho e tornozelo na LEI), sem girar a coxa.
+    /// Antes da 1ª medida (≈ 2,7 s), a altura vem da estimativa dos ossos sobre o topo do assento medido (como a cadeira).
+    /// </summary>
+    public class AssentoNpc : MonoBehaviour
+    {
+        public static float ESPERA_POSE = 1.2f, INTERVALO = 0.25f, FOLGA = 0.001f, VEL = 0.25f;
+        public static int AMOSTRAS = 6;
+        public static float FRENTE_MIN = -0.05f, FRENTE_MAX = 0.30f, FRENTE_PASSO = 0.01f, SUBIDA_MIN = -0.04f, SUBIDA_MAX = 0.20f;
+        /// <summary>Faixa do corpo testada: de ABAIXO_JOELHO abaixo do joelho até ACIMA_QUADRIL acima do quadril (canela fica de fora:
+        /// ela desce pelo IK do pé depois, longe do assento).</summary>
+        public static float ABAIXO_JOELHO = 0.09f, ACIMA_QUADRIL = 0.6f, BUMBUM_FRENTE = 0.05f, QUADRIL_SOBRE_ASSENTO = 0.083f;
+
+        /// <summary>Conferência: vértices da faixa dentro do banco na solução, pontos testados, folga do bumbum (m), subida e frente
+        /// (m), sem solução (nenhuma ida à frente zerou), banco medido (nomes dos colisores).</summary>
+        public int Dentro { get; private set; } = -1;
+        public int Pontos { get; private set; }
+        public float Bumbum { get; private set; } = float.NaN;
+        public float Subida { get; private set; }
+        public float Frente { get; private set; }
+        public bool Medido { get; private set; }
+        public bool SemSolucao { get; private set; }
+        /// <summary>A solução medida está aplicada agora (provada: 0 vértices, bumbum no assento).</summary>
+        public bool Valendo { get; private set; }
+        public string BancoMedido { get; private set; } = "";
+        public LugaresCidade.Lugar Lugar => lugar;
+
+        LugaresCidade.Lugar lugar; float peso;
+        Morador m; Personagem p; Avatares.PesNoChaoNpc pes;
+        Animator medidoEm; float sentadoHa, prox; int feitas;
+        Vector3 origem; Quaternion rot; float hipY, hipZ, joelhoY;
+        readonly Dictionary<SkinnedMeshRenderer, Vector3[]> minimo = new Dictionary<SkinnedMeshRenderer, Vector3[]>();
+        float subidaMed, frenteMed, subidaSuave, frenteSuave;
+        Mesh bake;
+
+        /// <summary>Morador no assento <paramref name="l"/> com peso 0 (em pé) … 1 (sentado); null ou 0 solta.</summary>
+        public static void Sentar(GameObject go, LugaresCidade.Lugar l, float w)
+        {
+            if (go == null) return;
+            var a = go.GetComponent<AssentoNpc>();
+            if (a == null) { if (l == null || w <= 0f) return; a = go.AddComponent<AssentoNpc>(); }
+            a.Usar(l, w);
+        }
+
+        void Usar(LugaresCidade.Lugar l, float w)
+        {
+            if (l != lugar) { lugar = l; Medido = false; minimo.Clear(); feitas = 0; sentadoHa = 0f; Dentro = -1; SemSolucao = false; }
+            peso = l == null ? 0f : Mathf.Clamp01(w);
+        }
+
+        void Awake() { m = GetComponent<Morador>(); p = GetComponent<Personagem>(); }
+
+        void Update()
+        {
+            if (pes == null) pes = GetComponent<Avatares.PesNoChaoNpc>();
+            if (pes == null) return;
+            if (lugar == null || peso <= 0f)
+            {
+                if (subidaSuave != 0f || frenteSuave != 0f || pes.suspenso) { pes.elevacao = 0f; pes.frente = Vector3.zero; pes.suspenso = false; pes.plantarSentado = false; }
+                subidaSuave = frenteSuave = 0f; sentadoHa = 0f;
+                return;
+            }
+            var an = m != null ? CorpoLuta.Anim(m) : null;
+            if (an == null || !an.isHuman) return;
+            if (an != medidoEm) { medidoEm = an; Medido = false; minimo.Clear(); feitas = 0; sentadoHa = 0f; }
+            bool sentado = peso >= 0.999f && p != null && p.Animacao != null && p.Animacao.StartsWith("sentado");
+            sentadoHa = sentado ? sentadoHa + Time.deltaTime : 0f;
+            // 23/11/2026 (Play): a malha só é amostrada com o corpo VISÍVEL (longe/fora da tela o LodPersonagens esconde o avatar e
+            // a amostra saía vazia: "0 pontos, sem solução"); uma amostra pela metade recomeça
+            if (!Medido && sentado && sentadoHa >= ESPERA_POSE && pes.Assentado && Time.time >= prox)
+            {
+                prox = Time.time + INTERVALO;
+                if (CorpoVisivel(an)) Amostrar(an); else { minimo.Clear(); feitas = 0; }
+            }
+            // 23/11/2026 (Play 3, medido): só a solução PROVADA na malha (0 vértices dentro, bumbum a −2…+8 mm do assento) é aplicada.
+            // Sem medida ou sem solução fica como sempre foi (sem subir nem avançar): a estimativa dos ossos chegou a deixar morador
+            // 20 cm acima do assento (flutuando) — nunca pior que antes
+            bool vale = Medido && !SemSolucao && Dentro == 0 && !float.IsNaN(Bumbum) && Bumbum >= -0.002f && Bumbum <= 0.008f;
+            Valendo = vale;
+            float alvoS = vale ? subidaMed : 0f, alvoF = vale ? frenteMed : 0f;
+            if (subidaSuave == 0f && frenteSuave == 0f) { subidaSuave = alvoS; frenteSuave = alvoF; }
+            float v = VEL * Time.deltaTime;
+            subidaSuave = Mathf.MoveTowards(subidaSuave, alvoS, v); frenteSuave = Mathf.MoveTowards(frenteSuave, alvoF, v);
+            var F = lugar.olhar; F.y = 0f; F = F.sqrMagnitude > 1e-6f ? F.normalized : transform.forward;
+            pes.elevacao = peso * subidaSuave;
+            pes.frente = F * (peso * frenteSuave);
+            pes.suspenso = sentado && vale;
+            pes.plantarSentado = sentado && vale;
+            Subida = pes.elevacao; Frente = peso * frenteSuave;
+        }
+
+        /// <summary>Antes da medida: osso do quadril a QUADRIL_SOBRE_ASSENTO × perna acima do topo do assento (LugaresCidade).</summary>
+        float Provisoria(Animator an)
+        {
+            Transform q = an.GetBoneTransform(HumanBodyBones.Hips), c = an.GetBoneTransform(HumanBodyBones.LeftUpperLeg),
+                      j = an.GetBoneTransform(HumanBodyBones.LeftLowerLeg), pe = an.GetBoneTransform(HumanBodyBones.LeftFoot);
+            if (q == null || c == null || j == null || pe == null) return 0f;
+            float perna = Vector3.Distance(c.position, j.position) + Vector3.Distance(j.position, pe.position);
+            float quadril = q.position.y - pes.ElevacaoAplicada;
+            return Mathf.Clamp(lugar.pos.y + QUADRIL_SOBRE_ASSENTO * perna - quadril, SUBIDA_MIN, SUBIDA_MAX);
+        }
+
+        static bool CorpoVisivel(Animator an)
+        {
+            foreach (var r in an.GetComponentsInChildren<SkinnedMeshRenderer>())
+                if (r.enabled && r.gameObject.activeInHierarchy && r.isVisible) return true;
+            return false;
+        }
+
+        void Amostrar(Animator an)
+        {
+            var hips = an.GetBoneTransform(HumanBodyBones.Hips); var jE = an.GetBoneTransform(HumanBodyBones.LeftLowerLeg); var jD = an.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+            if (hips == null || jE == null || jD == null) return;
+            // a pose já pode estar com a subida/ida à frente: mede sem elas
+            Vector3 desfaz = Vector3.up * pes.ElevacaoAplicada + pes.FrenteAplicada;
+            if (feitas == 0)
+            {
+                rot = Tri.Rot(Tri.YawDe(lugar.olhar));
+                var h0 = hips.position - desfaz;
+                origem = new Vector3(h0.x, transform.position.y, h0.z);
+                var inv0 = Quaternion.Inverse(rot);
+                var lh = inv0 * (h0 - origem); var le = inv0 * (jE.position - desfaz - origem); var ld = inv0 * (jD.position - desfaz - origem);
+                hipY = lh.y; hipZ = lh.z; joelhoY = Mathf.Min(le.y, ld.y);
+            }
+            var inv = Quaternion.Inverse(rot);
+            if (bake == null) bake = new Mesh();
+            foreach (var smr in an.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!smr.enabled || !smr.gameObject.activeInHierarchy || smr.sharedMesh == null) continue;
+                smr.BakeMesh(bake, true);
+                var M = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                var vs = bake.vertices;
+                if (!minimo.TryGetValue(smr, out var mn) || mn.Length != vs.Length)
+                {
+                    mn = new Vector3[vs.Length]; for (int i = 0; i < mn.Length; i++) mn[i] = new Vector3(0f, float.PositiveInfinity, 0f);
+                    minimo[smr] = mn;
+                }
+                for (int i = 0; i < vs.Length; i++) { var l = inv * (M.MultiplyPoint3x4(vs[i]) - desfaz - origem); if (l.y < mn[i].y) mn[i] = l; }
+            }
+            if (++feitas < Mathf.Max(1, AMOSTRAS)) return;
+            Medir();
+            Medido = true; minimo.Clear(); feitas = 0;
+        }
+
+        void Medir()
+        {
+            var g = GradeAssento.DoBanco(lugar, out var nomes);
+            BancoMedido = nomes;
+            if (g == null) { subidaMed = Provisoria(medidoEm); frenteMed = 0f; SemSolucao = true; Debug.LogWarning($"[Assento] {name}: banco sem malha legível em {lugar.nome}"); return; }
+            var pts = new List<Vector3>(); var bumbum = new List<Vector3>();
+            foreach (var kv in minimo)
+                foreach (var l in kv.Value)
+                {
+                    if (float.IsInfinity(l.y) || l.y < joelhoY - ABAIXO_JOELHO || l.y > hipY + ACIMA_QUADRIL) continue;
+                    pts.Add(l);
+                    if (l.z < hipZ + BUMBUM_FRENTE && l.y < hipY + 0.05f) bumbum.Add(l);
+                }
+            Pontos = pts.Count;
+            int menos = int.MaxValue; float melhorS = 0f, melhorF = 0f, melhorB = float.NaN; bool achou = false;
+            // a menor ida à frente primeiro (0, +1, −1, +2 … cm)
+            int n = Mathf.RoundToInt(Mathf.Max(-FRENTE_MIN, FRENTE_MAX) / FRENTE_PASSO);
+            for (int k = 0; k <= 2 * n && !achou; k++)
+            {
+                float f = (k % 2 == 1 ? 1 : -1) * ((k + 1) / 2) * FRENTE_PASSO;
+                if (f < FRENTE_MIN - 1e-4f || f > FRENTE_MAX + 1e-4f) continue;
+                // subida: o maior (topo do assento sob o vértice − vértice) do bumbum
+                float s = float.NegativeInfinity; int comTopo = 0;
+                foreach (var l in bumbum)
+                {
+                    var w = Mundo(l, 0f, f);
+                    if (!g.TopoAbaixo(w, 0.30f, out float topo)) continue;
+                    comTopo++; s = Mathf.Max(s, topo - w.y);
+                }
+                if (comTopo < 8) continue;                     // o bumbum saiu do assento
+                s = Mathf.Clamp(s + FOLGA, SUBIDA_MIN, SUBIDA_MAX);
+                int dentro = 0; float bmin = float.PositiveInfinity;
+                foreach (var l in pts) if (g.Dentro(Mundo(l, s, f))) dentro++;
+                foreach (var l in bumbum) { var w = Mundo(l, s, f); if (g.TopoAbaixo(w, 0.05f, out float topo)) bmin = Mathf.Min(bmin, w.y - topo); }
+                if (dentro < menos) { menos = dentro; melhorS = s; melhorF = f; melhorB = bmin; }
+                achou = dentro == 0;
+            }
+            subidaMed = menos == int.MaxValue ? Provisoria(medidoEm) : melhorS; frenteMed = melhorF; Dentro = menos == int.MaxValue ? -1 : menos;
+            Bumbum = melhorB; SemSolucao = !achou;
+            if (menos == int.MaxValue)
+            {
+                int com0 = 0; foreach (var l in bumbum) if (g.TopoAbaixo(Mundo(l, 0f, 0f), 0.30f, out _)) com0++;
+                Debug.LogWarning($"[Assento] {name}: bumbum {bumbum.Count} vértices, {com0} com assento embaixo (frente 0); origem {origem:F2} quadril {hipY:F3}/{hipZ:F3} joelho {joelhoY:F3} lugar {lugar.pos:F2}");
+            }
+            Debug.Log($"[Assento] {name} em {lugar.nome}: {(achou ? "ok" : "SEM SOLUÇÃO")} subida {subidaMed * 100f:F1} cm, frente {frenteMed * 100f:F0} cm | vértices dentro {Dentro} de {Pontos} | bumbum {Bumbum * 1000f:F1} mm | banco [{nomes}]");
+        }
+
+        Vector3 Mundo(Vector3 l, float subida, float frente) => origem + rot * (l + new Vector3(0f, subida, frente));
+    }
+
+    /// <summary>
+    /// P04: triângulos do banco (do mundo) numa grade XZ de <see cref="CELULA"/> m, para raios verticais: ponto dentro (cascas acima
+    /// com sinal) e o topo mais alto abaixo do ponto. A mesma conta da GradeCadeira (Objetos), no mundo.
+    /// </summary>
+    public class GradeAssento
+    {
+        public static float CELULA = 0.02f;
+        readonly List<Vector3> ta = new List<Vector3>(), tb = new List<Vector3>(), tc = new List<Vector3>(); readonly List<float> sinal = new List<float>();
+        List<int>[] cel; float x0, z0; int nx, nz; Bounds lim;
+        static readonly Dictionary<string, GradeAssento> cache = new Dictionary<string, GradeAssento>();
+
+        /// <summary>Colisores do banco do lugar (malha ou caixa; nada de gente, chão ou prédio) em volta do assento; null sem triângulos.</summary>
+        public static GradeAssento DoBanco(LugaresCidade.Lugar l, out string nomes)
+        {
+            var cs = Physics.OverlapBox(l.pos + Vector3.up * 0.05f, new Vector3(0.95f, 0.6f, 0.95f), Quaternion.identity, Tri.MascaraCenario, QueryTriggerInteraction.Ignore);
+            var lista = new List<Collider>(); var sb = new System.Text.StringBuilder();
+            foreach (var c in cs)
+            {
+                if (c == null || !c.enabled) continue;
+                var b = c.bounds; if (b.size.x > 7f || b.size.z > 7f || b.size.y > 2.5f) continue;     // chão, prédio
+                if (b.max.y < l.chegada.y + 0.12f) continue;                                          // piso, calçada, meio-fio
+                if (c.GetComponentInParent<Morador>() != null || c.GetComponentInParent<Jogador>() != null) continue;
+                lista.Add(c); if (sb.Length > 0) sb.Append(','); sb.Append(c.name);
+            }
+            nomes = sb.ToString();
+            string chave = nomes + "@" + l.pos.ToString("F2");
+            if (cache.TryGetValue(chave, out var g0)) return g0;
+            var g = new GradeAssento(); bool prim = true;
+            foreach (var c in lista)
+            {
+                if (c is MeshCollider mc && mc.sharedMesh != null && mc.sharedMesh.isReadable) g.Somar(mc.sharedMesh, mc.transform.localToWorldMatrix, ref prim);
+                else if (c is MeshCollider mc2)
+                {
+                    // 23/11/2026 (Play): a malha do colisor do banco não é legível no jogo ("banco sem malha legível em Banco_026");
+                    // a do visual é (Mobiliario/Alameda/Bosque/Palco.asset, m_IsReadable 1): o MeshFilter do próprio objeto ou o do
+                    // objeto visual com o nome do original (o colisor do núcleo se chama "<nome>_colisor")
+                    var mf = mc2.GetComponent<MeshFilter>();
+                    if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable)
+                    {
+                        var nome = mc2.name.EndsWith("_colisor") ? mc2.name.Substring(0, mc2.name.Length - "_colisor".Length) : mc2.name;
+                        var vis = GameObject.Find(nome); mf = vis != null ? vis.GetComponent<MeshFilter>() : null;
+                    }
+                    if (mf != null && mf.sharedMesh != null && mf.sharedMesh.isReadable) g.Somar(mf.sharedMesh, mf.transform.localToWorldMatrix, ref prim);
+                }
+                else if (c is BoxCollider bc) g.Somar(Caixa(), bc.transform.localToWorldMatrix * Matrix4x4.TRS(bc.center, Quaternion.identity, bc.size), ref prim);
+            }
+            if (g.ta.Count == 0) { cache[chave] = null; return null; }
+            g.Indexar(); cache[chave] = g; return g;
+        }
+
+        static Mesh caixa;
+        static Mesh Caixa()
+        {
+            if (caixa != null) return caixa;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube); caixa = go.GetComponent<MeshFilter>().sharedMesh; Object.Destroy(go); return caixa;
+        }
+
+        void Somar(Mesh m, Matrix4x4 M, ref bool prim)
+        {
+            var vs = m.vertices; double vol = 0; int i0 = ta.Count;
+            for (int sm = 0; sm < m.subMeshCount; sm++)
+            {
+                if (m.GetTopology(sm) != MeshTopology.Triangles) continue;
+                var tr = m.GetTriangles(sm);
+                for (int i = 0; i + 2 < tr.Length; i += 3)
+                {
+                    Vector3 a = M.MultiplyPoint3x4(vs[tr[i]]), b = M.MultiplyPoint3x4(vs[tr[i + 1]]), c = M.MultiplyPoint3x4(vs[tr[i + 2]]);
+                    var n = Vector3.Cross(b - a, c - a);
+                    vol += Vector3.Dot(a, Vector3.Cross(b, c));
+                    if (prim) { lim = new Bounds(a, Vector3.zero); prim = false; }
+                    lim.Encapsulate(a); lim.Encapsulate(b); lim.Encapsulate(c);
+                    if (Mathf.Abs(n.y) < 1e-10f) continue;
+                    ta.Add(a); tb.Add(b); tc.Add(c); sinal.Add(Mathf.Sign(n.y));
+                }
+            }
+            if (vol < 0) for (int i = i0; i < sinal.Count; i++) sinal[i] = -sinal[i];   // normais para dentro: inverte
+        }
+
+        void Indexar()
+        {
+            x0 = lim.min.x; z0 = lim.min.z;
+            nx = Mathf.CeilToInt(lim.size.x / CELULA) + 1; nz = Mathf.CeilToInt(lim.size.z / CELULA) + 1;
+            cel = new List<int>[nx * nz];
+            for (int t = 0; t < ta.Count; t++)
+            {
+                float mnx = Mathf.Min(ta[t].x, Mathf.Min(tb[t].x, tc[t].x)), mxx = Mathf.Max(ta[t].x, Mathf.Max(tb[t].x, tc[t].x));
+                float mnz = Mathf.Min(ta[t].z, Mathf.Min(tb[t].z, tc[t].z)), mxz = Mathf.Max(ta[t].z, Mathf.Max(tb[t].z, tc[t].z));
+                int i0 = Mathf.Clamp((int)((mnx - x0) / CELULA), 0, nx - 1), i1 = Mathf.Clamp((int)((mxx - x0) / CELULA), 0, nx - 1);
+                int k0 = Mathf.Clamp((int)((mnz - z0) / CELULA), 0, nz - 1), k1 = Mathf.Clamp((int)((mxz - z0) / CELULA), 0, nz - 1);
+                for (int i = i0; i <= i1; i++) for (int k = k0; k <= k1; k++) { int id = k * nx + i; if (cel[id] == null) cel[id] = new List<int>(); cel[id].Add(t); }
+            }
+        }
+
+        /// <summary>Raio vertical em p: cascas acima (&gt; 0 = dentro) e a superfície de cima mais alta abaixo de p.</summary>
+        void Consultar(Vector3 p, out int voltas, out float abaixo)
+        {
+            voltas = 0; abaixo = float.NegativeInfinity;
+            if (p.x < x0 || p.z < z0) return;
+            int i = (int)((p.x - x0) / CELULA), k = (int)((p.z - z0) / CELULA);
+            if (i >= nx || k >= nz) return;
+            var l = cel[k * nx + i]; if (l == null) return;
+            float s = 0f;
+            foreach (int t in l)
+            {
+                Vector3 a = ta[t], b = tb[t], c = tc[t];
+                float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z); if (Mathf.Abs(d) < 1e-12f) continue;
+                float l1 = ((b.z - c.z) * (p.x - c.x) + (c.x - b.x) * (p.z - c.z)) / d, l2 = ((c.z - a.z) * (p.x - c.x) + (a.x - c.x) * (p.z - c.z)) / d, l3 = 1f - l1 - l2;
+                if (l1 < 0f || l2 < 0f || l3 < 0f) continue;
+                float yc = l1 * a.y + l2 * b.y + l3 * c.y;
+                if (yc > p.y) s += sinal[t];
+                else if (sinal[t] > 0f && yc > abaixo) abaixo = yc;
+            }
+            voltas = Mathf.RoundToInt(s);
+        }
+
+        public bool Dentro(Vector3 p) { Consultar(p, out int v, out _); return v > 0; }
+
+        /// <summary>Topo (superfície de cima) mais alto abaixo de p + <paramref name="busca"/> m; false se não houver.</summary>
+        public bool TopoAbaixo(Vector3 p, float busca, out float topo)
+        {
+            Consultar(p + Vector3.up * busca, out _, out topo);
+            return !float.IsNegativeInfinity(topo) && topo > p.y - 0.5f;
+        }
+    }
+}

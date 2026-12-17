@@ -1,0 +1,41 @@
+T26 b29 — criterio.py em 4 logs SINTÉTICOS (feitos à mão, só para provar a regra; não são medidas do jogo)
+
+== A (sem entra 14/9, com 0; topoB não encosta)
+  caso    | COM caixas: encostou? perto(mm) malha/colisor(mm) | SEM caixas: encostou? perto(mm) malha/colisor(mm) | por cauda
+  topoA   | SIM perto   30  malha   0 / colisor   0 | SIM perto   10  malha  14 / colisor   0
+  topoB   | NÃO perto  300  malha   0 / colisor   0 | NÃO perto  400  malha   0 / colisor   0
+  meioA   | SIM perto   20  malha   0 / colisor   0 | SIM perto   12  malha   9 / colisor   0
+  meioB   | não medido | não medido
+  SEM CONTATO (não entram no veredito): topoB, meioB
+CRITÉRIO b29: ESCADA PROTEGE — sem caixas entra em topoA 14 mm, meioA 9 mm e com caixas 0 mm | topoA com 0 mm × sem 14 mm; meioA com 0 mm × sem 9 mm
+   código 0
+
+== B (com caixas ainda entra 6 mm no topo)
+  caso    | COM caixas: encostou? perto(mm) malha/colisor(mm) | SEM caixas: encostou? perto(mm) malha/colisor(mm) | por cauda
+  topoA   | SIM perto   10  malha   6 / colisor   0 | SIM perto   10  malha  14 / colisor   0
+  topoB   | não medido | não medido
+  meioA   | SIM perto   20  malha   0 / colisor   0 | SIM perto   12  malha   9 / colisor   0
+  meioB   | não medido | não medido
+  SEM CONTATO (não entram no veredito): topoB, meioB
+CRITÉRIO b29: CAIXA NÃO RESOLVE (topo) — com as caixas ainda entra em topoA 6 mm | topoA com 6 mm × sem 14 mm; meioA com 0 mm × sem 9 mm
+   código 0
+
+== C (encosta e não entra)
+  caso    | COM caixas: encostou? perto(mm) malha/colisor(mm) | SEM caixas: encostou? perto(mm) malha/colisor(mm) | por cauda
+  topoA   | SIM perto   30  malha   0 / colisor   0 | SIM perto   10  malha   0 / colisor   0
+  topoB   | não medido | não medido
+  meioA   | não medido | não medido
+  meioB   | não medido | não medido
+  SEM CONTATO (não entram no veredito): topoB, meioA, meioB
+CRITÉRIO b29: SEM DEFEITO OBSERVADO — a cauda encostou em 1 caso(s) e nem sem as caixas entra | topoA com 0 mm × sem 0 mm
+   código 0
+
+== D (teste cortado)
+  B29 INCOMPLETO: x
+  caso    | COM caixas: encostou? perto(mm) malha/colisor(mm) | SEM caixas: encostou? perto(mm) malha/colisor(mm) | por cauda
+  topoA   | SIM perto   30  malha   0 / colisor   0 | não medido
+  topoB   | não medido | não medido
+  meioA   | não medido | não medido
+  meioB   | não medido | não medido
+CRITÉRIO b29: SEM PROVA — o teste não chegou ao fim das duas fases (1 pipas medidas)
+   código 0

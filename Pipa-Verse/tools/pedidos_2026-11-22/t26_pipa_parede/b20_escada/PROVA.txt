@@ -1,0 +1,131 @@
+T26 b20_escada — PROVA (24/11/2026, fora do Unity; Unity não aberto; nada gravado em Assets nem em cenas; trava não tocada;
+nenhum processo morto; b19_escada/ intacta; os 3 scripts NUNCA rodaram no Unity)
+
+======================================================================
+0. CONCLUSÃO
+----------------------------------------------------------------------
+  O b19 recusou as 89 por causa da SAPATA do chão, não das laterais nem dos degraus. O limite (0,217 m) estava certo para a lateral;
+  o que estava errado era comparar com ele a caixa da malha INTEIRA, que inclui a sapata (0,230 m). Não era risco de verdade.
+  Mesmo assim NÃO voltei à malha inteira: ela deixaria os degraus sólidos, e a cápsula do jogador entra 5,6 cm além da frente deles.
+  O b20 põe só 2 caixas finas por escada, ATRÁS das laterais (da parede até a face de trás da caixa "lateral"), que cobrem as
+  mãos-francesas — onde a rabiola entrou — e que a cápsula não alcança (folga de 4,1 cm, conta no item 3).
+  Previsto: 85 escadas ganham (170 caixas), 4 recusadas (4001, 4002, 4011, 4012). Compilado: 0 erros nos 3.
+
+======================================================================
+1. CAUSA DA RECUSA DAS 16:14 (rodada_b19_resultados/t26_escada_colisor_saida.txt)
+----------------------------------------------------------------------
+  Saída: 89 de 89 "RISCO ... avanço 0,230 m (laterais até 0,205)"; 85 com "de lado 0,270" e 4 com 1,231 / 1,518 / 1,542 / 1,994.
+  De onde vinha o limite (b19_escada/t26_escada_colisor.cs:106):  afasta 0,18 + meia caixa "lateral" 0,025 + folga 0,012 = 0,217 m.
+  De onde vem o 0,230 (tools/escadas_mao_blender.py; todas as 89 têm afasta 0,18 e meia_largura 0,22 no plano):
+     :77  lateral  = tubo de raio 0,02 em afasta            -> frente em 0,18 + 0,02  = 0,200 m
+     :86  degrau   = tubo de raio 0,015 em afasta           -> frente em 0,18 + 0,015 = 0,195 m
+     :83  mão-francesa = tubo de raio 0,012 da lateral até a parede + chapa de 7 x 7 x 0,8 cm na parede -> 0,000 a 0,180 m
+     :78  SAPATA   = caixa(sap, 0.05, 0.01, 0.05): chapa de 10 x 2 x 10 cm no chão, centrada na lateral
+                                                             -> frente em 0,18 + 0,05  = 0,230 m ; de lado 0,22 + 0,05 = 0,270 m
+  0,230 - 0,217 = 1,3 cm em TODAS = a sapata, erro sistemático de comparação. O "de lado 0,270" é a mesma sapata.
+  Conferido na malha, vértice por vértice (medir_malha.py -> medir_malha.txt; lê Assets/PipaVerse/Cenario/EscadasMao/
+  escada_mao_<id>.bytes, que o mesmo gerador grava; 89 escadas, pior caso):
+     sapata (chão até +2 cm)                             avanço 0,130…0,230 m | de lado até 0,270 m
+     acima da sapata (laterais, degraus, mãos-francesas) avanço 0,000…0,200 m | de lado até 0,255 m (chapa da parede) | 0,000 acima da laje
+  Ou seja: acima de 2 cm do chão nada passa de 0,200 m, que é MENOS que a face da caixa "lateral" (0,205). A sapata passa 2,5 cm,
+  mas tem 2 cm de altura (o degrau automático da cápsula é 0,2 m, Jogador.cs:541).
+  Atenção: o .bytes é a malha da escada de AGARRAR (EscadasMao/EscadaMao_<id>); a desenhada (Casa_*_EscadaMao_<id>) sai do mesmo
+  gerador pelo .blend e o Unity mediu nela exatamente 0,230 / 0,270 / topo = laje — bate com o gerador. Não li a malha desenhada do disco.
+
+======================================================================
+2. DECISÃO
+----------------------------------------------------------------------
+  Não é o caso (a) puro nem o (b) puro:
+   - a malha NÃO avança além da face de agarrar na altura em que o jogador sobe (só a sapata, no chão);
+   - mas a malha inteira tornaria os DEGRAUS sólidos (frente em 0,195), e a cápsula, encostada nas duas caixas "lateral", chega com
+     a frente a 0,139 m da parede: bateria nos degraus 5,6 cm antes de onde para hoje (prever.txt, item 4). O b19 já listava isso
+     como risco que só o Play fecha. A rabiola entrou numa mão-francesa, não num degrau: não preciso desse risco para corrigir o caso.
+  Por isso: colisor só ATRÁS das laterais. Diferença em relação ao pedido (uma caixa única na largura da escada): a caixa única até
+  0,155 m seria TOCADA pela cápsula (1,6 cm para dentro dela, mesma conta). Troquei por DUAS caixas, uma atrás de cada lateral:
+  cobrem as mesmas mãos-francesas (elas só existem atrás das laterais; o meio do vão não tem peça nenhuma) e ficam fora do alcance.
+
+  Caixa nova (2 por escada, filhos "T26_ColisorEscada" da Casa_*_EscadaMao_<id>, BoxCollider, camada da parede atrás):
+     largura  0,05 m, centrada na lateral (meia_largura ± 0,025)  = a mesma da caixa "lateral" (EscadasMaoImportar.cs:67)
+     fundo    da parede (0,000) até afasta - 0,025 = 0,155 m      = encosta na face de trás da caixa "lateral" (0,155…0,205)
+     altura   de chão + 0,25 até laje - 0,05
+  Cobre (prever.txt): o ponto do caso w1_V-45 (avanço 0,048 m, de lado 0,209 m, altura 6,34) fica DENTRO da caixa da 4027;
+  todas as mãos-francesas das 89 na altura (sobra mínima 6,5 cm embaixo e 3,5 cm em cima); o tubo delas (±0,012) cabe em ±0,025.
+  NÃO cobre: os degraus; a sapata; 1 cm de cada lado da chapa da parede (7 cm de largura, 8 mm de espessura).
+
+======================================================================
+3. RISCO PARA A SUBIDA (conta; prever.py item 4)
+----------------------------------------------------------------------
+  A escalada acha a escada por posição (EscadasMao.cs:36-70) e sobe com a cápsula desligada (:153, :178): colisor não muda o engate.
+  O que poderia mudar é onde a cápsula para ao chegar/soltar. Cápsula: raio 0,32 (Jogador.cs:46), folga 0,02 (:543).
+  Quina de dentro/da frente da caixa "lateral": 0,195 de lado, 0,205 da parede. Vão entre as duas: 0,39 m < 0,64 (diâmetro).
+     raio 0,32: centro para a 0,205 + raiz(0,32² - 0,195²) = 0,459 m da parede; distância do centro à quina mais próxima da caixa
+                nova (0,195; 0,155) = raiz(0,195² + 0,304²) = 0,361 m > 0,32  -> folga 4,1 cm
+     raio 0,34 (com a folga): centro a 0,484 m; distância 0,382 m > 0,34       -> folga 4,2 cm
+  Vindo de lado, rente à parede: a caixa nova tem a mesma face lateral da "lateral" (0,245) — não sai um milímetro além dela.
+  Em cima: acaba 5 cm abaixo do piso da laje (nada no vão da mureta nem na saída pelo topo).
+  Esta conta vale se as caixas "lateral" (EscadasMao/EscadaMao_<id>, cena Gerado/Cidade/ReeloCity.unity) estiverem carregadas no
+  Play. Às 16:14 essa cena não estava aberta ("escadas de agarrar vistas 0"): não vi as "lateral" no Unity, só no código e no YAML (b19).
+
+======================================================================
+4. AS 85 E AS 4 (prever.py -> prever.txt)
+----------------------------------------------------------------------
+  O script confere se o DESENHO está onde o plano diz, com as medidas do gerador e folga de 1 cm:
+     frente = afasta + 0,05 (0,230) ; maior lado = meia_largura + 0,05 (0,270) ; topo = piso da laje ; escala uniforme.
+  São as mesmas 3 medidas que o Unity já mediu às 16:14. Aplicado a elas: lidas 89, PASSAM 85, RECUSADAS 4:
+     Casa_G1_EscadaMao_4001 (lado 1,231)   Casa_G2_EscadaMao_4002 (lado 1,518)
+     Casa_G15_EscadaMao_4011 (lado 1,994)  Casa_G16_EscadaMao_4012 (lado 1,542)
+  Nessas 4 o desenho está 1–1,7 m fora da escada de agarrar (defeito antigo, b19_escada/PROVA.txt item 1g): ficam sem colisor e a
+  pipa continua entrando nelas até alguém pôr desenho e escalada no mesmo lugar (outra tarefa).
+
+======================================================================
+5. ARQUIVOS E USO (fora do Play; trava do Unity em nome de T26 ou RODADA; o rs.sh não passa argumento: o modo é a constante MODO)
+----------------------------------------------------------------------
+  t26_escada_colisor.cs           só lista            (fonte; os outros dois são cópias geradas por compilar.py)
+  t26_escada_colisor_aplicar.cs   grava
+  t26_escada_colisor_desfazer.cs  remove só os filhos "T26_ColisorEscada" de pai Casa_*_EscadaMao_<id>
+  compilar.py / compilacao.txt, medir_malha.py / .txt, prever.py / .txt
+  Saídas: tools/pedidos_2026-11-22/rodada_b20_resultados/ (o script cria a pasta).
+
+  1) LISTAR
+     bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20_escada/t26_escada_colisor.cs" 600
+       -> t26_escada_colisor_saida.txt: esperado "escadas 89; ganhariam 85; RECUSADAS 4". Se vier outro número, NÃO aplicar.
+       -> cenas_escada_a_gravar_previsto.txt: as cenas Perto_* que o aplicar vai gravar (lista ANTES de gravar).
+  2) APLICAR
+     bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20_escada/t26_escada_colisor_aplicar.cs" 600
+       Para cada cena, nesta ordem: escreve o caminho em cenas_escada_a_gravar.txt -> copia a cena e o .meta para
+       cenas_escada_antes/Assets/PipaVerse/Gerado/Cidade/Setores/ (confere o tamanho; se já houver cópia, mantém a mais antiga) ->
+       cria as caixas -> salva. Cópia falhou = cena não tocada. Só grava .../Gerado/Cidade/Setores/Perto_*; cena aberta com
+       alteração não salva de outra sessão não é tocada. -> t26_escada_colisor_aplicar_saida.txt ("GANHARAM 85 (caixas criadas 170)").
+  3) TESTE DE SUBIDA EM PLAY, em 2 escadas (sugestão: a 4027, Casa_G36, setor Perto_-1_0, e uma baixa, ex. 4086, Casa_G129):
+     chegar andando e engatar pelo pé; subir até sair na laje; entrar pelo topo; descer até soltar no chão; andar rente à parede
+     passando pela escada dos dois lados. Tem de ficar igual a antes. Depois repetir o caso w1_V-45 da pipa (usarVisual) na 4027.
+  4) DESFAZER, se a subida mudar em qualquer coisa
+     bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20_escada/t26_escada_colisor_desfazer.cs" 600
+       -> t26_escada_colisor_desfazer_saida.txt ("caixas removidas 170"). Antes de salvar copia a cena para cenas_escada_antes_desfazer/.
+     Último recurso (fora do Play, cena fechada): copiar de volta os .unity e .meta de cenas_escada_antes/.
+  Recompilar depois de editar:  [ ! -e "D:/Pipa Verse/Pipa-Verse/tools/.PARAR_MEMORIA" ] && python compilar.py
+
+======================================================================
+6. COMPILAÇÃO (compilar.py; csc do editor 6000.3.25f1, referências do Assembly-CSharp-Editor em Library/Bee; sem .PARAR_MEMORIA)
+----------------------------------------------------------------------
+  24/11/2026 17:20:42 — 1ª versão: 0 erros nos 3.
+  24/11/2026 17:21:30 — VERSÃO FINAL (cópia %TEMP%\t26_b20_escada_zgdwnacq; registro em compilacao.txt):
+     t26_escada_colisor.cs:          0 erros, 0 avisos, dll gerada
+     t26_escada_colisor_aplicar.cs:  0 erros, 0 avisos, dll gerada
+     t26_escada_colisor_desfazer.cs: 0 erros, 0 avisos, dll gerada
+  Contra Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.ref.dll (PipaVerse.EscadasMao.Todas, EscadaMaoDef).
+
+======================================================================
+7. SÓ O UNITY PROVA / NÃO PROVEI
+----------------------------------------------------------------------
+  - que os 3 scripts RODAM (compilar não é rodar): abrir/salvar as cenas, a cópia de segurança, o raio que acha a camada da parede;
+  - que a listagem dá mesmo 85 / 4 (previsão feita com as medidas das 16:14, não com uma rodada nova);
+  - que o laço para de entrar na mão-francesa da 4027 (repetir w1_V-45);
+  - que a subida fica igual (a conta diz que a cápsula não alcança as caixas; o Play em 2 escadas é que confirma) e que as caixas
+    "lateral" estão carregadas no Play (a conta depende delas);
+  - DEGRAUS continuam sem colisor: a pipa/rabiola ainda pode entrar num degrau (não foi o caso medido). Fechar isso exige colisor
+    na frente por onde o jogador sobe — só com teste em Play, outra rodada;
+  - se CidadeSetoresCenas recortar os setores de novo, as caixas somem (nascem só por este script; o lugar certo para nascerem
+    junto é tools/ue/rs/importar_mapa.cs:102, não editado);
+  - cenas Addressables alteradas precisam do conteúdo refeito antes de um build;
+  - custo: 170 BoxCollider estáticos (não medido).

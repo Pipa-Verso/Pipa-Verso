@@ -1,0 +1,37 @@
+[25/11 07:54:29 +0s] == RODADA_b30 início (só o custo das molduras, 2ª medida; teto 300s, Play 220s, SECO: nada é executado) | vigia: 25/11 07:54:28 NIVEL1 .PARAR_MEMORIA criado
+[25/11 07:54:29 +0s] estimativa (tempos medidos em 24 e 25/11): abrir/compilar 60 s + entrar no Play 99 s + play leve/Vila 25 s + custo2 ~52 s (chamada 3 s + setores 3 a 8 s + 8 pares de 5,5 s) + sair/fechar 20 s = ~256 s de 300 s; Play ~185 s de 220 s
+  (seco) com o estado de AGORA a rodada pararia aqui: trava não é nossa (dono.txt: P04 — V5d — 25/11 07:46 (teto 08:18); tem de conter RODADA_b30); tools/.PARAR_MEMORIA existe;
+[25/11 07:54:30 +1s] abrindo o Unity -force-d3d11
+    + "/c/Program Files/Unity/Hub/Editor/6000.3.25f1/Editor/Unity.exe" -projectPath "D:/Pipa Verse/Pipa-Verse/PipaVerse-Unity63" -force-d3d11 &
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[25/11 07:54:30 +1s] Unity pronto (SECO), 'error CS' no Editor.log: 0 | 25/11 07:54:28 NIVEL1 .PARAR_MEMORIA criado
+[25/11 07:54:30 +2s] entrando no Play (sem gravar) | 25/11 07:54:28 NIVEL1 .PARAR_MEMORIA criado
+    + timeout 70 bash tools/rs.sh "sem_gravar.cs" 30
+    + timeout 70 bash tools/rs.sh "play_on.cs" 30
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_entrar_cidade.cs" 40
+    + timeout 80 bash tools/rs.sh "continuar_sem_gravar.cs" 40
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+[25/11 07:54:31 +2s] no Play, cidade, modo livre (SECO) | 25/11 07:54:28 NIVEL1 .PARAR_MEMORIA criado
+    + timeout 70 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/t26_play_leve.cs" 30
+[25/11 07:54:31 +2s] play leve: SECO
+    + bash t26_pipa_parede/rodar.sh "ir 4.84 52.04" 60
+[25/11 07:54:31 +2s] == CUSTO DAS MOLDURAS, 2ª medida (8 pares ABBA de 2 x 2,5 s, streaming travado; jogador parado na Vila)
+    (a medida só vale com RESTAURADO: sim + MEDIU n pares, n >= 6 + linha final com número; senão código 1)
+    + mv b30_custo/molduras_custo2.txt b30_custo/molduras_custo2_quadros.csv -> b30_custo/resultados/*_anterior_HHMMSS (se existirem)
+    + timeout 100 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b30_custo/t26_molduras_custo2.cs" 60
+    + espera a linha "CUSTO DAS MOLDURAS" em b30_custo/molduras_custo2.txt (até 62 s)
+    + cp b30_custo/molduras_custo2.txt b30_custo/molduras_custo2_quadros.csv b30_custo/resultados/ ; registra no andamento as linhas MOLDURAS, RESTAURADO, STREAMING, DIFERENÇA, CAUDA REAL e CUSTO DAS MOLDURAS
+    (sem a linha no prazo, ou sem "RESTAURADO: sim": rs b30_custo/t26_molduras_religar2.cs 30)
+[25/11 07:54:31 +2s] == FECHAR
+    + timeout 80 bash tools/rs.sh "parar_play.cs" 40
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[25/11 07:54:31 +3s] saiu do Play: SECO | 25/11 07:54:28 NIVEL1 .PARAR_MEMORIA criado
+[25/11 07:54:32 +3s] Play somado: 1s de 220s
+[25/11 07:54:32 +3s] fechando o Unity pela janela
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+    + git -C "D:/Pipa Verse/Pipa-Verse" diff --quiet -- PipaVerse-Unity63/ProjectSettings/QualitySettings.asset || git -C "D:/Pipa Verse/Pipa-Verse" checkout -- PipaVerse-Unity63/ProjectSettings/QualitySettings.asset   (só se estava limpo no começo; agora: limpo)
+    + cmp save x save_b19/jogador_eduardo_5e2f.json

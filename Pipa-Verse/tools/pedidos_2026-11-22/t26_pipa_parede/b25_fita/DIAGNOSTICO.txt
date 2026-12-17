@@ -1,0 +1,72 @@
+T26 b25 — FITA (cauda de modelo): diagnóstico pelos dados reais da rodada b21 (Play 24/11 22:19, 16 casos M, patches b19 laço+fita+corpo)
+Fontes lidas: rodada_b21_resultados/b21_log.txt e b21_casos.csv; medidas/cq11_log.txt (código atual, 22/11); b19/aplicar.py (9 trechos da
+fita); PipaParede.cs (ParedeCauda.Solida); fotos b21_rabiola_w3_M45_geral/_perto, w3_Mdesc_perto, w0_Mdesc_perto, w0_M-45_perto.
+NÃO abri: as 3 fotos "geral" de w3_Mdesc, w0_Mdesc e w0_M-45; os logs cq12 (rev9). Nenhuma simulação foi rodada.
+
+CONCLUSÃO: a causa NÃO fica provada pelos dados. O log não grava o estado de nenhum osso (largo/deitado, raio usado, início da
+varredura do Solida, apoio, distância da parede/borda) nem os raios medidos (largoK/finoK). Por isso NÃO há correção nesta pasta:
+há o patch de DIAGNÓSTICO do teste (aplicar.py), que grava exatamente isso na próxima rodada.
+
+1. ONDE A FITA ENTROU (o que o log e a foto dizem, caso a caso)
+ w3_M45 — 39 mm no colisor (malha desenhada 0 mm). Linha 63 do log: vértice da pele (3.87,5.96,3.62), a 0,15 m do osso c00_27
+   (penúltimo), bateu Bairro_Vila/Vila_Patamares_pedra/inst24_1_tri_pedra_fff4e0_1_1_n, n=(0,1,0), pt=(3.86,6.00,3.63): a pele está
+   39 mm ABAIXO da face de cima do patamar de pedra (não é parede). Pipa em (4.21,6.15,6.60); a parede do caso é o plano z=5,59 com
+   normal +z, então a ponta da cauda está ~2 m atrás desse plano. Foto _perto: o ponto fica num CORREDOR estreito entre duas
+   paredes (largura a olho 0,5–0,6 m; não medida). Folgas dos trechos vizinhos: 26=51, 27=43, 28=167 mm.
+   Conta que os dados permitem: vértice a 150 mm do osso e 39 mm abaixo do piso -> o osso c00_27 está a no máximo 111 mm do piso.
+   Estado do osso (largo/fino/deitado, em transição): NÃO GRAVADO. Distância à quina/borda/parede: NÃO GRAVADA. Raio largo desse
+   osso: NÃO GRAVADO (se for >= 150 mm, o osso estava mais baixo que o raio largo permite — raio fino, ou varredura cega do Solida).
+ w3_Mdesc — 4 mm no colisor em (12.88,3.20,-14.00) (linha 176). Abaixo de 10 mm o teste não grava a linha "pior da cauda"
+   (t26_teste.cs:401, pca > 0.01): sem colisor, sem normal, sem osso. Foto _perto: fita no canto interno de piso + duas paredes de
+   pedra, com as peças EM PÉ (não deitadas) — é a regra do b19 "pé de parede/quina: não deita, fica no raio largo" à vista.
+ w0_Mdesc — 1 mm no colisor e 1 mm na malha desenhada: nenhuma linha de local no log. Foto _perto: pé de muro de pedra sobre grama.
+ w0_M-45 — colisor 0 mm; 2 mm só na MALHA DESENHADA (linha 96): vértice (15.12,3.97,31.88) a 0,21 m do osso c00_20 bateu
+   vis:Perto_0_0/Guarnicao_G107_janela/LOD0, n=(0,-1,0) (face de baixo da guarnição da janela, malha sem colisor — por isso
+   colisor 0). Não é falha do Solida; é guarnição sem colisor (assunto do b19 t26_guarnicoes_colisor).
+
+ ONDE FLUTUA — 464 trechos (16 casos x 29), folga = menor distância de um vértice da pele do trecho ao cenário:
+   <= 8 mm: 44 | 9–44 mm: 113 | 45–120 mm: 155 | 121–249 mm: 126 | 250 (nada a 25 cm): 26
+   por caso [<=8, 9–44, 45–120, 121–249, 250] e mediana (mm):
+   w2_M45 [3,8,7,11,0] 93 | w3_M45 [5,10,11,3,0] 43 | w2_M0 [1,7,15,5,1] 70 | w3_M0 [3,6,10,10,0] 106 | w3_M-45 [0,0,5,13,11] 187
+   w1_M-45 [0,9,15,5,0] 72 | w0_M45 [6,11,7,5,0] 38 | w2_M-45 [0,3,7,11,8] 135 | w0_M0 [4,12,7,6,0] 38 | w0_M-45 [1,5,7,12,4] 122
+   w1_M0 [7,12,8,2,0] 32 | w1_Mdesc [6,9,9,5,0] 39 | w2_Mdesc [0,0,8,20,1] 141 | w1_M45 [5,7,12,5,0] 61 | w3_Mdesc [1,8,15,4,1] 54
+   w0_Mdesc [2,6,12,9,0] 85
+   O que dá para separar:
+   - Os 3 primeiros trechos repetem 81/93/28 mm em 8 dos 16 casos: é a pipa que os segura (toda pipa M pousa "0,15 m acima do
+     chão" no log) — não é a fita no raio largo; é a altura do CORPO da pipa de modelo.
+   - 26 trechos em 250 mm (w3_M-45 11, w2_M-45 8, w0_M-45 4, outros 3): nada a 25 cm = pendurados no ar (vão legítimo SE houver
+     apoio dos dois lados; o log não diz em que estão pendurados).
+   - Os outros ~390 trechos (9–249 mm): NÃO dá para separar "vão físico" de "parado no raio largo sobre plano". Faltam por osso:
+     estado, raio usado, distância ao apoio embaixo, se a fita deitada cabia, parede e borda mais perto. Além disso a folga do teste
+     é o mínimo nos 6 eixos (uma parede ao lado conta) e o vértice que entrou num colisor não vê a face que atravessou.
+   - Indício (não prova): mediana 82 mm é da ordem do raio largo com a largura fora da vertical, e a foto w3_Mdesc mostra peças em
+     pé no pé da parede. "14,4 ossos deitados por quadro" é média de todos os quadros com cenário perto (inclui a queda), não o pouso.
+
+2. É O MESMO DEFEITO DO CÓDIGO ATUAL (42 mm na cq11)?
+   cq11 (sem patch), linha 99: w1_M-45, vértice a 0,15 m do osso c00_04, MESMO objeto (Bairro_Vila/Vila_Patamares_pedra/
+   inst24_1_tri_pedra_fff4e0_1_1_n), MESMA normal (0,1,0), 42 mm abaixo da face de cima, em (27.73,3.00,27.12) — outro lugar e outro
+   osso (perto da raiz). Na cq11 o próprio w3_M45 pousou noutro ponto (2,04 m da parede) e deu 0.
+   Leitura: mesma ASSINATURA (pele ~4 cm abaixo do tampo do patamar de pedra com o osso por cima) no código sem patch -> o b19 não
+   introduziu uma classe nova de falha; o pior caso ficou igual (42 -> 39 mm). Que a CAUSA seja a mesma (varredura cega do Solida) não
+   está provado em nenhuma das duas rodadas: nenhuma grava o início da varredura. A cq11 tinha ainda 16 mm em PAREDE (w1_Mdesc,
+   Casa_G82_Paredes n=(1,0,0)), que não apareceu na b21.
+
+3. HIPÓTESES que o diagnóstico vai confirmar ou derrubar (nenhuma provada)
+   H1 varredura cega do Solida: com o osso no raio largo num lugar mais estreito que a esfera (corredor, pé de parede), ok[k] e o
+      osso-pai já tocam o cenário; o SphereCast ignora o que já toca; sobra só o Linecast do eixo (2 cm) e o empurrão para fora da
+      superfície MAIS PERTO (que no corredor é a parede, não o piso) -> o osso fica baixo com a fita em pé e a largura entra no piso.
+      Prova: linha do osso com "varredura CEGA" + parede a menos de 1 raio largo + "DENTRO".
+   H2 raio fino com orientação não deitada (osso deitado cuja pele é puxada pelo vizinho que sobe: c00_28 está a 167 mm).
+      Prova: osso "DEITADO" com "DENTRO" e vizinho LARGO/sem apoio.
+   H3 flutuação = ossos LARGO sobre plano onde cabia deitar (bloqueio/vizinhos/levanta impedindo). Prova: contagem "LARGO SOBRE PLANO".
+
+4. O QUE O PATCH DE DIAGNÓSTICO GRAVA (aplicar.py, 2 trechos; só o teste chama; não muda a cauda)
+   No pouso de cada caso M, uma linha por osso: estado DEITADO/LARGO e orientação aplicada; rUso e os 3 raios (largo/finoR/fino) em
+   mm; podeDeitar, levanta, bloqueio, semApoio, nL, nAplic, face, cn; de onde o Solida começaria a varredura com o raio usado e com
+   o raio largo (ok livre / começa no pai / CEGA); apoio (mm, colisor, normal); se a fita deitada cabe (a caixa do b19); parede e
+   borda mais perto no plano do apoio; colisores e normais em volta; pele do osso: ponto mais baixo em relação ao plano do apoio e
+   quanto passou de uma superfície (colisor, normal, ponto, distância ao osso); e a classe: DENTRO / ASSENTADO / VAO / PONTE /
+   DE PE POR REGRA / LARGO SOBRE PLANO / DEITADO ALTO. No fim do caso, a contagem das classes e de ossos com varredura cega.
+   Limites: é o estado NO POUSO (a falha de 39 mm é "fim", então serve); não grava o histórico da queda. "PONTE" usa borda a <= 15 cm
+   (sondas a 2/5/10/15/25 cm nos 4 sentidos do plano; uma parede também conta como "nível sumiu" — conferir com a coluna parede).
+   Os 3 primeiros ossos presos à pipa vão cair em "LARGO SOBRE PLANO": ler com o k.

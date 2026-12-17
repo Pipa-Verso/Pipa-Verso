@@ -1,0 +1,36 @@
+PENDENTE_FONTE — colisores das escadas de mão (T26), atualizado em 24/11/2026 21:30
+
+O que é: 2 BoxCollider finos por escada (filhos "T26_ColisorEscada" de Casa_*_EscadaMao_<id>), atrás das laterais, da parede até 15,5 cm.
+Estado HOJE: NADA aplicado (0 "T26_ColisorEscada" no disco). Aplicado e desfeito duas vezes em 24/11 (19:05→19:53 e 20:56→20:59) por
+  falta de prova de subida: o Play do editor carregava a cidade inteira (cena fonte) e não via as cenas de setor.
+Plano: aplicar nas cenas de setor Setores/Perto_* (b20_escada/t26_escada_colisor_aplicar.cs) com prova de subida antes/depois em Play
+  por setores (b21/rodada_b21.sh --so-etapas A,B,C). Se passar, ficam 170 caixas em 15 cenas Perto_*. Atualizar esta linha na hora.
+
+O que NÃO fica coberto se ficar só nas Perto_*:
+  - a cena fonte ReeloCity.unity continua sem os colisores (script pronto, nunca rodado: b22_escada_fonte/rodada_b22.sh, 25–36 min);
+  - QUALQUER nova geração de setores a partir da fonte APAGA as caixas → reaplicar com b20_escada/t26_escada_colisor_aplicar.cs;
+  - a importação da cidade continua criando escada sem colisor: patch pronto e NÃO aplicado em b24_escada_import/aplicar.py
+    (tools/ue/rs/importar_reelo.cs:16 tem "escadamao" em SEM_COLISAO); só age numa próxima importação, que é destrutiva.
+  - 4 escadas com o desenho fora do lugar (4001, 4002, 4011, 4012) ficam sem colisor; degraus e sapata também.
+Molduras de janela (Guarnicao_*_janela): 0 colisores nossos (454 → 0 em 24/11 19:05).
+Desfazer: bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20_escada/t26_escada_colisor_desfazer.cs" 240
+
+--- 25/11/2026 06:55 — ESCADAS APLICADAS (desenho b26, topo em laje-0,60) ---
+Script: tools/pedidos_2026-11-22/t26_pipa_parede/b26_escada/t26_escada_colisor_aplicar.cs (2 BoxCollider "T26_ColisorEscada" por escada, 15 cenas Setores/Perto_*).
+Prova no Play (06:47): escadas 4027 e 4086, subida/descida iguais às de antes (13,36/13,52 s e 5,15/5,22 s), folga do volume da cápsula do jogador 0,082 m (mínimo exigido 0,02).
+Rabiola (06:52): 16 casos (parede w1 + 4 mirados), 0 mm no colisor e 0 mm na malha da escada 4027. LIMITE: nenhum caso mirado chegou a menos de 0,5 m da mão-francesa
+  (o mais perto passou a 1,28 m) — a rabiola encostando na escada com as caixas NÃO foi observada; o ponto dos 11 mm da cq12 (altura 6,34, a 4,8 cm da parede) fica dentro da caixa por geometria.
+NÃO coberto: mão-francesa de cima (laje-0,12) de cada escada, degraus e sapata. Variante pronta e não aplicada: b27_escada_topo (--topo-inteiro, IgnorarJogador.cs).
+Só nas cenas de setor: qualquer geração de setores APAGA. Reaplicar: bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b26_escada/t26_escada_colisor_aplicar.cs" 240
+Desfazer: .../b26_escada/t26_escada_colisor_desfazer.cs. Cópia das cenas de antes: tools/pedidos_2026-11-22/rodada_b26_resultados/cenas_escada_antes/ (fora do git).
+
+--- 25/11/2026 07:41 — CONTATO IMPOSTO (b29) — AS CAIXAS NÃO RESOLVEM ---
+Cauda posta parada em cima da mão-francesa da escada 4027 (CaudaFisica ORIGINAL): meioA/meioB — fita entra 49 mm no colisor COM as caixas e 47 mm SEM;
+  na malha desenhada 27 mm com × 34/60 mm sem. O colisor atravessado é EscadasMao/EscadaMao_4027/lateral (caixa da escada de agarrar, que já existia),
+  não falta de colisor: o defeito é da FITA (raio do trecho), o mesmo dos 36–39 mm no patamar. topoB: encostou (8 mm) e 0 mm com e sem; topoA: sem contato.
+  Laço: 0 mm em todos. As caixas T26_ColisorEscada continuam no disco (15 cenas); não atrapalham o jogador (folga 0,082 m) mas NÃO provaram proteger.
+
+--- 25/11/2026 08:29 — CAIXAS DAS ESCADAS REMOVIDAS ---
+b26_escada/t26_escada_colisor_desfazer.cs: 170 caixas T26_ColisorEscada removidas, 15 cenas Perto_* salvas, 0 falhas. Não há mais colisor nosso nas escadas.
+Motivo: contato imposto (b29, 07:41) mostrou que não protegem (fita entra 49 mm com × 47 mm sem; o colisor atravessado é EscadaMao_4027/lateral, que já existia).
+Nada a reaplicar após gerar setores. As molduras de janela (454 MeshCollider) continuam: ver b19/PENDENTE_FONTE_molduras.txt.

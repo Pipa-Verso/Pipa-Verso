@@ -1,0 +1,66 @@
+[25/11 06:39:10 +1s] == RODADA_b25 início (só MEDIDA da fita: lote "M teto=13000", teste b25; teto 420s, Play 340s) | vigia: 25/11 06:39:05 livre=22GB commit=25% cpu=79% gpu(mem,temp,uso,W)=692,48,24,12.13 top=[claude:1,2 claude:0,9 MsMpEng:0,8]
+[25/11 06:39:10 +1s] estimativa (tempos medidos em 24/11): aplicar 5 s + abrir/compilar 60 s + entrar no Play 99 s + play leve/Vila 25 s + custo das molduras ~30 s (chamada 3 s + setores até 6 s + 4 fases de 5,4 s; não medido no Unity) + teste dos 16 casos M até 75 s + sair/fechar/desfazer 20 s = ~315 s (5 min 15 s) de 480 s
+[25/11 06:39:10 +1s] md5 do COMEÇO: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5(original); PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs d35f157f31c65a0fb646fc325f1b2ffa;
+[25/11 06:39:10 +1s] ponto de partida: DIFERENTE dos originais (outra rodada deixou algo aplicado): aplico só o que falta e devolvo a ESTES md5
+[25/11 06:39:10 +1s] conferido: trava nossa, sem .PARAR_MEMORIA/.janela_blender, save 5e2f idêntico à cópia, livre 22 GB
+[25/11 06:39:11 +2s] cópia de segurança dos 4 arquivos do começo: D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/rodada_b25_resultados/inicio_063911
+[25/11 06:39:11 +2s] == APLICAR (fecha o Unity se estiver aberto; aplica só o que falta)
+[25/11 06:39:12 +3s]   b19: o LAÇO JÁ ESTÁ APLICADO — aplico só --partes fita por cima (e no fim desfaço só a fita)
+[25/11 06:39:13 +4s]   aplicado b19 (b19/aplicar.py --partes fita): 04a0b93b36377762f09a7291d2254589 791e669bcdb2b6b241db7f498c2877b6 37c93f2bf18241a9fbf57058715fc782 76239a08237b7226f95b4f399ba02209
+[25/11 06:39:14 +5s]   corpo: JÁ ESTÁ APLICADO — não aplico e não desfaço
+[25/11 06:39:15 +6s]   aplicado lote (b20/lote.py ): 04a0b93b36377762f09a7291d2254589 791e669bcdb2b6b241db7f498c2877b6 37c93f2bf18241a9fbf57058715fc782 6cca37c451495d4b80753dea22025278
+[25/11 06:39:16 +7s]   aplicado fotos (b23_fotos/fotos.py ): 04a0b93b36377762f09a7291d2254589 791e669bcdb2b6b241db7f498c2877b6 37c93f2bf18241a9fbf57058715fc782 b4cbcf3758e4e5fa34376bee6f328047
+[25/11 06:39:17 +8s]   aplicado b25 (b25_fita/aplicar.py ): 04a0b93b36377762f09a7291d2254589 b3f895d7c8e01a1f03a717aee35ed258 37c93f2bf18241a9fbf57058715fc782 0d12b762ee847c3ffe01394a39ad9701
+[25/11 06:39:18 +9s] tudo aplicado [b19 lote fotos b25; b19 --partes fita]: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs b3f895d7c8e01a1f03a717aee35ed258; PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs 0d12b762ee847c3ffe01394a39ad9701;
+[25/11 06:39:18 +9s] abrindo o Unity -force-d3d11
+[25/11 06:40:07 +59s] Unity pronto ("result":"play=False compilando=False"), 'error CS' no Editor.log: 0 | 25/11 06:40:03 livre=15,2GB commit=39% cpu=24% gpu(mem,temp,uso,W)=809,49,36,14.44 top=[Unity:3,7 dotnet:1,4 claude:1,2]
+[25/11 06:40:08 +59s] entrando no Play (sem gravar) | 25/11 06:40:03 livre=15,2GB commit=39% cpu=24% gpu(mem,temp,uso,W)=809,49,36,14.44 top=[Unity:3,7 dotnet:1,4 claude:1,2]
+[25/11 06:41:37 +148s] no Play, cidade, modo livre ("result":"antes emPrologo=False EmMissao=False EmCena=False dialogo=False | depois livre=True caes=True fase=Livre") | 25/11 06:41:37 livre=11,7GB commit=48% cpu=51% gpu(mem,temp,uso,W)=3441,49,33,15.61 top=[Unity:10,7 dotnet:1,3 claude:1,2]
+[25/11 06:41:38 +149s] play leve: "result":"25/11/2026 06:41:37 PLAY LEVE: nível do streaming 0 -> 0; sem anel longe True; visão 50 m; médio 110 m; reservado pelo Unity 4616 MB |   desligado PipaVerse.TrafegoCidade em TrafegoCidade |   componentes desligados: 1 | "
+[25/11 06:41:59 +170s] == CUSTO DAS MOLDURAS (física COM x SEM o colisor das Guarnicao_*_janela; jogador parado na Vila; não bloqueia a fita)
+[25/11 06:42:01 +172s] custo das molduras: "result":"INICIADA_OK guarnicoes=313 colisores_nossos=313 ligados=313 religados_de_antes=0 cenas=29 saida=b25_fita/molduras_custo.txt"
+[25/11 06:42:23 +194s]   MOLDURAS: guarnições de janela carregadas 313; com MeshCollider nosso 313 (malha igual à do filtro em 313); ligados no início 313; DESLIGADAS na fase B1 313, na B2 313; religadas no fim 313; ligados depois de restaurar 313 (destruídos por descarga de setor 0); outros colisores dentro das guarnições (não tocados) 0; religados de uma chamada anterior 0
+[25/11 06:42:23 +195s]   RESTAURADO: sim (ligados 313 + destruídos 0 x 313 no início)
+[25/11 06:42:24 +195s]   DIFERENÇA (com − sem) quadro: média 2.451 ms/quadro; p95 4.527; ruído entre repetições (A1−A2, B1−B2) 8.680 — DENTRO DO RUÍDO
+[25/11 06:42:24 +195s]   DIFERENÇA (com − sem) Physics.Simulate: média -0.053 ms/quadro; p95 -0.065; ruído entre repetições (A1−A2, B1−B2) 0.242 — DENTRO DO RUÍDO
+[25/11 06:42:24 +195s]   DIFERENÇA (com − sem) Physics.FetchResults: média 0.000 ms/quadro; p95 0.000; ruído entre repetições (A1−A2, B1−B2) 0.000 — DENTRO DO RUÍDO
+[25/11 06:42:24 +195s]   DIFERENÇA (com − sem) FixedUpdate.PhysicsFixedUpdate: média -0.097 ms/quadro; p95 -0.153; ruído entre repetições (A1−A2, B1−B2) 0.372 — DENTRO DO RUÍDO
+[25/11 06:42:24 +195s]   DIFERENÇA (com − sem) 200 Raycast: média 0.039 ms/quadro; p95 0.067; ruído entre repetições (A1−A2, B1−B2) 0.024
+[25/11 06:42:24 +195s]   DIFERENÇA (com − sem) 200 CheckSphere: média 0.021 ms/quadro; p95 0.041; ruído entre repetições (A1−A2, B1−B2) 0.011
+[25/11 06:42:24 +195s]   DIFERENÇA (com − sem) consultas (400): média 0.060 ms/quadro; p95 0.105; ruído entre repetições (A1−A2, B1−B2) 0.035
+[25/11 06:42:24 +196s] CUSTO DAS MOLDURAS: -0.037 ms/quadro (limite 0,3) — DENTRO do limite = simulação (FixedUpdate.PhysicsFixedUpdate) -0.097 + consultas (400 por quadro, todas miradas em moldura) 0.060; ruído 0.408; 313 molduras ligadas na Vila, 313 desligadas na fase SEM | o número de cenas mudou entre as fases (streaming): comparar com cuidado
+[25/11 06:43:11 +242s] teste b25: 554 linhas no log; RESUMO sim; linhas no csv (com o cabeçalho): 18; fotos pedidas 6, gravadas 6
+[25/11 06:43:11 +243s] LINHAS POR OSSO ("b25 osso c"): 448 em 16 casos M com contagem (esperado pelo PROVA: 28 por caso; 16 casos = 448); sem pontos: 0
+[25/11 06:43:12 +243s] CLASSES (contadas nas linhas por osso, " => CLASSE"): DENTRO 0, ASSENTADO 25, VAO 150, PONTE 28, DE PE POR REGRA 5, LARGO SOBRE PLANO 117, DEITADO ALTO 123
+[25/11 06:43:12 +244s] CLASSES (soma das linhas "b25 ossos:" do próprio DiagOssos): DENTRO 0 | ASSENTADO 25 | VAO 150 | PONTE 28 | DE PE POR REGRA 5 | LARGO SOBRE PLANO 117 | DEITADO ALTO 123 | sem pele 0 | com varredura CEGA 132
+[25/11 06:43:13 +244s]   b23 setores: carregamento parado aos 5,4 s — cenas carregadas 31 (Perto_ 23, Medio_ 7; CenasSetores.Carregadas 30), pendentes 0, ProntoEm(60 m) True, segurando False, chão sob o jogador True; jogador em (4.84,-0.08,52.04)
+[25/11 06:43:13 +244s]   b23 setores: cenas: ReeloCity Perto_-1_0 Perto_0_0 Perto_0_1 Perto_1_0 Perto_2_4 Perto_6_3 Perto_10_1 Perto_10_4 Perto_10_8 Perto_10_9 Perto_16_5 Perto_-1_1 Perto_-2_0 Perto_-2_3 Perto_-2_-1 Perto_1_1 Perto_0_2 Perto_-2_1 Perto_-1_2 Perto_-1_-1 Perto_0_-1 Medio_-1_0 Medio_0_0 Medio_-1_-1
+[25/11 06:43:13 +244s]   b23 setores: parede 0: IGUAL à da rodada b19 — agora Perto_0_0/Platibanda_G82_Oeste em (17.79,12.00,39.09); era Platibanda_G82_Oeste em (17.79,12.00,39.09) (0,00 m, nome igual)
+[25/11 06:43:13 +244s]   b23 setores: parede 1: IGUAL à da rodada b19 — agora Perto_-1_0/Casa_G88_Laje em (-14.15,12.00,26.39); era Casa_G88_Laje em (-14.15,12.00,26.39) (0,00 m, nome igual)
+[25/11 06:43:13 +244s]   b23 setores: parede 2: IGUAL à da rodada b19 — agora Perto_0_1/Casa_G122_Laje em (8.85,5.92,53.11); era Casa_G122_Laje em (8.85,5.92,53.11) (0,00 m, nome igual)
+[25/11 06:43:13 +244s]   b23 setores: parede 3: IGUAL à da rodada b19 — agora Perto_0_0/Casa_G63_Laje em (4.84,12.00,5.59); era Casa_G63_Laje em (4.84,12.00,5.59) (0,00 m, nome igual)
+[25/11 06:43:13 +244s]   b23 setores: as 4 paredes são as da rodada b19, na mesma ordem: os ids do lote (w0_ = Platibanda_G82_Oeste/poste, w1_ = Casa_G88_Laje, w2_ = Casa_G122_Laje/borda do patamar) valem
+[25/11 06:43:13 +244s]   RESUMO b19 penetração: FITA (casos M: 16) máx no colisor 0 mm, na malha desenhada 0 mm; LAÇO (casos C e V: 0) no colisor 0 mm, na malha desenhada 0 mm; malhas puladas por forceRenderingOff: 92489
+[25/11 06:43:14 +245s]   RESUMO b19 fita: folga no pouso por trecho: mín 2 / mediana 112 / máx 250 mm; trechos a <= 8 mm: 24 de 464; cauda com cenário perto: 0,547 ms por quadro (pior 1,541 ms) em 1506 quadros, 30,7 consultas novas e 8,6 ossos deitados por quadro
+[25/11 06:43:14 +245s]   fim: ok; casos 16, com malha dentro no fim: 0
+[25/11 06:43:14 +245s] == FECHAR
+[25/11 06:43:18 +249s] saiu do Play: "result":"play=False compilando=False" | 25/11 06:43:16 livre=11,5GB commit=51% cpu=14% gpu(mem,temp,uso,W)=3427,50,7,12.52 top=[Unity:10,8 claude:1,2 dotnet:0,9]
+[25/11 06:43:18 +249s] Play somado: 188s de 340s
+[25/11 06:43:18 +249s] fechando o Unity pela janela
+[25/11 06:43:24 +255s] desfazendo o que esta chamada aplicou, na ordem inversa de [b19 lote fotos b25], Unity fechado
+[25/11 06:43:24 +255s]   desfeito b25: desfeito D:\Pipa Verse\Pipa-Verse\tools\ue\rs\t26_teste.cs -> md5 b4cbcf3758e4e5fa34376bee6f328047 (igual ao de antes)
+[25/11 06:43:25 +256s]   desfeito fotos: desfeito D:\Pipa Verse\Pipa-Verse\tools\ue\rs\t26_teste.cs -> md5 6cca37c451495d4b80753dea22025278 (igual ao de antes)
+[25/11 06:43:25 +256s]   desfeito lote: desfeito D:\Pipa Verse\Pipa-Verse\tools\ue\rs\t26_teste.cs -> md5 76239a08237b7226f95b4f399ba02209 (igual ao de antes)
+[25/11 06:43:25 +256s]   desfeito b19: voltou D:\Pipa Verse\Pipa-Verse\tools\ue\rs\t26_teste.cs  md5 d35f157f31c65a0fb646fc325f1b2ffa = antes
+[25/11 06:43:26 +257s] tools/.t26_lote.txt devolvido (0 bytes)
+[25/11 06:43:28 +259s] QualitySettings.asset tinha mudado: restaurado com git checkout
+[25/11 06:43:28 +259s] save: idêntico à cópia 5e2f
+[25/11 06:43:29 +260s] md5 conferidos = os do COMEÇO desta chamada: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5(original); PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs d35f157f31c65a0fb646fc325f1b2ffa;
+[25/11 06:43:29 +260s] == RESUMO RODADA_b25: total 260s, Play 188s | mediu: sim (448 linhas por osso) | custo das molduras: tem a linha (molduras_custo.txt) | ponto de partida: já com algo aplicado | b19 desta chamada: --partes fita | pendência: não | menor livre: 10.7 GB às 06:42:51: 25/11 06:42:51 livre=10,8GB commit=54% cpu=8% gpu(mem,temp,uso,W)=3393,50,29,11.66 top=[Unity:10,7 claude:1,2 dotnet:1,0] | estouro: não
+  - CUSTO DAS MOLDURAS: -0.037 ms/quadro (limite 0,3) — DENTRO do limite = simulação (FixedUpdate.PhysicsFixedUpdate) -0.097 + consultas (400 por quadro, todas miradas em moldura) 0.060; ruído 0.408; 313 molduras ligadas na Vila, 313 desligadas na fase SEM | o número de cenas mudou entre as fases (streaming): comparar com cuidado
+  - teste b25: 554 linhas no log; RESUMO sim; linhas no csv (com o cabeçalho): 18; fotos pedidas 6, gravadas 6
+  - LINHAS POR OSSO ("b25 osso c"): 448 em 16 casos M com contagem (esperado pelo PROVA: 28 por caso; 16 casos = 448); sem pontos: 0
+  - CLASSES (contadas nas linhas por osso, " => CLASSE"): DENTRO 0, ASSENTADO 25, VAO 150, PONTE 28, DE PE POR REGRA 5, LARGO SOBRE PLANO 117, DEITADO ALTO 123
+  - CLASSES (soma das linhas "b25 ossos:" do próprio DiagOssos): DENTRO 0 | ASSENTADO 25 | VAO 150 | PONTE 28 | DE PE POR REGRA 5 | LARGO SOBRE PLANO 117 | DEITADO ALTO 123 | sem pele 0 | com varredura CEGA 132
+  - QualitySettings.asset tinha mudado: restaurado com git checkout
+[25/11 06:43:29 +260s] resultados em D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/rodada_b25_resultados (b25_log.txt, b25_casos.csv, inicio_*/ = os 4 arquivos do começo, vigia_durante.txt); fotos em production/qa/evidence/pedidos_2026-11-22/t26_pipa_parede/

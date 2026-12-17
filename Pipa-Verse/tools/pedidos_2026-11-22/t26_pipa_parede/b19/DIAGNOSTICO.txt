@@ -1,0 +1,149 @@
+T26 b19 — DIAGNÓSTICO (24/11/2026, 2ª versão) — só leitura de código, logs e da malha do patamar no disco.
+Unity não aberto por mim; nada gravado no Assets nem no PipaVerse-Web; nenhum aplicar.py rodado.
+Entregue junto: b19/t26_diag_colisores.cs (teste só de leitura, para rodar por tools/rs.sh; ver item 5).
+AVISO DE REGRA: compilei o teste fora do Unity (csc do editor, saída na pasta temporária) num comando que conferia
+tools/.PARAR_MEMORIA e compilava em seguida SEM condicionar uma coisa à outra. O arquivo .PARAR_MEMORIA EXISTIA nesse momento
+(não existia nas duas conferências anteriores). A compilação rodou mesmo assim (uns segundos, 0 erros). Não rodei mais nada depois.
+
+======================================================================
+0. RESPOSTA CURTA
+----------------------------------------------------------------------
+  - NÃO existe no b18 um patch mínimo e seguro pronto. Não aplicar nada dele.
+  - A simulação deu 0,00 mm porque a conferência por vértice TERMINAVA (1 a 6 caixas). Na cidade ela não termina dentro do teto
+    (85% dos quadros no teto no modo 1, 54% no modo 0) e o código desenha a pose sem prova quando não tem pose limpa para voltar.
+  - O caso de antes do patch (cq11, cauda 42 mm) é a FITA no piso do patamar, a mesma classe de falha do modo 1 — não é laço.
+
+======================================================================
+1. CAUSA DE CADA CLASSE DE FALHA
+----------------------------------------------------------------------
+(a) FITA NO PISO DO Vila_Patamares_pedra (modo 1: 87–119 mm, ossos c00_02/03/19/20/24; cq11: 42 mm, osso c00_04)
+  O colisor (LIDO NO DISCO):
+   - É MeshCollider: tools/ue/rs/t03c_medir.cs:8 e cen29_t03_medir.cs:8 fazem GetComponent<MeshCollider>() nesse objeto e o :10
+     compara pedraCol.sharedMesh com a malha desenhada. Malha: Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Patamares_pedra.asset.
+   - A malha (lida do .asset, vértices soldados a 1 mm): 7983 triângulos; caixa 170 x 13,1 x 158,3 m (o bairro inteiro num só
+     colisor); faces para cima 5990 (25.440 m²), para baixo 31 (25.414 m²), verticais 48, inclinadas para cima 1402 (7 m²);
+     arestas com 1 só face: 1641 de 11.993 => MALHA ABERTA (não é sólido fechado). Patamares em y = 0, 3, 6, 9 e 13.
+     Não é "uma face só": tem face de cima e de baixo, mas as bordas não fecham.
+   - Convexo: NÃO LI m_Convex na cena. Com 7983 triângulos e patamares em 5 alturas em que se anda, só pode ser não convexo
+     (convexo vira um casco único); o teste confirma (item 5).
+  A causa nos 5 casos NÃO é raio nascendo atrás da malha:
+   - a medida do teste é um raio osso→vértice (aplicar.py:1073, mesma conta da prova) e ele ACERTOU a face de cima, n=(0,1,0):
+     o osso está ACIMA do piso. w0_Mdesc (cq12_modo1_10_casos_com_malha_dentro.txt): vértice y=5,88, piso 6,00, a 0,17 m do osso
+     => osso a ~6,04, uns 4 cm acima do piso = raio fino do modo 1 (RC_FINO = 0,03; aplicar.py:319). A fita está de pé/torcida
+     e a largura desce 11 cm pelo piso.
+   - o mesmo desenho já existia ANTES do patch: medidas/cq11_log.txt:99 e :101 (c00_04, vértice a 0,15 m, n=(0,1,0), cauda 42 mm).
+  Por que a conferência não segurou (modo 1):
+   - cq12_modos.txt: 4707 aplicações, 3992 no teto (85%), 1424 voltas à pose limpa => pelo menos 2568 aplicações estouraram o
+     teto e NÃO voltaram: pose desenhada sem prova. Código: aplicar.py:939–946 (estourou: volta só se podeVoltar; senão break).
+   - podeVoltar (aplicar.py:927) exige a raiz a < 0,5 mm e < 0,3° da última pose limpa. Pipa que acabou de pousar não tem pose
+     limpa para aquela raiz, e só ganha uma se UMA passada inteira couber no teto (limpa=false em qualquer estouro, aplicar.py:816).
+   - osso encostado não recebe certificado com folga (aplicar.py:849, certo=false): é conferido de novo em todo quadro.
+  O que o colisor real muda em relação às caixas (do código + da malha; o Play confirma):
+   - a triagem por caixa do rev8 (TocaEsfera/TocaCapsula, aplicar.py:256–262 e :270–276) só dispensa a consulta de cena quando a
+     caixa de NENHUM colisor toca. A caixa deste colisor é o bairro inteiro (170 x 13 x 158 m): qualquer osso em cima de um
+     patamar está dentro dela => a triagem nunca dispensa nada ali, e ainda paga nProx x 0,16 por teste.
+   - malha aberta de triângulos não tem volume: um osso que passe para baixo da face fica "livre" para CheckSphere e para o raio
+     (o verso não é acertado). Numa caixa da simulação o CheckSphere acusa. NÃO foi o que aconteceu nestes 5 casos (osso em cima),
+     mas é um buraco real da prova nesta malha; o teste mede (item 5, bloco 2).
+  NÃO PROVADO: qual ramo deixou cada um dos 5 ossos passar (teto sem volta, que é o que os números apontam, ou empurrão recusado
+  em aplicar.py:832 seguido de Apertar/Dobrar). O log não grava por osso.
+
+(b) CORPO 144 mm NO Poste_04 E PIPA PRESA "Cortada" 25 s A 8,19 m (modo 0, w0_M45; cq12b_modo0_log.txt:135–139)
+  O patch NÃO mexe no corpo nem na linha (li os 4 trechos):
+   - Pipa.cs, trecho 1 (aplicar.py:109–111): só guarda o retorno do ParedeCauda.Solida da RABIOLA em pertoR.
+   - Pipa.cs, trecho 2 (aplicar.py:112–145): laço da rabiola — tremor desligado junto do cenário, AmostrasFora por laço, giro em
+     volta da linha; mexe em points[i]/prev[i]/okR[i] e bows[i-1] (laços), nunca no Rigidbody/posição da pipa.
+   - Pipa.cs, trecho 3 (aplicar.py:146–171): campos e funções novas do laço (limpoP/R/T, AmostrasLaco, RaioLaco).
+   - PipaParede.cs, trecho único (aplicar.py:1004 em diante): só ACRESCENTA funções ao ParedeCauda (Dirs26, Dirs, Extremos,
+     Amostras, PiorAmostra, AmostrasFora) depois da linha DIRS; nenhuma função existente é trocada. Solida já tinha a assinatura
+     com rcK/comp no código atual (PipaParede.cs:568).
+   - CaudaFisica (11 trechos) só mexe nos ossos da fita (ch.p/ch.prev), não na pipa.
+  A mesma pipa bateu no mesmo poste nas DUAS passadas, com o mesmo patch:
+   - modo 1 (cq12_modo1_10_casos...: w0_M45): "queda máx 327 mm em t=0,60s Cortada y=8,21 ... paredeDist=1,43" e seguiu caindo
+     (Perdida em 5,0 s, fim corpo 0);
+   - modo 0 (cq12b_modo0_log.txt:137): "queda máx 149 mm em t=3,90s Cortada y=8,19 vel=(0,-1.83,0)" e ficou lá 25 s, com a peça
+     "Linha" do corpo 144 mm dentro do topo do poste (n=(-0.36,0.90,0.24), pt y=11,01).
+   Mesmo lugar (y 8,19–8,21), resultado diferente só pelo modo da fita, que não toca no corpo: é o código de queda do CORPO
+   (o que já está no jogo) contra um obstáculo fino — atravessa (327 mm) ou fica pendurado.
+  NÃO PROVADO: que o código atual faça o mesmo nesse ponto. Na cq11 o w0_M45 foi para outro lado (cq11_log.txt:117: 26,93 m da
+  parede, corpo 0) — não passou pelo poste. Penetração do corpo durante a queda já existia antes do patch (cq11: 20 linhas
+  "queda ...: máx N mm", ex. :20 w0_V45 328 mm; cq12b modo 0: 22; cq12 modo 1: 22).
+  Tipo do colisor do Poste_04: não li; o teste mede.
+
+(c) CORPO 56/57 mm E LAÇO 46/47 mm NO Vila_Patamares (modo 0, w2_V0; cq12b_modo0_log.txt:21–27)
+   - O ponto batido tem normal n=(0,0.91,0.42), y=-0,05: é uma das 1402 faces INCLINADAS da malha do patamar (7 m² no total,
+     alturas -0,09 a 0,00: a borda rebaixada do piso). A pipa terminou "Caida ... 0,04 m acima do chão (normal y 1,00)": deitada
+     pela normal do chão sob o centro, com as Varetas passando por cima da borda inclinada.
+   - Código do pouso deitado: PipaParede.cs:288–307 (raio para baixo do tamanho do corpo; "deitada de costas na superfície") e
+     :105 (var n = hit.normal — uma normal só). O patch não toca nisso (ver (b)).
+   - O "laço" é "rabiola ponto 0" (cq12b_modo0_log.txt:23–24): o ponto preso ao corpo. Vai junto com o corpo; não é a conta do laço.
+  NÃO PROVADO: que aconteça com o código atual — na cq11 o w2_V0 ficou "Voando" 25 s (cq11_log.txt:124), não pousou ali.
+
+(d) SÓ NA MALHA DESENHADA (colisor 0): guarnições de janela
+   - Objetos dos logs: Perto_0_0/Guarnicao_G107_janela/LOD0 (w0_V-45 laço 114 mm, cq12b_modo0_log.txt:43; w0_V45 laço 34 mm, :59;
+     w1_M45 fita 68 mm, :120; no modo 1: w0_V45 47 mm e w0_V0 23 mm) e Perto_-1_0/Guarnicao_G35_janela/LOD0 (w1_Mdesc fita 29 mm,
+     :109). No modo 1 também Perto_-1_0/Casa_G36_EscadaMao_4027 (laço 11 mm).
+   - As guarnições são criadas SEM colisor: tools/ue/rs/r3_guarn_todas.cs:96 (new GameObject("Guarnicao_{casa}_{tipo}")) — o
+     script não acrescenta Collider nenhum à guarnição; o único MeshCollider que ele toca é o da casa (:108). Então a pipa só
+     "vê" a parede atrás; a guarnição salta para fora dela.
+   - Quanto salta: NÃO MEDIDO (precisa da cena carregada). Os próprios números dão o piso: pelo menos 114 mm na G107.
+   - O que fazer: colisor próprio de caixa por guarnição (peça que salta 5–15 cm não se resolve com margem na pipa: a margem
+     afastaria a fita de TODAS as paredes). O teste lista todas as guarnições, quais não têm colisor e quanto cada uma salta.
+
+======================================================================
+2. CUSTO
+----------------------------------------------------------------------
+  - Metade das aplicações volta à pose limpa (cq12b modo 0: 3316 de 6590; teto em 3567) porque o teto é em "consultas equivalentes"
+    e cada teste cobra nProx x 0,16 (aplicar.py:260, :274, :286). A simulação supôs 3–6 colisores (PROVA.txt:50). No Play:
+    cq12b modo 0: 6611 listas, 11.909.682 testes por colisor = 1801 por lista; cq12 modo 1: 5840 listas, 18.306.711 = 3135 por lista.
+    Com ~96 testes por aplicação (cq12_modo0_log.txt:141: 36 esferas + 60 cápsulas) dá ~20 colisores ou mais por lista.
+    ISTO É ESTIMATIVA: o nº de colisores não foi gravado; o teste conta (item 5, bloco 4). O TETO de 220 (PROVA.txt:80) acaba
+    antes de uma passada dos 28 ossos, e toda aplicação que estoura com pose limpa disponível volta para ela (= quadro parado).
+  - Acima de 48: nProx == 48 => listaOk = false (aplicar.py:250) => TocaEsfera/TocaCapsula vão direto à consulta de cena e Linha
+    vira Physics.Linecast na cena inteira (aplicar.py:284), cada um contando 1 no teto. Não trava por si, mas é o caminho da rev7.
+    Quantas vezes aconteceu: NÃO GRAVADO.
+  - Pior quadro de 21,7 ms (cq12b modo 0): NÃO PROVADO. Candidatos, nenhum medido: teto em 8x (aplicar.py:942) somado em até
+    6 voltas no mesmo quadro (ticksAp acumula por aplicação); pose de partida (Assentar/Dobrar, consultas de cena diretas,
+    aplicar.py:764 e :922); lista cheia; setor "Perto_*" entrando no mesmo quadro (colisor novo na física).
+
+======================================================================
+3. EXISTE PATCH MÍNIMO NO b18? — NÃO
+----------------------------------------------------------------------
+  - Só "laço + pose de partida" não zera os 42 mm da cq11 (é fita, item 1a).
+  - O que deu fita 0 mm no colisor no Play foi o RAIO LARGO do modo 0 (osso colide com o raio da cápsula dele + 6 mm; a pele não
+    alcança a superfície em nenhuma orientação, sem depender da conferência). Preço medido: 7 de 588 trechos <= 8 mm, mediana 77 mm.
+  - aplicar.py só tem --conferir / --aplicar / --desfazer (+ --copia PASTA) e aplica os 20 trechos juntos. "Só raio largo, sem
+    conferência/lista/teto/pose limpa" teria de ser escrito, compilado em cópia e medido no Play.
+  - Laço (3 trechos de Pipa.cs + as funções novas do PipaParede.cs): no colisor deu 0 nos casos de laço puro (na cq11 havia 2:
+    cq11_log.txt:80 e :85), mas nunca rodou sem os 11 trechos da cauda.
+
+======================================================================
+4. PROPOSTA
+----------------------------------------------------------------------
+  A conferência vértice a vértice não fecha contra a cidade dentro do custo. Caminho que eu defendo (NÃO medido):
+   1. Fita = só colisão por osso (o Solida que já roda), sem conferência, sem teto, sem pose limpa: raio largo como base.
+   2. Para encostar (<= 8 mm): o que falta ao osso fino é ORIENTAÇÃO, não mais testes. Osso apoiado (normal de contato != 0)
+      deita a fita com a largura no plano da superfície (torção alinhada à normal) e só então usa raio fino = meia-espessura;
+      fita de pé continua no raio largo. Quina e degrau precisam de Play.
+   3. Guarnições de janela: colisor de caixa próprio.
+   4. Corpo no poste e na borda inclinada do patamar: tarefa à parte, primeiro medindo o código atual nas MESMAS partidas.
+  Antes de escrever código: rodar o teste do item 5.
+
+======================================================================
+5. O TESTE b19/t26_diag_colisores.cs
+----------------------------------------------------------------------
+  Uso (com a trava do Unity, cidade carregada perto de (4.84, 52.04)):
+    bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b19/t26_diag_colisores.cs" 120
+  Só lê a cena; não cria/apaga/altera objeto, não entra em Play, não salva. Grava b19/t26_diag_colisores_saida.txt.
+  Compilado fora do Unity contra os assemblies do editor: 0 erros. NUNCA RODOU: os números só existem depois de rodar.
+  Mede:
+   1. colisores de Platibanda_G82_Oeste, Casa_G88*, Casa_G122*, Casa_G63*, Vila_Patamares_pedra, Poste_04: tipo, convexo,
+      gatilho, camada (entra na Tri.MascaraCenario?), bounds, triângulos, arestas com 1 face (aberta/fechada), faces por direção;
+   2. de dentro do piso (5 e 30 cm abaixo da superfície, nos 12 lugares dos casos): CheckSphere, raio de dentro para fora
+      (cena e Collider.Raycast), e Physics.queriesHitBackfaces;
+   3. todas as Guarnicao_*_janela: quais não têm colisor; quanto a malha LOD0 fica na frente do colisor atrás dela (mm, máx e
+      média); G107 e G35 em destaque; as 40 piores;
+   4. nos 12 lugares: nº de colisores no OverlapSphere com o raio da lista (5,19 m) e a máscara do cenário, se passa de 48, quantos
+      têm o ponto dentro da caixa, tipos, e o custo medido ali de CheckSphere de cena, col.bounds e Collider.Raycast por colisor
+      (para trocar o 0,16 estimado por número real).
+  Limites: fora do Play os setores "Perto_*" podem não existir — sai "NÃO ACHADO", não zero; as coordenadas são as do Play dos logs.

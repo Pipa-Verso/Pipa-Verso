@@ -1,0 +1,81 @@
+T26 b29_escada_contato — PROVA (25/11/2026 07:15, fora do Unity; Unity NÃO aberto por mim; nada gravado em Assets, cenas,
+ProjectSettings nem tools/ue/rs; trava não tocada (é da P07); b19…b28 e b30 só LIDAS; nenhum processo parado.
+NENHUM script desta pasta rodou no Unity: só compilação em cópia nova, bash -n, --seco e o critério em logs SINTÉTICOS.)
+
+POR QUÊ: a rodada b27 deu 0 mm, mas nenhum dos 4 mirados chegou a 0,5 m da mão-francesa (o mais perto, 1,28 m). Aqui a
+pipa não é lançada: fica PARADA e a cauda nasce em cima da peça. Mede-se COM e SEM as caixas na mesma entrada em Play.
+
+1. O QUE É IMPOSTO (contato.py — patch de 5 trechos SÓ do script de teste; o jogo não muda)
+   Vale por cima de t26_teste.cs d35f157f… + lote (b20) + fotos (b23). NÃO combina com o mirado do b27 (um ou outro).
+   Só age no teste chamado "b29" com tools/.t26_contato.txt = id da escada; sem isso o teste roda como antes.
+   Não há no jogo uma chamada pública para pôr a cauda num lugar. Usei o que o teste já usa + as chamadas públicas da cauda:
+     - a pipa é criada pelo Criar() do próprio teste (t26_teste.cs:155) e posta no lugar como ele já faz (t26_teste.cs:159:
+       k.position = …; Set(k, "prev", …); k.velocity = …), com Pipa.state = Perdida (campo público, Pipa.cs:70) e velocidade 0.
+       O teste NUNCA chama Pipa.Update nela: o corpo fica parado (é só suporte, não é medido).
+     - LAÇO (rabiola de laços): Rabiola.Update(dt, raiz) (Pipa.cs:1871, público, chamado por reflexão como o teste já lê
+       "rabiola"/"points"), com pousada = true (Pipa.cs:1808: sem vento) e SetVisible(true) (Pipa.cs:1844). A colisão é a do jogo
+       (ParedeCauda.Solida dentro desse Update). Os pontos iniciais são escritos em points/prev (Pipa.cs:1714-1715) e okR/cnR.
+     - FITA (cauda do modelo): CaudaFisica.Avancar(dt, true) (CaudaFisica.cs:221, público; "sempre" tira o corte por distância
+       da câmera), com pousada = true (CaudaFisica.cs:20). O LateUpdate dela é desligado (enabled = false) para não andar 2x.
+       Reinício: iniciado = false -> Reiniciar() na 1ª chamada (CaudaFisica.cs:206/225); depois os pontos das cadeias (p/prev/ok)
+       são escritos por reflexão, com os comprimentos de repouso.
+   ESTADO INICIAL: a cauda nasce ESTICADA NO AR LIVRE, para cima e para fora da parede (direção 0,45 n + 0,25 tg + 0,86 cima),
+   a partir da raiz; cai só pela gravidade do jogo. Nenhum ponto é posto dentro de nada: o log conta quantos nasceram dentro de
+   colisor (esperado 0) e a distância da raiz à malha. Se a raiz cair dentro de colisor, sobe de 1 em 1 cm até sair (o log diz).
+   OS 4 CASOS (escada 4027; alvo = meio da mão-francesa, pé + n·afasta/2 ± tg·meia-largura):
+     topoA  raiz 0,40 m ACIMA da mão-francesa de CIMA (laje − 0,12 = 14,46): a cauda cai por cima da peça e escorre pela lateral
+     topoB  raiz NO alvo de cima (6 cm acima do meio da peça: pousada nela)
+     meioA  raiz 0,40 m acima da mão-francesa do MEIO (10,85)          meioB  raiz no alvo do meio (+6 cm)
+   Cada caso tem as 2 caudas do jogo ao mesmo tempo: L = laço no lado +tg (o da cq12, alvo (-13.16, y, 4.95) do log do b27) e
+   F = fita na outra mão-francesa do mesmo nível (−tg) — até 8 pipas por fase. Sem modelo com cauda, só L.
+   ATENÇÃO (lido em Pipa.cs:831): no jogo a rabiola de LAÇOS some com a pipa Perdida; ela só existe na Caída/Cortada. O caso L
+   reproduz a cauda de uma pipa Caída encostada na escada (como o w1_V-45 da cq12); o caso F é a cauda da Perdida.
+
+2. O QUE O TESTE MEDE (por pipa e fase, linha "B29;…" em medidas/b29_log.txt)
+   - menor distância de qualquer ponto do laço / osso c##_## da fita à MALHA DESENHADA da 4027 durante os 7 s (26 raios de até
+     0,4 m contra a malha, faces de trás valem: é um LIMITE SUPERIOR — se deu 50 mm, está a 50 mm ou menos) e às caixas ligadas;
+   - penetração máxima e final no colisor do jogo e na malha desenhada DA ESCADA: o PenCauda do próprio teste (o mesmo BVH/raio
+     de sempre), com a lista "vis" só com a malha da 4027 (LOD 0, visível; em lote estático, recorte dos submeshes dela);
+     os colisores temporários da malha ficam numa camada FORA da máscara do cenário (a cauda não bate neles; o log confirma);
+   - fotos por FotoProva (b23): por fase, 4 de perto (1–1,6 m do ponto que mais chegou perto, 1 por caso) + 2 gerais (topo e
+     meio): b29_contato_<com|sem>_<caso>_perto.png e b29_contato_<com|sem>_<topo|meio>_geral.png em production/qa/evidence/…/t26_pipa_parede/.
+   FASES no mesmo teste: "com" (caixas ligadas) -> fotos -> BoxCollider.enabled = false nas T26_ColisorEscada cujo pai termina em
+   EscadaMao_4027 (só no Play; nada salvo) -> pipas novas -> "sem" -> fotos -> religa. O Fim() do teste religa em qualquer saída.
+
+3. RODADA   bash tools/pedidos_2026-11-22/t26_pipa_parede/b29_escada_contato/rodada_b29.sh [--seco]
+   Trava com RODADA_b29. TETO_TOTAL 330 s, TETO_PLAY 270 s. Etapas C + F. Funções e guarda copiadas iguais do rodada_b27.sh.
+   Exige: >= 1 cena com T26_ColisorEscada no disco; teste = d35f157f…; save 5e2f; sem .PARAR_MEMORIA/.janela_blender; livre > 6,5 GB.
+   Aplica lote -> fotos -> contato; tools/.t26_contato.txt = 4027; Play sem gravar; play leve; "ir -8.5 8.0" (rua em frente à
+   escada: setor carregado, LOD 0, rabiola perto da câmera — MUDEI o ponto da Vila do b27, que fica a 50 m); teste "b29".
+   F: sai do Play, desfaz contato -> fotos -> lote, esvazia o .txt, confere md5 do teste = d35f157f…, QualitySettings, save,
+   nº de cenas com caixas (não muda); fecha o Unity só se abriu.
+   Saídas: rodada_b29_resultados/b29_log.txt, criterio.txt; RODADA_b29_andamento.txt.
+   VEREDITO (criterio.py; validado só em logs sintéticos, criterio_validacao.txt): por caso, encostou? (<= 50 mm da malha sem
+   caixas) e mm com × sem. ESCADA PROTEGE = sem caixas entra > 0 e com 0; SEM DEFEITO OBSERVADO = encostou e nem sem caixas
+   entra; CAIXA NÃO RESOLVE (topo|meio) = com caixas ainda entra, dizendo o caso; caso que não encostou = SEM CONTATO (fora do
+   veredito, nunca passa); teste cortado, sem caixas carregadas ou nenhum contato = SEM PROVA / SEM CONTATO.
+   TEMPO ESTIMADO (nunca rodou): abrir 35–60 s (0 se aberto) + Play 100–125 s + play leve e ir ~25 s + setores 3–30 s +
+   2 × 7 s + 12 fotos (~20–30 s) + fechar 15–30 s = 3,5 a 5 min; Play 165–225 s de 270. Com o Unity já aberto cabe com folga;
+   fechado pode encostar no teto de 330 s: aí sai SEM PROVA e desfaz tudo.
+
+4. COMPILAÇÃO (compilar.py -> compilacao.txt, 25/11 07:07, sem .PARAR_MEMORIA, cópia nova em %TEMP%\t26_b29_*)
+   teste d35f157f… -> lote 6ef5f1d8… -> fotos d6c43f3f… -> contato 9b0631ed… ; aplicar 2x recusado; sem modo não grava;
+   desfazer na ordem inversa volta a d35f157f…. Assembly-CSharp (528 .cs): 0 erros; o teste com os 3 patches contra ele: 0 erros.
+   bash -n: OK.   --seco: rc 0 (seco_saida.txt; hoje pararia na conferência: a trava é da P07).
+
+5. SÓ O UNITY PROVA / LIMITES
+   - que a cauda esticada para cima cai MESMO em cima da mão-francesa (pode balançar para fora e passar ao lado: aí o caso sai
+     SEM CONTATO, não passa) — as fotos e a coluna "perto" decidem;
+   - que escrever points/prev (laço) e p/prev/ok (fita) por reflexão não faz a física do jogo estranhar o 1º passo;
+   - nomes de campo lidos no código, não rodados: rabiola.points/prev/okR/cnR/n/SEG/pousada; CaudaFisica.cadeias/p/prev/ok/cn/pai/
+     osPai/iniciado/ultimaRaiz. Campo que não existir = caso com nota de erro no log (não derruba o teste);
+   - a malha da escada é legível/recortável do lote estático? Se não, o log diz "LOTE ESTÁTICO INTEIRO" e a distância vale menos;
+   - modo B: a raiz fica 6 cm acima do MEIO da peça; se a peça for mais alta que isso a raiz nasce dentro da malha desenhada
+     (no topo não há colisor que a empurre) e os mm desse caso são da imposição — o log traz "raiz a N mm da malha" e a foto;
+   - a penetração "no colisor" é contra todos os colisores do jogo; o critério só conta a que cita a escada/caixa;
+   - o corpo da pipa parada fica em pé a 8 cm da parede e pode atravessar parede/beiral na foto: não é medido nem julgado;
+   - duração das fotos e se tudo cabe em 270 s de Play; "ir -8.5 8.0" cai na rua em frente (NavMesh mais próximo).
+
+6. ARQUIVOS
+   contato.py (--conferir | --aplicar com trava | --desfazer por md5 | --copia) · criterio.py · rodada_b29.sh · compilar.py ·
+   compilacao.txt · seco_saida.txt · criterio_validacao.txt (sintético; o "código 0" impresso ali é do grep, não do critério)

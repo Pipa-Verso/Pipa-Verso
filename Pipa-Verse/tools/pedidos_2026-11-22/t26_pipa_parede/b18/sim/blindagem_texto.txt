@@ -1,0 +1,21 @@
+  O QUE ACONTECEU (24/11, 11:11): "python b18/aplicar.py --help" APLICOU o patch da rev7 nos arquivos reais (Assets + tools/ue/rs),
+  sem trava, com o Unity de outra sessão aberto: o script gravava sempre que o argumento não era --conferir nem --desfazer.
+  O coordenador desfez com --desfazer em 1 minuto. md5 depois do --desfazer NOS ARQUIVOS REAIS (prova do --desfazer da rev7 no disco):
+    Pipa.cs 0ba02eacba5d93877cc348c128f3c556 | CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5
+    PipaParede.cs c0c8a6af70e77946194fe64cfb4081a5 | t26_teste.cs f41e98c6263c2edd53b96252012dd7f0
+  = os md5 de antes (os mesmos do --conferir das 11:10 e dos "arquivos reais antes dos testes" abaixo, lidos às 11:13).
+
+  CORREÇÃO (aplicar.py; a rev7 de antes está em antes/aplicar_b18_rev7.py):
+   (a) sem argumento, com argumento desconhecido (--help, -h, erro de digitação), só com --copia ou com dois modos: imprime o uso e
+       sai com código 2, sem gravar;
+   (b) gravar exige o argumento explícito --aplicar;
+   (c) --aplicar e --desfazer FORA de --copia exigem tools/.trava_unity/dono.txt contendo "RODADA_b18" ou "T26"; senão recusam e
+       saem com código 3, sem gravar;
+   (d) testes abaixo (sim/blindagem_aplicar.txt): os 11 casos deram o código esperado; os arquivos reais ficaram iguais em todos.
+
+  COMO APLICAR AGORA (na vaga do Unity, fora do Play, com a trava em nome de RODADA_b18 ou T26, sem tools/.PARAR_MEMORIA)
+    cd "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede"
+    python b18/aplicar.py --conferir && python b18/aplicar.py --aplicar
+    (Unity compila: 0 erros) ; bash rodar.sh cq12 180 ; python b18/aplicar.py --desfazer
+    Onde os blocos de baixo dizem "python b18/aplicar.py" sem argumento, leia "--aplicar".
+    Numa cópia: python b18/aplicar.py --aplicar --copia PASTA ; python b18/compilar_copia.py PASTA

@@ -1,0 +1,101 @@
+T26 b33 — PROVA (25/11/2026 09:02) — POUSO GEOMÉTRICO da fita da rabiola caída: patch do jogo + teste + rodada única
+ESTADO: escrito, compilado (0 erros) e ensaiado em cópia. NÃO rodou no Unity. Nada aplicado no projeto; b32_fita e as outras pastas
+não foram editadas. Caminhos relativos a tools/pedidos_2026-11-22/t26_pipa_parede/. "CF:n" = b33_fita/copia_b33/CaudaFisica.cs (o
+CaudaFisica COM o b33, md5 876cec97…); "TS:n" = b33_fita/copia_b33/t26_teste.cs (md5 ea049b65…). Diagnóstico que levou a isto: b32_fita/PROVA.txt.
+
+1. DECISÕES TOMADAS (PROVISÓRIAS — os números estão em CF:69–73; mudar = editar a constante no aplicar.py)
+   a) "ASSENTOU" (CF:490 Assentou33): pipa caída (pousada, que o PipaParede.cs:576 liga em Perdida ou Caída apoiada), cauda perto de
+      cenário, e nenhum osso andou mais de 0,05 m/s por 12 passos seguidos da física (VEL33, QUIETOS33). Sem isso: TETO de 4 s de pipa
+      caída com a cauda abaixo de 0,5 m/s, ou 8 s de qualquer jeito (TETO33, VEL_TETO33, TETO_FIM33).
+      Por quê: os logs não têm o tempo de assentar da CAUDA (só o da pipa: 3,0–11,4 s até Perdida). Conta: cauda de 28 trechos × 0,17 m
+      = 4,8 m; com o arrasto do jogo (ARRASTO 5) a queda limita em ~2 m/s -> até ~2,4 s para a ponta chegar: o teto de 4 s cobre.
+      RISCO: 0,05 m/s = 0,8 mm por passo de 1/60 s; se a corrente em repouso treme mais que isso, quem dispara é sempre o teto de 4 s
+      (o log diz qual foi: "por \"parada\"" ou "por \"teto de tempo\"").
+   b) O QUE ACORDA (CF:531 Pouso33): a pipa deixou de estar caída (pousada falso: recolhida, volta a voar); a cauda foi presa na linha
+      de outra pipa; a pipa andou mais de 10 mm ou girou mais de 2° desde o começo do pouso; mudou de pai; um colisor de apoio sumiu
+      (destruído, desligado ou setor descarregado — comparação de referência, sem consulta de física); teleporte de mais de 5 m (o
+      Reiniciar que já existia, CF:251). Ao acordar (CF:546) a cadeia VOLTA à pose que o resolvedor tinha deixado antes do pouso e a
+      física solta recomeça. Por quê: pousado, o osso fica a ~2–4 cm do chão, dentro do raio que o resolvedor usa; soltar dali
+      começaria a varredura já encostada. CUSTO VISÍVEL: um salto de até ~7–23 cm no quadro em que acorda (só quando a pipa é mexida).
+   c) CORREDOR MAIS ESTREITO QUE A FITA / PÉ DE PAREDE SEM LUGAR (CF:626–630): se depois de pousar o trecho ainda fica dentro de
+      alguma coisa, ou o comprimento mudaria mais de 5%, ele volta ao que o resolvedor deixou e passa só pela conferência "nunca
+      dentro" (empurra para fora pela pele real). Contado no log como "sem lugar".
+   d) VALORES NO CÓDIGO, não em arquivo de configuração: segui o que o CaudaFisica.cs já faz (ARRASTO, AMORTECE, PASSO são const).
+      Isso foge do padrão "valores de jogabilidade em config externa" do projeto — decisão para o lead-programmer.
+
+2. O QUE O PATCH DO JOGO FAZ (aplicar.py, 8 trechos sobre o ORIGINAL f93e3085… -> 876cec97…)
+   CF:255  LateUpdate mede o custo com a pipa caída, por fase (solta / pousando / dormindo).
+   CF:283  Avancar: pousando ou dormindo não roda Passo nem Chao (o resolvedor de esferas fica só para a cauda solta).
+   CF:292  fim do passo da física solta: Assentou33 decide se começa o pouso.
+   CF:416  MontarPele33: uma vez por malha (cache), dos pesos do LOD0 — por osso, os vértices em que ESSE osso tem o MAIOR peso
+           (não "> 1%", o erro do b31), até 96 por trecho (os 48 mais longe do osso + 48 espalhados).
+   CF:476  Vert33: o vértice na pose da física = soma peso · (osso + R · escala · d) — a pele que vai ser desenhada.
+   CF:559  Pousar33: espalhado em quadros — no máximo 2 trechos ou 60 consultas de física por quadro. 1ª volta da raiz para a ponta
+           (Trecho33), 2ª volta de acerto e conferência final de TODOS (Acabar33); depois zera a velocidade e DORME.
+   CF:589  Trecho33: segue o osso anterior no comprimento exato; 1 raio para baixo (Tri.MascaraCenario, 0,30 m, normal y > 0,5).
+           Com chão: DEITA (36 giros em volta do trecho, fica o de menor altura da pele dele), POUSA (vértice mais baixo dele a 3 mm
+           do plano) e volta ao comprimento andando NO PLANO. Sem chão (pendurado na beira, encostado na parede): não deita.
+   CF:638  Acabar33: os vértices misturados mudaram quando o vizinho pousou -> acerta de novo os 3 mm; conferência final; mede o
+           pior erro de comprimento.
+   CF:655  Conferir33, "NUNCA DENTRO": do osso até cada um dos 24 vértices da borda do trecho, 1 raio contra o colisor (a mesma
+           medida que o teste usa); vértice atrás de uma face -> o osso sai pela normal dela (até 3 vezes).
+   CF:687  Aplicar: pousando/dormindo a rotação é a do pouso (não recalcula).
+   DORMINDO: nenhuma consulta de física por quadro; só as comparações de CF:531–541.
+   Pipa.cs e PipaParede.cs não são tocados. A raiz da cadeia (osso 0, preso na pipa) não é mexida nem conferida.
+
+3. O PATCH DO TESTE (aplicar.py, 4 trechos sobre d35f157f… -> ea049b65…) — a medida é INDEPENDENTE do código do jogo
+   TS:425 B33Antes: "<caso> b33 na hora da medida: dormindo: sim/não, fase, … quadro". Se não dormia, dá passos extras de 1/60 s (até
+          900) e diz quantos — assim a regra é medida mesmo que o gatilho não tenha disparado a tempo (o teste mede 1 s depois de a
+          PIPA parar), e o log mostra a diferença.
+   TS:432 B33Depois: "<caso> b33 pouso: trechos pousados pela regra nova: N de M; sem chão; sem lugar; empurrados; AINDA dentro;
+          consultas; dormindo" (contadores do jogo) e "<caso> b33 medida" pela MALHA ASSADA (BakeMesh, osso de maior peso): por osso
+          com chão embaixo a <= 0,3 m (conta A), a folga = menor distância dos vértices dele à superfície embaixo (1 raio por
+          vértice); trecho DENTRO (folga < −1 mm) NÃO conta como assentado; comprimento dos trechos pelos ossos de verdade;
+          penetração colisor/malha desenhada (as do teste, que já existiam); custo por quadro nas 3 fases.
+   TS:476 FimB33: "RESUMO b33 regra", "RESUMO b33 medida", "RESUMO b33 custo" e
+          "VEREDITO b33: PASSA / NÃO PASSA / REGRA NÃO AGIU (0 trechos pousados pela regra nova)".
+          PASSA = 0 mm no colisor e na malha desenhada, nenhum trecho DENTRO, >= 95% a <= 8 mm, trecho <= 5%, todas as caudas dormindo.
+   COMBINA com b20/lote.py e com b23_fotos/fotos.py (provado: os dois aplicam por cima e compila).
+   NÃO COMBINA com b32_fita/coleta_aplicar.py (os dois exigem o teste d35f157f…): a rodada aplica a coleta, desfaz, e só então o b33.
+
+4. PROVADO FORA DO UNITY
+   compilar.py (compilacao.txt, 08:57): Assembly-CSharp (527 .cs, CaudaFisica com o b33) 0 erros; t26_teste.cs [b33 + lote + fotos]
+     0 erros. Aplicador: sem modo / modo errado / dois modos / --copia sem pasta -> código 2, não grava; trava de outro dono -> 3;
+     2º --aplicar -> 3; âncoras 1 vez e fora de comentário; 12 + 5 instruções novas conferidas fora de comentário; mantém LF
+     (CaudaFisica) e CRLF (teste); ida e volta com md5 do começo. RESULTADO TUDO OK.
+     As 2 primeiras execuções pararam ANTES de compilar o meu código: a lista do Unity (Library/Bee) ainda tinha
+     Assets/PipaVerse/Scripts/ClipesPipaNpc.cs, apagado às 08:47 pelo revert 1d0b8eaa5 de outra sessão. O compilar.py agora tira da
+     lista o .cs que não existe no disco, com aviso. Uma compilação por vez, nenhuma em paralelo.
+   rodada_b33.sh, etapa_C.sh, etapa_P.sh: bash -n 0 nos três; --seco 0 nos três modos (seco_saida*.txt); dois modos juntos -> 2;
+     --ensaio-copia das duas etapas OK, md5 final = começo (ensaio_saida_C.txt, ensaio_saida_P.txt).
+   sim33.py --auto (caso sintético: dente de serra 170/30 mm, fita torcida até 80°, parede a 100 mm): 0% -> 100% a <= 8 mm,
+     74,3 -> 0,0 mm dentro, trecho 2,5%, código 0. Prova só que as contas do simulador fecham.
+   O SIMULADOR NÃO RODA O CÓDIGO DO b33: é a mesma regra escrita de novo em Python. Diferenças: no jogo a conferência é um raio
+     do osso ao vértice contra o colisor, no simulador são só os planos gravados; a volta ao resolvedor (item 1c) não é simulada;
+     o jogo deita pela pele rígida do osso e pousa pela misturada, o simulador usa a misturada nas duas.
+
+5. O QUE SÓ O UNITY PROVA
+   - se a malha da cauda tem pesos legíveis (senão "MALHA SEM PESOS LEGÍVEIS: a regra não age");
+   - se a conta de Vert33 bate com a pele desenhada (a etapa C mede: "fórmula do simulador x BakeMesh" em mm; >= 2 mm = não serve);
+   - se o gatilho dispara sozinho e quando (parada ou teto), e se alguma coisa fica acordando a cauda (contador "acordou");
+   - folga, penetração e comprimento de verdade nos 16 casos, e nos corredores/beiras/pés de parede;
+   - o custo: pousando (meta <= 1 ms; pior quadro previsto ~2 trechos × até 3 × 24 raios) e dormindo (meta ~0);
+   - o salto ao acordar (item 1b) — o teste NÃO mede isso; é para olhar no Play.
+   Riscos que conheço e não pude testar: 24 vértices de borda podem não incluir o que entra (a medida do teste usa todos e acusa);
+   o trecho que volta ao resolvedor (1c) continua flutuando ali; cadeias-filhas (franjas presas noutra cadeia) seguem a mãe só no
+   começo do pouso delas.
+
+6. COMO RODAR (trava com "RODADA_b33" ou "T26"; CaudaFisica ORIGINAL e t26_teste d35f157f…) — UM comando
+     bash "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b33_fita/rodada_b33.sh"
+   (C) coleta: teto 340 s (Play 270 s), estimado ~285 s -> fecha o Unity e desfaz
+   (S) simulador: teto 60 s (pedido: 30; subi porque o simulador é Python puro e não conheço o nº de vértices da malha)
+   (P) patch b33 + teste + lote + fotos: teto 420 s (Play 340 s), estimado ~300 s -> fecha o Unity e DESFAZ TUDO com md5
+   Total: tetos 820 s (13 min 40 s); estimado ~10 min. P só roda se a coleta "SERVE" e o simulador der PASSA; senão encerra
+   dizendo por quê (código 5 ou 6) e nada do b33 é aplicado.  --so-coleta = só C;  --so-patch = só P (sem o aval do simulador).
+   Memória: começa só com mais de 10 GB livres; com o editor recém-aberto só entra no Play com >= 10 GB; sai do Play aos 6,5 GB.
+   NÃO ESCREVI a guarda "sai se o Unity passar de 11 GB": as etapas herdam as guardas do rodada_b31.sh como estão (GB livres da
+   máquina e teto do lote "M teto=13000"); não conferi se existe nele um limite pelo tamanho do processo do Unity.
+   ATENÇÃO: o --seco imprime "conferido: trava nossa" mesmo com a trava em nome de outro (herdado do b31); a conferência de
+   verdade está em etapa_*.sh:207 e não foi exercitada por mim (a trava não é minha).
+   Ler: rodada_b33_resultados/b33_log.txt -> RESUMO b33 regra / medida / custo e VEREDITO b33; sim_saida.txt; b33c_log.txt.
+   Se VEREDITO b33: PASSA, aplicar de vez com o Unity fechado:  python b33_fita/aplicar.py --aplicar   (o teste vai junto; --desfazer devolve os dois).

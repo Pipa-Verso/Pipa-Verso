@@ -1,0 +1,18 @@
+04:08:36 [jbg] TRAVA MINHA
+04:08:36 [jbg] as chaves da trava já estão em Assets — meço como está (não desfaço o que não apliquei)
+04:10:56 [jbg] editor sem error CS; 6 scripts de medida compilam no editor
+04:16:55 [jbg] resumo: medidas/deslize_plato_jbg.txt — apoios medidos: 537; deslize mediana 0.362 m/s; pior 9.585 m/s; NPCs×clipe com mediana > 0,10 m/s: 29 de 30 Biomecanica: quadros 13418; fora 1 
+04:16:55 [jbg] trava até G1a: 26 NPCs travaram, 2002 quadros, correção máxima 100 mm, soltas pela lei 27
+04:16:55 [jbg] trava até G1Lg: 27 NPCs travaram, 3524 quadros, correção máxima 100 mm, soltas pela lei 61
+04:16:55 [jbg] TravarAndando (perto) desligada × ligada: npc_andar: platô 0.255 (35) -> 0.081 (67) m/s| || ligada, alvo 0,10 m/s: npc_andar: platô 0.081 m/s (67 platôs)|npc_correr: platô nan m/s (0 platôs)  (menos de 10 platôs: não decide)|
+04:16:57 [jbg] TravarAndando ligada (perto): Biomecanica fora 0; sola×chão de quem anda (percentil 2 do pé mais baixo): desligada +0.0 mm (467 quadros) -> ligada -0.5 mm (1183 quadros)
+04:16:58 [jbg] TravarAndando (40–60 m) desligada × ligada: npc_andar: platô 0.224 (54) -> 0.111 (42) m/s| || ligada, alvo 0,10 m/s: npc_andar: platô 0.111 m/s (42 platôs)  <- ACIMA DE 0,10|npc_correr: platô nan m/s (0 platôs)  (menos de 10 platôs: não decide)|
+04:16:58 [jbg] DECISÃO TravarAndando: NÃO LIGA (menos de 10 platôs: 1; piorou: 0; acima de 0,10 m/s: 0; Biomecanica fora: 0; sola: saída 0, 1 = piorou, 2 = sem dados)
+04:16:58 [jbg] o patch da trava já estava em Assets antes deste roteiro: NÃO desfiz (decisão de quem aplicou)
+04:16:58 [jbg] TravarCorrendo desligada × ligada: jog_andar: platô 0.266 (1) -> nan (0) m/s|jog_correr: platô 4.047 (1) -> 2.678 (1) m/s|npc_andar: platô 0.232 (67) -> 0.455 (67) m/s  <- PIOROU| || ligada, alvo 0,10 m/s: npc_andar: platô 0.455 m/s (67 platôs)  <- ACIMA DE 0,10|npc_correr: platô nan m/s (0 platôs)  (menos de 10 platôs: não decide)|
+04:16:58 [jbg] VEREDITO TravarCorrendo: SEM VEREDITO (menos de 10 platôs com ela ligada)
+04:16:59 [jbg] velocidade natural pelo medidor corrigido (trava desligada): caso | platôs | deslize no platô (mediana, m/s) | pé ÷ corpo (mediana) | natural usada -> certa | decisão|jog_andar | 1 | 0.266 | +9.1 % | 2.600 -> 2.364 | NÃO GRAVO: só 1 platôs (mínimo 10)|jog_correr | 1 | 4.047 | +395.7 % | 2.120 -> -6.269 | NÃO GRAVO: só 1 platôs (mínimo 10)|npc_andar | 102 | 0.250 | +22.3 % | 2.292 -> 1.781 | GRAVO|npc_correr | 0 | nan | +nan % | 2.290 -> nan | NÃO GRAVO: só 0 platôs (mínimo 10)|JÁ HÁ uma correção gravada por este script (D:\Pipa Verse\Pipa-Verse\tools\pedidos_2026-11-23\p04_npcs\antes\corrigir_pelo_plato_desfazer.json). Desfaça antes (--desfazer) ou rode com --ensaio. Nada foi alterado.|
+04:16:59 [jbg] fotos andar: RESULTADO: 8 fotos com o NPC inteiro no quadro (quadril, pés e cabeça); 0 tentativas recusadas; velocidade máxima 5,40 m/s — ANDOU — SERVE
+04:16:59 [jbg] fotos correr: RESULTADO: 8 fotos com o NPC inteiro no quadro (quadril, pés e cabeça); 0 tentativas recusadas; velocidade máxima 5,00 m/s — CORREU — SERVE
+04:16:59 [jbg] TRAVA SOLTA
+04:16:59 [jbg] save 5e2f9d40; em Assets agora: public static bool TravarAndando = false; nada foi commitado

@@ -1,0 +1,11 @@
+  EM ANDAMENTO (gravado cedo porque o PC cai): aplicar.py = REV9, 20 trechos; rev8 guardada em antes/aplicar_b18_rev8.py.
+  NADA aplicado no Assets; Unity nao foi aberto. Compilacao da copia: Assembly-CSharp 526 arquivos 0 erros; t26_teste 0 erros.
+  REV9 = dois modos (CaudaFisica.modo): 0 raio largo (capsula + 6 mm); 1 = promocao largo->fino (raio 3 cm) + repouso (osso apoiado
+  e quieto 3 quadros dorme: volta ao lugar provado e nao e conferido de novo). O t26_teste roda as duas passadas e escreve
+  <nome>_modos.txt com, por modo: penetracao max, folga no pouso por trecho, ms por aplicacao (media/pior), quadros parados.
+  PRIMEIRAS MEDIDAS DO MODO 1 na simulacao (sim/fita18_folga_por_osso_promo_q8.txt, 8 s, parcial; copiado abaixo):
+    chao plano: 28 de 28 ossos finos e dormindo; andou no ultimo quadro 0,0 mm (sem tremor); 0 quadros parados; penetracao 0,00 mm;
+    17 de 28 trechos a <= 8 mm (os outros 18 a 114 mm). Fita dobrada: 18 de 28 a <= 8 mm; 2 ossos ainda andando (23 e 10 mm por quadro).
+  Sem a tolerancia de 8 mm (com 3 mm) os ossos finos nunca dormiam: andam 3 a 5 mm por quadro em repouso (fita17_*).
+  Sem promocao (todos finos de uma vez, fita16_*): fita parada no ar (ponta a 1,7 m aos 4 s) e 39 de 60 quadros parados.
+  A REGRESSAO COMPLETA dos dois modos (fita19_*) esta rodando; entra no bloco acima quando sair.

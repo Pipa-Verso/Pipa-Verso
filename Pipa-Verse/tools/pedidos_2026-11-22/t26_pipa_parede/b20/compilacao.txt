@@ -1,0 +1,27 @@
+T26 b20 — compilação e prova do lote (compilar.py) em 24/11/2026 16:37:21
+0. gerado t26_guarnicoes_colisor_contar.cs (MODO = "conferir": só conta, não exige trava, nada gravado)
+
+1. LOTE (lote.py) em cópias
+  OK    lote.py (sem argumento) -> código 2, só mostra o uso
+  OK    lote.py --help -> código 2, só mostra o uso
+  OK    lote.py --aplcar -> código 2, só mostra o uso
+  OK    lote.py --aplicar --conferir -> código 2, só mostra o uso
+  OK    teste ATUAL (md5 f41e98c6): --conferir 0; --aplicar 0 (md5 c6bb59a2); 2º --aplicar recusado (código 3); --desfazer 0 -> md5 IGUAL ao de antes
+  OK    b19 laco,fita na cópia (código 0)
+  OK    teste com b19 laco,fita (md5 76239a08): --conferir 0; --aplicar 0 (md5 6cca37c4); 2º --aplicar recusado (código 3); --desfazer 0 -> md5 IGUAL ao de antes
+  OK    dono.txt de outro dono: --aplicar RECUSADO (código 3), arquivo intacto
+  OK    dono.txt com T26: --aplicar aceito (código 0)
+
+2. COMPILAÇÃO fora do Unity (csc do editor 6000.3.25f1): b19 laco,fita + corpo + LOTE
+  OK    cópia C:\Users\USURIO~2\AppData\Local\Temp\t26_b19_nn4qhrdc: b19 laco,fita (0) + corpo (0) + lote (0); t26_teste.cs md5 6cca37c451495d4b80753dea22025278
+  Assembly-CSharp: 526 arquivos .cs
+  OK     Assembly-CSharp [b19 laco,fita + corpo]: 0 erros (código de saída 0) às 16:37:26
+  OK     t26_teste.cs [b19 laco,fita + LOTE]: 0 erros (código de saída 0) às 16:37:28
+  OK     b20 t26_guarnicoes_colisor_desfazer.cs: 0 erros (código de saída 0) às 16:37:29
+  OK     b20 t26_guarnicoes_colisor_contar.cs: 0 erros (código de saída 0) às 16:37:29
+  OK     b20 t26_memoria_play.cs: 0 erros (código de saída 0) às 16:37:30
+  OK     b20 t26_play_leve.cs: 0 erros (código de saída 0) às 16:37:31
+  OK     b19 t26_guarnicoes_colisor_desfazer.cs: 0 erros (código de saída 0) às 16:37:32
+  OK     b19 t26_guarnicoes_colisor_desfazer_aplicar.cs: 0 erros (código de saída 0) às 16:37:33
+
+RESULTADO: TUDO OK

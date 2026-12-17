@@ -1,0 +1,137 @@
+T26 b34 — PROVA (25/11/2026) — rabiola caída: por que o b33 deu 9,1%, simulador fiel (sim2.py) e o resultado: NÃO PASSA
+ESTADO: etapas 1 e 2 fechadas. Etapas 3 e 4 (C#, equivalência, patch do teste, rodada) NÃO foram feitas, de propósito: o simulador
+não passa e a causa é geométrica (item 3). Nada foi aplicado no projeto, o Unity não foi aberto, nenhuma pasta antiga foi editada.
+Caminhos relativos a tools/pedidos_2026-11-22/t26_pipa_parede/. CF:n = b33_fita/copia_b33/CaudaFisica.cs; TS:n = b33_fita/copia_b33/t26_teste.cs.
+
+0. O FATO QUE NINGUÉM TINHA VISTO (analise_pele.py -> analise_pele_saida.txt; foto production/qa/evidence/.../b21_b33_rabiola_w1_M45_perto.png)
+   A cauda do LOD0 são DUAS malhas com os mesmos ossos:
+     malha 0 "Cauda_Cauda_5770"   = a LINHA com os nós: raio <= 7,8 mm em volta do osso;
+     malha 1 "Cauda_1_Cauda_7447" = os LAÇOS de papel: 140 mm de raio, 27–36 mm de espessura no melhor plano quando o osso tem UM
+                                    laço (186 vértices), e 80–218 mm quando o osso tem DOIS laços em ângulos diferentes (372 vértices:
+                                    c00_03, 05, 07, 09, 11, 14, 16, 20, 22, 24, 27…). Peso do laço no osso dele: 0,52–0,99 (rígido).
+   (malhas 2..5 = as mesmas duas no LOD1 e no LOD2). Trecho = 168,2 mm (0,0787 no osso × escala 2,1382), eixo do trecho = +Y do osso.
+
+1. A DIVERGÊNCIA DO b33, COM NÚMEROS
+   a) Os ossos FORAM movidos e a pele SEGUIU. Prova: em todos os 16 casos o último trecho (c00_28, que não tem laço) mediu 3 mm
+      = ALVO33 (CF:71), e as folgas dos outros repetem o mesmo desenho alternado em todos os casos (b33_log.txt:59, 92, 100, 126…:
+      "21 21 45 8 57 30 77 15 100 22 …") — o desenho dos laços (um laço, dois laços, um laço…), não o do chão. Nada reescreveu a
+      pose depois: 16 de 16 dormindo, acordou 0 (b33_log.txt:190). O espaço está certo: CF:484 soma peso·(osso + R·escala·d) com a
+      escala 2,1382, e a coleta mediu essa fórmula contra o BakeMesh em 0,0 mm (b33c_log.txt:165).
+   b) A MEDIDA NÃO MEDE O QUE A REGRA POSICIONA.
+      - A regra (CF:430–451) junta as DUAS malhas do LOD0 e fica com 96 vértices por osso, "os mais longe do osso primeiro" (CF:461–466):
+        são os LAÇOS. Ela põe o vértice mais baixo DO LAÇO a 3 mm (CF:617–619).
+      - O teste (TS:436–452) percorre as malhas e mede cada osso UMA vez — `!feito.Add(nm)` em TS:452, escrito para não repetir os
+        LODs — ou seja, só na 1ª malha: a LINHA. A folga dele (TS:456–457) é a da linha.
+      - Com o laço rígido em pé apoiado no chão, a linha fica na altura do laço: 9,1% a <= 8 mm e pior folga 178 mm. Não é erro de
+        conta de nenhum dos dois: é a geometria (item 3). A réplica do b33 no simulador novo dá o mesmo quadro: linha 3,3%,
+        "pele toda" 68,8% (tabela do item 2).
+   c) POR QUE O sim.py DO b32 PREVIU 88,6%: ele simula cada malha SOZINHA (b32_fita/sim.py:183–188, uma Cauda por (caso, malha)) e a
+      saída é a da malha "Cauda_Cauda_" (sim_saida.txt: a linha). Pousou a linha sem os laços — por isso "passava". O C# pousou
+      pelos laços. Os dois programas nunca simularam a mesma coisa.
+   d) OS 95,6 mm: caso w1_M0, trecho c00_03, colisor MalhaViaria/R2_Meiofio_Vila/R2_NORTE_01_L0_R2_Guia_colisor, face de normal
+      (-0.01, 0.28, -0.96) — a lateral da GUIA (meio-fio), b33_log.txt:139–143. É face em pé (normal y 0,28 < 0,5): não é "chão"
+      para CF:597, então o trecho pousa no asfalto ao lado e o laço atravessa a guia de lado. A conferência não viu ("AINDA dentro 0")
+      por dois motivos: CF:657 só olha 24 vértices (CONF33) dos 96, e CF:664 é um Linecast que sai do OSSO — se o osso já está do
+      outro lado da face, ou dentro do colisor, não há face de frente para bater. E os 3 trechos "sem lugar" desse caso voltam à pose
+      do resolvedor em CF:630 e o resultado da 2ª conferência (CF:631) é jogado fora.
+   e) OS 73,7% DE COMPRIMENTO: mesmo caso w1_M0. Três lugares mexem o osso SEM refazer o comprimento do trecho: CF:645 (acerto de
+      até ±50 mm pela normal na 2ª volta), CF:669 (empurrão da conferência, até 3 × (profundidade + 3 mm), chamado em CF:626, 631 e
+      647) e CF:630. Um empurrão de ~96 mm de lado num trecho de 168 mm, mais o acerto, dá os 73,7% (124 mm). Nos outros 15 casos
+      o pior é 18–30% = o acerto de ±50 mm de CF:645 em ossos vizinhos em sentidos opostos (√(168² + 100²) = 195 mm = +16%, e os
+      empurrões). O b33PiorComp de CF:649 é medido ANTES de o osso seguinte ser mexido, por isso a regra não se acusou.
+   f) OS 376% DO sim.py: sim.py:154–157 move o osso pela normal (POUSAR) e pela face ao lado e só refaz o comprimento PARA A
+      FRENTE (sim.py:158–164), nunca o do trecho anterior, e pula quando o seguinte não tem apoio (sim.py:160); a face ao lado é
+      PLANO SEM FIM com alcance de 250 mm (sim.py:118: d > -0.25), então um vértice até 25 cm "atrás" de uma face que nem existe
+      ali empurra o osso até 253 mm por volta, 12 voltas. No w3_M0 (escada): 168 mm -> 800 mm.
+
+2. O SIMULADOR FIEL — sim2.py (saída: sim2_saida.txt; ossos finais por regra: sim2_ossos_<regra>.csv; 1 min para os 16 casos)
+   Fiel: as 6 malhas juntas na MESMA pose; skinning linear com os pesos gravados; a medida é a de TS:436–460 (conta A = linha) e, ao
+   lado, a "conta A-pele" (linha + laços do LOD0); penetração de todos os vértices das 6 malhas; comprimento pelos ossos.
+   Calibração: a pose gravada medida pelo simulador (R0) bate com o que o teste mediu de verdade na mesma rodada em 14 de 16 casos
+   (0–1 mm); erra em w3_M0 (93 mm x 0) e w3_Mdesc (0 x 50 mm) — os dois têm degrau/objeto que as amostras não descrevem.
+   LIMITE DO CHÃO: cada amostra que bateu vale como plano FINITO (10 cm em volta, a mais próxima ganha; amostra vazia = beira);
+   face ao lado = disco de 12 cm. Resolução real 9 cm. Nos 9 casos PLANOS (262 amostras no mesmo nível, nenhuma vazia) o chão vale
+   como plano sem fim. Nos 7 casos com beira/degrau/rampa o "dentro" do simulador NÃO é confiável. A malha desenhada não existe aqui.
+   A REGRA EM CADEIA (sim2.py: montar + pousar): da raiz para a ponta, cada junta a exatamente L da anterior, no rumo horizontal que
+   a física deixou, na altura h[j] sobre o chão embaixo DELA (o trecho gira em torno da junta anterior; se o chão muda de nível a
+   junta dobra); cada osso aponta para o seguinte pela menor rotação; as alturas h[j] são resolvidas todas juntas (até 24 voltas,
+   passo 0,5) até o vértice mais baixo de cada trecho ficar a 3 mm; a pele da raiz (presa na pipa a 147 mm) conta para o 1º trecho.
+   Comprimento: 0,00% em todas as regras em cadeia, por construção (era o que esticava).
+
+   REGRAS (versão final do simulador, 16 casos; "planos" = os 9 casos em que o chão do simulador é confiável)
+   regra | conta A linha | conta A-pele | dentro | trecho | planos: A linha / A-pele / dentro | o que é
+   R0    |   0,0% |   1,6% |  93 mm |  0,00% |  0,0% /  1,0% /   1 mm | pose gravada (jogo original)
+   B33   |   3,3% |  68,8% | 100 mm | 90,18% |  2,7% / 68,2% /  35 mm | réplica do b33 (1 volta + acerto ±50 mm)   [Unity: 9,1% / - / 95,6 mm / 73,7%]
+   R1    |   3,3% |  93,7% | 100 mm |  0,00% |  3,6% / 95,6% / 100 mm | CADEIA, altura pela pele toda, sem giro (laço em pé)
+   R2    |   7,5% |  94,0% | 100 mm |  0,00% |  7,1% / 96,4% /  77 mm | CADEIA + giro por osso (laço deitado quando o osso tem um só)
+   R3    |  93,4% |   2,8% | 130 mm |  0,00% | 99,6% /  3,6% / 130 mm | CADEIA, só a LINHA no chão (laços atravessam o chão 130 mm)
+   R4    |  95,9% |  98,1% | 100 mm |  0,00% | 99,6% / 99,6% / 100 mm | R3 + "papel mole": vértice do laço abaixo do chão encosta nele (mexe na MALHA até 133 mm)
+   ("100 mm" = o teto da janela de medida; vem dos casos com beira e das faces ao lado, ver item 3c.)
+
+   ITERAÇÕES DO SIMULADOR (o que mudou e o efeito; saídas guardadas: sim2_saida_v1.txt, _v2, _v3; a final é sim2_saida.txt)
+   versão | mudança                                                              | R1 A-pele | R2 A-pele | R3 A linha | R4 A linha/A-pele | tempo
+   v1     | 1ª: alturas passo 0,9, chão finito em tudo                           |  95,0%    |  91,2%    |  78,8%     | 85,2% / 93,6%     | 9 min (não convergia: 30 voltas)
+   v2     | árvore k-d; começa da descida rígida de cada osso; passo 0,5 (_v2.py)|  95,6%    |  89,1%    |  82,2%     | 87,9% / 94,3%     | 1 min
+   v3     | casos planos = plano sem fim (a corrente deitada anda até 0,5 m para |  98,1%    |  95,6%    |  93,4%     | 95,9% / 98,1%     | 1 min
+          | fora das amostras e virava "sem chão") (_v3.py)                      |           |           |            |                   |
+   v4     | a raiz entra na regra: o laço dela entrava 65–72 mm no chão (_v4.py) |  93,7%    |  94,0%    |  93,4%     | 95,9% / 98,1%     | 1 min
+   Em v4, nos 7 casos planos sem face ao lado (w0_M0, w0_M45, w1_M-45, w1_M0, w1_M45, w2_M-45, w3_M45) a R2 dá: 27 de 28 trechos com a
+   pele a <= 8 mm (o 28º é o 1º trecho, seguro pelo laço da raiz: 13 mm), 0,0 mm dentro, trecho 0,00% — e a LINHA a até 70 mm do chão.
+
+3. POR QUE NÃO PASSA — E NÃO VAI PASSAR MEXENDO SÓ EM OSSOS
+   a) TETO GEOMÉTRICO (sim2_saida.txt, "TETO GEOMÉTRICO"; independe do chão e da regra): com o laço rígido no osso e o MELHOR giro
+      em volta do trecho, a folga mínima da LINHA com o laço a 3 mm do chão é, por osso (mm):
+      01:13 02:11 03:52 04:9 05:90 06:10 07:105 08:11 09:88 10:12 11:36 12:13 13:12 14:85 15:13 16:95 17:10 18:24 19:14 20:72 21:14
+      22:92 23:14 24:63 25:13 26:10 27:40 28:3.  A linha só chega a <= 8 mm em 1 de 28 ossos = 3,6%. O critério pede 95%.
+      Osso com UM laço: o laço deitado tem 13–18 mm abaixo do eixo e a linha 7 mm -> folga 9–14 mm (passa raspando de 8).
+      Osso com DOIS laços em ângulos diferentes: nenhum giro deita os dois -> 24–105 mm.
+      Ou a linha está no chão e o laço entra até 130 mm (R3), ou o laço não entra e a linha fica no ar (R1, R2). O b33 fez o 2º.
+   b) Todos os 14 casos com chão embaixo falham na conta A (linha) por (a): 0 a 2 trechos de 28 em cada um.
+   c) CASOS QUE IMPEDEM O "0 mm" MESMO PELA PELE TODA (R2):
+      w0_M-45, w0_Mdesc : 0 trechos com chão (a cauda está pendurada, fora das amostras) — o simulador não tem o que dizer.
+      w1_Mdesc (78 mm)  : beira de laje: 8 trechos sem chão; o laço do trecho da beira desce ao lado dela.
+      w2_M0 (100 mm)    : escada (Escada_1461): 14 trechos sem chão; degraus de 9 cm de resolução não são degraus.
+      w2_Mdesc (99 mm)  : só 5 trechos com chão, 23 pendurados (calçada/guia).
+      w3_M0 (76 mm)     : degrau do patamar: 11 trechos sem chão.
+      w2_M45 (4 mm)     : rampa de grama (normal y 0,94) ao lado de piso.
+      w3_Mdesc (77 mm), w3_M-45 (20 mm): chão plano, mas com faces AO LADO (54 gravadas em cada): a regra em cadeia só resolve
+        ALTURA; não tem o passo de desviar de lado (girar o trecho em volta da junta anterior para fora da face). Não implementado.
+      Nos 5 casos de beira/degrau o número é do simulador com chão de 9 cm: pode ser melhor ou pior no jogo. Não é certificável aqui.
+
+4. O QUE PRECISA MUDAR (decisão do Eduardo / game-designer / lead-programmer — não tomei nenhuma)
+   A. A MEDIDA. TS:452 mede só a linha. Com laço rígido isso não passa nunca (3,6%). Ou "a pele" passa a ser linha + laços do LOD0
+      (o vértice mais baixo do trecho, de qualquer malha), ou o limite da linha sobe.
+   B. O MODELO DO LAÇO — três caminhos, com o que o simulador diz de cada um:
+      B1. Laço RÍGIDO como hoje + regra em cadeia com giro (R2): pela pele toda 96,4% nos planos, 0 mm, 0% de trecho; a linha fica
+          a 9–14 mm onde há um laço e a 24–105 mm onde há dois. É o que a foto do b33 mostra (laços em pé, linha no ar). Falta o
+          desvio de lado (3c) e as beiras.
+      B2. "PAPEL MOLE" (R4): linha a 3 mm e cada vértice do laço que ficaria abaixo do chão encosta nele. Passa nas DUAS contas nos
+          planos (99,6% / 99,6%, 0 mm nos 7 sem face ao lado). NÃO é osso: é deformar a malha parada (até 133 mm) — malha assada por
+          LOD ao dormir, ou no shader. Esbarra na regra "malha nunca distorcida" e é mudança de modelo: precisa de aprovação.
+      B3. Um OSSO POR LAÇO (41 laços; rig no Blender): cada laço deita sozinho; a linha ficaria a 9–14 mm (ainda > 8: precisa de A).
+   C. FACES AO LADO E BEIRAS: qualquer caminho precisa do passo lateral, e ele só se prova com os colisores de verdade (raios no
+      C#), não com amostras de 9 cm. Para o simulador servir nas beiras a coleta teria de gravar os triângulos dos colisores a
+      0,5 m da cauda (não 9 amostras por osso).
+
+5. O QUE NÃO FOI FEITO E POR QUÊ
+   - Porte para C#, biblioteca pura + teste de equivalência, patch do teste, compilação, rodada_b34.sh: NÃO escritos. A ordem era
+     só portar com o simulador passando; ele não passa e nenhuma regra só de ossos pode passar na conta A. Portar a R2 agora seria a
+     5ª rodada reprovada pelo mesmo motivo do b33 (linha no ar).
+   - Verificado para quando houver decisão: `dotnet --version` = 10.0.401 (SDK em C:\Program Files\dotnet\sdk) e o csc do editor
+     existe em C:/Program Files/Unity/Hub/Editor/6000.3.25f1/Editor/Data/DotNetSdkRoslyn/csc.dll — a equivalência C# × Python fora do
+     Unity é possível. Não foi exercitada.
+   - CaudaFisica.cs do projeto conferido: md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5 (ORIGINAL), não tocado.
+   INCERTEZAS: (1) "a saída do sim.py é só a da linha" foi lida do sim_saida.txt (coluna malha = "Cauda_Cauda_") e do código, não
+   re-executada; (2) a réplica B33 do simulador não tem a conferência por raios (CF:655) nem o corte de 96 vértices — reproduz o
+   quadro (3,3% x 9,1% no Unity), não o número; (3) o giro da R2 é por osso e independente: torce a pele entre ossos vizinhos
+   (o laço tem peso 0,52–0,99 no osso dele; a distorção do laço com giro vizinho diferente NÃO foi medida).
+
+6. COMO REPETIR (só leitura do projeto; ~1 min)
+     cd tools/pedidos_2026-11-22/t26_pipa_parede/b34_fita
+     PYTHONIOENCODING=utf-8 python analise_pele.py > analise_pele_saida.txt
+     PYTHONIOENCODING=utf-8 python sim2.py            (todas as regras)      |  python sim2.py --regra R2
+   Precisa de numpy e scipy (2.5.3 e 1.18.1 nesta máquina).
+
+7. O QUE SÓ O UNITY PROVA (depois da decisão do item 4)
+   - a penetração nas beiras, degraus, guia e contra a malha desenhada; o passo lateral; o custo por quadro; o salto ao acordar;
+   - se o laço deitado/amassado fica aceitável aos olhos do Eduardo (foto de perto).

@@ -1,0 +1,29 @@
+DESLIZE POR PONTO FIXO DA SOLA, SOLA×CHÃO E BIOMECANICA DOS NPCs — estado do jogo (limitador ligado), locais: Kc0
+apoios medidos: 21; deslize mediana 7.591 m/s; pior 8.927 m/s; NPCs×clipe com mediana > 0,10 m/s: 1 de 1
+Biomecanica: quadros 7782; fora 0
+Deslize = deslocamento horizontal do MESMO vértice da sola enquanto ele fica a ≤ 15 mm do chão ÷ duração (jb_npcs.cs). O que vale é o do TRECHO CENTRAL (20–80 % da duração; apoios de 0,10 s ou mais): o começo pega a chegada do pé e o fim o despregue.
+PLATÔ = maior trecho seguido do apoio com o vértice a ≤ 8 mm do chão e |vy| < 0,05 m/s (3 amostras ou mais): é o critério que vale. Alvo ABSOLUTO ≤ 0,10 m/s.
+CALIBRAÇÃO: a linha JOGADOR é o jogador medido com o MESMO medidor (andar aprovado pelo dono). Alvo dos NPCs: igual ao jogador ± 0,05 m/s e ≤ 0,10 m/s.
+
+NPC | clipe real | apoios | deslize no PLATÔ mediana / pior (nº; duração; pé ÷ corpo: + = clipe lento para o corpo, − = rápido) — do trecho CENTRAL do apoio mediana / pior (nº) — do apoio inteiro mediana / pior (m/s) | apoio mediano (s; mm) | corpo (m/s) | sola×chão mín…máx (mm; <0 = dentro do chão) | Biomecanica quadros/fora
+Empinador_Ana | andar_jogador | 0 | — | — | — | — | 316/0
+Empinador_Bento 2 | andar_jogador | 0 | — | — | — | — | 264/0
+Empinador_Caio | andar_jogador | 0 | — | — | — | — | 784/0
+Empinador_Duda | andar_jogador | 0 | — | — | — | — | 313/0
+Empinador_Gui | andar_jogador | 0 | — | — | — | — | 788/0
+Empinador_Lara | andar_jogador | 0 | — | — | — | — | 122/0
+Empinador_Laura 2 | andar_jogador | 0 | — | — | — | — | 509/0
+Empinador_Nina | andar_jogador | 0 | — | — | — | — | 163/0
+Empinador_Rafa | andar_jogador | 0 | — | — | — | — | 67/0
+Empinador_Sofia | andar_jogador | 0 | — | — | — | — | 271/0
+Morador da cidade 91 | andar_jogador | 0 | — | — | — | — | 788/0
+Senhor com o cachorro (Praça do Vento) | andar_jogador | 0 | — | — | — | — | 245/0
+Empinador_Davi | correr | 0 | — | — | — | +20…+157 | 788/0
+Empinador_Enzo | correr | 0 | — | — | — | +1…+156 | 788/0
+Empinador_Pedro | correr | 0 | — | — | — | +1…+160 | 788/0
+JOGADOR | correr | 21 | PLATÔ 3.103 / 3.103 m/s (1 platôs de 0.10 s; pé levado ÷ corpo +358 %) — CENTRAL 2.266 / 2.266 (1) — inteiro 7.591 / 8.927 | 0.06 s; 461 mm | 6.20 | -110…+222 | 781/0   <- ACIMA DE 0,10 (platô)
+
+apoios DESCARTADOS por terem a pose nova em menos de 95 % dos quadros (NPC fora do quadro ou no LOD manual): 0
+
+FPS e LOD por janela (do medidor):
+   Kc0 agora: : 21; fps médio 26,0, quadro mediano 35,6 ms, 1 % pior 87,1 ms (788 quadros); olhando para Empinador_Pedro; LOD: AndandoSemprePose=True, promovidos agora 3, avaliações manuais na janela 55545 (70.5 por quadro); NPC: 408 pelve, 0 abdução, 55 joelho, 0 tornozelo, 0 ombro

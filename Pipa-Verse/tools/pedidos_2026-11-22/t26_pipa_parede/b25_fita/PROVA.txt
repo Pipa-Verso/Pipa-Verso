@@ -1,0 +1,104 @@
+T26 b25 — PROVA (24/11/2026 22:58) — fita: diagnóstico por osso (NÃO é correção)
+
+O QUE FOI FEITO
+ 1. DIAGNOSTICO.txt: leitura da rodada b21 (22:19) caso a caso. A causa da fita 39 mm dentro (w3_M45) e da flutuação NÃO fica
+    provada: o log não grava estado/raio/início de varredura/apoio de nenhum osso. Por isso não há correção do jogo aqui.
+ 2. aplicar.py: patch de DIAGNÓSTICO, 2 trechos, por cima de b19 laco,fita (+corpo +lote +fotos):
+      CaudaFisica.cs  + DiagOssos() (só leitura do estado e consultas de física; só o teste chama)
+      t26_teste.cs    + 1 linha no pouso do caso M que grava as linhas do DiagOssos() no log
+ 3. compilar.py -> compilacao.txt: RESULTADO TUDO OK
+      - sem modo / --help / erro de digitação / dois modos -> código 2, nada gravado
+      - sobre o código atual (sem o b19 fita) -> recusado, arquivos intactos
+      - dono.txt de outro dono -> recusado (código 3); com "RODADA_b25 T26" -> aplicado; 2º --aplicar recusado (código 3)
+      - Assembly-CSharp (526 .cs, com b19 laco,fita + corpo + b25): 0 erros; t26_teste.cs (b19 + lote + fotos + b25): 0 erros
+        (csc do editor 6000.3.25f1, fora do Unity, numa cópia temporária)
+      - md5 na cópia: antes do b25 CaudaFisica 791e669bcdb2b6b241db7f498c2877b6 / teste b4cbcf3758e4e5fa34376bee6f328047
+                      com o b25    CaudaFisica b3f895d7c8e01a1f03a717aee35ed258 / teste 0d12b762ee847c3ffe01394a39ad9701
+      - desfazer b25 -> fotos -> lote -> corpo -> b19: os 4 arquivos voltam ao md5 do projeto
+          CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5 | Pipa.cs 0ba02eacba5d93877cc348c128f3c556
+          PipaParede.cs  c0c8a6af70e77946194fe64cfb4081a5 | t26_teste.cs f41e98c6263c2edd53b96252012dd7f0
+ Nada foi gravado em PipaVerse-Unity63/Assets nem em tools/ue/rs; o Unity não foi aberto; nenhuma simulação foi rodada.
+
+COMO LIGAR NA RODADA (com a trava do Unity em nome de T26/RODADA)
+   aplicar:  b19/aplicar.py --aplicar --partes laco,fita -> b19 corpo -> b20/lote.py --aplicar -> b23_fotos/fotos.py --aplicar
+             -> b25_fita/aplicar.py --aplicar
+   desfazer: b25_fita/aplicar.py --desfazer -> fotos -> lote -> corpo -> b19 (--desfazer --partes laco,fita)
+   Lote sugerido (tools/.t26_lote.txt): só os casos M (16) — o diagnóstico só grava em caso M. São 28 linhas por caso + 1 de contagem.
+
+RODADA EM UM COMANDO (24/11 23:10) — rodada_b25.sh: vez de 8 min no Unity, só MEDIDA, não deixa nada aplicado
+ USO (trava: tools/.trava_unity/dono.txt contendo "RODADA_b25"; aceita também "T26"):
+   bash "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b25_fita/rodada_b25.sh"
+   --seco = só imprime (saída em seco_saida.txt)   |   --ensaio-copia PASTA = só a cadeia de aplicadores numa cópia, sem Unity
+ O QUE FAZ: confere trava, .PARAR_MEMORIA/.janela_blender, save 5e2f, livre > 9 GB; guarda os md5 do COMEÇO (e uma cópia dos 4
+   arquivos em rodada_b25_resultados/inicio_HHMMSS/); fecha o Unity; aplica só o que FALTA, cada passo depois do seu --conferir = 0:
+   b19 (laco,fita; ou só fita se o laço já estiver aplicado) -> corpo (pulado se "JA APLICADO") -> lote -> fotos -> b25;
+   tools/.t26_lote.txt = "M teto=13000"; abre, Play, play leve, Vila, rodar.sh b25 60; espera o RESUMO até 300 s; copia
+   medidas/b25_log.txt e b25_casos.csv para rodada_b25_resultados/; registra em RODADA_b25_andamento.txt as linhas "b25 osso c"
+   e as classes (contadas nas linhas por osso e somadas das linhas "b25 ossos:"); sai do Play, fecha o Unity pela janela, desfaz
+   na ordem inversa SÓ o que esta chamada aplicou, devolve o .t26_lote.txt e confere os 4 md5 com os do COMEÇO. Código 1 se
+   ficou pendência (md5 diferente, desfazer falhou, Unity não fechou, save diferente).
+   Se um aplicador não casa: nada mais é aplicado, o que entrou é desfeito e o Unity NÃO é aberto.
+ TETOS: 390 s até o fechamento, 300 s de Play; guarda a cada 5 s (sai do Play e fecha o Unity com livre <= 6,5 GB ou .PARAR_MEMORIA).
+ TEMPO ESTIMADO (medidas de 24/11): aplicar 5 s + abrir/compilar 60 s + entrar no Play 99 s + play leve/Vila 25 s + teste dos 16
+   casos M até 75 s (medido com 48 casos; com 16 não foi medido) + sair/fechar/desfazer 20 s = ~285 s (4 min 45 s) de 480 s.
+ O QUE ESTÁ PROVADO (sem Unity):
+   - bash -n: sem erro. --seco: código 0, nada gravado (seco_saida.txt; com a trava de agora, de outro dono, a rodada pararia).
+   - ENSAIO REAL em cópia (--ensaio-copia, os aplicadores de verdade com --copia), 4 pontos de partida, todos código 0 e md5 final
+     = md5 do começo (conferido também por md5sum -c de fora do script):
+       A originais ............... aplica b19 laco,fita + corpo + lote + fotos + b25; desfaz os 5
+       B laço + corpo já postos ... aplica b19 só fita + lote + fotos + b25; desfaz os 4; laço e corpo FICAM como estavam
+                                    (começo e fim: Pipa 04a0b93b…, PipaParede 37c93f2b…, teste d35f157f…, CaudaFisica original)
+       C só o laço já posto ....... aplica b19 só fita + corpo + lote + fotos + b25; desfaz os 5; o laço fica
+       D só o corpo já posto ...... aplica b19 laco,fita por cima + lote + fotos + b25; desfaz os 4; o corpo fica
+     Nos 4, o estado "tudo aplicado" tem os MESMOS md5 (Pipa 04a0b93b…, CaudaFisica b3f895d7…, PipaParede 37c93f2b…, teste
+     0d12b762…): é o mesmo código que o compilar.py compilou sem erro (CaudaFisica b3f895d7 / teste 0d12b762).
+   - A contagem (linhas por osso e classes) foi testada só com um log sintético de 2 casos.
+   - O projeto não foi tocado: os 4 md5 do projeto continuam os originais depois dos ensaios.
+ NÃO PROVADO: nenhuma função que fala com o Unity foi executada (são cópia das da b21, que rodou às 22:19); o tempo real da vez.
+ LIMITES: (1) se a outra rodada deixar o laço em Pipa.cs/PipaParede.cs mas o t26_teste.cs sem o laço, o b19 --partes fita recusa
+   e a rodada para sem aplicar nada (avisa). (2) tools/ue/rs/t26_teste_r.cs (cópia que o rodar.sh gera a cada chamada) fica com
+   o teste desta rodada, como em toda rodada; não é um dos 4 arquivos conferidos.
+
+O QUE NÃO ESTÁ PROVADO (só o Unity prova)
+ - Que o DiagOssos roda no Play sem erro e que as linhas saem (só compilou; nunca foi executado).
+ - O custo no pouso (um Linecast por vértice da pele + ~40 consultas por osso, uma vez por caso M): não medido.
+ - As classes automáticas (PONTE por borda a <= 15 cm, DE PE POR REGRA, LARGO SOBRE PLANO) são critério meu, não validado contra foto.
+ - A causa das falhas (H1 varredura cega do Solida em lugar estreito, H2 raio fino com vizinho subindo, H3 largo sobre plano):
+   hipóteses; a próxima rodada confirma ou derruba pelas linhas "b25 osso".
+
+CUSTO DE FÍSICA DAS MOLDURAS DE JANELA (25/11 00:30) — pedido da fila: antes x depois dos 454 MeshCollider LOD2; limite 0,3 ms/quadro na Vila
+ ARQUIVOS NOVOS: t26_molduras_custo.cs (md5 23775392cfb42c285faab9e4fc2f7d88), t26_molduras_religar.cs (md5 ac27d783d065c91b1a24e71ee0edc949), compilar_custo.py -> compilacao_custo.txt,
+   seco_saida_custo.txt. rodada_b25.sh: função custo_molduras, chamada depois de play leve + Vila e ANTES do teste da fita.
+ COMO MEDE (t26_molduras_custo.cs, no Play, jogador parado; volta na hora e corre em EditorApplication.update):
+   - espera os setores (até 6 s; a contagem de molduras tem de repetir em 2 leituras) e mede 4 fases de 5 s, A1 COM / B1 SEM / A2 COM /
+     B2 SEM, cada uma com 0,4 s de assentamento fora da medida. SEM = enabled=false nos MeshCollider nossos das cenas carregadas
+     (objeto do MeshFilter do filho LOD2 da Guarnicao_*_janela; sem LOD2, o do LOD0 — a identificação do b20/..._contar.cs, pelo OBJETO).
+   - por quadro do jogo: ms de quadro (Time.unscaledDeltaTime); ProfilerRecorder (ProfilerCategory.Physics) "Physics.Simulate",
+     "Physics.Processing", "Physics.FetchResults", "FixedUpdate.PhysicsFixedUpdate" (precedente: tools/ue/rs/perf_marcas.cs);
+     e, com Stopwatch, 200 Physics.Raycast (2,5 m) + 200 Physics.CheckSphere (raio 5 cm) em pontos fixos em volta das 3 molduras mais
+     próximas do jogador, máscara Tri.MascaraCenario (a da pipa). É o PIOR caso: toda consulta mira uma moldura.
+   - saída molduras_custo.txt: molduras carregadas / com colisor / desligadas em B1 e B2 / religadas; por fase: quadros, colisores
+     ligados, raios que acertam e raios cujo 1º acerto é moldura (prova de que o estado mudou); média, p95 e pior por fase e por
+     estado; "DIFERENÇA (com − sem)" de cada medida com o ruído entre repetições (A1−A2, B1−B2); e a linha
+     "CUSTO DAS MOLDURAS: X ms/quadro (limite 0,3)", X = diferença de FixedUpdate.PhysicsFixedUpdate + diferença das 400 consultas.
+     molduras_custo_quadros.csv: uma linha por quadro.
+ O QUE RESTAURA: religa só os que desligou — no fim, em erro, no tempo máximo (32 s), ao sair do Play e antes de recarregar scripts;
+   uma chamada nova religa sobra de chamada anterior. O relatório traz "RESTAURADO: sim" (ligados depois x ligados no início).
+   Na rodada: sem "RESTAURADO: sim" ou sem a linha final em 35 s -> roda t26_molduras_religar.cs antes da fita. Nada é salvo em cena
+   (é estado de Play); nada é removido; o save e os 4 arquivos conferidos não são tocados.
+ NA RODADA: não bloqueia (falha = nota "CUSTO DAS MOLDURAS: NÃO MEDIDO (...)" e segue para a fita); só começa se sobrarem 140 s de
+   Play e de total; copia o .txt e o .csv para rodada_b25_resultados/ e registra MOLDURAS, RESTAURADO, DIFERENÇA e a linha do custo
+   em RODADA_b25_andamento.txt (a linha do custo entra também no RESUMO).
+ TETOS NOVOS: TETO_TOTAL 420 s (era 390), TETO_PLAY 340 s (era 300). ESTIMATIVA NOVA: 285 + ~30 = ~315 s (5 min 15 s) de 480 s.
+ PROVADO SEM UNITY: compilar_custo.py = TUDO OK (Assembly-CSharp do projeto, 526 .cs: 0 erros; t26_molduras_custo.cs: 0 erros;
+   t26_molduras_religar.cs: 0 erros; csc do editor 6000.3.25f1, pasta temporária). bash -n: sem erro. --seco: código 0, nada gravado
+   (seco_saida_custo.txt; com a trava de agora, do P04, a rodada pararia). Leitura do relatório pelo script testada só com um
+   arquivo sintético (acha a linha do custo, as 3 linhas de registro e "RESTAURADO: sim").
+ NÃO PROVADO (só o Unity prova): nenhum dos dois scripts foi executado. Em especial: (1) se os 4 marcadores do Profiler dão amostra
+   no editor 6000.3 (o relatório avisa "MARCADOR INVÁLIDO" ou "sempre 0"); (2) se, no Play, o colisor ainda está no objeto do
+   MeshFilter do LOD2 (se o lote estático/streaming mudar a hierarquia, sai "nenhuma moldura com colisor ligado" = NÃO MEDIDO);
+   (3) quantas molduras a Vila carrega; (4) se desligar/religar dezenas de MeshCollider causa engasgo que passe dos 0,4 s de
+   assentamento; (5) o tempo real (~30 s). LIMITES DA MEDIDA: jogador parado e colisor estático = o custo de SIMULAÇÃO tende a ~0
+   nos dois estados; o número que decide é o das consultas, e ele é de carga sintética (400/quadro miradas em moldura), não das
+   consultas reais da pipa em voo. Sem colisor o raio segue até a parede de trás, então a diferença pode sair negativa. Fases de 5 s
+   com o editor em Play têm ruído: ler a diferença junto com a coluna "ruído".

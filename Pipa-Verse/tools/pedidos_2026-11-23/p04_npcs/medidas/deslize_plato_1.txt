@@ -1,0 +1,36 @@
+DESLIZE POR PONTO FIXO DA SOLA, SOLA×CHÃO E BIOMECANICA DOS NPCs — estado do jogo (limitador ligado), locais: P1Ja, P1Jc, P1Cr, P1Lg:antes, P1Lg
+apoios medidos: 250; deslize mediana 3.000 m/s; pior 12.348 m/s; NPCs×clipe com mediana > 0,10 m/s: 17 de 17
+Biomecanica: quadros 10115; fora 0
+Deslize = deslocamento horizontal do MESMO vértice da sola enquanto ele fica a ≤ 15 mm do chão ÷ duração (jb_npcs.cs). O que vale é o do TRECHO CENTRAL (20–80 % da duração; apoios de 0,10 s ou mais): o começo pega a chegada do pé e o fim o despregue.
+PLATÔ = maior trecho seguido do apoio com o vértice a ≤ 8 mm do chão e |vy| < 0,05 m/s (3 amostras ou mais): é o critério que vale. Alvo ABSOLUTO ≤ 0,10 m/s.
+CALIBRAÇÃO: a linha JOGADOR é o jogador medido com o MESMO medidor (andar aprovado pelo dono). Alvo dos NPCs: igual ao jogador ± 0,05 m/s e ≤ 0,10 m/s.
+
+NPC | clipe real | apoios | deslize no PLATÔ mediana / pior (nº; duração; pé ÷ corpo: + = clipe lento para o corpo, − = rápido) — do trecho CENTRAL do apoio mediana / pior (nº) — do apoio inteiro mediana / pior (m/s) | apoio mediano (s; mm) | corpo (m/s) | sola×chão mín…máx (mm; <0 = dentro do chão) | Biomecanica quadros/fora
+JOGADOR | andar_jogador | 13 | PLATÔ 0.120 / 1.378 m/s (12 platôs de 0.08 s; pé levado ÷ corpo +2 %) — CENTRAL 0.262 / 1.420 (12) — inteiro 0.400 / 1.330 | 0.18 s; 70 mm | 2.54 | -30…+42 | 336/0   <- ACIMA DE 0,10 (platô)
+Morador da cidade 04 [ANTES: chave desligada] | andar_jogador | 0 | — | — | — | — | 295/0
+Morador da cidade 37 | andar_jogador | 0 | — | — | — | — | 94/0
+Morador da cidade 40 | andar_jogador | 0 | — | — | — | — | 375/0
+Seu Zé (idoso) | andar_jogador | 3 | PLATÔ 0.240 / 0.328 m/s (3 platôs de 0.26 s; pé levado ÷ corpo +53 %) — CENTRAL 0.046 / 0.056 (3) — inteiro 0.123 / 0.162 | 1.11 s; 136 mm | 0.45 | +0…+41 | 755/0   <- ACIMA DE 0,10 (platô)
+Adolescente do campinho | correr | 5 | PLATÔ 2.494 / 8.837 m/s (4 platôs de 0.05 s; pé levado ÷ corpo +46 %) — CENTRAL nan / nan (0) — inteiro 1.516 / 8.073 | 0.05 s; 83 mm | 3.00 | -2…+336 | 755/0   <- ACIMA DE 0,10 (platô)
+JOGADOR | correr | 14 | PLATÔ 4.462 / 4.462 m/s (1 platôs de 0.08 s; pé levado ÷ corpo +412 %) — CENTRAL 2.641 / 2.641 (1) — inteiro 7.436 / 12.348 | 0.06 s; 436 mm | 5.76 | -111…+434 | 290/0   <- ACIMA DE 0,10 (platô)
+Jovem descolado | correr | 13 | PLATÔ 1.495 / 7.814 m/s (8 platôs de 0.05 s; pé levado ÷ corpo +48 %) — CENTRAL nan / nan (0) — inteiro 2.148 / 11.707 | 0.05 s; 107 mm | 3.00 | -182…+796 | 1281/0   <- ACIMA DE 0,10 (platô)
+Jovem descolado [ANTES: chave desligada] | correr | 4 | PLATÔ 3.000 / 3.000 m/s (2 platôs de 0.14 s; pé levado ÷ corpo +100 %) — CENTRAL 3.000 / 3.000 (2) — inteiro 3.000 / 3.000 | 0.13 s; 397 mm | 3.00 | +0…+341 | 59/0   <- ACIMA DE 0,10 (platô)
+Morador da cidade 06 | correr | 5 | PLATÔ 3.000 / 3.000 m/s (3 platôs de 0.07 s; pé levado ÷ corpo +100 %) — CENTRAL 3.000 / 3.000 (2) — inteiro 2.692 / 3.000 | 0.07 s; 203 mm | 3.00 | -5…+593 | 1240/0   <- ACIMA DE 0,10 (platô)
+Morador da cidade 06 [ANTES: chave desligada] | correr | 34 | PLATÔ 3.000 / 3.000 m/s (11 platôs de 0.14 s; pé levado ÷ corpo +100 %) — CENTRAL 3.000 / 3.000 (11) — inteiro 3.000 / 9.600 | 0.05 s; 151 mm | 3.00 | -189…+747 | 295/0   <- ACIMA DE 0,10 (platô)
+Moradora alegre | correr | 3 | PLATÔ 7.389 / 7.389 m/s (2 platôs de 0.06 s; pé levado ÷ corpo +54 %) — CENTRAL nan / nan (0) — inteiro 4.985 / 5.217 | 0.07 s; 374 mm | 3.00 | +0…+367 | 755/0   <- ACIMA DE 0,10 (platô)
+Passeante da praça | correr | 4 | PLATÔ 4.478 / 4.789 m/s (3 platôs de 0.06 s; pé levado ÷ corpo +147 %) — CENTRAL 5.247 / 5.247 (1) — inteiro 3.838 / 5.686 | 0.08 s; 303 mm | 3.00 | -11…+799 | 1147/0   <- ACIMA DE 0,10 (platô)
+Pedestre apressado | correr | 26 | PLATÔ 3.000 / 6.600 m/s (13 platôs de 0.04 s; pé levado ÷ corpo +52 %) — CENTRAL 1.829 / 9.861 (4) — inteiro 5.810 / 10.651 | 0.06 s; 338 mm | 3.00 | -198…+767 | 1349/0   <- ACIMA DE 0,10 (platô)
+Pedestre apressado [ANTES: chave desligada] | correr | 30 | PLATÔ 3.000 / 3.000 m/s (11 platôs de 0.13 s; pé levado ÷ corpo +100 %) — CENTRAL 3.000 / 5.686 (14) — inteiro 3.000 / 3.327 | 0.07 s; 186 mm | 3.00 | -29…+334 | 295/0   <- ACIMA DE 0,10 (platô)
+Adolescente do campinho | idle_peso | 12 | PLATÔ 2.758 / 3.709 m/s (3 platôs de 0.24 s; pé levado ÷ corpo +84 %) — CENTRAL 3.139 / 4.954 (4) — inteiro 2.758 / 8.474 | 0.09 s; 214 mm | 3.32 | +0…+282 | 96/0   <- ACIMA DE 0,10 (platô)
+JOGADOR | idle_peso | 0 | — | — | — | -47…+11 | 98/0
+Jovem descolado | idle_peso | 33 | PLATÔ 1.942 / 4.835 m/s (8 platôs de 0.20 s; pé levado ÷ corpo +86 %) — CENTRAL 2.263 / 4.312 (13) — inteiro 2.210 / 6.398 | 0.09 s; 290 mm | 3.16 | -0…+271 | 162/0   <- ACIMA DE 0,10 (platô)
+Moradora alegre | idle_peso | 26 | PLATÔ 3.914 / 5.905 m/s (5 platôs de 0.12 s; pé levado ÷ corpo +91 %) — CENTRAL 2.435 / 7.759 (8) — inteiro 2.154 / 6.772 | 0.09 s; 232 mm | 3.29 | -1…+323 | 168/0   <- ACIMA DE 0,10 (platô)
+Passeante da praça | idle_peso | 11 | PLATÔ 1.154 / 1.707 m/s (4 platôs de 0.16 s; pé levado ÷ corpo +99 %) — CENTRAL 0.903 / 1.317 (5) — inteiro 0.907 / 3.105 | 0.13 s; 130 mm | 0.69 | -0…+280 | 147/0   <- ACIMA DE 0,10 (platô)
+Pedestre apressado | idle_peso | 14 | PLATÔ 2.624 / 5.724 m/s (7 platôs de 0.15 s; pé levado ÷ corpo +120 %) — CENTRAL 2.199 / 6.364 (9) — inteiro 2.333 / 5.724 | 0.14 s; 418 mm | 1.93 | -0…+256 | 109/0   <- ACIMA DE 0,10 (platô)
+
+FPS e LOD por janela (do medidor):
+   P1Ja agora: : 48; fps médio 18,7, quadro mediano 47,8 ms, 1 % pior 170,2 ms (463 quadros); LOD: AndandoSemprePose=True, promovidos agora 10, avaliações manuais na janela 37726 (81.5 por quadro); NPC: 301 pelve, 0 abdução, 82 joelho, 0 tornozelo, 0 ombro
+   P1Jc agora: : 26; fps médio 20,6, quadro mediano 42,7 ms, 1 % pior 235,2 ms (292 quadros); LOD: AndandoSemprePose=True, promovidos agora 10, avaliações manuais na janela 23256 (79.6 por quadro); NPC: 493 pelve, 0 abdução, 132 joelho, 3 tornozelo, 0 ombro
+   P1Cr agora: : 11; fps médio 23,7, quadro mediano 40,1 ms, 1 % pior 80,5 ms (526 quadros); LOD: AndandoSemprePose=True, promovidos agora 8, avaliações manuais na janela 42545 (80.9 por quadro); NPC: 759 pelve, 0 abdução, 199 joelho, 4 tornozelo, 0 ombro
+   P1Lg antes: : 68; fps médio 20,8, quadro mediano 45,4 ms, 1 % pior 98,4 ms (295 quadros); LOD: AndandoSemprePose=False, promovidos agora 0, avaliações manuais na janela 24275 (82.3 por quadro); NPC: 851 pelve, 0 abdução, 223 joelho, 4 tornozelo, 0 ombro
+   P1Lg agora: : 97; fps médio 18,3, quadro mediano 48,9 ms, 1 % pior 126,0 ms (261 quadros); LOD: AndandoSemprePose=True, promovidos agora 11, avaliações manuais na janela 21467 (82.2 por quadro); NPC: 891 pelve, 0 abdução, 230 joelho, 163 tornozelo, 17 ombro

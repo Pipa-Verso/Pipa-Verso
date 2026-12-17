@@ -1,0 +1,28 @@
+T26 b28 — compilação e prova do aplicador (compilar.py) em 25/11/2026 07:03:19
+projeto: CaudaFisica.cs md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5
+projeto: Pipa.cs md5 04a0b93b36377762f09a7291d2254589
+projeto: PipaParede.cs md5 37c93f2bf18241a9fbf57058715fc782
+projeto: t26_teste.cs md5 d35f157f31c65a0fb646fc325f1b2ffa
+
+1. aplicar.py em cópias
+  OK    aplicar.py (sem argumento) -> código 2, só mostra o uso
+  OK    aplicar.py --help -> código 2, só mostra o uso
+  OK    aplicar.py --aplcar -> código 2, só mostra o uso
+  OK    aplicar.py --aplicar --conferir -> código 2, só mostra o uso
+  OK    dono.txt de outro dono: --aplicar RECUSADO (código 3), arquivos intactos
+
+2. IDA E VOLTA b28 -> lote -> fotos + COMPILAÇÃO fora do Unity (csc do editor 6000.3.25f1)
+  OK    cópia C:\Users\USURIO~2\AppData\Local\Temp\t26_b19_auer129v, dono.txt "RODADA_b28 T26": --conferir 0; --aplicar 0 -> CaudaFisica md5 5b6ab4e07a1c112590291ef355ede6b1 (era f93e3085d8fc8dc0fdf36a1a0d1e83a5), teste md5 e898f9f62bf77e5d6a83643bd004de08 (era d35f157f31c65a0fb646fc325f1b2ffa)
+  OK    2º --aplicar RECUSADO (código 3), arquivos intactos
+  OK    por cima do b28: b20/lote.py --aplicar (0) -> b23_fotos/fotos.py --aplicar (0); teste md5 1f49e880c584b88648aa7c1457a0992f
+  Assembly-CSharp: 528 arquivos .cs
+  OK     Assembly-CSharp [Pipa e PipaParede do projeto + CaudaFisica com b19 fita + b28]: 0 erros (código de saída 0) às 07:03:23
+  OK     t26_teste.cs [b19 fita + b28 + lote + fotos]: 0 erros (código de saída 0) às 07:03:24
+  OK    desfazer fotos (0) -> lote (0): CaudaFisica e teste com o md5 do b28
+  OK    desfazer b28 (0)
+  OK    CaudaFisica.cs de volta: md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5 = o do projeto
+  OK    Pipa.cs de volta: md5 04a0b93b36377762f09a7291d2254589 = o do projeto
+  OK    PipaParede.cs de volta: md5 37c93f2bf18241a9fbf57058715fc782 = o do projeto
+  OK    t26_teste.cs de volta: md5 d35f157f31c65a0fb646fc325f1b2ffa = o do projeto
+
+RESULTADO: TUDO OK

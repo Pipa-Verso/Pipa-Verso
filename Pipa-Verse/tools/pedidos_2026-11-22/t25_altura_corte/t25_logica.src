@@ -1,0 +1,31 @@
+using UnityEngine;
+// T25 (22/11/2026): regra "só corta na mesma altura" no CombateLinha — pipas sintéticas, modo de edição (fora do Play)
+public static class Script {
+//INCLUIR
+    public static string Run()
+    {
+        if (UnityEditor.EditorApplication.isPlaying) return "play=True: nao roda";
+        var s = $"json difAlturaCorte={PipaVerse.AjustesCorteLinha.Carregar().difAlturaCorte} rotuloMetros={PipaVerse.AjustesCorteLinha.Carregar().rotuloMetros}\n";
+        var aj = PipaVerse.AjustesCorteLinha.Carregar();
+        var C = new Vector3(0f, 40f, 0f);
+        try
+        {
+            s += Rodar("A dif 3 m (praca x praca)", Par(C, 3f, "Leo", "Bia", false, false), 20f, aj); Limpar();
+            s += Rodar("B dif 10 m (praca x praca)", Par(C, 10f, "Leo", "Bia", false, false), 20f, aj); Limpar();
+            s += Rodar("C dif 3 m (jogador x crianca)", Par(C, 3f, "Voce", "Luna", false, true), 20f, aj); Limpar();
+            s += Rodar("D dif 10 m (jogador x crianca)", Par(C, 10f, "Voce", "Luna", false, true), 20f, aj); Limpar();
+            s += Rodar("E dif 5,0 m (no limite)", Par(C, 5f, "Leo", "Bia", false, false), 20f, aj); Limpar();
+            s += Rodar("F dif 5,5 m (logo acima)", Par(C, 5.5f, "Leo", "Bia", false, false), 20f, aj); Limpar();
+            { // G: cruzou a 3 m e em 1 s a pipa B sobe para 10 m acima (a linha continua passando no mesmo ponto): solta sem corte
+                var ks = Par(C, 3f, "Leo", "Bia", false, false); var b = ks[1];
+                s += Rodar("G 3 m -> 10 m em 1 s", ks, 20f, aj, i => { if (i == 50) { var hb = new Vector3(0f, 25f, 20f); Linha(b, C - hb, C + hb); } }); Limpar();
+            }
+            { // H: limite 0 = sem limite (como antes): 10 m corta
+                var aj0 = PipaVerse.AjustesCorteLinha.Carregar(); aj0.difAlturaCorte = 0f;
+                s += Rodar("H dif 10 m com limite desligado (0)", Par(C, 10f, "Leo", "Bia", false, false), 20f, aj0); Limpar();
+            }
+        }
+        finally { Limpar(); }
+        return s;
+    }
+}

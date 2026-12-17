@@ -1,0 +1,27 @@
+T26 b23 — compilação e prova das fotos/setores (compilar.py) em 24/11/2026 21:15:53
+teste do projeto (tools/ue/rs/t26_teste.cs) md5 f41e98c6263c2edd53b96252012dd7f0 (o original esperado)
+
+1. FOTOS (fotos.py) em cópias
+  OK    fotos.py (sem argumento) -> código 2, só mostra o uso
+  OK    fotos.py --help -> código 2, só mostra o uso
+  OK    fotos.py --aplcar -> código 2, só mostra o uso
+  OK    fotos.py --aplicar --conferir -> código 2, só mostra o uso
+  OK    teste ATUAL (md5 f41e98c6): --conferir 0; --aplicar 0 (md5 a670bcfe8979202abd6dad5cad2ac0f9); 2º --aplicar recusado (código 3); --desfazer 0 -> md5 IGUAL ao de antes
+  OK    b19 laco,fita (0) + lote (0) na cópia
+  OK    teste com b19 laco,fita + lote (md5 6cca37c4): --conferir 0; --aplicar 0 (md5 b4cbcf3758e4e5fa34376bee6f328047); 2º --aplicar recusado (código 3); --desfazer 0 -> md5 IGUAL ao de antes
+  OK    dono.txt de outro dono: --aplicar RECUSADO (código 3), arquivo intacto
+  OK    dono.txt "RODADA_b21 T23 T26": --aplicar aceito (código 0)
+
+2. IDA E VOLTA dos 4 patches + COMPILAÇÃO fora do Unity (csc do editor 6000.3.25f1)
+  OK    cópia C:\Users\USURIO~2\AppData\Local\Temp\t26_b19_i50d205s: b19 laco,fita (0) -> corpo (0) -> lote (0; teste md5 6cca37c451495d4b80753dea22025278) -> fotos (0; teste md5 b4cbcf3758e4e5fa34376bee6f328047)
+  Assembly-CSharp: 527 arquivos .cs
+  OK     Assembly-CSharp [b19 laco,fita + corpo]: 0 erros (código de saída 0) às 21:15:59
+  OK     t26_teste.cs [b19 laco,fita + LOTE + FOTOS]: 0 erros (código de saída 0) às 21:16:00
+  OK    desfazer na ordem inversa: fotos (0) -> lote (0) -> corpo (0) -> b19 (0)
+  OK    CaudaFisica.cs de volta: md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5 = o do projeto
+  OK    Pipa.cs de volta: md5 0ba02eacba5d93877cc348c128f3c556 = o do projeto
+  OK    PipaParede.cs de volta: md5 c0c8a6af70e77946194fe64cfb4081a5 = o do projeto
+  OK    t26_teste.cs de volta: md5 f41e98c6263c2edd53b96252012dd7f0 = o do projeto
+  OK    t26_teste.cs de volta = f41e98c6263c2edd53b96252012dd7f0 (o original)
+
+RESULTADO: TUDO OK

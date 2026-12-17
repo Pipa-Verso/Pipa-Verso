@@ -1,0 +1,77 @@
+[24/11 21:08:45 +0s] == RODADA_b22 início (etapas A,B,C, teto 1500s, Play 600s, fonte >= 15 GB, SECO: nada é executado) | vigia: 24/11 21:08:41 livre=11,6GB commit=52% cpu=24% gpu(mem,temp,uso,W)=4281,45,27,17.00 top=[Unity:14,2 claude:1,0 claude:0,8]
+  (seco) com o estado de AGORA a rodada pararia aqui: trava não é nossa (dono.txt: P07 — ângulo — 24/11 21:00);
+[24/11 21:08:47 +2s] abrindo o Unity -force-d3d11
+    + "/c/Program Files/Unity/Hub/Editor/6000.3.25f1/Editor/Unity.exe" -projectPath "D:/Pipa Verse/Pipa-Verse/PipaVerse-Unity63" -force-d3d11 &
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[24/11 21:08:47 +2s] Unity pronto (SECO), 'error CS' no Editor.log: 0 | 24/11 21:08:41 livre=11,6GB commit=52% cpu=24% gpu(mem,temp,uso,W)=4281,45,27,17.00 top=[Unity:14,2 claude:1,0 claude:0,8]
+[24/11 21:08:47 +2s] == ETAPA A: subida ANTES (Play leve, sem colisores)
+[24/11 21:08:47 +2s] entrando no Play (sem gravar) | 24/11 21:08:41 livre=11,6GB commit=52% cpu=24% gpu(mem,temp,uso,W)=4281,45,27,17.00 top=[Unity:14,2 claude:1,0 claude:0,8]
+    + timeout 70 bash tools/rs.sh "sem_gravar.cs" 30
+    + timeout 70 bash tools/rs.sh "play_on.cs" 30
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_entrar_cidade.cs" 40
+    + timeout 80 bash tools/rs.sh "continuar_sem_gravar.cs" 40
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+[24/11 21:08:47 +3s] no Play, cidade, modo livre (SECO) | 24/11 21:08:41 livre=11,6GB commit=52% cpu=24% gpu(mem,temp,uso,W)=4281,45,27,17.00 top=[Unity:14,2 claude:1,0 claude:0,8]
+    + timeout 70 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/t26_play_leve.cs" 30
+[24/11 21:08:48 +3s] play leve: SECO
+    + sed (ARG="antes 4027,4086", saída em b22_escada_fonte/, fotos b22_) b21/t26_escada_subida.cs > b22_escada_fonte/_r_escada_subida.cs
+    + timeout 100 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b22_escada_fonte/_r_escada_subida.cs" 60
+[24/11 21:08:48 +3s] subida antes: SECO
+    + (espera até 150 s por FIM em b22_escada_fonte/escada_subida_estado.txt; copia escada_subida_antes.txt para rodada_b22_resultados/)
+    + timeout 80 bash tools/rs.sh "parar_play.cs" 40
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[24/11 21:08:48 +3s] saiu do Play: SECO | 24/11 21:08:48 livre=11,6GB commit=52% cpu=32% gpu(mem,temp,uso,W)=4281,44,32,16.57 top=[Unity:14,2 claude:1,0 claude:0,8]
+[24/11 21:08:48 +3s] Play somado: 1s de 600s
+[24/11 21:08:48 +3s] == ETAPA B: gravar os colisores na FONTE e nas Perto_* (fora do Play)
+[24/11 21:08:49 +4s] reiniciando o Unity (antes de abrir a fonte) | 24/11 21:08:48 livre=11,6GB commit=52% cpu=32% gpu(mem,temp,uso,W)=4281,44,32,16.57 top=[Unity:14,2 claude:1,0 claude:0,8]
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+[24/11 21:08:49 +4s] abrindo o Unity -force-d3d11
+    + "/c/Program Files/Unity/Hub/Editor/6000.3.25f1/Editor/Unity.exe" -projectPath "D:/Pipa Verse/Pipa-Verse/PipaVerse-Unity63" -force-d3d11 &
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[24/11 21:08:49 +4s] Unity pronto (SECO), 'error CS' no Editor.log: 0 | 24/11 21:08:48 livre=11,6GB commit=52% cpu=32% gpu(mem,temp,uso,W)=4281,44,32,16.57 top=[Unity:14,2 claude:1,0 claude:0,8]
+    + timeout 940 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b22_escada_fonte/t26_escada_fonte_aplicar.cs" 900
+[24/11 21:08:49 +4s]   fonte: SECO
+[24/11 21:08:50 +5s]   fonte depois: (seco)
+    + timeout 280 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20_escada/t26_escada_colisor_aplicar.cs" 240
+[24/11 21:08:50 +5s]   Perto_*: SECO
+[24/11 21:08:50 +5s]   no disco: (seco)
+[24/11 21:08:50 +5s] == ETAPA C: subida DEPOIS (Play leve) e comparação
+[24/11 21:08:50 +5s] reiniciando o Unity (depois de gravar a fonte) | 24/11 21:08:48 livre=11,6GB commit=52% cpu=32% gpu(mem,temp,uso,W)=4281,44,32,16.57 top=[Unity:14,2 claude:1,0 claude:0,8]
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+[24/11 21:08:50 +5s] abrindo o Unity -force-d3d11
+    + "/c/Program Files/Unity/Hub/Editor/6000.3.25f1/Editor/Unity.exe" -projectPath "D:/Pipa Verse/Pipa-Verse/PipaVerse-Unity63" -force-d3d11 &
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[24/11 21:08:50 +6s] Unity pronto (SECO), 'error CS' no Editor.log: 0 | 24/11 21:08:48 livre=11,6GB commit=52% cpu=32% gpu(mem,temp,uso,W)=4281,44,32,16.57 top=[Unity:14,2 claude:1,0 claude:0,8]
+[24/11 21:08:51 +6s] entrando no Play (sem gravar) | 24/11 21:08:48 livre=11,6GB commit=52% cpu=32% gpu(mem,temp,uso,W)=4281,44,32,16.57 top=[Unity:14,2 claude:1,0 claude:0,8]
+    + timeout 70 bash tools/rs.sh "sem_gravar.cs" 30
+    + timeout 70 bash tools/rs.sh "play_on.cs" 30
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_entrar_cidade.cs" 40
+    + timeout 80 bash tools/rs.sh "continuar_sem_gravar.cs" 40
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+[24/11 21:08:51 +6s] no Play, cidade, modo livre (SECO) | 24/11 21:08:48 livre=11,6GB commit=52% cpu=32% gpu(mem,temp,uso,W)=4281,44,32,16.57 top=[Unity:14,2 claude:1,0 claude:0,8]
+    + timeout 70 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/t26_play_leve.cs" 30
+[24/11 21:08:51 +6s] play leve: SECO
+    + sed (ARG="depois 4027,4086", saída em b22_escada_fonte/, fotos b22_) b21/t26_escada_subida.cs > b22_escada_fonte/_r_escada_subida.cs
+    + timeout 100 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b22_escada_fonte/_r_escada_subida.cs" 60
+[24/11 21:08:51 +6s] subida depois: SECO
+    + (espera até 150 s por FIM em b22_escada_fonte/escada_subida_estado.txt; copia escada_subida_depois.txt para rodada_b22_resultados/)
+    + caixas_ok rodada_b22_resultados/escada_subida_depois.txt (caixas > 0 e menor distância > 0 em todas)
+    + python b21/comparar.py rodada_b22_resultados/escada_subida_antes.txt rodada_b22_resultados/escada_subida_depois.txt
+    + timeout 80 bash tools/rs.sh "parar_play.cs" 40
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[24/11 21:08:51 +6s] saiu do Play: SECO | 24/11 21:08:48 livre=11,6GB commit=52% cpu=32% gpu(mem,temp,uso,W)=4281,44,32,16.57 top=[Unity:14,2 claude:1,0 claude:0,8]
+[24/11 21:08:52 +7s] Play somado: 2s de 600s
+[24/11 21:08:52 +7s] ESCADAS: caixas carregadas, cápsula não encosta, depois = antes e PASSOU — colisores FICAM na fonte e nas Perto_* (decisão final do coordenador)
+[24/11 21:08:52 +7s] == ETAPA F: fechar
+[24/11 21:08:52 +7s] fechando o Unity pela janela
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+    + git -C "D:/Pipa Verse/Pipa-Verse" diff --quiet -- PipaVerse-Unity63/ProjectSettings/QualitySettings.asset || git -C "D:/Pipa Verse/Pipa-Verse" checkout -- PipaVerse-Unity63/ProjectSettings/QualitySettings.asset
+    + cmp save x save_b19/jogador_eduardo_5e2f.json ; md5sum dos 4 arquivos ; grep T26_ColisorEscada na fonte e em Gerado

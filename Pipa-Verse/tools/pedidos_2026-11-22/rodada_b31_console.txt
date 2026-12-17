@@ -1,0 +1,60 @@
+[25/11 08:18:20 +0s] == RODADA_b31 início (fita com a correção b31: lote "M teto=13000", teste b31; teto 420s, Play 340s) | vigia: 25/11 08:18:15 livre=21,4GB commit=26% cpu=51% gpu(mem,temp,uso,W)=697,48,23,11.78 top=[claude:1,2 claude:0,9 claude:0,6]
+[25/11 08:18:20 +0s] estimativa (tempos medidos em 24–25/11): aplicar 5 s + abrir/compilar 60 s + entrar no Play 99 s + play leve/Vila 25 s + teste dos 16 casos M ~75 s + sair/fechar/desfazer 20 s = ~285 s (4 min 45 s) de 480 s
+[25/11 08:18:21 +1s] md5 do COMEÇO: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5(original); PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs d35f157f31c65a0fb646fc325f1b2ffa;
+[25/11 08:18:21 +1s] ponto de partida: DIFERENTE dos originais (outra rodada deixou algo aplicado): aplico só o que falta e devolvo a ESTES md5
+[25/11 08:18:21 +1s] conferido: trava nossa, sem .PARAR_MEMORIA/.janela_blender, save 5e2f idêntico à cópia, livre 21.4 GB
+[25/11 08:18:22 +2s] cópia de segurança dos 4 arquivos do começo: D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/rodada_b31_resultados/inicio_081821
+[25/11 08:18:22 +2s] == APLICAR (fecha o Unity se estiver aberto; aplica só o que falta)
+[25/11 08:18:24 +4s]   aplicado b31 (b31_fita/aplicar.py ): 04a0b93b36377762f09a7291d2254589 338c48411f6915c56ce115e3c17eab76 37c93f2bf18241a9fbf57058715fc782 47e7956a47afe2d2836b968335876c31
+[25/11 08:18:25 +5s]   aplicado lote (b20/lote.py ): 04a0b93b36377762f09a7291d2254589 338c48411f6915c56ce115e3c17eab76 37c93f2bf18241a9fbf57058715fc782 8e78b3e2d051ecb62f91f66ef78ee5a4
+[25/11 08:18:26 +6s]   aplicado fotos (b23_fotos/fotos.py ): 04a0b93b36377762f09a7291d2254589 338c48411f6915c56ce115e3c17eab76 37c93f2bf18241a9fbf57058715fc782 e19e71ec15c394f10a425ecdfbde6fa6
+[25/11 08:18:26 +6s] tudo aplicado [b31 lote fotos]: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs 338c48411f6915c56ce115e3c17eab76; PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs e19e71ec15c394f10a425ecdfbde6fa6;
+[25/11 08:18:27 +7s] abrindo o Unity -force-d3d11
+[25/11 08:19:22 +62s] Unity pronto ("result":"play=False compilando=False"), 'error CS' no Editor.log: 0 | 25/11 08:19:18 livre=14,4GB commit=41% cpu=65% gpu(mem,temp,uso,W)=828,50,1,42.03 top=[Unity:3,8 dotnet:1,4 claude:1,2]
+[25/11 08:19:22 +62s] entrando no Play (sem gravar) | 25/11 08:19:18 livre=14,4GB commit=41% cpu=65% gpu(mem,temp,uso,W)=828,50,1,42.03 top=[Unity:3,8 dotnet:1,4 claude:1,2]
+[25/11 08:21:36 +196s] no Play, cidade, modo livre ("result":"antes emPrologo=False EmMissao=False EmCena=False dialogo=True | depois livre=True caes=True fase=Livre") | 25/11 08:21:30 livre=9,8GB commit=53% cpu=25% gpu(mem,temp,uso,W)=3316,51,28,12.78 top=[Unity:10,3 Unity:1,5 Unity:1,5]
+[25/11 08:21:38 +198s] play leve: "result":"25/11/2026 08:21:37 PLAY LEVE: nível do streaming 0 -> 0; sem anel longe True; visão 50 m; médio 110 m; reservado pelo Unity 4523 MB |   desligado PipaVerse.TrafegoCidade em TrafegoCidade |   componentes desligados: 1 | "
+[25/11 08:22:49 +269s] teste b31: 495 linhas no log; RESUMO b31 sim; casos M com linha de pouso: 16 (esperado 16); ossos ALTOS listados: 225; PENDURADOS listados: 88
+[25/11 08:22:49 +269s]   b23 setores: carregamento parado aos 3,0 s — cenas carregadas 33 (Perto_ 25, Medio_ 7; CenasSetores.Carregadas 32), pendentes 0, ProntoEm(60 m) True, segurando False, chão sob o jogador True; jogador em (4.84,-0.08,52.04)
+[25/11 08:22:49 +269s]   b23 setores: cenas: ReeloCity Perto_-1_0 Perto_0_0 Perto_0_1 Perto_1_0 Perto_2_4 Perto_6_3 Perto_10_1 Perto_10_4 Perto_10_8 Perto_10_9 Perto_16_5 Perto_-1_1 Perto_-2_0 Perto_-2_3 Perto_-2_-1 Perto_1_1 Perto_0_2 Perto_-2_1 Perto_-1_2 Perto_-1_-1 Perto_0_-1 Medio_-1_0 Medio_0_0 Medio_-1_-1
+[25/11 08:22:49 +269s]   b23 setores: parede 0: IGUAL à da rodada b19 — agora Perto_0_0/Platibanda_G82_Oeste em (17.79,12.00,39.09); era Platibanda_G82_Oeste em (17.79,12.00,39.09) (0,00 m, nome igual)
+[25/11 08:22:49 +269s]   b23 setores: parede 1: IGUAL à da rodada b19 — agora Perto_-1_0/Casa_G88_Laje em (-14.15,12.00,26.39); era Casa_G88_Laje em (-14.15,12.00,26.39) (0,00 m, nome igual)
+[25/11 08:22:49 +270s]   b23 setores: parede 2: IGUAL à da rodada b19 — agora Perto_0_1/Casa_G122_Laje em (8.85,5.92,53.11); era Casa_G122_Laje em (8.85,5.92,53.11) (0,00 m, nome igual)
+[25/11 08:22:50 +270s]   b23 setores: parede 3: IGUAL à da rodada b19 — agora Perto_0_0/Casa_G63_Laje em (4.84,12.00,5.59); era Casa_G63_Laje em (4.84,12.00,5.59) (0,00 m, nome igual)
+[25/11 08:22:50 +270s]   b23 setores: as 4 paredes são as da rodada b19, na mesma ordem: os ids do lote (w0_ = Platibanda_G82_Oeste/poste, w1_ = Casa_G88_Laje, w2_ = Casa_G122_Laje/borda do patamar) valem
+[25/11 08:22:50 +270s]   RESUMO b19 penetração: FITA (casos M: 16) máx no colisor 89 mm, na malha desenhada 89 mm; LAÇO (casos C e V: 0) no colisor 0 mm, na malha desenhada 0 mm; malhas puladas por forceRenderingOff: 100289
+[25/11 08:22:50 +270s]   RESUMO b19 fita: folga no pouso por trecho: mín 0 / mediana 68 / máx 250 mm; trechos a <= 8 mm: 99 de 464; cauda com cenário perto: 0,802 ms por quadro (pior 9,886 ms) em 2418 quadros, 55,6 consultas novas e 12,7 ossos deitados por quadro
+[25/11 08:22:50 +270s]   RESUMO b31 fita: penetração máx no colisor 88,8 mm, na malha desenhada 89,3 mm; ossos com apoio embaixo (<= 0,3 m): 318, com a pele a <= 8 mm: 93 (29,2%), pior folga 234 mm; pendurados/vão (fora da conta, listados por caso): 88; medidas da pele por quadro: 5,27
+[25/11 08:22:50 +270s]   RESUMO b31 caminho novo: medidas da pele 12739 em 2418 quadros; ossos com raio MEDIDO na pele no pouso (soma dos casos M): 231; portas por osso e quadro: sem apoio ao alcance 19017, só conferido/empurrado (raio do b19) 675, sem vértices 0, parado já medido 3899, sem vez no quadro 35017, RAIO MEDIDO 12064, medidas contra face ao lado 1884, sem dados da pele 17
+[25/11 08:22:50 +270s]   RESUMO b31 as duas contas: (A, a do VEREDITO = superfície EMBAIXO a <= 0,3 m) 318 ossos, 93 a <= 8 mm = 29,2% | (B, contando também os 42 encostados só em parede, 6 deles a <= 8 mm) 360 ossos, 99 a <= 8 mm = 27,5%
+[25/11 08:22:50 +270s]   VEREDITO b31: NÃO PASSA (critério: 0 mm dentro no colisor e na malha desenhada, e >= 95% dos ossos com apoio embaixo, no chão, com a pele a <= 8 mm)
+[25/11 08:22:50 +271s]   fim: ok; casos 16, com malha dentro no fim: 8
+[25/11 08:22:51 +271s] RESUMO b31 fita: penetração máx no colisor 88,8 mm, na malha desenhada 89,3 mm; ossos com apoio embaixo (<= 0,3 m): 318, com a pele a <= 8 mm: 93 (29,2%), pior folga 234 mm; pendurados/vão (fora da conta, listados por caso): 88; medidas da pele por quadro: 5,27
+[25/11 08:22:51 +271s] RESUMO b31 caminho novo: medidas da pele 12739 em 2418 quadros; ossos com raio MEDIDO na pele no pouso (soma dos casos M): 231; portas por osso e quadro: sem apoio ao alcance 19017, só conferido/empurrado (raio do b19) 675, sem vértices 0, parado já medido 3899, sem vez no quadro 35017, RAIO MEDIDO 12064, medidas contra face ao lado 1884, sem dados da pele 17
+[25/11 08:22:51 +271s] ossos com raio MEDIDO na pele, por caso: w0_Mdesc=5 w2_M45=26 w3_M45=8 w2_M0=7 w3_M0=13 w1_M-45=22 w0_M0=21 w0_M45=17 w1_M0=25 w1_M45=9 w1_Mdesc=18 w2_Mdesc=14 w3_M-45=23 w3_Mdesc=8 w0_M-45=7 w2_M-45=8 
+[25/11 08:22:51 +271s] VEREDITO b31: NÃO PASSA (critério: 0 mm dentro no colisor e na malha desenhada, e >= 95% dos ossos com apoio embaixo, no chão, com a pele a <= 8 mm)
+[25/11 08:22:52 +272s] caso em que a fita ORIGINAL entra — w3_Mdesc: penetração corpo queda 0 mm, fim corpo 0 / cauda 15 / linha 0 mm; contra a malha desenhada (37 malhas): corpo 0 / cauda 5 mm | pouso: 14 ossos com apoio a <= 300 mm embaixo, 1 deles com a pele a <= 8 mm, 13 altos; 3 pendurados (fora da conta); 11 encostados em parede (fora da conta); ossos com raio MEDIDO na pele: 8
+[25/11 08:22:52 +272s] caso em que a fita ORIGINAL entra — w1_M-45: penetração corpo queda 0 mm, fim corpo 0 / cauda 89 / linha 0 mm; contra a malha desenhada (44 malhas): corpo 0 / cauda 89 mm | pouso: 28 ossos com apoio a <= 300 mm embaixo, 12 deles com a pele a <= 8 mm, 16 altos; 0 pendurados (fora da conta); 0 encostados em parede (fora da conta); ossos com raio MEDIDO na pele: 22
+[25/11 08:22:52 +272s] == FECHAR
+[25/11 08:22:56 +276s] saiu do Play: "result":"play=False compilando=False" | 25/11 08:22:52 livre=9,7GB commit=53% cpu=60% gpu(mem,temp,uso,W)=3638,47,25,16.69 top=[Unity:11,1 Unity:1,5 Unity:1,5]
+[25/11 08:22:57 +277s] Play somado: 212s de 340s
+[25/11 08:22:57 +277s] fechando o Unity pela janela
+[25/11 08:23:04 +284s] desfazendo o que esta chamada aplicou, na ordem inversa de [b31 lote fotos], Unity fechado
+[25/11 08:23:05 +285s]   desfeito fotos: desfeito D:\Pipa Verse\Pipa-Verse\tools\ue\rs\t26_teste.cs -> md5 8e78b3e2d051ecb62f91f66ef78ee5a4 (igual ao de antes)
+[25/11 08:23:05 +285s]   desfeito lote: desfeito D:\Pipa Verse\Pipa-Verse\tools\ue\rs\t26_teste.cs -> md5 47e7956a47afe2d2836b968335876c31 (igual ao de antes)
+[25/11 08:23:06 +286s]   desfeito b31: desfeito D:\Pipa Verse\Pipa-Verse\tools\ue\rs\t26_teste.cs -> md5 d35f157f31c65a0fb646fc325f1b2ffa (igual ao de antes)
+[25/11 08:23:06 +286s] tools/.t26_lote.txt devolvido (0 bytes)
+warning: in the working copy of 'PipaVerse-Unity63/ProjectSettings/QualitySettings.asset', LF will be replaced by CRLF the next time Git touches it
+[25/11 08:23:08 +288s] QualitySettings.asset tinha mudado: restaurado com git checkout
+[25/11 08:23:08 +289s] save: idêntico à cópia 5e2f
+[25/11 08:23:09 +289s] md5 conferidos = os do COMEÇO desta chamada: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5(original); PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs d35f157f31c65a0fb646fc325f1b2ffa;
+[25/11 08:23:09 +289s] == RESUMO RODADA_b31: total 289s, Play 212s | mediu: sim (16 casos M com linha de pouso) | pendência: não
+  - teste b31: 495 linhas no log; RESUMO b31 sim; casos M com linha de pouso: 16 (esperado 16); ossos ALTOS listados: 225; PENDURADOS listados: 88
+  - RESUMO b31 fita: penetração máx no colisor 88,8 mm, na malha desenhada 89,3 mm; ossos com apoio embaixo (<= 0,3 m): 318, com a pele a <= 8 mm: 93 (29,2%), pior folga 234 mm; pendurados/vão (fora da conta, listados por caso): 88; medidas da pele por quadro: 5,27
+  - RESUMO b31 caminho novo: medidas da pele 12739 em 2418 quadros; ossos com raio MEDIDO na pele no pouso (soma dos casos M): 231; portas por osso e quadro: sem apoio ao alcance 19017, só conferido/empurrado (raio do b19) 675, sem vértices 0, parado já medido 3899, sem vez no quadro 35017, RAIO MEDIDO 12064, medidas contra face ao lado 1884, sem dados da pele 17
+  - ossos com raio MEDIDO na pele, por caso: w0_Mdesc=5 w2_M45=26 w3_M45=8 w2_M0=7 w3_M0=13 w1_M-45=22 w0_M0=21 w0_M45=17 w1_M0=25 w1_M45=9 w1_Mdesc=18 w2_Mdesc=14 w3_M-45=23 w3_Mdesc=8 w0_M-45=7 w2_M-45=8 
+  - VEREDITO b31: NÃO PASSA (critério: 0 mm dentro no colisor e na malha desenhada, e >= 95% dos ossos com apoio embaixo, no chão, com a pele a <= 8 mm)
+  - caso em que a fita ORIGINAL entra — w3_Mdesc: penetração corpo queda 0 mm, fim corpo 0 / cauda 15 / linha 0 mm; contra a malha desenhada (37 malhas): corpo 0 / cauda 5 mm | pouso: 14 ossos com apoio a <= 300 mm embaixo, 1 deles com a pele a <= 8 mm, 13 altos; 3 pendurados (fora da conta); 11 encostados em parede (fora da conta); ossos com raio MEDIDO na pele: 8
+  - caso em que a fita ORIGINAL entra — w1_M-45: penetração corpo queda 0 mm, fim corpo 0 / cauda 89 / linha 0 mm; contra a malha desenhada (44 malhas): corpo 0 / cauda 89 mm | pouso: 28 ossos com apoio a <= 300 mm embaixo, 12 deles com a pele a <= 8 mm, 16 altos; 0 pendurados (fora da conta); 0 encostados em parede (fora da conta); ossos com raio MEDIDO na pele: 22
+  - QualitySettings.asset tinha mudado: restaurado com git checkout
+[25/11 08:23:09 +289s] resultados em D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/rodada_b31_resultados (b31_log.txt, b31_casos.csv, inicio_*/ = os 4 arquivos do começo, vigia_durante.txt); fotos em production/qa/evidence/pedidos_2026-11-22/t26_pipa_parede/

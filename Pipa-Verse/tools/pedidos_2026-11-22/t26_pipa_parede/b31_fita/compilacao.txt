@@ -1,0 +1,46 @@
+T26 b31 — compilação e prova do aplicador (compilar.py) em 25/11/2026 07:51:30
+projeto: CaudaFisica.cs md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5
+projeto: Pipa.cs md5 04a0b93b36377762f09a7291d2254589
+projeto: PipaParede.cs md5 37c93f2bf18241a9fbf57058715fc782
+projeto: t26_teste.cs md5 d35f157f31c65a0fb646fc325f1b2ffa
+
+1. aplicar.py em cópias
+  OK    aplicar.py (sem argumento) -> código 2, só mostra o uso
+  OK    aplicar.py --help -> código 2, só mostra o uso
+  OK    aplicar.py --aplcar -> código 2, só mostra o uso
+  OK    aplicar.py --aplicar --conferir -> código 2, só mostra o uso
+  OK    dono.txt de outro dono: --aplicar RECUSADO (código 3), arquivos intactos
+
+2. IDA E VOLTA b31 -> lote -> fotos + COMPILAÇÃO fora do Unity (csc do editor 6000.3.25f1)
+  OK    cópia C:\Users\USURIO~2\AppData\Local\Temp\t26_b19_bjqo0i9q, dono.txt "RODADA_b31 T26": --conferir 0; --aplicar 0 -> CaudaFisica md5 338c48411f6915c56ce115e3c17eab76 (era f93e3085d8fc8dc0fdf36a1a0d1e83a5), teste md5 47e7956a47afe2d2836b968335876c31 (era d35f157f31c65a0fb646fc325f1b2ffa)
+  OK    CaudaFisica sem os comentários: "orcamento = MED_POR_QUADRO;" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "MedirPele(ch);" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "orcamento--; custoMedidas++;" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "ch.rUso[k] = Mathf.Min(ch.rMed[k], ch.largoK[k]);" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "ch.apP[k] = h.point; ch.apN[k] = nS; ch.apOk[k] = cabe || lat;" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "lat = Laterais(ch, k, h.point, nS, dP);" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "quer = !cabe && !baixo && !lat;" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "ch.empurra[k] = emp;" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "ch.p[k] += ch.empurra[k]; ch.prev[k] += ch.empurra[k]; ch.ok[k] = ch.p[k]; ch.empurra[k] = Vector3.zero;" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "Mathf.Min(ch.finoRK[k], ESP_CABE)" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "ch.levAnt[k] = ch.levanta[k];" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "ch.gid0 = lg.ini != null ? lg.ini[c] : 0; medida = lg;" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "lg.vDe[g] = listas[g].ToArray();" aparece 1 vez (tem de ser 1)
+  OK    CaudaFisica sem os comentários: "ch.rMed = new float[n];" aparece 1 vez (tem de ser 1)
+  OK    t26_teste sem os comentários: "cfF.PousoB31(" aparece 1 vez (tem de ser 1)
+  OK    t26_teste sem os comentários: "CAMINHO NOVO NÃO AGIU" aparece 1 vez (tem de ser 1)
+  OK    t26_teste sem os comentários: "pousoB31.Clear(); paredeB31.Clear();" aparece 1 vez (tem de ser 1)
+  OK    t26_teste sem os comentários: "RESUMO b31 caminho novo" aparece 1 vez (tem de ser 1)
+  OK    2º --aplicar RECUSADO (código 3), arquivos intactos
+  OK    por cima do b31: b20/lote.py --aplicar (0) -> b23_fotos/fotos.py --aplicar (0); teste md5 e19e71ec15c394f10a425ecdfbde6fa6
+  Assembly-CSharp: 527 arquivos .cs
+  OK     Assembly-CSharp [Pipa e PipaParede do projeto + CaudaFisica com b19 fita + b31]: 0 erros (código de saída 0) às 07:51:36
+  OK     t26_teste.cs [b19 fita + b31 + lote + fotos]: 0 erros (código de saída 0) às 07:51:37
+  OK    desfazer fotos (0) -> lote (0): CaudaFisica e teste com o md5 do b31
+  OK    desfazer b31 (0)
+  OK    CaudaFisica.cs de volta: md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5 = o do começo da cópia
+  OK    Pipa.cs de volta: md5 04a0b93b36377762f09a7291d2254589 = o do começo da cópia
+  OK    PipaParede.cs de volta: md5 37c93f2bf18241a9fbf57058715fc782 = o do começo da cópia
+  OK    t26_teste.cs de volta: md5 d35f157f31c65a0fb646fc325f1b2ffa = o do começo da cópia
+
+RESULTADO: TUDO OK

@@ -1,0 +1,47 @@
+  NADA aplicado no Assets (só leitura); Unity não foi aberto. ESTE BLOCO VALE SOBRE TODOS OS DE BAIXO: o aplicar.py atual é a REV7.
+  A rev6 (commit 0da1d3141) está guardada em antes/aplicar_b18_rev6.py; a rev5 em antes/aplicar_b18_rev5.py.
+
+  POR QUE A REV7: na rev6 todo osso colidia com raio = raio da cápsula + margem, e a fita pousava longe da superfície (fita flutuando).
+  Pedido do coordenador: contato <= 8 mm onde a fita encosta, mesmo custando mais.
+  O QUE MUDOU: a cápsula do osso vale SÓ como fase larga (osso com a cápsula livre = 1–2 consultas). O raio de colisão voltou a ser o
+  fino da rev5: o osso que toca algo resolve o pouso pela pele (grupos/vértices, folga de saída 4 mm). Só o osso "apertado" em vão mais
+  estreito que a fita fica com raio largo (meia-largura + 2 cm), como na rev5. Pose de partida refeita + cauda oculta sem prova: iguais
+  à rev6 (MARGEM_PARTIDA 2 cm, igual à simulação).
+
+  CORREÇÃO DE UM NÚMERO DO BLOCO REV6 (erro meu de relato): a simulação da rev6 rodou com margem de 5 cm no raio de colisão (linha
+  MARGEM_RC do sim_fita7.py, mudada pelo outro agente enquanto eu rodava; não percebi), e o C# da rev6 tinha 2 cm. Logo os custos
+  baixos da rev6 (média 56) valiam para a fita a ~5–6 cm da superfície, não a ~3 cm como escrevi.
+
+  MEDIDA NOVA: "folga no pouso" = distância da borda mais próxima da fita (TODOS os vértices) à superfície, no último quadro (4 s).
+  ms = consultas x 1,9 µs (medida do projeto no Profiler; fora do Unity não dá para medir; o ms real sai no log da cq12).
+
+  RESULTADO DA REV7 (fita10_*_cl10.txt = aplicar.py atual: CL 10 mm, TETO 220, dobra até 8x)
+    PENETRAÇÃO: 0,00 mm em TODOS os quadros (0 incluído) nas 15 quedas e nas 12 frestas/valas. Cauda oculta 1 quadro em 7 casos
+      (os 4 teleportes para dentro de fresta, a quina fechada, "parede de lado" e a fresta de 15 cm "cai nela"): nesses o quadro 0
+      NÃO é desenhado; no quadro 1 a cauda aparece provada limpa.
+    FOLGA NO POUSO: 0,6 a 6,7 mm em 21 dos 27 casos (chão plano 2,0–4,4; parede de lado 1,2; parede de frente 1,8; degrau 4,5;
+      meio-fio 4,4; quina fechada 6,7; valas 5,1–6,5; frestas 2,0–4,7). Acima de 8 mm em 6 casos: fresta 25 cm "cai nela" 8,8;
+      "fita dobrada" 27,9; patamares subindo 27,6 / 32,9 / 19,3 / 23,0 mm — ver as linhas; NÃO investiguei se
+      nesses a fita está apoiada em outro ponto (a medida é a borda mais próxima no último quadro) ou afastada de verdade.
+    CUSTO, 15 quedas: média das médias 207 consultas (0,39 ms), pior quadro 818 (1,55 ms, quina fechada); por caso pior 236 a 511 fora
+      a quina fechada. PARADOS: 856 de 3600 = 23,8% dos quadros (por caso 3,8% a 58%), maior sequência 2.
+    CUSTO, 12 frestas/valas: média das médias 232 (0,44 ms), pior quadro 954 (1,81 ms); PARADOS 894 de 2880 = 31,0%, maior sequência 3.
+    => O CONTATO VOLTOU, O CUSTO E A FITA PARADA VOLTARAM AO NÍVEL DA REV5 (rev5: média 195, pior 522 nas quedas; frestas até 1003).
+       O alvo de 260 consultas no pior quadro e de <= 2% de quadros parados NÃO é cumprido pela rev7.
+
+  AS 3 OPÇÕES MEDIDAS (para decidir; todas com 0,00 mm de penetração em todos os quadros)
+                                                       folga no pouso      quedas: média / pior     parados (quedas)   frestas: parados
+    rev6 (raio largo, margem 5 cm na simulação)        ~5–6 cm (não medida)   56 / 298              0%                 0,9%
+    raio largo com margem 6 mm ou 4 mm (fita11_*)      ~21–22 mm (medida)     85–163 / 162–232 (*)  0 a 9,6% (*)       não rodado
+    REV7 (raio fino; aplicar.py atual)                 0,6–6,7 mm (21 de 27)  207 / 818             23,8%              31,0%
+    (*) 11 dos 15 casos tinham saído quando este bloco foi gravado.
+    Com raio largo a folga não desce de ~21 mm porque o raio é o do vértice mais afastado do osso; a hélice da fita raramente tem
+    esse vértice virado para a superfície. Certificado com folga de 3 mm em vez de 10 mm (fita10_*_cl3): não ajuda (parados 29% nas
+    quedas, 41,6% nas frestas com sequência de até 177 quadros) — rejeitado.
+
+  NÃO FEITO (pedido pelo controle de qualidade, fora do que o coordenador mandou fechar agora): cache de colisores próximos
+  (OverlapSphereNonAlloc 1x por quadro) e fase larga por trecho de 4–6 ossos; nascente recolhida sobre a raiz no quadro 0. Sem isso
+  não há prova de qual é o mínimo de consultas alcançável; os números acima são só os desta arquitetura.
+
+  O QUE SÓ O PLAY PROVA: ms real (cq12); 0 mm contra malhas de triângulos; como fica aos olhos a fita voltando à pose limpa em
+  ~1 de cada 4 quadros perto do cenário (anda mais devagar), o quadro de cauda oculta no teleporte e a fita na boca do vão estreito.

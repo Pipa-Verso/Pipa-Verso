@@ -1,0 +1,31 @@
+T26 b19 — PROVA automática (provar.py) em 24/11/2026 15:03:31
+gerado t26_guarnicoes_colisor_aplicar.cs (MODO = "aplicar": MeshCollider com a malha do LOD2)
+md5 dos originais: Pipa.cs 0ba02eacba5d93877cc348c128f3c556; CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5; PipaParede.cs c0c8a6af70e77946194fe64cfb4081a5; t26_teste.cs f41e98c6263c2edd53b96252012dd7f0
+
+1. APLICAR -> DESFAZER (md5 igual ao original), em cópias
+  OK    --partes laco: aplicar (código 0, 3 arquivos gravados) -> desfazer (código 0) -> os 4 arquivos com md5 IGUAL ao original
+  OK    --partes laco,fita: aplicar (código 0, 4 arquivos gravados) -> desfazer (código 0) -> os 4 arquivos com md5 IGUAL ao original
+  OK    laco, depois fita por cima (códigos 0, 0); desfazer laco antes da fita é recusado para o arquivo que a fita mudou (código 1); desfazer fita e depois laco (códigos 0, 0) -> md5 IGUAL ao original
+  OK    --partes fita sem o laço aplicado: recusado (código 1), arquivos intactos
+
+2. TRAVA (dono.txt DENTRO da cópia; a trava real não é lida nem tocada)
+  OK    dono.txt de outro dono: --aplicar RECUSADO (código 3), arquivos intactos: RECUSADO: --aplicar sem a trava do Unity desta tarefa (C:\Users\USURIO~2\AppData\Local\Temp\t26_b19_r_7ihknt\d
+  OK    dono.txt com T26: --aplicar aceito (código 0)
+  OK    aplicar.py (sem argumento) -> código 2, só mostra o uso (nada gravado)
+  OK    aplicar.py --aplicar -> código 2, só mostra o uso (nada gravado)
+  OK    aplicar.py --aplcar --partes laco -> código 2, só mostra o uso (nada gravado)
+  OK    aplicar.py --help -> código 2, só mostra o uso (nada gravado)
+
+3. COMPILAÇÃO fora do Unity (csc do editor 6000.3.25f1), junto com o patch do CORPO (b19_corpo/aplicar.py)
+  OK    cópia com --partes laco (código 0) + corpo por cima (código 0)
+  OK     Assembly-CSharp [laco + corpo]: 0 erros (código de saída 0) às 15:03:36
+  OK     t26_teste.cs [laco + corpo]: 0 erros (código de saída 0) às 15:03:37
+  OK     t26_guarnicoes_colisor.cs: 0 erros (código de saída 0) às 15:03:38
+  OK     t26_guarnicoes_colisor_aplicar.cs: 0 erros (código de saída 0) às 15:03:38
+  OK    cópia com --partes laco,fita (código 0) + corpo por cima (código 0)
+  OK     Assembly-CSharp [laco,fita + corpo]: 0 erros (código de saída 0) às 15:03:42
+  OK     t26_teste.cs [laco,fita + corpo]: 0 erros (código de saída 0) às 15:03:43
+  OK     t26_guarnicoes_colisor.cs: 0 erros (código de saída 0) às 15:03:44
+  OK     t26_guarnicoes_colisor_aplicar.cs: 0 erros (código de saída 0) às 15:03:45
+
+RESULTADO: TUDO OK

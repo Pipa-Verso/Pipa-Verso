@@ -1,0 +1,131 @@
+T23 novo4 (23/11/2026) — custo do 1º chute/pisão no deitado. Aplicar e provar com o Unity FORA do Play e a trava pega (mkdir tools/.trava_unity)
+  cd "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-19/t23_chao_unity"
+  (a trava tem de estar em nosso nome: tools/.trava_unity/dono.txt com "T23" — sem isso o aplicar.py recusa gravar)
+  python novo4/aplicar.py --conferir && python novo4/aplicar.py      # 20 trechos em 6 arquivos (ver a seção final)
+  (deixar o Unity compilar: 0 erros)  ;  bash rodada.sh r17 "Adolescente no topo da escadaria"
+  medidas: medidas/r17_log.txt
+    linha nova "1º golpe REAL (Golpes) X ms (mapa já pronto | terminou o preparo no golpe | mapa inteiro no golpe); preparo deitado N quadros, maior Y ms/quadro"
+    linha "custo do passo pela malha: com o mapa guardado ... ; medindo o mapa ..."  (medindo o mapa = pior caso FORÇADO: mapa inteiro de uma vez + busca)
+Metas: folgas pé×corpo 1–8 mm (r16: chute 4,3/5,4, pisão 2,5/2,5 — devem sair IGUAIS, a busca dá o mesmo passo), dentro 0,0 mm,
+       1º golpe REAL ≤ 40 ms (ideal ≤ 16 ms), "mapa já pronto", preparo ≤ ~2 ms/quadro; pior caso forçado também ≤ 40 ms.
+Se o 1º golpe REAL disser "mapa inteiro no golpe": o golpe veio antes de o morador ficar parado deitado (o preparo só roda na espera
+       do fim da queda, jogador a ≤ 3,5 m) — anotar o tempo entre a queda e o golpe.
+Desfazer: python novo4/aplicar.py --desfazer   (volta os bytes guardados NA HORA de aplicar: novo4/antes/*_antes_aplicar.cs + aplicado.json; md5 conferido)
+Compilado fora do Unity (dotnet; csproj no scratchpad n4/ apontando para PipaVerse-Unity63/Library/ScriptAssemblies):
+       Assembly-CSharp 0 erros (nenhum aviso novo em CorpoLuta/ReacaoNpc), prova t23_chao_diag (Editor) 0 erros.
+NÃO medido ainda no Unity (outra sessão estava com ele): os ms acima são a meta, não o resultado.
+
+REVISÃO REV_T23 (23/11/2026, sem Unity) — 3 correções dentro do aplicar.py (continua 12 edições; cópia antes/aplicar_antes_rev_2026-11-23.py):
+  r1 ReacaoNpc: PrepararDeitado ANTES do graph.Evaluate (depois dele o esqueleto está na pose crua do clipe, sem a correção do deitado
+     do PesNoChaoNpc.LateUpdate — o mapa sairia de outra pose: "mapa inteiro no golpe" sempre, ou mapa até 1 cm fora do lugar).
+  r2 validade do mapa/preparo pela pose (quadril, cabeça, mãos, pés a 0,5 mm; antes só quadril 1 cm/1°) e preparo só com o corpo parado
+     (igual ao quadro anterior) — malhas assadas em quadros diferentes são sempre da mesma pose.
+  r3 salto da busca fina com sobra de 0,25 mm (float a 1–2 km da origem). O salto é exato: o pé é uma nuvem rígida que só translada.
+  Recompilado fora do Unity (scratchpad n5): Assembly-CSharp 0 erros, 0 avisos em CorpoLuta/ReacaoNpc; prova (Editor) 0 erros.
+Se o r17 disser "mapa inteiro no golpe" com o morador parado há > 0,5 s: (a) a pose deitada treme > 0,5 mm entre quadros (ver POSE_TOL2), ou
+  (b) o golpe do jogo roda depois do ReacaoNpc.Update no mesmo quadro (vê a pose crua) — anotar e avisar; as folgas não mudam nesses casos.
+
+==========================================================================================================================
+ORDEM + CQ2 (23/11/2026 noite, SEM Unity; a trava era do P07) — vale esta seção; o que está acima é o histórico do novo4.
+Como os arquivos ficam: novo4/trabalho/*.cs (6 arquivos). Versões guardadas: antes/aplicar_ordem_ok_2026-11-23.py (só a ordem) e
+antes/aplicar_cq1_capsulas_2026-11-23.py + antes/trabalho_cq1_2026-11-23/ (versão com cápsulas, abandonada).
+
+DECISÃO: NÃO EXISTE MAIS CAMINHO BARATO NEM "MAPA ANTERIOR". O golpe no chão pela malha só começa com o mapa pronto e válido.
+  Escolhi provar que o golpe sem mapa não acontece, em vez de consertar a folga dele. Por isso as cápsulas saíram do código e a medição
+  delas nos 3 corpos (adulto, criança, gordo) não foi feita: não há mais o que cobrir.
+
+O QUE ACHEI NO CÓDIGO
+  - Golpe no chão: Golpes.Comecar -> EscolherAlvo -> CorpoLuta.PassoNoChao (Golpes.cs:125), chamado só de Jogo.Update (Jogo.cs:443/451;
+    PassoFixo -> Jogador.cs:582/584) e de Golpes.Update (fila). Jogo, Jogador, Golpes e ReacaoNpc estavam todos na ordem 0.
+  - O passo é calculado UMA vez, no começo do golpe; o impacto vem no quadro 9 (0,3 s). Corpo que se mexe nesse meio tempo não tem como
+    cumprir a folga, com mapa nenhum. Só corpo parado do começo ao impacto cumpre.
+  - Clipe da queda (pose_reacao_cair.json, 46 quadros a 30/s): o corpo já conta como "deitado" (pescoço < 30 cm acima do quadril) nos
+    últimos 18 a 29 quadros (0,6–1,0 s) ANTES de a queda acabar. Levantar (60 quadros): ainda conta como deitado nos primeiros 11 a 44.
+    (Estimativa minha pela cadeia quadril→pescoço do JSON; as duas contas diferem porque não sei se as rotações são locais.)
+  - Golpe em caído não mexe no corpo: ReacaoNpc.cs:50 só renova a espera; LutadorGTA.cs:451 zera o empurrão com reação ativa.
+  - Levantando: ReacaoNpc.cs:50 devolve true e não muda nada; o morador continua levantando.
+  - Corpo físico caído (CorpoAtivo.NoChao) também é alvo de golpe no chão (Golpes.Deitado) e ninguém preparava o mapa dele.
+
+O QUE MUDOU (20 trechos em 6 arquivos, gerados de trabalho/ contra o disco)
+  CorpoLuta.cs (6)
+    - PassoNoChao só usa o mapa pronto da pose atual. MapaDeitado não monta, não termina, não assa malha. Sem mapa: devolve false, sem passo.
+    - MapaValido(anim) público: mapa pronto e pose igual à dele. Querer(anim): prioridade e 5 ms/quadro por 1 s para o deitado do clique.
+    - A pose do mapa vale em relação ao quadril (cabeça, mãos, pés a 1 mm). Malhas assadas a partir do 2º quadro deitado; a grade é
+      feita quando o quadril para, no referencial final. Quadril girou depois > 0,25° com o corpo parado: grade refeita sem assar de novo.
+      Giro menor ou só translação: o pé do golpe é levado ao referencial do mapa (rígido: mesmas distâncias).
+    - Carimbo de ordem: golpe que chegue depois da reação no mesmo quadro não lê o esqueleto.
+  ReacaoNpc.cs (3): [DefaultExecutionOrder(10)]; PrepararDeitado antes do graph.Evaluate; Levantando e SegurarNoChao(s).
+  Golpes.cs (7)
+    - Comecar: golpe no chão em quem está deitado e sem mapa válido NÃO começa — o clique fica guardado até ESPERA_MAPA_S = 1,2 s e o
+      golpe sai quando o mapa fica pronto; passou disso (ou sem alvo, ou o jogador apanhou) é descartado.
+    - Deitado(m): quem está levantando não é mais alvo de golpe no chão (sai a sequência de chute em pé).
+    - Do começo do golpe até o impacto o alvo é segurado no chão (SEGURA_S = 0,25 s renovado a cada quadro).
+  CorpoAtivo.cs (1) e CorpoAtivo.Quedas.cs (1): corpo físico caído chama o PrepararDeitado; SegurarNoChao(s).
+  t23_chao_diag.cs (2): espera o mapa válido antes do 1º clique (até 1,5 s) e escreve se ficou; linha "1º golpe REAL".
+  Retirados: cápsulas, "mapa anterior", teto de 6 ms no golpe, "dois deitados perto" da 1ª rodada.
+
+POR CAMINHO — por que o mapa nunca é montado no golpe e a folga é a do mapa
+  1 CHUTE, deitado parado ........ mapa pronto antes (PrepararDeitado); o golpe (ordem 0) lê a mesma pose. "mapa já pronto".
+  2 PISÃO, deitado parado ........ igual ao 1; só muda a margem.
+  3 DOIS GOLPES SEGUIDOS ......... o 1º não move o corpo e renova a espera; o mapa é o mesmo, continua válido.
+  4 MEXENDO NO CHÃO (correção do deitado girando o quadril) ... a pose relativa não muda. Antes de o quadril parar a grade não existe:
+       o clique espera. Depois de pronto, se o quadril girar de novo: giro pequeno = pé levado ao referencial do mapa; grande = grade
+       refeita em segundo plano e o clique espera esses quadros.
+  5 BRAÇO/PERNA MUDOU (ex.: mão soltou objeto) ... o mapa deixa de valer; o preparo recomeça sozinho; o clique espera.
+  6 LEVANTANDO ................... não é mais alvo de golpe no chão (Golpes.Deitado). Golpe já a caminho: o morador é segurado deitado
+       até o impacto, então não começa a levantar no meio.
+  7 LOGO APÓS A QUEDA / FIM DA QUEDA ... sem mapa válido o golpe não começa; o clique espera até 1,2 s e sai quando o mapa fica pronto.
+  8 OUTRO DEITADO É O DONO DO MAPA ... o clique dá a prioridade ao deitado clicado (Querer) e espera o mapa dele.
+  9 CORPO FÍSICO CAÍDO ........... mesmo preparo, chamado pelo CorpoAtivo; enquanto o corpo ainda se acomoda o clique espera.
+  Linha que denuncia: "1º golpe REAL (Golpes) X ms (...)". Certo: "mapa já pronto" (pode vir ", pé levado ao referencial do mapa").
+  Errado, AVISAR: "SEM MAPA: golpe sem passo pela malha", "[golpe DEPOIS da reação no mesmo quadro]", ou qualquer "mapa inteiro no
+  golpe" (texto removido do código: se aparecer, o patch não entrou). Antes do 1º clique: "mapa do deitado antes do 1º clique: PRONTO".
+
+FOLGA PÉ × CORPO
+  Todo golpe no chão pela malha sai do MESMO mapa e da MESMA busca da r16, com o corpo parado do começo ao impacto:
+  chute 4,3/5,4 mm, pisão 2,5 mm, 0 vértice dentro — os números da r16 devem se repetir. Diferenças possíveis, de décimos de mm:
+  grade refeita em outro referencial (vértices girados e arredondados de novo pelo float) e pé levado ao referencial do mapa.
+  Fora deste pedido e não mexido: golpe no chão em quem ainda está caindo e NÃO conta como deitado (primeira parte da queda) continua
+  pelo caminho antigo sem malha (Mira/Passo/Contato do T21), como na r16.
+
+CUSTO (estimativa; nenhum ms foi medido nesta rodada)
+  - Golpe: só a busca com o mapa pronto. Na r16 essa linha ("com o mapa guardado") mediu 12,3 / 27,5 / 15,0 / 28,9 ms, com a busca
+    ANTIGA de 1 em 1 mm. A busca nova (caixa por triângulo + salto) só tira trabalho. Teto esperado do 1º golpe: ≤ 28,9 ms (< 40).
+  - Montagem (fora do golpe): na r16 custava 20,4–24,4 ms de uma vez (33,0−12,3 … 53,3−28,9). Agora em fatias de 2 ms/quadro
+    (5 ms com clique esperando): cerca de 10–12 quadros, ou 4–5 com clique. Espera do clique logo após a queda ≈ esses quadros
+    + 2 quadros de conferência + o tempo de o quadril parar (correção do deitado: até 0,15 s).
+
+--conferir (só leitura; md5 dos 6 arquivos do projeto iguais antes e depois):
+  20/20 trechos [casa] + ida e volta idêntica nos 6 arquivos. "ok: 20 edições casam em 6 arquivos — só conferência, NADA gravado."
+  md5 atual: CorpoLuta 89c421f78b384b72990a0040e179d7b1 | ReacaoNpc 56e851a62a3f2a7e89644fbd3af60c52 | Golpes c780298b58c8daf44975f1f163b09269
+             CorpoAtivo 6fd8ef382e1ebe0fc6077ef5740c40b2 | CorpoAtivo.Quedas dc10914b733ff5583336dc568c82efae | t23_chao_diag b4d6460f71242480819943ad9d470c2a
+
+--desfazer numa CÓPIA (scratchpad n8/raiz, python aplicar.py --raiz ...): TESTE OK
+  arquivo               antes = desfeito                    aplicado (= novo4/trabalho)
+  CorpoLuta.cs          89c421f78b384b72990a0040e179d7b1    fdfdeed2f87829b72f6256e25a82cb69
+  ReacaoNpc.cs          56e851a62a3f2a7e89644fbd3af60c52    91080cc7fe2071c02316de749ec53bf2
+  Golpes.cs             c780298b58c8daf44975f1f163b09269    41e9ca40e8fa62fe01079282a40e14b5
+  CorpoAtivo.cs         6fd8ef382e1ebe0fc6077ef5740c40b2    a5ba820d878dbc686e11d029e833f5d8
+  CorpoAtivo.Quedas.cs  dc10914b733ff5583336dc568c82efae    8d5250371fd44e5118e31c48e5ef5a40
+  t23_chao_diag.cs      b4d6460f71242480819943ad9d470c2a    d13c69b5c75ad547d98860650665391c
+  Também: desfazer sem ter aplicado ("nada a desfazer") e aplicar 2x (recusa). Projeto de verdade intacto depois do teste.
+  NÃO testado: a recusa pela trava no projeto de verdade (não rodei gravação nenhuma no projeto).
+
+dotnet 10.0.401 fora do Unity, sobre a cópia com o patch (scratchpad n6; saída e obj lá; nada gravado em PipaVerse-Unity63):
+  Assembly-CSharp: 0 erros; 0 avisos nos 5 arquivos do patch.   Prova t23_chao_diag (Editor): 0 erros.
+  FALHA MINHA: uma compilação às 23:13 rodou com tools/.PARAR_MEMORIA de pé (livre 5,8 GB). Daí em diante cada dotnet confere o aviso
+  na mesma linha de comando e não roda se ele existir.
+
+MUDANÇAS DE COMPORTAMENTO QUE O EDUARDO VAI SENTIR (decididas aqui, a conferir com ele)
+  - clique de chute em quem acabou de cair: o golpe sai com atraso (quando o mapa fica pronto), em vez de na hora.
+  - clique no fim da queda (corpo já quase no chão): fica guardado até 1,2 s; se o mapa não ficar pronto, o clique é perdido.
+  - em quem está levantando sai o chute em pé, não o chute/pisão no chão.
+
+O QUE SÓ O PLAY PROVA (r17) — nada disto foi executado, só compilado
+  - todos os ms (golpe, fatias do preparo) e quanto o clique espera de verdade depois da queda.
+  - que a pose relativa ao quadril fica parada a 1 mm no morador deitado. Se não ficar, o mapa nunca fica pronto e o chute no chão
+    deixa de sair (a prova escreve "NÃO ficou pronto em 1,5 s").
+  - que as folgas repetem a r16 (4,3/5,4 e 2,5 mm, 0 dentro).
+  - o corpo físico caído (CorpoAtivo): preparo, espera e segurar no chão nunca rodaram.
+  - que o [DefaultExecutionOrder(10)] não muda nada que se veja em cambalear/cair/levantar/revide.
+aplicar.py md5 a7a111e1ce3098a46e532a7920636e3e

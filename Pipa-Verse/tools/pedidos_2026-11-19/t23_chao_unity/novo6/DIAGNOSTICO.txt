@@ -1,0 +1,100 @@
+T23 novo6 — DIAGNÓSTICO dos 8,1 mm do chute 1 na r18 (24/11/2026). Só leitura de logs e código; o Unity não foi aberto.
+NÃO HÁ novo6/aplicar.py: os logs não apontam defeito do patch novo5, e sem defeito provado não se inventa correção.
+
+CONCLUSÃO
+ Os 8,1 mm são a AMOSTRA do quadro de jogo mais perto do impacto, não a posição do pé. O chute 1 da r18 percorre a mesma curva
+ pé×corpo dos outros três chutes comparáveis (r16 chute 1 e 3, r18 chute 3); a diferença é que a amostra do meio caiu em q10,2 em
+ vez de q10,1, e ali a distância muda ~27 mm por quadro de animação. Grau de certeza: SUSTENTADO pelos logs, NÃO PROVADO — o log
+ grava o quadro com 1 casa (q10,2 = 10,15 a 10,25), e isso sozinho vale ±1,4 a ±2,5 mm. Fecha-se com a medida proposta no fim.
+
+EVIDÊNCIA 1 — a curva é a mesma (amostras vizinhas do mínimo, mm; medidas/r16_log.txt e medidas/r18_log.txt)
+   rodada/golpe      antes do impacto    amostra do meio    depois           folga PREVISTA no clique   passo parou
+   r16 chute 1       q9,5 = 31,7         q10,1 = 4,3        q10,6 = 18,1     3,4                        malha_exata (L25)
+   r16 chute 3       q9,6 = 28,1         q10,1 = 5,4        q10,7 = 19,3     3,4                        malha_exata (L83)
+   r18 chute 3       q9,5 = 33,0         q10,1 = 3,8        q10,6 = 17,7     3,4                        malha_exata (L81)
+   r18 chute 1       q9,7 = 21,5         q10,2 = 8,1        q10,8 = 22,2     3,9                        malha_exata (L24)
+ Os flancos dos quatro caem numa curva só: descendo q9,5≈32 → q9,6=28,1 → q9,7=21,5 (≈ −49 mm por quadro); subindo q10,6≈18 →
+ q10,7=19,3 → q10,8=22,2. Se o pé do chute 1 tivesse parado 4 mm mais longe (mapa velho, busca curta), os DOIS flancos dele
+ estariam ~4 mm acima dessa curva; estão em cima dela (dentro de 1–2 mm, o que os dados permitem ver).
+ Conta: descendo a −49 mm/quadro a partir de q9,7=21,5 chega-se a ~3,4 mm em q≈10,07 (o mínimo, igual à previsão). De lá até
+ q10,6≈18 a subida média é ~27 mm/quadro: em q10,1 dá ~4 mm (medido 4,3 / 5,4 / 3,8) e em q10,2 dá ~7 mm (medido 8,1).
+ Altura da sola na amostra do meio: 161 mm nos quatro (r18 L49 e L102; r16) — o pé passa no mesmo lugar.
+ O jogo anda ~0,5 quadro de animação por quadro de tela (r18: q9,7 → q10,2 → q10,8), então a amostra do meio pode cair até
+ ~0,25 quadro fora do mínimo: a medida "menor folga" do chute varia de ~3 a ~10 mm só pela fase, com o pé no lugar certo.
+ O pisão não sofre disso porque o pé fica parado no contato (r18 golpe 2: 3,0–3,2 mm de q9,7 a q11,8; golpe 4: 2,5–2,7).
+
+EVIDÊNCIA 2 — os suspeitos do patch, um por um
+ a) Mapa montado com pose de quadros antes (POSE_TOL 1 mm, carimbo confIgual): NÃO aparece no log.
+    r18 L21 "0 troca(s) de referencial"; L23 "tremedeira até aqui: pose×quadril 0 mm em 7 quadros"; L24 "teve de medir de novo:
+    não" e "deitado: folga malha×chão 0,0 mm"; "morador×chão 0,0 mm" em todas as linhas do golpe 1. E a evidência 1 (flancos).
+    Limite do que isto prova: um deslocamento ≤ 1–2 mm não se distingue; 4 mm, sim.
+ b) Busca fina que pula contas (CorpoLuta.cs:184–202, salto na linha 193): NÃO parou antes.
+    Parou em "malha_exata" com margem 3,0 / exata 3,0 mm, igual à r16 (r18 L24 × r16 L25). A busca anda de 1 em 1 mm e para no
+    último mm ainda a ≥ MARGEM_EXATA (3 mm; CorpoLuta.cs:187 e :534): a prevista cai sempre entre 3,0 e 4,0 mm. 3,9 (r18 chute 1)
+    e 3,4 (r16, r18 chute 3) estão as duas nessa faixa — é o passo de 1 mm, que o código de antes também tinha (r16: 3,4; pisões
+    3,1 a 3,6). Do que sobra (8,1 − 3,9 = 4,2 mm) a busca não responde: ela entregou o pé a 3,9 mm.
+ c) Clique aos 2,19 s com 0,31 s de espera: o morador NÃO se mexeu antes do impacto, pelo que o log mostra.
+    Clique dentro da janela da PROVA do novo5 (2,15–2,25; sem "CLIQUE TARDIO"); "reacao_cair caido" em todas as linhas do golpe 1,
+    nenhuma reacao_levantar, "reação final ... deitado=True" (L do t=49,33). ReacaoNpc.cs:54 repõe a espera quando o golpe acerta.
+ d) "[golpe DEPOIS da reação no mesmo quadro]" (CorpoLuta.cs:143, usa confPos/confRot em vez de ler o quadril): NÃO SEPARADO.
+    Saiu nos golpes 1 (chute, 8,1) e 4 (pisão, 2,5) e não nos 2 e 3. Um chute de cada tipo não separa este caminho da fase da
+    amostra. O que se pode dizer: o pisão 4 por este caminho deu o mesmo 2,5 mm da r16, e os flancos do chute 1 não mostram desvio.
+    Observação à parte: o comentário em CorpoLuta.cs:144–146 do bloco ORDEM diz que com o [DefaultExecutionOrder(10)] do ReacaoNpc
+    (ReacaoNpc.cs:20) este caminho "não acontece"; aconteceu em 2 de 4 golpes na r18 e em 3 de 4 na r17. Não é erro medido, é uma
+    premissa do patch que o log contradiz — vale olhar com o autor do novo4.
+
+O QUE FICOU SEM EXPLICAÇÃO (pequeno, registrar)
+ No quadro do acerto do chute 1 da r18 (L41 → L42, mesmo q9,1, jogo parado no impacto) a distância passa de 59,4 para 60,4 mm:
+ algo andou 1,0 mm no instante do acerto. Na r16 as 7 linhas do acerto são todas 31,7 mm. Não sei se foi o morador ou o pé; no
+ máximo 1 mm dos 8,1.
+
+FOLGA DO CHUTE 1 EM TODAS AS RODADAS COM O DADO (menor amostra, mm; prevista entre colchetes quando o log traz)
+   r1 1,1 | r2 2,8 | r3 1,3 | r4 1,7 | r5 26,7 [5,4] | r6 0,1 (nesta o chute foi o golpe 2) | r7 7,8 [−0,8] | r8 20,0 [5,4]
+   r9 3,4 [24,9] | r10 3,2 [8,8] | r11 sem dado | r12 2,7 [6,0] | r13 0,7 [6,0] | r14 24,8 [21,0] | r15 18,3 [13,0]
+   r16 4,3 [3,4] | r17 1,0 [3,3] | r18 8,1 [3,9]
+ Faixa bruta r7–r18: 0,7 a 24,8 mm — mas NÃO serve de régua: o código da busca mudou entre as rodadas (a busca exata de 3 mm entrou
+ depois da r15, ver CorpoLuta.cs:171–173). Com a busca atual só valem r16, r17 e r18, e a r17 não vale como medida (clique tardio,
+ morador levantou; golpes 3 e 4 com "recuou_20mm"/"recuou_10mm"). Sobram 4 chutes: 4,3 / 5,4 / 3,8 / 8,1 — faixa 3,8 a 8,1,
+ prevista 3,4 a 3,9. A "faixa de antes (2 a 6 mm)" apoia-se em 2 chutes de uma rodada só; é pouco para dizer que 8,1 saiu dela.
+
+SOBRE A LEI DOS 8 mm
+ 8,1 mm é o que a tela mostrou naquele quadro, e está 0,1 mm acima do limite. Pelo que a conta acima indica, o pé passou a ~3–4 mm
+ do corpo entre dois quadros. Isso vale para o jogo real também (60 quadros/s com clipe a 30 = o mesmo meio quadro por tela): o
+ chute, por não ter quadro parado no contato, mostra de ~3 a ~10 mm conforme a fase. Se o Eduardo quiser o contato do CHUTE sempre
+ ≤ 8 mm NA TELA, é decisão de animação/jogo (segurar o pé 1–2 quadros no contato, como o pisão já faz), não acerto da busca.
+ Não mexi: muda o golpe aprovado e pede a ordem dele.
+
+O QUE MEDIR NA PRÓXIMA RODADA PARA FECHAR (mudanças só no teste tools/ue/rs/t23_chao_diag.cs; não escrevi nada lá)
+ 1. Gravar o quadro com 2 casas (linha 286: q{q:0.0} → q{q:0.00}) e, no resumo, a folga interpolada no mínimo além da amostra.
+ 2. Do q9 ao q11 do chute baixar o timeScale (0,12 → 0,02): amostras a cada ~0,1 quadro; o mínimo medido tem de dar a prevista
+    ±1 mm. Se der ~3–4 mm no chute 1: fechado, era a fase. Se der ~8: o pé está mesmo longe e a causa é o caminho "DEPOIS" (d).
+ 3. No golpe, quando sair "[golpe DEPOIS ...]", gravar a distância entre confPos/confRot e o quadril lido na hora (mm e °).
+ 4. Gravar a posição do quadril do morador e do pé do jogador no quadro antes e no quadro do acerto (o 1,0 mm acima).
+ 5. Repetir o chute 1 três vezes (3 moradores ou 3 quedas): com a fase medida, a espalhada da amostra deixa de importar.
+ Critério: mínimo real do chute entre 3,0 e 4,0 mm (= MARGEM_EXATA + passo de 1 mm), "dentro 0,0 mm", 1º golpe ≤ 40 ms.
+
+TEMPO DE UM RETESTE DO GOLPE (tools/pedidos_2026-11-22/RODADA_b21_andamento.txt, linhas 72–86)
+ Etapa E de hoje: 22:24:09 → 22:28:47 (saiu do Play) = 4 min 38 s; com o fecho, ~4 min 46 s (22:28:55).
+   abrir o Unity e compilar 22:24:10 → 22:25:39 (89 s) | entrar no Play, cidade, modo livre 22:25:40 → 22:27:32 (112 s)
+   teste r18 22:27:35 → 22:28:42 (67 s) | sair do Play 5 s.      Play gasto na etapa: ~185 s.
+
+A ETAPA E COM O novo5 JÁ APLICADO (tools/pedidos_2026-11-22/t26_pipa_parede/b21/rodada_b21.sh — NÃO editei; outro agente edita)
+ Como está, a etapa E NÃO serve para o estado de hoje. Conferido agora, só leitura: "python novo5/aplicar.py --conferir" sai com
+ código 1 ("trecho aparece 0 vezes (o trecho NOVO já está lá: já aplicado?)").
+   linha 273  x python "$T23/novo5/aplicar.py" --aplicar   -> falha; cai na linha 286 ("nada do golpe foi testado").
+   linha 288 / 304  golpe_desfazer (linha 265: novo5/aplicar.py --desfazer) -> TIRARIA o novo5 que hoje é para ficar.
+   linhas 144–146  md5 "de antes" de CorpoLuta.cs (89c421f7…), ReacaoNpc.cs (56e851a6…) e t23_chao_diag.cs (b4d6460f…) -> hoje
+                   são 4e9849b4…, d422fc56… e 81842360…; a conferência final acusaria diferença.
+ Para repetir só a medida (sem novo6), a etapa E teria de: (1) não chamar o --aplicar (linha 273: seguir direto para o teste);
+ (2) não chamar golpe_desfazer (GOL=0 nas linhas 288 e 304); (3) trocar os 3 md5 esperados pelos de hoje; (4) GOLPE_TAG=r19
+ (linha 23) para não cobrir o r18_log.txt. Se um dia houver novo6: no lugar do --aplicar do novo5, "python novo6/aplicar.py
+ --aplicar"; no golpe_desfazer, só "novo6/aplicar.py --desfazer" (volta ao novo5, não ao código de antes); md5 como em (3).
+ O --aplicar exige "T23" em tools/.trava_unity/dono.txt; agora a trava é de "P07 — roupa — 24/11 22:30".
+
+ARQUIVOS LIDOS
+ medidas/r1…r18_log.txt; tools/pedidos_2026-11-22/rodada_b18_resultados/r17_log.txt (igual ao medidas/r17_log.txt nas linhas usadas);
+ novo5/PROVA.txt; PipaVerse-Unity63/Assets/PipaVerse/Scripts/Mundo/CorpoLuta.cs (md5 4e9849b4f6ad5db93ac764b23569786d, linhas
+ 140–214 e o diff contra rodada_b21_resultados/CorpoLuta_antes_de_manter.cs.txt); PipaVerse-Unity63/Assets/PipaVerse/Scripts/
+ ReacaoNpc.cs (md5 d422fc56057b3c658447615ad2375ce0; só as linhas da espera e da ordem, por busca); tools/ue/rs/t23_chao_diag.cs
+ (linhas 266–275 e 286). NÃO li: novo5/DIAGNOSTICO.txt, o PrepararDeitado inteiro (CorpoLuta.cs:337–410) e o Golpes que chama o
+ PassoNoChao — por isso (d) fica em aberto. Nada compilado (não há mudança de código). Nada gravado fora desta pasta.

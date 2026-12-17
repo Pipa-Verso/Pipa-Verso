@@ -1,0 +1,628 @@
+# -*- coding: utf-8 -*-
+"""
+23/11/2026 (T26, PREP_b18): rabiola/cauda sólida em TODA a malha (não só no centro do laço / no osso).
+
+CAUSA (pela medida do cq11):
+  - ParedeCauda.Solida trata cada ponto como UMA esfera de raio = meia-espessura + folga. O laço (27 cm de ponta a ponta, franzido)
+    e a fita do modelo (vértices a 0,13–0,18 m do osso, log cq11 w1_Mdesc/w1_M-45/w2_M-45) passam muito além dessa esfera.
+  - A largura só era conferida por 4 raios do centro (±largura, ±comprimento do laço) e o resultado era IGNORADO quando a superfície
+    tinha a mesma normal da que o laço encosta (Dot >= 0.8): quina de degrau/peitoril (FrentePedra_G78 n=(0,1,0), Vila_Patamares_pedra
+    n=(0,1,0)) e esquinas/diagonais do laço nunca eram testadas. A fita do modelo não tinha teste nenhum na largura além do "deitar".
+  - O tremor e o giro de deitar são aplicados DEPOIS do teste: a rotação final do laço nunca era conferida.
+CORREÇÃO:
+  - Amostras da malha: os vértices extremos do laço (~1200 direções) e, na cauda do modelo, os de cada osso (~226 direções) de TODAS
+    as malhas com pele de TODOS os LODs, com os pesos da pele (a posição da amostra é a conta da pele: soma de peso × osso × lugar).
+    Medidas na malha em repouso, 1 vez por modelo (cache).
+  - Depois da rotação FINAL (com tremor/deitar), cada amostra é ligada ao centro por Linecast; se cruza o cenário, o ponto sai pela
+    normal o que a amostra passou + folga (até 8 voltas); só anda se o trecho do ponto de cima até ele não cruza nada.
+  - REVISÃO (REV_T26, 23/11): amostras em ~1200 direções (26 deixavam vértices sem conferir), conferência do que SOBROU depois de sair,
+    laço conferido em TODOS os vértices (os extremos não veem a quina que entra no meio da asa), laço parado no lugar já conferido não
+    é conferido de novo, laço que não tem para onde sair gira em volta da linha, laço perto do cenário não tremula, atrito (o ponto não acumula queda),
+    1 CheckSphere por laço/osso antes das amostras (desempenho), fita: rotação recalculada depois de mexer no ponto (até 3 voltas),
+    folga 1,5 mm no laço e 4 mm na fita. Só roda quando a
+    corrente tem cenário perto (Solida devolveu true): pipa no céu não paga nada.
+  - O teste (tools/ue/rs/t26_teste.cs) passa a pular renderizador com forceRenderingOff: é assim que o SetorCidade apaga o anel
+    médio/longe quando o perto chega (SetorCidade.cs:75 e 84) — ex.: Medio_0_0/medio_0_0/LOD2_medio do caso 81 mm, que não é desenhado.
+
+Uso (Unity FECHADO ou fora do Play, com a trava tools/.trava_unity):
+    python aplicar.py --conferir   # SÓ LEITURA: confere que todos os trechos batem 1 vez e mostra o md5 dos 4 arquivos
+    python aplicar.py              # grava (antes copia o que está no disco AGORA para b18/antes/ e anota os md5 em antes/estado_b18.json)
+    python aplicar.py --desfazer   # devolve os 4 arquivos idênticos (md5 conferido); não sobrescreve arquivo que mudou depois do aplicar
+    (qualquer um deles) --copia PASTA   # numa cópia dos 4 arquivos, sem tocar no Assets
+
+REV4 (23/11, noite): a FITA passa a ser conferida em TODOS os vértices (13 116 sem repetir, dos 3 LODs), não em 765 amostras: a quina
+  que entrava ENTRE duas amostras não era vista (simulação: até 17 mm em 30 de 84 casos). Para não pesar, cada grupo de ~10 vértices
+  é dado por livre por uma bola sem cenário em volta do osso ou por 1 CheckCapsule (com prova, ver PiorPele); só o grupo que essas
+  duas não provam recebe 1 Linecast por vértice. Cadeia parada na pose conferida limpa não é conferida de novo (0,5 s).
+"""
+import os, sys, io, shutil, json, hashlib
+
+RAIZ = r"D:\Pipa Verse\Pipa-Verse"
+S = os.path.join(RAIZ, r"PipaVerse-Unity63\Assets\PipaVerse\Scripts")
+AQUI = os.path.dirname(os.path.abspath(__file__))
+ANTES = os.path.join(AQUI, "antes")
+TESTE = os.path.join(RAIZ, r"tools\ue\rs\t26_teste.cs")
+# --copia PASTA: trabalha numa cópia (PASTA\Pipa.cs, CaudaFisica.cs, PipaParede.cs, t26_teste.cs; cópias de antes em PASTA\antes):
+# é assim que a compilação fora do Unity e a prova do --desfazer são feitas sem tocar no Assets.
+if "--copia" in sys.argv:
+    S = sys.argv[sys.argv.index("--copia") + 1]; ANTES = os.path.join(S, "antes"); TESTE = os.path.join(S, "t26_teste.cs")
+ARQ = {
+    "Pipa": os.path.join(S, "Pipa.cs"),
+    "Cauda": os.path.join(S, "CaudaFisica.cs"),
+    "Teste": TESTE,
+}
+E = []
+
+# ------------------------------------------------------------------------------------------------ Pipa.cs (rabiola de laços)
+E.append(("Pipa",
+"""            ParedeCauda.Solida(points, prev, okR, cnR, presoIdx > 0 ? fim + 1 : n, Mathf.Max(FOLGA_PAREDE, espLaco + 0.01f), 0.3f);   // 23/11: raio = meia-espessura do laço + 1 cm""",
+"""            bool pertoR = ParedeCauda.Solida(points, prev, okR, cnR, presoIdx > 0 ? fim + 1 : n, Mathf.Max(FOLGA_PAREDE, espLaco + 0.01f), 0.3f);   // 23/11: raio = meia-espessura do laço + 1 cm"""))
+E.append(("Pipa",
+"""                var axisZ = Tri.Cruz(axisX, axisY);
+                bows[i - 1].position = points[i];
+                // o plástico tremula no vento
+                float trem = (Mathf.Sin(tempo * 11f + i * 1.7f) * 28f + Mathf.Sin(tempo * 4.3f + i) * 12f) * tremK;
+                bows[i - 1].rotation = Quaternion.AngleAxis(trem, axisY) * Quaternion.LookRotation(axisZ, axisY);""",
+"""                var axisZ = Tri.Cruz(axisX, axisY);
+                // 23/11/2026 (T26 b18): laço com cenário ao alcance da malha dele: não tremula e é conferido vértice a vértice
+                bool junto = pertoR && (presoIdx <= 0 || i <= fim) && Physics.CheckSphere(points[i], RaioLaco(bows[i - 1]), Tri.MascaraCenario, QueryTriggerInteraction.Ignore);
+                // o plástico tremula no vento
+                float trem = junto ? 0f : (Mathf.Sin(tempo * 11f + i * 1.7f) * 28f + Mathf.Sin(tempo * 4.3f + i) * 12f) * tremK;
+                var rotL = Quaternion.AngleAxis(trem, axisY) * Quaternion.LookRotation(axisZ, axisY);
+                // o laço inteiro (vértices extremos da malha, na rotação final) fica fora do cenário: o ponto sai pela normal; se não
+                // há para onde sair (fresta, quina fechada), o laço gira em volta da linha até caber
+                var posL = points[i];
+                if (!junto) limpoT[i] = 0f;
+                else if (limpoT[i] > 0f && tempo - limpoT[i] < 0.5f && (points[i] - limpoP[i]).sqrMagnitude < 2.5e-7f && Quaternion.Angle(rotL, limpoR[i]) < 0.3f)
+                { posL = limpoP[i]; rotL = limpoR[i]; }   // parado (menos de 0,5 mm e 0,3°) no lugar conferido há menos de 0,5 s: fica nele
+                else
+                {
+                    var am = AmostrasLaco(bows[i - 1]); var escL = bows[i - 1].lossyScale;
+                    var c0 = points[i]; var c1 = ParedeCauda.AmostrasFora(c0, rotL, escL, am, points[i - 1], 0.0015f, out float resto);
+                    for (int g = 1; g <= 6 && resto > 0f; g++)
+                        for (int sg = -1; sg <= 1 && resto > 0f; sg += 2)
+                        {
+                            var rot2 = Quaternion.AngleAxis(sg * g * 15f, axisY) * rotL;
+                            var c2 = ParedeCauda.AmostrasFora(c0, rot2, escL, am, points[i - 1], 0.0015f, out float r2);
+                            if (r2 < resto) { resto = r2; c1 = c2; rotL = rot2; }
+                        }
+                    if (c1 != c0) { prev[i] = Vector3.Lerp(prev[i] + (c1 - c0), c1, 0.8f); points[i] = c1; okR[i] = c1; obj.SetPosition(i, c1); }   // atrito: não acumula queda
+                    posL = points[i]; limpoP[i] = posL; limpoR[i] = rotL; limpoT[i] = resto <= 0f ? tempo : 0f;
+                }
+                bows[i - 1].position = posL;
+                bows[i - 1].rotation = rotL;"""))
+E.append(("Pipa",
+"""        void MedirLaco()
+        {""",
+"""        /// <summary>23/11/2026 (T26 b18): lugar e rotação em que o laço i foi conferido inteiro fora do cenário, e quando (0 = não conferido).</summary>
+        readonly Vector3[] limpoP = new Vector3[N]; readonly Quaternion[] limpoR = new Quaternion[N]; readonly float[] limpoT = new float[N];
+        static Vector3[] amostrasLaco; static float raioLaco;
+        /// <summary>23/11/2026 (T26 b18): os vértices da malha do laço (espaço local; todos, sem repetir), 1 vez para todas as rabiolas.</summary>
+        static Vector3[] AmostrasLaco(Transform bow)
+        {
+            if (amostrasLaco != null) return amostrasLaco;
+            var mf = bow != null ? bow.GetComponent<MeshFilter>() : null;
+            amostrasLaco = ParedeCauda.Amostras(mf != null ? mf.sharedMesh : null);
+            raioLaco = 0f; foreach (var a in amostrasLaco) raioLaco = Mathf.Max(raioLaco, a.magnitude);
+            return amostrasLaco;
+        }
+        /// <summary>23/11/2026 (T26 b18): alcance (m, no mundo) do vértice mais distante do laço + 5 mm.</summary>
+        static float RaioLaco(Transform bow)
+        {
+            AmostrasLaco(bow); var e = bow.lossyScale;
+            return raioLaco * Mathf.Max(Mathf.Abs(e.x), Mathf.Max(Mathf.Abs(e.y), Mathf.Abs(e.z))) + 0.005f;
+        }
+
+        void MedirLaco()
+        {"""))
+
+# ------------------------------------------------------------------------------------------------ CaudaFisica.cs (cauda do modelo)
+# rev4 (23/11): a fita é conferida em TODOS os vértices (antes: 765 extremos de 18 737, e a quina que entrava entre duas amostras
+# não era vista). Fase larga com prova (bola livre do osso / cápsula do grupo) e raio por vértice só onde ela não prova.
+E.append(("Cauda",
+"""        class Larguras { public float[] meia, esp; public Vector3[] eixo; public float[][] espK; }""",
+"""        class Larguras { public float[] meia, esp; public Vector3[] eixo; public float[][] espK; public Pele[][] pele; public float escala = 1f; }
+
+        /// <summary>
+        /// 23/11/2026 (T26 b18 rev4): TODOS os vértices da fita de que um osso é dono (o de maior peso, o mesmo de onde a prova mede),
+        /// de todas as malhas com pele de todos os LODs, sem repetir, com os pesos da pele, em grupos de ~4 cm.
+        /// Vértice v: influências iCod/iW/iL de vIni[v] a vIni[v+1] (iCod = cadeia*1024 + osso; −1 = osso fora das cadeias: anda com a
+        /// pipa; iL = lugar no espaço desse osso em repouso, m no mundo). Posição na pose atual = conta da pele: soma de peso × (osso × lugar).
+        /// Grupo g: vértices gIni[g]..gIni[g+1]; centro com os pesos médios do grupo em cCod/cW/cL de cIni[g] a cIni[g+1] (gDono[g] = a
+        /// entrada do osso dono); gRho = maior distância de um vértice ao centro em repouso; cD = maior diferença entre o peso de um
+        /// vértice e o peso médio, por osso. Limite usado em <see cref="PiorPele"/>:
+        /// |vértice − centro| ≤ f·gRho + soma, nos ossos j ≠ dono, de cD_j × |T_j(centro) − T_dono(centro)|.
+        /// </summary>
+        class Pele
+        {
+            public float alcance; public int dono;
+            public int[] vIni; public float[] vWDono; public int[] iCod; public float[] iW; public Vector3[] iL;
+            public int[] gIni, cIni, gDono; public float[] gRho; public int[] cCod; public float[] cW, cD; public Vector3[] cL;
+        }
+        class VertPele { public Vector3 w; public int n; public readonly int[] cod = new int[4]; public readonly float[] pw = new float[4]; }
+
+        /// <summary>Lado (m por unidade de escala da pipa) da célula que agrupa os vértices: 4 cm na pipa-modelo do jogo (escala 2,138).</summary>
+        const float CEL_PELE = 0.0187f;
+        /// <summary>Folga (m) somada ao raio de cada grupo (arredondamento das contas em ponto flutuante longe da origem).</summary>
+        const float EPS_PELE = 0.0005f;
+
+        /// <summary>23/11/2026 (T26 b18 rev4): medida do custo da conferência da fita (o teste lê e zera): tempo, consultas e aplicações.</summary>
+        public static long custoTicks; public static int custoEsferas, custoCapsulas, custoRaios, custoVezes, custoParadas, custoTetos;
+        /// <summary>23/11/2026 (T26 b18 rev4): teto de consultas (cápsulas + raios) por cadeia por quadro. Na fresta em que a fita não cabe a
+        /// saída não converge e cada volta refaz tudo (simulação sem teto: 53 mil raios por quadro); com o teto a conferência para e
+        /// continua no quadro seguinte a partir do osso em que parou. Quadro que bate no teto NÃO conta como conferido limpo.</summary>
+        const int TETO_PELE = 1000;
+        int gastoPele;
+
+        static long Chave(Vector3 v, float passo) =>
+            ((long)(Mathf.FloorToInt(v.x / passo) + 1048576) << 42) | ((long)(Mathf.FloorToInt(v.y / passo) + 1048576) << 21) | (long)(Mathf.FloorToInt(v.z / passo) + 1048576);
+
+        /// <summary>Lugar do ponto <paramref name="w"/> (mundo, repouso) no espaço do osso <paramref name="cod"/> em repouso.</summary>
+        Vector3 LocalPele(int cod, Vector3 w, Quaternion qiT)
+        {
+            if (cod < 0) return qiT * (w - transform.position);
+            var o = cadeias[cod >> 10].conjuntos[0][cod & 1023]; return Quaternion.Inverse(o.rotation) * (w - o.position);
+        }
+
+        /// <summary>
+        /// 23/11/2026 (T26 b18 rev4): de cada osso dono, TODOS os vértices (sem repetir: mesmo lugar a 0,01 mm e mesmos pesos) de TODAS as
+        /// malhas com pele de TODOS os LODs, agrupados por célula no espaço do osso. Uma vez por modelo (cache), na pose de repouso.
+        /// </summary>
+        void MedirAmostras(Larguras lg)
+        {
+            int nc = cadeias.Count;
+            lg.escala = Mathf.Max(1e-4f, transform.lossyScale.x); float cel = CEL_PELE * lg.escala;
+            lg.pele = new Pele[nc][];
+            var grupos = new Dictionary<long, List<VertPele>>[nc][]; var vistos = new HashSet<(long, long, long)>[nc][];
+            for (int c = 0; c < nc; c++) { int no = cadeias[c].conjuntos[0].Length; lg.pele[c] = new Pele[no]; grupos[c] = new Dictionary<long, List<VertPele>>[no]; vistos[c] = new HashSet<(long, long, long)>[no]; }
+            var tmp = new Mesh(); var vs = new List<Vector3>(); var bws = new List<BoneWeight>();
+            var qiT = Quaternion.Inverse(transform.rotation); var mapa = new Dictionary<Transform, int>();
+            var bi = new int[4]; var bw4 = new float[4];
+            for (int s = 0; s < peles.Count; s++)
+            {
+                mapa.Clear();
+                for (int c = 0; c < nc; c++) { if (s >= cadeias[c].conjuntos.Count) continue; var os = cadeias[c].conjuntos[s]; for (int k = 0; k < os.Length; k++) mapa[os[k]] = c * 1024 + k; }
+                foreach (var smr in peles[s])
+                {
+                    if (smr == null || smr.sharedMesh == null || !smr.sharedMesh.isReadable) continue;
+                    var bones = smr.bones; smr.sharedMesh.GetBoneWeights(bws);
+                    smr.BakeMesh(tmp, false); tmp.GetVertices(vs); var M = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                    if (bws.Count != vs.Count) continue;
+                    for (int i = 0; i < vs.Count; i++)
+                    {
+                        var w = M.MultiplyPoint3x4(vs[i]); var b = bws[i];
+                        bi[0] = b.boneIndex0; bi[1] = b.boneIndex1; bi[2] = b.boneIndex2; bi[3] = b.boneIndex3;
+                        bw4[0] = b.weight0; bw4[1] = b.weight1; bw4[2] = b.weight2; bw4[3] = b.weight3;
+                        // dono: o osso de maior peso (pesos em ordem decrescente) que é de cadeia e não é a raiz presa na pipa
+                        int dc = -1, dk = -1; float soma = 0f;
+                        for (int j = 0; j < 4; j++)
+                        {
+                            if (bw4[j] <= 0f || bi[j] < 0 || bi[j] >= bones.Length) { bw4[j] = 0f; continue; }
+                            soma += bw4[j];
+                            if (dc < 0 && bw4[j] >= 0.2f && bones[bi[j]] != null && mapa.TryGetValue(bones[bi[j]], out int cod) && (cod & 1023) > 0) { dc = cod >> 10; dk = cod & 1023; }
+                        }
+                        if (dc < 0 || soma <= 0f) continue;
+                        var dono = cadeias[dc].conjuntos[0][dk]; var lv = Quaternion.Inverse(dono.rotation) * (w - dono.position);
+                        var a = new VertPele { w = w }; long kc = 0, kw = 0;
+                        for (int j = 0; j < 4; j++)
+                        {
+                            if (bw4[j] <= 0f) continue;
+                            int q = a.n++; a.pw[q] = bw4[j] / soma;
+                            a.cod[q] = bones[bi[j]] != null && mapa.TryGetValue(bones[bi[j]], out int cj) ? cj : -1;
+                            kc = (kc << 16) | (long)((a.cod[q] + 1) & 0xFFFF); kw = (kw << 16) | (long)Mathf.RoundToInt(a.pw[q] * 65535f);
+                        }
+                        if (vistos[dc][dk] == null) { vistos[dc][dk] = new HashSet<(long, long, long)>(); grupos[dc][dk] = new Dictionary<long, List<VertPele>>(); }
+                        if (!vistos[dc][dk].Add((Chave(lv, 1e-5f), kc, kw))) continue;   // mesmo lugar e mesmos pesos: já guardado
+                        long cg = Chave(lv, cel);
+                        if (!grupos[dc][dk].TryGetValue(cg, out var lista)) grupos[dc][dk][cg] = lista = new List<VertPele>();
+                        lista.Add(a);
+                    }
+                }
+            }
+            Object.Destroy(tmp);
+            var uni = new List<int>(); var somaW = new List<float>();
+            var cCod = new List<int>(); var cW = new List<float>(); var cD = new List<float>(); var cL = new List<Vector3>();
+            for (int c = 0; c < nc; c++)
+                for (int k = 0; k < grupos[c].Length; k++)
+                {
+                    var gs = grupos[c][k]; if (gs == null) continue;
+                    var dono = cadeias[c].conjuntos[0][k]; int codK = c * 1024 + k;
+                    var pe = new Pele { dono = codK };
+                    int nv = 0, ni = 0; foreach (var l in gs.Values) { nv += l.Count; foreach (var a in l) ni += a.n; }
+                    int ng = gs.Count, v = 0, i = 0, g = 0;
+                    pe.vIni = new int[nv + 1]; pe.vWDono = new float[nv]; pe.iCod = new int[ni]; pe.iW = new float[ni]; pe.iL = new Vector3[ni];
+                    pe.gIni = new int[ng + 1]; pe.cIni = new int[ng + 1]; pe.gDono = new int[ng]; pe.gRho = new float[ng];
+                    cCod.Clear(); cW.Clear(); cD.Clear(); cL.Clear();
+                    foreach (var l in gs.Values)
+                    {
+                        pe.gIni[g] = v; pe.cIni[g] = cCod.Count;
+                        Vector3 mn = l[0].w, mx = l[0].w; uni.Clear(); somaW.Clear();
+                        foreach (var a in l)
+                        {
+                            mn = Vector3.Min(mn, a.w); mx = Vector3.Max(mx, a.w);
+                            pe.vIni[v] = i;
+                            for (int j = 0; j < a.n; j++)
+                            {
+                                pe.iCod[i] = a.cod[j]; pe.iW[i] = a.pw[j]; pe.iL[i] = LocalPele(a.cod[j], a.w, qiT); i++;
+                                if (a.cod[j] == codK) pe.vWDono[v] += a.pw[j];
+                                int u = uni.IndexOf(a.cod[j]); if (u < 0) { uni.Add(a.cod[j]); somaW.Add(a.pw[j]); } else somaW[u] += a.pw[j];
+                            }
+                            pe.alcance = Mathf.Max(pe.alcance, (a.w - dono.position).magnitude);
+                            v++;
+                        }
+                        var ctr = (mn + mx) * 0.5f; float rho = 0f; foreach (var a in l) rho = Mathf.Max(rho, (a.w - ctr).magnitude);
+                        pe.gRho[g] = rho; pe.gDono[g] = -1;
+                        for (int u = 0; u < uni.Count; u++)
+                        {
+                            float wm = somaW[u] / l.Count, d = 0f;
+                            foreach (var a in l) { float wv = 0f; for (int j = 0; j < a.n; j++) if (a.cod[j] == uni[u]) wv += a.pw[j]; d = Mathf.Max(d, Mathf.Abs(wv - wm)); }
+                            if (uni[u] == codK) pe.gDono[g] = cCod.Count;
+                            cCod.Add(uni[u]); cW.Add(wm); cD.Add(d); cL.Add(LocalPele(uni[u], ctr, qiT));
+                        }
+                        g++;
+                    }
+                    pe.vIni[nv] = i; pe.gIni[ng] = v; pe.cIni[ng] = cCod.Count;
+                    pe.cCod = cCod.ToArray(); pe.cW = cW.ToArray(); pe.cD = cD.ToArray(); pe.cL = cL.ToArray();
+                    lg.pele[c][k] = pe;
+                }
+        }
+
+        Vector3 pipaP; Quaternion pipaR = Quaternion.identity;
+        /// <summary>23/11/2026 (T26 b18): onde o ponto <paramref name="l"/> do osso <paramref name="cod"/> está agora, com os pontos e rotações
+        /// das cadeias; f = escala atual / escala da medida.</summary>
+        Vector3 LugarPele(int cod, Vector3 l, float f)
+        {
+            if (cod < 0) return pipaP + pipaR * (l * f);
+            var o = cadeias[cod >> 10]; int k = cod & 1023;
+            if (o.rw != null) return o.p[k] + o.rw[k] * (l * f);
+            var t = o.conjuntos[0][k]; return t.position + t.rotation * (l * f);
+        }
+
+        /// <summary>
+        /// 23/11/2026 (T26 b18 rev4): o vértice do osso k que mais entrou no cenário (m; 0 = nenhum), a normal por onde sair e o peso do
+        /// osso nele. Mesma conta da prova: raio do osso de maior peso até o vértice; profundidade = (ponto batido − vértice)·normal.
+        /// TODOS os vértices do osso ficam conferidos, cada grupo por um de 3 caminhos:
+        /// 1. bola livre: o grupo cabe (|centro − osso| + raio ≤ R) numa bola em volta do osso em que CheckSphere deu falso (R por 4
+        ///    bisseções) — a bola não tem cenário, logo nem o vértice nem o raio osso→vértice tocam nada; nenhuma consulta por grupo;
+        /// 2. cápsula livre: CheckCapsule(osso, centro, raio) falso — a cápsula é convexa e contém o osso e a bola dos vértices do
+        ///    grupo, logo todos os raios osso→vértice do grupo estão livres;
+        /// 3. senão, Linecast osso→vértice em cada vértice do grupo.
+        /// Não há vértice sem conferir: o maior vão entre vértices conferidos é 0.
+        /// </summary>
+        float PiorPele(Cadeia ch, int k, float f, int mask, out Vector3 nP, out float wP)
+        {
+            float pior = 0f; nP = Vector3.zero; wP = 1f; var pe = ch.pele[k]; var c = ch.p[k]; const QueryTriggerInteraction QT = QueryTriggerInteraction.Ignore;
+            float livre = 0f, hi = pe.alcance * f + 0.03f;
+            for (int i = 0; i < 4; i++) { float md = (livre + hi) * 0.5f; if (Physics.CheckSphere(c, md, mask, QT)) hi = md; else livre = md; }
+            custoEsferas += 4;
+            int ng = pe.gRho.Length;
+            for (int g = 0; g < ng; g++)
+            {
+                int a = pe.cIni[g], b = pe.cIni[g + 1], gd = pe.gDono[g];
+                var tk = gd >= 0 ? LugarPele(pe.cCod[gd], pe.cL[gd], f) : c;
+                var m = Vector3.zero; float r = pe.gRho[g] * f + EPS_PELE;
+                for (int j = a; j < b; j++)
+                {
+                    var t = j == gd ? tk : LugarPele(pe.cCod[j], pe.cL[j], f);
+                    m += pe.cW[j] * t; if (j != gd) r += pe.cD[j] * (t - tk).magnitude;
+                }
+                float dm = (m - c).magnitude;
+                if (dm + r <= livre) continue;                                                   // 1. dentro da bola livre
+                custoCapsulas++; gastoPele++;
+                if (!(dm > 1e-5f ? Physics.CheckCapsule(c, m, r, mask, QT) : Physics.CheckSphere(c, r, mask, QT))) continue;   // 2. cápsula livre
+                for (int v = pe.gIni[g], vf = pe.gIni[g + 1]; v < vf; v++)                       // 3. vértice a vértice
+                {
+                    var w = Vector3.zero; for (int j = pe.vIni[v], jf = pe.vIni[v + 1]; j < jf; j++) w += pe.iW[j] * LugarPele(pe.iCod[j], pe.iL[j], f);
+                    custoRaios++; gastoPele++;
+                    if (!Physics.Linecast(c, w, out var h, mask, QT)) continue;
+                    float prof = Vector3.Dot(h.point - w, h.normal);
+                    if (prof > pior) { pior = prof; nP = h.normal; wP = pe.vWDono[v]; }
+                }
+            }
+            return pior;
+        }
+
+        /// <summary>Folga (m) da fita depois de sair do cenário.</summary>
+        const float FOLGA_PELE = 0.004f;
+
+        /// <summary>
+        /// 23/11/2026 (T26 b18): a fita inteira (todos os vértices de cada osso, na posição que a PELE dá a eles) fica fora do cenário: o
+        /// osso dono sai pela normal o que o vértice passou + 4 mm, dividido pelo peso dele no vértice (até 10 voltas). Só anda para um
+        /// lugar livre e se o trecho do osso de cima até ele não cruza nada. Devolve se mexeu em algum ponto; <paramref name="limpa"/> =
+        /// nenhum vértice ficou dentro; <paramref name="estourou"/> = bateu no teto de consultas antes de conferir todos os ossos (o
+        /// quadro seguinte continua do osso em que parou).
+        /// </summary>
+        bool AmostrasCadeia(Cadeia ch, float f, out bool limpa, out bool estourou)
+        {
+            limpa = true; estourou = false;
+            if (ch.pele == null || ch.rw == null) return false;
+            int n = ch.p.Length, mask = Tri.MascaraCenario; bool mexeu = false; const QueryTriggerInteraction QT = QueryTriggerInteraction.Ignore;
+            pipaP = transform.position; pipaR = transform.rotation;
+            int nk = Mathf.Min(n, ch.pele.Length) - 1; if (nk < 1) return false;
+            int ini = Mathf.Clamp(ch.retomar, 1, nk);
+            for (int passo = 0; passo < nk; passo++)
+            {
+                int k = 1 + (ini - 1 + passo) % nk;
+                if (gastoPele > TETO_PELE) { ch.retomar = k; estourou = true; limpa = false; break; }
+                var pe = ch.pele[k]; if (pe == null || pe.gRho.Length == 0) continue;
+                custoEsferas++;
+                if (!Physics.CheckSphere(ch.p[k], pe.alcance * f + 0.03f, mask, QT)) continue;
+                var c0 = ch.p[k]; float pior = PiorPele(ch, k, f, mask, out var nP, out float wP);
+                for (int it = 0; it < 10 && pior > 0f; it++)
+                {
+                    var q = ch.p[k] + nP * ((pior + FOLGA_PELE) / Mathf.Max(wP, 0.5f));
+                    if (Physics.Linecast(ch.p[k - 1], q, mask, QT) || Physics.CheckSphere(q, 0.003f, mask, QT)) break;   // não há para onde sair por aqui
+                    ch.p[k] = q;
+                    if (gastoPele > TETO_PELE) break;   // sem conferir de novo: fica para o quadro seguinte (pior > 0: não conta como limpa)
+                    pior = PiorPele(ch, k, f, mask, out nP, out wP);
+                }
+                if (pior > 0f) limpa = false;
+                if (ch.p[k] == c0) continue;
+                ch.prev[k] = Vector3.Lerp(ch.prev[k] + (ch.p[k] - c0), ch.p[k], 0.8f); ch.ok[k] = ch.p[k]; mexeu = true;   // atrito: não acumula queda
+            }
+            return mexeu;
+        }
+
+        /// <summary>23/11/2026 (T26 b18 rev4): a cadeia e a pipa estão a menos de 0,5 mm e 0,3° da pose conferida limpa.</summary>
+        bool NaPoseLimpa(Cadeia ch)
+        {
+            int n = ch.p.Length;
+            if (ch.limpoP == null || ch.limpoP.Length != n || Quaternion.Angle(transform.rotation, ch.limpoK) > 0.3f) return false;
+            for (int k = 0; k < n; k++)
+                if ((ch.p[k] - ch.limpoP[k]).sqrMagnitude > 2.5e-7f || Quaternion.Angle(ch.rw[k], ch.limpoR[k]) > 0.3f) return false;
+            return true;
+        }"""))
+E.append(("Cauda",
+"""                largCache[chave] = lg;""",
+"""                MedirAmostras(lg);   // 23/11/2026 (T26 b18)
+                largCache[chave] = lg;"""))
+E.append(("Cauda",
+"""                ch.meia = lg.meia[c]; ch.esp = lg.esp[c]; ch.largK = lg.eixo[c];""",
+"""                ch.meia = lg.meia[c]; ch.esp = lg.esp[c]; ch.largK = lg.eixo[c];
+                if (lg.pele != null && c < lg.pele.Length) { ch.pele = lg.pele[c]; ch.amEscala = lg.escala; }   // 23/11/2026 (T26 b18)"""))
+E.append(("Cauda",
+"""            public float meia;
+        }""",
+"""            public float meia;
+            /// <summary>23/11/2026 (T26 b18 rev4): por osso, todos os vértices da fita com os pesos da pele (o que a esfera do osso não
+            /// cobre) e a escala da pipa em que foram medidos; pose em que a cadeia foi conferida inteira fora do cenário (pontos,
+            /// rotações, rotação da pipa) e quando (negativo = não conferida).</summary>
+            public Pele[] pele; public float amEscala = 1f;
+            public Vector3[] limpoP; public Quaternion[] limpoR; public Quaternion limpoK; public float limpoT = -1f;
+            /// <summary>Osso em que a conferência parou no teto de consultas (o quadro seguinte continua dele).</summary>
+            public int retomar = 1;
+        }"""))
+E.append(("Cauda",
+"""            int mask = Tri.MascaraCenario;
+            for (int k = 0; k < n; k++)
+            {
+                var dir = k < n - 1 ? ch.p[k + 1] - ch.p[k] : ch.p[k] - ch.p[k - 1];""",
+"""            int mask = Tri.MascaraCenario;
+            // 23/11/2026 (T26 b18): rotação de todos os ossos -> a fita inteira (todos os vértices, com os pesos da pele) sai do cenário ->
+            // rotação de novo com os pontos no lugar novo; termina quando nada mais se mexe (a pose final é a que foi conferida) ou em 6 voltas
+            float fAm = transform.lossyScale.x / Mathf.Max(1e-4f, ch.amEscala); bool pararPele = false; gastoPele = 0;
+            for (int volta = 0; ; volta++)
+            {
+            for (int k = 0; k < n; k++)
+            {
+                var dir = k < n - 1 ? ch.p[k + 1] - ch.p[k] : ch.p[k] - ch.p[k - 1];"""))
+E.append(("Cauda",
+"""                ch.rw[k] = R;
+            }""",
+"""                ch.rw[k] = R;
+            }
+            if (pararPele || !ch.perto || ch.pele == null) break;
+            // parada na pose conferida limpa há menos de 0,5 s (ossos a menos de 0,5 mm e 0,3° dela): fica nela, sem conferir de novo
+            if (volta == 0 && ch.limpoT >= 0f && Time.time - ch.limpoT < 0.5f && NaPoseLimpa(ch))
+            { for (int k = 0; k < n; k++) { ch.p[k] = ch.limpoP[k]; ch.rw[k] = ch.limpoR[k]; } custoParadas++; break; }
+            if (volta >= 6) { ch.limpoT = -1f; break; }
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); if (volta == 0) custoVezes++;
+            bool mexeu = AmostrasCadeia(ch, fAm, out bool limpa, out bool estourou);
+            custoTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+            if (estourou) { ch.limpoT = -1f; custoTetos++; if (mexeu) { pararPele = true; continue; } break; }   // só refaz a rotação e para
+            if (mexeu) continue;
+            if (limpa)
+            {
+                if (ch.limpoP == null || ch.limpoP.Length != n) { ch.limpoP = new Vector3[n]; ch.limpoR = new Quaternion[n]; }
+                System.Array.Copy(ch.p, ch.limpoP, n); System.Array.Copy(ch.rw, ch.limpoR, n); ch.limpoK = transform.rotation; ch.limpoT = Time.time;
+            }
+            else ch.limpoT = -1f;
+            break;
+            }"""))
+
+# ------------------------------------------------------------------------------------------------ ParedeCauda (em PipaParede.cs? não: no Pipa.cs não) -> helpers novos
+ARQ["Parede"] = os.path.join(S, "PipaParede.cs")
+E.append(("Parede",
+"""        static readonly Vector3[] DIRS = { Vector3.down, Vector3.up, Vector3.left, Vector3.right, Vector3.forward, Vector3.back };""",
+"""        static readonly Vector3[] DIRS = { Vector3.down, Vector3.up, Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
+
+        static Vector3[] dirs26;
+        /// <summary>23/11/2026 (T26 b18): as 26 direções do cubo (6 faces, 12 arestas, 8 cantos), normalizadas.</summary>
+        public static Vector3[] Dirs26
+        {
+            get
+            {
+                if (dirs26 != null) return dirs26;
+                var l = new System.Collections.Generic.List<Vector3>();
+                for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) if (x != 0 || y != 0 || z != 0) l.Add(new Vector3(x, y, z).normalized);
+                return dirs26 = l.ToArray();
+            }
+        }
+
+        static readonly System.Collections.Generic.Dictionary<int, Vector3[]> dirsCache = new System.Collections.Generic.Dictionary<int, Vector3[]>();
+        /// <summary>23/11/2026 (T26 b18): <paramref name="n"/> direções espalhadas na esfera (espiral de Fibonacci) + as 26 do cubo. Com 1200,
+        /// o vértice extremo em qualquer direção fica a menos de 0,3 mm do extremo de uma destas num laço de 14 cm de alcance.</summary>
+        public static Vector3[] Dirs(int n)
+        {
+            if (dirsCache.TryGetValue(n, out var l)) return l;
+            l = new Vector3[n + 26]; float ga = Mathf.PI * (3f - Mathf.Sqrt(5f));
+            for (int i = 0; i < n; i++) { float y = 1f - 2f * (i + 0.5f) / n; float r = Mathf.Sqrt(Mathf.Max(0f, 1f - y * y)); float a = ga * i; l[i] = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r); }
+            var D = Dirs26; for (int i = 0; i < 26; i++) l[n + i] = D[i];
+            dirsCache[n] = l; return l;
+        }
+        public static Vector3[] DirsN => Dirs(1200);
+
+        /// <summary>23/11/2026 (T26 b18): vértices extremos de <paramref name="m"/> em ~1200 direções (sem malha legível: 8 cantos da caixa).</summary>
+        public static Vector3[] Extremos(Mesh m)
+        {
+            if (m == null) return new Vector3[0];
+            var b = m.bounds; var l = new System.Collections.Generic.List<Vector3>();
+            if (!m.isReadable)
+            {
+                for (int q = 0; q < 8; q++) l.Add(new Vector3((q & 1) == 0 ? b.min.x : b.max.x, (q & 2) == 0 ? b.min.y : b.max.y, (q & 4) == 0 ? b.min.z : b.max.z));
+                return l.ToArray();
+            }
+            var v = m.vertices; var D = DirsN; var ja = new System.Collections.Generic.HashSet<int>();
+            for (int d = 0; d < D.Length; d++)
+            {
+                float mx = float.MinValue; int bi = -1;
+                for (int i = 0; i < v.Length; i++) { float s = Vector3.Dot(v[i] - b.center, D[d]); if (s > mx) { mx = s; bi = i; } }
+                if (bi >= 0 && ja.Add(bi)) l.Add(v[bi]);
+            }
+            return l.ToArray();
+        }
+
+        /// <summary>23/11/2026 (T26 b18): o que conferir numa peça rígida pequena (laço): TODOS os vértices, sem repetir (os extremos
+        /// sozinhos não veem a quina que entra pelo meio da asa); malha grande (> 400 vértices) ou ilegível: só os extremos.</summary>
+        public static Vector3[] Amostras(Mesh m)
+        {
+            if (m == null) return new Vector3[0];
+            if (!m.isReadable || m.vertexCount > 400) return Extremos(m);
+            var ja = new System.Collections.Generic.HashSet<Vector3>(); var l = new System.Collections.Generic.List<Vector3>();
+            foreach (var v in m.vertices) if (ja.Add(v)) l.Add(v);
+            return l.ToArray();
+        }
+
+        /// <summary>23/11/2026 (T26 b18): a amostra que mais entrou no cenário (m; 0 = nenhuma) e a normal por onde sair. Mesma conta
+        /// da prova: raio do centro ao vértice; profundidade = (ponto batido − vértice)·normal.</summary>
+        static float PiorAmostra(Vector3 p, Quaternion R, Vector3 esc, Vector3[] am, int mask, out Vector3 nP)
+        {
+            float pior = 0f; nP = Vector3.zero;
+            for (int s = 0; s < am.Length; s++)
+            {
+                var w = p + R * Vector3.Scale(esc, am[s]);
+                if (!Physics.Linecast(p, w, out var h, mask, QueryTriggerInteraction.Ignore)) continue;
+                float prof = Vector3.Dot(h.point - w, h.normal);
+                if (prof > pior) { pior = prof; nP = h.normal; }
+            }
+            return pior;
+        }
+
+        /// <summary>
+        /// 23/11/2026 (T26 b18): centro <paramref name="c"/> de uma peça sólida (laço/fita) com rotação <paramref name="R"/> e escala
+        /// <paramref name="esc"/>: cada amostra (vértice extremo, espaço local) ligada ao centro por Linecast; a que cruza o cenário empurra
+        /// o centro pela normal o que passou + <paramref name="margem"/> (até 8 voltas: quina = 2 superfícies). Só anda para um lugar se o
+        /// trecho de <paramref name="cima"/> até ele não cruza nada e ele está livre. Devolve o centro (igual a <paramref name="c"/> se
+        /// nada entrou ou não deu para melhorar) e, em <paramref name="resto"/>, o quanto a pior amostra AINDA entra no lugar devolvido
+        /// (0 = a peça inteira está fora).
+        /// </summary>
+        public static Vector3 AmostrasFora(Vector3 c, Quaternion R, Vector3 esc, Vector3[] am, Vector3 cima, float margem, out float resto)
+        {
+            resto = 0f;
+            if (am == null || am.Length == 0) return c;
+            int mask = Tri.MascaraCenario; const QueryTriggerInteraction QT = QueryTriggerInteraction.Ignore;
+            float pior0 = PiorAmostra(c, R, esc, am, mask, out var nP);
+            if (pior0 <= 0f) return c;
+            var p = c; float pior = pior0;
+            for (int it = 0; it < 8 && pior > 0f; it++)
+            {
+                var q = p + nP * (pior + margem);
+                if (Physics.Linecast(cima, q, mask, QT) || Physics.CheckSphere(q, 0.003f, mask, QT)) break;   // não há para onde sair por aqui
+                p = q; pior = PiorAmostra(p, R, esc, am, mask, out nP);
+            }
+            if (pior >= pior0) { resto = pior0; return c; }
+            resto = pior; return p;
+        }"""))
+
+# ------------------------------------------------------------------------------------------------ teste: malha que o streaming apagou
+# SetorCidade.Atualizar (Scripts/Mundo/SetorCidade.cs:79-84) mostra só o anel mais detalhado que chegou: Ligar(n, n == m) põe
+# forceRenderingOff = true nos renderizadores dos outros anéis (linha 75). O Medio_X_Y com o Perto_X_Y carregado continua "enabled" e
+# ativo, mas NÃO é desenhado: o teste passa a pular todo renderizador com forceRenderingOff (o que a câmera não vê), e conta quantos.
+E.append(("Teste",
+"""      if (!NoLod0(mr)) continue;   // 23/11: LOD1/LOD2 (de longe) estão ligados mas o LODGroup não os desenha de perto""",
+"""      if (!NoLod0(mr)) continue;   // 23/11: LOD1/LOD2 (de longe) estão ligados mas o LODGroup não os desenha de perto
+      if (mr.forceRenderingOff) { naoDesenhado++; continue; }   // 23/11 b18: anel que o streaming apagou (SetorCidade.Ligar): não aparece na tela"""))
+E.append(("Teste",
+"""  static readonly Dictionary<Renderer, bool> lod0 = new Dictionary<Renderer, bool>();""",
+"""  /// <summary>23/11 b18: renderizadores pulados por estarem com forceRenderingOff (anel médio/longe com o perto carregado).</summary>
+  static int naoDesenhado;
+  static readonly Dictionary<Renderer, bool> lod0 = new Dictionary<Renderer, bool>();"""))
+E.append(("Teste",
+"""    L($"fim: {porque}; casos {n}, com malha dentro no fim: {dentro}");""",
+"""    {   // 23/11 b18 rev4: custo medido da conferência da fita (todos os vértices), desde a última compilação
+      double msF = PipaVerse.CaudaFisica.custoTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency; int vzF = Mathf.Max(1, PipaVerse.CaudaFisica.custoVezes);
+      L($"custo da conferência da fita: {vzF} aplicações com cenário perto + {PipaVerse.CaudaFisica.custoParadas} paradas (sem conferir), {PipaVerse.CaudaFisica.custoTetos} no teto; {msF / vzF:0.000} ms por aplicação (total {msF:0.0} ms); por aplicação: {PipaVerse.CaudaFisica.custoEsferas / (float)vzF:0} esferas, {PipaVerse.CaudaFisica.custoCapsulas / (float)vzF:0} cápsulas, {PipaVerse.CaudaFisica.custoRaios / (float)vzF:0} raios");
+      PipaVerse.CaudaFisica.custoTicks = 0; PipaVerse.CaudaFisica.custoVezes = PipaVerse.CaudaFisica.custoParadas = PipaVerse.CaudaFisica.custoTetos = PipaVerse.CaudaFisica.custoEsferas = PipaVerse.CaudaFisica.custoCapsulas = PipaVerse.CaudaFisica.custoRaios = 0;
+    }
+    L($"fim: {porque}; casos {n}, com malha dentro no fim: {dentro}");"""))
+
+
+# ------------------------------------------------------------------------------------------------ aplicar / conferir / desfazer
+ESTADO = "estado_b18.json"
+
+
+def md5(p):
+    h = hashlib.md5(); h.update(open(p, "rb").read()); return h.hexdigest()
+
+
+def ler(p):
+    s = io.open(p, encoding="utf-8", newline="").read()      # o BOM (se houver) fica no texto e volta igual
+    nl = "\r\n" if "\r\n" in s else "\n"
+    return s.replace("\r\n", "\n"), nl
+
+
+def novos():
+    out = {}; ok = True
+    for k, p in ARQ.items():
+        if not os.path.exists(p): print("NAO EXISTE", p); ok = False; continue
+        out[k] = ler(p)
+    if not ok: return out, False
+    for k, a, d in E:
+        n = out[k][0].count(a)
+        if n != 1:
+            print("NAO BATE", k, n, repr(a[:100])); ok = False; continue
+        out[k] = (out[k][0].replace(a, d), out[k][1])
+    return out, ok
+
+
+def copia_de(p): return os.path.join(ANTES, os.path.basename(p)[:-3] + "_2026-11-23_antes_b18.cs")
+
+
+def desfazer():
+    """Devolve os arquivos idênticos (md5) ao que eram antes do aplicar. Só mexe no arquivo que ainda é o que o aplicar gravou:
+    se outra sessão alterou depois, NÃO sobrescreve (avisa e sai com erro)."""
+    pe = os.path.join(ANTES, ESTADO)
+    if not os.path.exists(pe): print("nada a desfazer: %s não existe (o aplicar não rodou aqui)" % pe); sys.exit(1)
+    est = json.load(io.open(pe, encoding="utf-8")); ruim = False
+    for k, p in ARQ.items():
+        e = est[k]; c = copia_de(p); agora = md5(p)
+        if agora == e["antes"]: print("já está como antes", p); continue
+        if agora != e["depois"]: print("NAO DESFEITO: %s mudou depois do aplicar (md5 %s; o aplicar gravou %s). Resolver à mão." % (p, agora, e["depois"])); ruim = True; continue
+        if not os.path.exists(c) or md5(c) != e["antes"]: print("NAO DESFEITO: a cópia %s não confere com o md5 de antes (%s)" % (c, e["antes"])); ruim = True; continue
+        shutil.copyfile(c, p)
+        print("voltou %s  md5 %s %s" % (p, md5(p), "= antes" if md5(p) == e["antes"] else "DIFERENTE DE ANTES")); ruim |= md5(p) != e["antes"]
+    sys.exit(1 if ruim else 0)
+
+
+def main():
+    if "--desfazer" in sys.argv: desfazer()
+    out, ok = novos()
+    if not ok: sys.exit(1)
+    if "--conferir" in sys.argv:
+        print("ok: %d trechos batem 1 vez em %d arquivos (nada gravado)" % (len(E), len(ARQ)))
+        for k, p in ARQ.items(): print("   %-7s md5 %s  %s" % (k, md5(p), p))
+        return
+    os.makedirs(ANTES, exist_ok=True); est = {}
+    for k, p in ARQ.items():
+        c = copia_de(p); shutil.copyfile(p, c)                 # cópia do que está no disco AGORA (não a de uma rodada antiga)
+        if md5(c) != md5(p): print("cópia não confere", c); sys.exit(1)
+        est[k] = {"arquivo": p, "antes": md5(p)}
+    for k, p in ARQ.items():
+        s, nl = out[k]
+        if nl == "\r\n": s = s.replace("\n", "\r\n")
+        io.open(p, "w", encoding="utf-8", newline="").write(s); est[k]["depois"] = md5(p); print("gravado", p, est[k]["depois"])
+    json.dump(est, io.open(os.path.join(ANTES, ESTADO), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main()

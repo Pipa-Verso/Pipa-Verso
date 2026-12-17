@@ -1,0 +1,135 @@
+T26 b19 — PROVA (24/11/2026, fora do Unity; nada gravado em Assets nem no PipaVerse-Web; Unity não aberto; trava real não tocada)
+Detalhe automático: b19/PROVA_auto.txt (= b19/sim/compilacao_b19.txt), gerado por b19/provar.py às 15:03. Simulações: b19/sim/*.txt.
+
+======================================================================
+0. CONCLUSÃO
+----------------------------------------------------------------------
+  LAÇO (--partes laco): pronto para ir ao Unity JUNTO com o colisor das guarnições. 8 trechos, compila com o patch do corpo (0 erros).
+  FITA (--partes fita / laco,fita): NÃO VAI NESTA RODADA. NÃO FECHOU (2ª rodada, 24/11 à noite, só na simulação):
+    a regra nova (item 3) deita no plano (27/28), na parede (24 de 26 encostados a <= 8 mm com vento) e no degrau (21/28, 0,00 mm),
+    mas na cena nova "degrau_preso" (raiz em cima do patamar, fita descendo a quina) ENTRA 15,68 mm (quadro 173) e termina com 9/28;
+    e no degrau ainda há osso com 7 trocas nos últimos 2,5 s (pedido: 2). O C# do aplicar.py NÃO foi mexido: continua a regra das
+    15:03 (= `sim_deitar.py CENA velho`). Simulação nova e C# estão DIFERENTES de propósito: nada foi portado porque não fechou.
+
+  MUDANÇA DE PLANO DO COORDENADOR (depois do commit 91b45ad5a): a fita VAI ao teste no Play na nossa próxima vez, como
+    `--partes laco,fita`, com o C# que JÁ estava no aplicar.py — a regra das 15:03, a única com 0,00 mm em todas as cenas em que foi
+    simulada (plano, degrau, parede, vão). aplicar.py e trechos_laco.py estão IGUAIS ao commit 9a026f52b (git diff vazio). A regra
+    nova NÃO foi portada: entra 15,68 mm no degrau_preso. A regra das 15:03 NUNCA foi simulada no degrau_preso (simulações paradas
+    por ordem): a quina de degrau com a raiz em cima é o ponto cego dela.
+    Compilação reconfirmada (cópia nova, laco,fita 20 trechos + patch do corpo): Assembly-CSharp 526 arquivos, 0 erros; desfazer
+    corpo e depois laco,fita -> md5 dos 4 arquivos IGUAL ao original. O t26_teste.cs da cópia não foi recompilado à parte desta vez
+    (0 erros às 15:03, mesmo aplicar.py).
+    O QUE O PLAY PRECISA MOSTRAR (medidas/b19_log.txt):
+     - "RESUMO b19 penetração": FITA (casos M) 0 mm no colisor E na malha desenhada; LAÇO idem (com o colisor das guarnições);
+     - "RESUMO b19 fita": folga no pouso por trecho — esperado pela simulação: chão liso quase todos <= 8 mm (o 1º ~59 mm);
+       junto de degrau/patamar e ao pé de parede a maioria no raio largo (~14 cm: FLUTUA, é o defeito conhecido, não regressão);
+     - olhar de perto um pouso em QUINA de patamar com a pipa em cima dele (o caso degrau_preso): se a fita entrar ali, é a falha
+       do item 3.B.4 (osso largo depois de osso fino no Solida) e a fita sai da rodada (--desfazer --partes fita);
+     - custo: ms por quadro da cauda e consultas por quadro (simulação: até 56 consultas novas; ms só o Play mede).
+
+  LEMBRETE SOBRE O LAÇO (do coordenador, logs do Play de 24/11): o 0 mm do laço foi só contra o COLISOR. Na malha desenhada entrou
+  114 e 34 mm na Guarnicao_G107 e 11 mm na Casa_G36_EscadaMao, e o laço NUNCA rodou sem os trechos antigos da cauda (b18). Por isso
+  o laço sozinho só vai ao Unity junto com o colisor das guarnições, e o Play tem de medir de novo. A escada de mão continua sem colisor.
+
+======================================================================
+1. APLICADOR (b19/aplicar.py) — 20 trechos, por partes
+----------------------------------------------------------------------
+  --partes laco       8 trechos: Pipa.cs 3 + PipaParede.cs 1 (cópia sem alteração do b18: trechos_laco.py) + t26_teste.cs 4
+  --partes laco,fita  20 trechos: + CaudaFisica.cs 9 + t26_teste.cs 3
+  --partes fita       12 trechos, só por cima do laço já aplicado (recusa se o laço não está)
+  Provado em cópias (PROVA_auto.txt, itens 1 e 2):
+   - laco: aplicar -> desfazer -> md5 dos 4 arquivos IGUAL ao original;  laco,fita: idem;
+   - laco e depois fita por cima: desfazer laco antes da fita é recusado (tudo ou nada); desfazer fita e depois laco -> md5 IGUAL;
+   - trava: com dono.txt de outro dono (na cópia) o --aplicar é RECUSADO (código 3, arquivos intactos); com "T26" é aceito;
+   - sem argumento, sem --partes, --help ou erro de digitação: código 2, só mostra o uso, nada gravado.
+  --conferir no projeto (só leitura), 15:0x: laco 8 trechos batem 1 vez em 3 arquivos; laco,fita 20 em 4.
+
+======================================================================
+2. COMPILAÇÃO (csc do editor 6000.3.25f1, lista do Unity em Library/Bee; cópias na pasta temporária)
+----------------------------------------------------------------------
+  Versão final (15:03, provar.py), junto com o patch do CORPO (b19_corpo/aplicar.py, 8 trechos em PipaParede.cs; as âncoras dele
+  casam depois do laço e depois de laço+fita):
+   - laco + corpo:       Assembly-CSharp 0 erros; t26_teste.cs 0 erros
+   - laco,fita + corpo:  Assembly-CSharp 0 erros; t26_teste.cs 0 erros
+   - t26_guarnicoes_colisor.cs e t26_guarnicoes_colisor_aplicar.cs (scripts de editor, contra o Assembly-CSharp da cópia e as DLLs
+     do UnityEditor): 0 erros cada, nas duas cópias (15:03)
+  Versões anteriores (não gravadas na hora): ~14:45 1ª versão da fita (18 trechos, sem o corpo): Assembly-CSharp 0 erros, t26_teste 0
+  erros (b18/compilar_copia.py); ~14:50 idem com a caixa de lugar: 0 e 0 erros.
+
+======================================================================
+3. SIMULAÇÃO DA FITA (b19/sim/sim_deitar.py; fita de 28 trechos de 0,168 m, meia-largura 11 cm, 2 voltas de torção, pesos lineares)
+----------------------------------------------------------------------
+  Raios medidos na pele do modelo: largo 142 mm; médio 44 mm (deitado com vizinho ainda não deitado); fino 8 mm.
+  A) REGRA DO C# ATUAL (15:03; `sim_deitar.py CENA velho`): plano 0,00 mm 28/28 deitados, 27/28 a <= 8 mm; degrau 0,00 mm, 1/28,
+     folga mediana 137 mm, 93 trocas; parede 0,00 mm, 3/28; vão 0,00 mm, não entra.
+  B) REGRA NOVA (só na simulação; saídas em b19/sim/*.txt)
+  cena           penetração (todos   deitados   folga     trechos    trocas: total | máx por osso |
+                 os quadros)         no fim     mediana   <= 8 mm    máx por osso nos últimos 2,5 s
+  plano          0,00 mm             28 de 28   5,0 mm    27 de 28   28 | 1 | 0
+  degrau         0,00 mm             23 de 28   5,0 mm    21 de 28   71 | 8 | 7     <- oscila (pedido: 2)
+  degrau_preso   15,68 mm (q. 173)   24 de 28   50,2 mm   9 de 28    58 | 10 | 8    <- ENTRA e termina desarrumada
+  parede         0,00 mm             28 de 28   5,0 mm    25 de 28   30 | 3 | 0     com vento (quadro 179): 26 ossos contra a parede,
+                                                                                    26 deitados, 24 a <= 8 mm, folga mediana 5,0 mm
+  vão de 20 cm   0,00 mm             0 de 28    71,3 mm   0 de 28    0              (não entra nem deita: pedido)
+  Leitura honesta das cenas:
+   - "degrau" (raiz do lado baixo): sem atrito a fita ESCORREGA inteira do patamar e amontoa ao pé dele; os 21 a 5 mm estão quase
+     todos no piso de baixo, os 3 primeiros ficam no ar (raiz a 60 cm) e os do monte ao pé do degrau é que trocam (7 em 2,5 s).
+     Não mede "cada trecho no seu plano". Por isso a cena "degrau_preso" (raiz a 60 cm sobre o patamar, fita descendo a quina).
+   - "parede": depois que o vento para (3 s) a fita continua colada na parede (5 mm). Quem segura é o "assenta" (puxa o osso
+     deitado 2 cm por quadro para o apoio), não a física: pano de verdade soltaria e penderia a 30 cm. É o que foi pedido
+     ("encosta de chapa"), mas é cola — decidir se fica.
+  O que o log por osso mostrou (causas, na ordem em que apareceram):
+   1. DOMINÓ "não cabe", um osso por quadro: o osso que voltava ao largo saltava de 8 para 142 mm, o trecho do vizinho passava de
+      60° e a caixa de lugar dele era dada como "não cabe". Corrigido: trecho seguinte a mais de 60° -> a caixa (e a orientação
+      deitada) vão ao longo do trecho anterior.
+   2. A regra "os dois vizinhos no mesmo plano" derrubava a cadeia perto de qualquer osso que avisava levantar (20 das 93 trocas:
+      "vizinho ±1: lev"). Trocada por 3 degraus de raio: largo | médio 44 mm (deitado, vizinho ainda não) | fino 8 mm (os dois
+      vizinhos deitados no mesmo plano). O osso deita só pelo apoio e pela caixa dele.
+   3. DOMINÓ "sem apoio + contato": o vizinho que subia levantava o osso deitado acima do alcance do raio de apoio (17 cm).
+      Corrigido: o osso deitado procura o apoio até raio largo + 1 trecho; se o NÍVEL do apoio cai mais de 3 cm é borda (sumiu).
+   4. FUNDO DO PROBLEMA, NÃO RESOLVIDO: o ParedeCauda.Solida (que não muda) varre a esfera a partir de ok[k] e, se ela começa
+      dentro do cenário, a partir do osso anterior. Com raios DIFERENTES entre vizinhos (osso largo depois de osso fino/médio
+      encostado) os dois começos ficam dentro, o SphereCast ignora o que já toca e os 6 raios dos eixos não acham uma QUINA:
+      o osso largo atravessa a quina do degrau sem colisão (45 mm no degrau_preso, quadro 85; aceita também 10 % de sobreposição
+      ao devolver o comprimento). Remendo posto na simulação (procurar um começo livre a 2, 5 e 15 cm antes do Solida): baixou
+      para 15,68 mm, mas 6 vezes não achou começo livre e num quadro (173) os ossos 9–11 saltam 20–30 cm. Subir o raio aos
+      poucos (2 cm por quadro) e "só cresce onde cabe" foram testados e PIORAM (2,0 e 9,6 mm: o osso passa a quina com raio
+      pequeno, ou fica deitado na parede do degrau com a largura entrando no piso).
+   5. Espera crescente (0,5 -> 4 s) e caixa 3 cm maior para entrar: testadas, baixam as trocas (máx 4) mas deixam ossos presos no
+      largo (14/28 no degrau); ficaram desligadas (B19_BLOQ, B19_FOLGA).
+  Conclusão técnica: raio por osso com vizinhos de raios diferentes NÃO é seguro em quina com o Solida como está. Para fechar é
+  preciso uma destas (decisão do coordenador): (a) mexer no Solida (começo da varredura válido por osso + sair de quina), ou
+  (b) raio único na cadeia toda por quadro (todos finos só quando TODOS os apoiados cabem; senão todos largos), ou (c) aceitar a
+  fita deitando só em chão/parede lisos e largo perto de qualquer quina (caixa de lugar bem maior, ~1 trecho inteiro).
+  Custo na simulação: 44–54 consultas por quadro. Limites: caixas retas, não a malha aberta do Vila_Patamares_pedra; pesos e
+  torção da pele supostos; 1 semente por cena (o sistema é caótico: mudar uma constante troca o quadro da falha).
+  Uso: python sim_deitar.py plano|degrau|degrau_preso|parede|vao [velho] [log] [diag] [largo]
+
+======================================================================
+4. GUARNIÇÕES
+----------------------------------------------------------------------
+  t26_guarnicoes_colisor.cs (só conta) e t26_guarnicoes_colisor_aplicar.cs (grava): MeshCollider com a malha do LOD2 em cada
+  Guarnicao_*_janela sem colisor (decisão do coordenador: o vão da janela fica aberto), camada da parede atrás, nas cenas abertas e
+  em cada cena Perto_* (uma de cada vez). O tools/rs.sh NÃO passa argumento ao script: por isso são dois arquivos (o _aplicar é
+  gerado pelo provar.py a partir do outro, só muda a constante MODO). Compilam (0 erros); NUNCA rodaram.
+  Onde o colisor nasceria junto: tools/ue/rs/r3_guarn_todas.cs, depois de criar a guarnição (:96) e de "lg.RecalculateBounds();"
+  (~:100). Não editado.
+
+======================================================================
+5. USO NA NOSSA VEZ (trava com T26 ou RODADA; fora do Play até o passo 3)
+----------------------------------------------------------------------
+  1. bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b19/t26_guarnicoes_colisor.cs" 600
+     bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b19/t26_guarnicoes_colisor_aplicar.cs" 600
+  2. python "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b19/aplicar.py" --aplicar --partes laco
+     (desfazer: --desfazer --partes laco)
+  3. em Play:  bash tools/pedidos_2026-11-22/t26_pipa_parede/rodar.sh "ir 4.84 52.04" 60
+               bash tools/pedidos_2026-11-22/t26_pipa_parede/rodar.sh b19 600
+     ler "RESUMO b19 penetração" em tools/pedidos_2026-11-22/t26_pipa_parede/medidas/b19_log.txt
+
+======================================================================
+6. SÓ O PLAY PROVA / NÃO FECHOU
+----------------------------------------------------------------------
+  - laço sem os trechos antigos da cauda, contra colisor e malha desenhada; guarnições com colisor (o script nunca rodou; cenas
+    Addressables alteradas precisam do conteúdo refeito antes de um build);
+  - fita: flutua no degrau e na parede (acima); nunca rodou no Unity; pesos/torção reais; ms por quadro; se pisca entre largo e fino;
+  - escada de mão (Casa_G36_EscadaMao) sem colisor; corpo no poste e na borda inclinada: tarefa do b19_corpo.

@@ -1,0 +1,139 @@
+115a116,132
+>         /// <summary>22/11/2026 (T33, Eduardo: "quando eu pulo no corrimão deveria fazer a manobra de deslizar no corrimão mesmo que eu
+>         /// não tenha essa manobra no inventário, tem que ser uma manobra básica do corrimão"): todo ollie pelo Espaço arma o GRIND
+>         /// BÁSICO (50-50 se o skate chega quase na linha do corrimão, boardslide se chega atravessado — as duas animações aprovadas
+>         /// em 18/10 e já no Unity). Antes o grind só existia com uma manobra de grind comprada e equipada numa vaga.
+>         /// Desarma ao tocar o chão; uma manobra de grind da vaga tem prioridade.</summary>
+>         public bool grindBasico = true;
+>         bool armadoBasico;
+>         /// <summary>Ângulo máximo (graus) entre o skate e o corrimão para o básico ser 50-50; acima disso é boardslide.</summary>
+>         public float grindBasico5050Graus = 50f;
+>         /// <summary>No grind básico, fração da velocidade horizontal da chegada que segue ao longo do corrimão (chegando de lado
+>         /// a componente ao longo dele era pequena e o skate parava no meio).</summary>
+>         public float grindBasicoVelRetem = 0.85f;
+>         /// <summary>22/11 (T33): o grind básico só encaixa em trilho com até 12° de inclinação (barra, ledge, borda, coping, corrimão de
+>         /// ponte). As animações de grind aprovadas foram feitas num corrimão RETO: num corrimão de escada (30°+) o shape ficava reto e
+>         /// entrava no ferro (−38…−61 mm na prova) e o topo fica a 0,9–1 m da plataforma, acima do ollie de 0,35 m.</summary>
+>         const float GRIND_BASICO_INCL_SEN = 0.2079f;   // sen 12°
+>         const float GRIND_BASICO_VEL_MIN = 2.5f;   // m/s: com o atrito do ferro (0,25 g) desliza ≥ 1,3 m
+402c419
+<                     grindArmado = mid; tArmado = 0f;
+---
+>                     grindArmado = mid; tArmado = 0f; armadoBasico = false;
+421a439
+>             if (armadoBasico && !noAr && anim != Anim.Pop) { grindArmado = null; armadoBasico = false; }   // 22/11 (T33): o básico desarma ao tocar o chão
+501c519,520
+<             if (quer && chao && !descendo && anim != Anim.Pop && anim != Anim.Ar) { cPulo = cPuloPedido ?? cOllie; giroAtual = giroPedido; giroPedido = null; Trocar(Anim.Pop, false); decolou = false; yChaoOllie = transform.position.y - board.AlturaShape; }
+---
+>             if (quer && chao && !descendo && anim != Anim.Pop && anim != Anim.Ar) { cPulo = cPuloPedido ?? cOllie; giroAtual = giroPedido; giroPedido = null; Trocar(Anim.Pop, false); decolou = false; yChaoOllie = transform.position.y - board.AlturaShape;
+>                 if (grindBasico && grindArmado == null && cPulo == cOllie) { grindArmado = "grind_50_50"; tArmado = 0f; armadoBasico = true; } }   // 22/11 (T33): ollie arma o grind básico
+956c975,1009
+<         struct Trilho { public Vector3 a, b; public float[] perfil; }
+---
+>         struct Trilho { public Vector3 a, b; public float[] perfil; public bool conferido; }
+>         /// <summary>22/11/2026 (T33): alguns gatilhos Grind_Cidade (rodas_grind_cidade.cs, 17/10) ficaram na barra do MEIO do corrimão
+>         /// de escada (a de cima vinha soldada nos postes e não era achada): o skate deslizava 45 cm abaixo do corrimão, no meio da
+>         /// grade (Entrada_Escadaria_1_corrimao_a: topo 450 mm acima da linha). Na 1ª vez que o jogador chega perto de um trilho
+>         /// (o setor dele está carregado), um raio de cima acha o topo sólido da barra fina logo acima da linha; se estiver de 5 a 60 cm
+>         /// acima, a linha sobe até lá (o perfil do topo continua o mesmo). Não mexe na cena.</summary>
+>         void ConferirTrilhos(Vector3 perto, float raio)
+>         {
+>             var lista = Trilhos();
+>             for (int i = 0; i < lista.Count; i++)
+>             {
+>                 var t = lista[i]; if (t.conferido) continue;
+>                 var ab = t.b - t.a; float len = ab.magnitude; if (len < 0.3f) continue; var d = ab / len;
+>                 var q = t.a + d * Mathf.Clamp(Vector3.Dot(perto - t.a, d), 0f, len); var hq = perto - q; hq.y = 0f; if (hq.magnitude > raio) continue;
+>                 var lat = Vector3.Cross(Vector3.up, d); lat = lat.sqrMagnitude > 1e-6f ? lat.normalized : Vector3.right;
+>                 float soma = 0f; int n = 0, achou = 0;
+>                 for (int k = 1; k <= 3; k++)
+>                 {
+>                     var p = t.a + d * (len * k / 4f); float melhor = float.NaN; achou++;
+>                     foreach (var w in new[] { 0f, -0.02f, 0.02f })
+>                         if (Physics.Raycast(p + lat * w + Vector3.up * 0.65f, Vector3.down, out var h, 0.65f + 0.1f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore))
+>                         {
+>                             var bs = h.collider.bounds.size; if (Mathf.Min(bs.x, bs.z) > 0.25f && bs.y < 0.3f) continue;   // laje/teto largo, não barra
+>                             float dy = h.point.y - p.y; if (float.IsNaN(melhor) || dy > melhor) melhor = dy;
+>                         }
+>                     if (!float.IsNaN(melhor)) { soma += melhor; n++; }
+>                 }
+>                 if (n == 0) continue;                                                                  // setor ainda sem colisor: confere depois
+>                 t.conferido = true; float sobe = soma / n;
+>                 if (n == 3 && sobe > 0.05f && sobe < 0.6f) { t.a += Vector3.up * sobe; t.b += Vector3.up * sobe; TrilhosCorrigidos++; }
+>                 lista[i] = t;
+>             }
+>         }
+>         /// <summary>Quantos trilhos subiram para o topo de verdade do corrimão (ConferirTrilhos) desde a carga da cena.</summary>
+>         public static int TrilhosCorrigidos;
+959c1012,1014
+<         static System.Collections.Generic.List<Trilho> trilhos;
+---
+>         [System.Serializable] class ExtraJ { public string nome; public int ok; public float[] a, b, alturas; }
+>         [System.Serializable] class ExtrasJ { public ExtraJ[] trilhos; }
+>         static System.Collections.Generic.List<Trilho> trilhos; static int cenaTrilhos; static float tTrilhos;
+963c1018,1022
+<             if (trilhos != null) return trilhos;
+---
+>             // 22/11 (T33): a lista era montada uma vez só e valia para sempre; se a 1ª busca acontecia antes da cidade carregar (ou
+>             // numa carga anterior da cena) ela ficava vazia/velha e nenhum corrimão encaixava → refaz quando a cena principal muda
+>             int cena = UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
+>             if (trilhos != null && cena == cenaTrilhos && (trilhos.Count > 0 || Time.time - tTrilhos < 2f)) return trilhos;
+>             cenaTrilhos = cena; tTrilhos = Time.time; TrilhosCorrigidos = 0;
+973a1033,1043
+>             // 22/11/2026 (T33): trilhos sem gatilho na cena — a pista da Praça (Bairro_Praca/Pista_skate, a do vídeo do Eduardo) nunca
+>             // teve Grind_*; as bordas do topo de cada peça e o perfil foram medidos na malha (tools/ue/rs/t33_praca_trilhos.cs)
+>             var tx = Resources.Load<TextAsset>("trilhos_extra");
+>             if (tx != null)
+>                 foreach (var e in JsonUtility.FromJson<ExtrasJ>(tx.text).trilhos)
+>                 {
+>                     if (e.ok == 0 || e.a == null || e.b == null || e.a.Length != 3 || e.b.Length != 3) continue;
+>                     float[] pf = null;
+>                     if (e.alturas != null && e.alturas.Length == 65) { pf = e.alturas; for (int i = 0; i < pf.Length; i++) if (pf[i] < -1f) pf[i] = float.NaN; }
+>                     trilhos.Add(new Trilho { a = new Vector3(e.a[0], e.a[1], e.a[2]), b = new Vector3(e.b[0], e.b[1], e.b[2]), perfil = pf, conferido = true });
+>                 }
+1006a1077
+>             ConferirTrilhos(pChao, 3f);
+1010a1082
+>                 if (armadoBasico && Mathf.Abs(ab.y) > len * GRIND_BASICO_INCL_SEN) continue;   // 22/11 (T33): básico só em corrimão quase plano
+1018c1090
+<             var dir = (gB - gA).normalized; var vel = Tri.Frente(yaw) * v + Vector3.up * vy;
+---
+>             var dir = (gB - gA).normalized; var vel = Tri.Frente(yaw) * v + Vector3.up * vy; var velAntes = vel;
+1021c1093,1103
+<             gId = grindArmado; grindArmado = null; cGrind = Manobra(ClipeDoGrind(gId)) ?? cAndar;                       // sem clipe próprio: corpo do andar aprovado
+---
+>             gId = grindArmado; grindArmado = null;
+>             if (armadoBasico)
+>             {
+>                 // 22/11 (T33): grind básico — 50-50 chegando quase na linha do corrimão, boardslide chegando atravessado; a velocidade
+>                 // da chegada segue ao longo do corrimão (grindBasicoVelRetem), no sentido em que o skate ia
+>                 armadoBasico = false; var fh = Tri.Frente(yaw) * Mathf.Sign(v == 0f ? 1f : v); var dh = dir; dh.y = 0f; dh.Normalize();
+>                 gId = Mathf.Abs(Vector3.Dot(fh, dh)) >= Mathf.Cos(grindBasico5050Graus * Mathf.Deg2Rad) ? "grind_50_50" : "boardslide";
+>                 float vh = Mathf.Abs(v) * grindBasicoVelRetem; if (Mathf.Abs(gV) < vh) gV = (Vector3.Dot(fh, dh) >= 0f ? 1f : -1f) * vh;
+>                 if (Mathf.Abs(gV) < GRIND_BASICO_VEL_MIN) gV = Mathf.Sign(gV) * GRIND_BASICO_VEL_MIN;
+>             }
+>             cGrind = Manobra(ClipeDoGrind(gId)) ?? cAndar;                       // sem clipe próprio: corpo do andar aprovado
+1027a1110,1111
+>             { var lt = LadoTrilho(); var fh0 = velAntes; fh0.y = 0f; float a = Vector3.Dot(fh0, lt);   // 22/11 (T33): para onde ia de lado ao encaixar
+>               gLadoSaida = Mathf.Abs(a) > 0.3f ? Mathf.Sign(a) : (Vector3.Dot(transform.position - (gA + dir * gS), lt) >= 0f ? 1f : -1f); }
+1038a1123
+>             ConferirTrilhos(p0, 4f);
+1042a1128
+>                 if (armadoBasico && Mathf.Abs(d.y) > GRIND_BASICO_INCL_SEN) continue;
+1069c1155,1164
+<             if (fim || ollie) { SairGrind(dir * gV, ollie ? Mathf.Sqrt(2f * g * 0.25f) : 0f); dtAnim = dt; Colocar(); return; }
+---
+>             if (fim || ollie)
+>             {
+>                 // 22/11 (T33): parou no MEIO do corrimão (sem velocidade, sem pulo) → desce para o lado (o lado para onde vinha ao
+>                 // encaixar), com um pulinho que tira o skate de cima do ferro. Antes saía com velocidade zero em cima do corrimão e a
+>                 // cápsula ficava apoiada nele: o jogador ficava "em pé" sobre o ferro (prova da T33, boardslide a 75°).
+>                 bool noMeio = !ollie && gS > 0f && gS < len;
+>                 var sai = dir * gV; float vySai = ollie ? Mathf.Sqrt(2f * g * 0.25f) : 0f;
+>                 if (noMeio) { sai += LadoTrilho() * (gLadoSaida * GRIND_SAI_LADO); vySai = Mathf.Sqrt(2f * g * GRIND_SAI_PULO); }
+>                 SairGrind(sai, vySai); dtAnim = dt; Colocar(); return;
+>             }
+1072a1168,1170
+>         /// <summary>22/11 (T33): lado (±1, em LadoTrilho) para onde o skate desce se parar no meio do corrimão; velocidade de lado (m/s)
+>         /// e altura do pulinho (m) dessa descida.</summary>
+>         float gLadoSaida = 1f; const float GRIND_SAI_LADO = 1.4f, GRIND_SAI_PULO = 0.12f;

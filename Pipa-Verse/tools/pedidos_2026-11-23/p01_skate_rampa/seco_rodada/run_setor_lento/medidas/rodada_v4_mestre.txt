@@ -1,0 +1,99 @@
+10:07:29 === V4 em etapas (SECO=1)
+10:07:29 Unity recém-aberto: fechando e abrindo o editor do projeto
+10:07:30 compilou: "result":"play=False compilando=False", error CS = 0
+10:07:30 == etapa 0: gravação (código como está)
+10:07:31 Editor.log: cidade virá em pedaços pelo Addressables — derivados em dia (gerados 23/11/2026 16:57, 1085 cenas)
+10:07:31 conferência fase 1 ok (jogador, skate, bike): "result":"CONFERE FALHA: pista não carregada (Pista_skate ausente)"
+10:07:34 conferência fase 2 ok (3 s depois do teleporte): "result":"CONFERE ok jogador (668.0,1.0,96.0) pista em Perto_13_1 com 10 peças, todas com colisor"
+10:07:35 -- v4pre_bike_bowl_xp_WSP_3_lado: MEDIU 96
+10:07:35    CRUZOU |  FALHOU: roda flutuando 1 q, roda da bike -153.9 mm 
+10:07:36 -- v4pre_bike_plataforma_degraus_xn_W_8_lado: MEDIU 432
+10:07:36     |  FALHOU: roda flutuando 74 q, roda enterrada 12 q, roda da bike -6.1 mm 
+10:07:37 -- v4pre_skate_bowl_xp_velP_6_lado: MEDIU 67
+10:07:37    CRUZOU |  FALHOU: shape 6.3 mm 
+10:07:38 (seco) commit: test(p01): V4 etapa 0 — gravação do dado que faltava (bowl da bike, plataforma −x, skate no bowl), sem correção
+10:07:38 == etapa A: aplicar_v8.py aplicar_v8b_apoio.py aplicar_v8c.py
+ok Pedalar.cs
+ok Bicicleta.cs
+ok RampaSuperficie.cs
+ok Skate.cs
+ok Bicicleta.cs (v8b)
+ok Pedalar.cs (v8c)
+10:07:39 compilou: "result":"play=False compilando=False", error CS = 0
+10:07:40 Editor.log: cidade virá em pedaços pelo Addressables — derivados em dia (gerados 23/11/2026 16:57, 1085 cenas)
+10:07:41 conferência fase 1 ok (jogador, skate, bike): "result":"CONFERE ok jogador (668.0,1.0,96.0) pista em Perto_13_1 com 10 peças, todas com colisor"
+10:07:41 conferência fase 2 ok (1 s depois do teleporte): "result":"CONFERE ok jogador (668.0,1.0,96.0) pista em Perto_13_1 com 10 peças, todas com colisor"
+10:07:42 -- v4_bike_plataforma_degraus_xp_W_-2_lado: MEDIU 40
+10:07:42    CRUZOU |  FALHOU: roda da bike -28.5 mm 
+10:07:43 -- v4_bike_plataforma_degraus_xp_WS_-2_lado: MEDIU 38
+10:07:44    CRUZOU |  FALHOU: roda da bike -7.9 mm 
+10:07:44 -- v4_bike_plataforma_degraus_xn_W_8_lado: MEDIU 432
+10:07:45     |  FALHOU: roda flutuando 74 q, roda enterrada 12 q, roda da bike -6.1 mm 
+10:07:46 -- v4_bike_ledge_1_zp_W_4_video: MEDIU 421
+10:07:46     |  FALHOU: roda flutuando 82 q 
+10:07:48 -- v4_bike_ledge_2_xp_W_4_video: MEDIU 392
+10:07:49     |  FALHOU: roda flutuando 70 q 
+10:07:51 -- v4_bike_bowl_xn_WSP_3_lado: MEDIU 90
+10:07:52    CRUZOU |  FALHOU: roda flutuando 1 q, roda enterrada 1 q 
+10:08:00 (seco) commit: fix(p01): V4 etapa A FICA — aplicar_v8.py aplicar_v8b_apoio.py aplicar_v8c.py; falhas nos seus casos 6 → 6
+10:08:00 == etapa B: aplicar_v8d.py
+ok RampaSuperficie.cs (v8d)
+10:08:01 compilou: "result":"play=False compilando=False", error CS = 0
+10:08:02 Editor.log: cidade virá em pedaços pelo Addressables — derivados em dia (gerados 23/11/2026 16:57, 1085 cenas)
+10:08:03 conferência fase 1 ok (jogador, skate, bike): "result":"CONFERE ok jogador (668.0,1.0,96.0) pista em Perto_13_1 com 10 peças, todas com colisor"
+10:08:03 conferência fase 2 ok (0 s depois do teleporte): "result":"CONFERE ok jogador (668.0,1.0,96.0) pista em Perto_13_1 com 10 peças, todas com colisor"
+10:08:04 -- v4_bike_quarter_sul_zn_W_4_lado: MEDIU 82
+10:08:05    VOLTOU |  FALHOU: roda da bike -9.9 mm 
+10:08:06 -- v4_bike_bowl_xp_WSP_3_lado: MEDIU 96
+10:08:06    CRUZOU |  FALHOU: roda flutuando 1 q, roda da bike -153.9 mm 
+10:08:08 (seco) commit: fix(p01): V4 etapa B FICA — aplicar_v8d.py; falhas nos seus casos 2 → 2
+10:08:08 == etapa C: aplicar_v8e.py
+ok RampaSuperficie.cs (v8e)
+10:08:09 compilou: "result":"play=False compilando=False", error CS = 0
+10:08:10 Editor.log: cidade virá em pedaços pelo Addressables — derivados em dia (gerados 23/11/2026 16:57, 1085 cenas)
+10:08:10 conferência fase 1 ok (jogador, skate, bike): "result":"CONFERE ok jogador (668.0,1.0,96.0) pista em Perto_13_1 com 10 peças, todas com colisor"
+10:08:11 conferência fase 2 ok (1 s depois do teleporte): "result":"CONFERE ok jogador (668.0,1.0,96.0) pista em Perto_13_1 com 10 peças, todas com colisor"
+10:08:12 -- v4_skate_bowl_xp_vel_5_lado: MEDIU 215
+10:08:12     |  FALHOU: roda enterrada 1 q 
+10:08:14 -- v4_skate_bowl_xn_vel_5_lado: MEDIU 212
+10:08:14     |  FALHOU: roda enterrada 2 q 
+10:08:15 -- v4_skate_bowl_xp_velP_6_lado: MEDIU 67
+10:08:16    CRUZOU |  FALHOU: shape 6.3 mm 
+10:08:17 -- v4_skate_bowl_xn_velP_6_lado: MEDIU 202
+10:08:17     |  FALHOU: roda enterrada 1 q 
+10:08:21 (seco) commit: fix(p01): V4 etapa C FICA — aplicar_v8e.py; falhas nos seus casos 4 → 4
+10:08:21 == etapa D: 
+10:08:23 Editor.log: cidade virá em pedaços pelo Addressables — derivados em dia (gerados 23/11/2026 16:57, 1085 cenas)
+10:08:23 conferência fase 1 ok (jogador, skate, bike): "result":"CONFERE ok jogador (668.0,1.0,96.0) pista em Perto_13_1 com 10 peças, todas com colisor"
+10:08:24 conferência fase 2 ok (1 s depois do teleporte): "result":"CONFERE ok jogador (668.0,1.0,96.0) pista em Perto_13_1 com 10 peças, todas com colisor"
+10:08:25 -- v4_bike_funbox_xn_W_10_video: MEDIU 138
+10:08:25    CRUZOU |  FALHOU: sem gravidade na rampa (4.50 → 4.50 → 4.50) 
+10:08:26 -- v4_bike_funbox_xp_W_0p5_video: MEDIU 68
+10:08:27    CRUZOU |  PASSOU 
+10:08:28 -- v4_bike_funbox_xn_W_0p5_video: MEDIU 77
+10:08:28    CRUZOU |  PASSOU 
+10:08:30 -- v4_bike_funbox_xp_W_10_perto: MEDIU 140
+10:08:30    CRUZOU |  FALHOU: sem gravidade na rampa (4.50 → 4.50 → 4.50) 
+10:08:31 -- v4_bike_quarter_sul_zn_W_0p5_lado: MEDIU 58
+10:08:31    VOLTOU |  PASSOU 
+10:08:33 -- v4_skate_ledge_2_xp_W_4_video: MEDIU 294
+10:08:33     |  PASSOU 
+10:08:34 -- v4_skate_funbox_xp_W_10_video: MEDIU 74
+10:08:34    CRUZOU |  PASSOU 
+10:08:35 -- v4_skate_funbox_xn_WS_14_lado: MEDIU 52
+10:08:36    CRUZOU |  PASSOU 
+10:08:37 -- v4_skate_quarter_leste_xp_W_10_lado: MEDIU 66
+10:08:37    VOLTOU |  PASSOU 
+10:08:38 -- v4_skate_quarter_sul_zn_W_4_lado: MEDIU 71
+10:08:39    VOLTOU |  PASSOU 
+10:08:40 -- v4_skate_plataforma_degraus_xp_W_-2_lado: MEDIU 45
+10:08:40    CRUZOU |  PASSOU 
+10:08:41 -- v4_bike_funbox_xp_WS_14_lado: MEDIU 84
+10:08:41    CRUZOU |  PASSOU 
+10:08:42 -- v4_bike_quarter_leste_xp_W_10_lado: MEDIU 115
+10:08:43    VOLTOU |  PASSOU 
+10:08:44 -- v4_bike_quarter_leste_xp_WSP_14_lado: MEDIU 88
+10:08:44    CRUZOU |  PASSOU 
+10:08:55 (seco) commit: test(p01): V4 etapa D — os não rodados e a regressão, com as correções que ficaram: 2 falha(s)
+10:08:55 === fim da V4: etapa 0: gravada;etapa A: FICA (6 → 6 falhas);etapa B: FICA (2 → 2 falhas);etapa C: FICA (4 → 4 falhas);etapa D: medida (sem correção nova): 2 falha(s);
+12 de 26 medidos passaram; sem medida: 0

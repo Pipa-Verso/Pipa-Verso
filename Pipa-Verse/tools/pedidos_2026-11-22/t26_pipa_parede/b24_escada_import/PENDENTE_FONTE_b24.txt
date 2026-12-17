@@ -1,0 +1,31 @@
+PENDENTE_FONTE (estado em 24/11/2026 21:25, escrito pelo b24_escada_import; cópia atualizada de b20_escada/PENDENTE_FONTE.txt e de
+b22_escada_fonte/PENDENTE_FONTE_novo.txt — os dois originais não foram alterados)
+
+MOLDURAS DE JANELA (Guarnicao_*_janela): 0 pendentes. Os 454 MeshCollider postos às 16:15 de 24/11 não ficam; nada a levar à fonte.
+
+ESCADAS DE MÃO (2 BoxCollider "T26_ColisorEscada" por escada, filhos de Casa_*_EscadaMao_<id>; 85 escadas, 170 caixas):
+  - FONTE Assets/PipaVerse/Cenas/ReeloCity.unity: AINDA SEM COLISOR (0 caixas no disco às 21:10, b22 PROVA item 0).
+  - Setores Perto_*: sem colisor (aplicado e desfeito às 19:05/19:53 e às 20:56; ver RODADA_b21/b22_andamento.txt).
+  - IMPORTAÇÃO: colisor PREVISTO, NÃO APLICADO. O patch está pronto e ensaiado em b24_escada_import/aplicar.py; o arquivo do projeto
+    tools/ue/rs/importar_reelo.cs continua com md5 84b61bb2cc4b0cca3e389e518f22af94 (sem o patch). Com o patch: 62e49f3322d2ce1a0200886bc29ffb79.
+
+Correção do endereço: o importador que cria as escadas desenhadas da fonte é tools/ue/rs/importar_reelo.cs (:16 "escadamao" em
+SEM_COLISAO, :147), não o tools/ue/rs/importar_mapa.cs:102 (raiz CenarioBlender, apagada em 05/10; o mapa.bin dele não existe mais).
+
+O que falta, em ordem:
+  1) aplicar o patch do importador (qualquer hora com a trava em nome de T26/RODADA; não mexe em Assets nem em cena):
+        python tools/pedidos_2026-11-22/t26_pipa_parede/b24_escada_import/aplicar.py --conferir
+        python tools/pedidos_2026-11-22/t26_pipa_parede/b24_escada_import/aplicar.py --aplicar
+     Isso só garante a PRÓXIMA importação do mapa. Não põe colisor em nada que já existe.
+  2) gravar a fonte de hoje: RODADA_b22 (b22_escada_fonte/rodada_b22.sh; ~25 min, >= 15 GB livres, trava "RODADA_b22"). Sem isso as
+     85 da fonte continuam sem colisor e qualquer geração de setores sai sem ele.
+  3) depois de gerar setores (P05_GERAR): bash tools/rs.sh ".../b20_escada/t26_escada_colisor.cs" 600 tem de responder
+     "já tinham as caixas 85".
+
+Riscos que continuam:
+  - reimportar o mapa (exportar_reelo_unity.py -> importar_reelo.cs -> integrar_reelo.cs) apaga e recria ReeloCityBairros inteira:
+    SEM o passo 1, as escadas voltam sem colisor; COM o passo 1, voltam com ele (não visto rodar);
+  - as 4 deslocadas (4001, 4002, 4011, 4012) continuam sem colisor; os DEGRAUS e a sapata continuam sem colisor;
+  - se algum script trocar a camada das paredes depois da importação, as caixas criadas pelo importador ficam na camada 0.
+
+Desfazer: patch -> python .../b24_escada_import/aplicar.py --desfazer ; fonte e Perto_* -> como no PENDENTE_FONTE_novo.txt do b22.

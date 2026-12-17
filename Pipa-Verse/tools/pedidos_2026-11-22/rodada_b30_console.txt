@@ -1,0 +1,30 @@
+[25/11 07:41:34 +0s] == RODADA_b30 início (só o custo das molduras, 2ª medida; teto 300s, Play 220s) | vigia: 25/11 07:41:32 livre=19,5GB commit=30% cpu=34% gpu(mem,temp,uso,W)=703,50,23,12.22 top=[claude:1,2 claude:0,9 dotnet:0,9]
+[25/11 07:41:34 +0s] estimativa (tempos medidos em 24 e 25/11): abrir/compilar 60 s + entrar no Play 99 s + play leve/Vila 25 s + custo2 ~52 s (chamada 3 s + setores 3 a 8 s + 8 pares de 5,5 s) + sair/fechar 20 s = ~256 s de 300 s; Play ~185 s de 220 s
+[25/11 07:41:34 +1s] conferido: trava nossa, sem .PARAR_MEMORIA/.janela_blender, save 5e2f idêntico à cópia, livre 19.5 GB
+[25/11 07:41:35 +1s] abrindo o Unity -force-d3d11
+[25/11 07:42:07 +33s] Unity pronto ("result":"play=False compilando=False"), 'error CS' no Editor.log: 0 | 25/11 07:42:04 livre=16,3GB commit=35% cpu=62% gpu(mem,temp,uso,W)=816,52,1,41.83 top=[Unity:3,8 claude:1,2 claude:0,9]
+[25/11 07:42:07 +33s] entrando no Play (sem gravar) | 25/11 07:42:04 livre=16,3GB commit=35% cpu=62% gpu(mem,temp,uso,W)=816,52,1,41.83 top=[Unity:3,8 claude:1,2 claude:0,9]
+[25/11 07:44:15 +161s] no Play, cidade, modo livre ("result":"antes emPrologo=False EmMissao=False EmCena=False dialogo=True | depois livre=True caes=True fase=Livre") | 25/11 07:44:11 livre=9,4GB commit=53% cpu=71% gpu(mem,temp,uso,W)=3445,44,36,14.47 top=[Unity:10,6 Unity:1,5 Unity:1,5]
+[25/11 07:44:17 +163s] play leve: "result":"25/11/2026 07:44:16 PLAY LEVE: nível do streaming 0 -> 0; sem anel longe True; visão 50 m; médio 110 m; reservado pelo Unity 4597 MB |   desligado PipaVerse.TrafegoCidade em TrafegoCidade |   componentes desligados: 1 | "
+[25/11 07:44:38 +184s] == CUSTO DAS MOLDURAS, 2ª medida (8 pares ABBA de 2 x 2,5 s, streaming travado; jogador parado na Vila)
+[25/11 07:44:40 +186s] custo2: "result":"INICIADA_OK guarnicoes=413 colisores_nossos=413 ligados=413 religados_de_antes=0 cenas=33 contador_cauda=False saida=b30_custo/molduras_custo2.txt"
+[25/11 07:44:50 +196s]   MOLDURAS: guarnições de janela carregadas 413; com MeshCollider nosso 413 (malha igual à do filtro em 413); ligados no início 413; religadas no fim 413; ligados depois de restaurar 413 (destruídos por descarga de setor 0); outros colisores dentro das guarnições (não tocados) 0; religados de uma chamada anterior 0
+[25/11 07:44:50 +196s]   RESTAURADO: sim (colisores ligados 413 + destruídos 0 x 413 no início; streaming religado)
+[25/11 07:44:50 +196s]   STREAMING: PAUSADO durante a medida (StreamingSetores.enabled=false); pares descartados e repetidos por mudança de cena 0
+[25/11 07:44:50 +197s]   DIFERENÇA (com − sem) simulação por PASSO fixo (ms): mediana -0.026; intervalo [-0.026; -0.026] (meia-largura 0.000); mín -0.026; máx -0.026; 1 pares
+[25/11 07:44:51 +197s]   DIFERENÇA (com − sem) simulação por quadro, na taxa medida (ms): mediana -0.073; intervalo [-0.073; -0.073] (meia-largura 0.000); mín -0.073; máx -0.073; 1 pares
+[25/11 07:44:51 +197s]   DIFERENÇA (com − sem) consultas, 400 por quadro miradas em moldura (ms): mediana 0.050; intervalo [0.050; 0.050] (meia-largura 0.000); mín 0.050; máx 0.050; 1 pares
+[25/11 07:44:51 +197s]   DIFERENÇA (com − sem) quadro inteiro, mediana (ms; só informativo): mediana -2.157; intervalo [-2.157; -2.157] (meia-largura 0.000); mín -2.157; máx -2.157; 1 pares
+[25/11 07:44:51 +197s]   CUSTO a 60 qps (1 passo por quadro) = simulação por passo + consultas (ms/quadro): mediana 0.024; intervalo [0.024; 0.024] (meia-largura 0.000); mín 0.024; máx 0.024; 1 pares
+[25/11 07:44:51 +197s]   CAUDA REAL: SEM MEDIDA — o CaudaFisica carregado não tem custoTicks/custoQuadros (só existem com o b19 --partes fita aplicado); o custo de consultas fica no pior caso das 400
+[25/11 07:44:51 +197s] NOTA: CUSTO DAS MOLDURAS: -0.023 ms/quadro ± 0.000 (limite 0,3) — INCONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.023; -0.023], mín -0.023, máx -0.023, 1 pares válidos de 8 (0 descartados); = simulação -0.073 + consultas 0.050 (medianas); 413 molduras ligadas na Vila | MEDIÇÃO INCOMPLETA (saiu do Play no meio da medição)
+[25/11 07:44:51 +197s] == FECHAR
+[25/11 07:44:54 +200s] saiu do Play: "result":"play=False compilando=False" | 25/11 07:44:49 livre=8,9GB commit=56% cpu=71% gpu(mem,temp,uso,W)=3446,42,38,14.54 top=[Unity:10,6 Unity:1,5 Unity:1,5]
+[25/11 07:44:54 +200s] Play somado: 164s de 220s
+[25/11 07:44:54 +200s] fechando o Unity pela janela
+warning: in the working copy of 'PipaVerse-Unity63/ProjectSettings/QualitySettings.asset', LF will be replaced by CRLF the next time Git touches it
+[25/11 07:45:02 +208s] NOTA: QualitySettings.asset mudou durante a rodada (play leve): restaurado com git checkout
+[25/11 07:45:02 +208s] save: idêntico à cópia 5e2f
+[25/11 07:45:03 +209s] == RESUMO RODADA_b30: total 208s, Play 164s | custo das molduras: tem a linha (b30_custo/resultados/molduras_custo2.txt) | pendência: não | menor livre: 8.6 GB às 07:44:44: 25/11 07:44:42 livre=8,6GB commit=56% cpu=54% gpu(mem,temp,uso,W)=3442,42,32,14.71 top=[Unity:10,6 Unity:1,5 Unity:1,5] | estouro: não
+  - CUSTO DAS MOLDURAS: -0.023 ms/quadro ± 0.000 (limite 0,3) — INCONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.023; -0.023], mín -0.023, máx -0.023, 1 pares válidos de 8 (0 descartados); = simulação -0.073 + consultas 0.050 (medianas); 413 molduras ligadas na Vila | MEDIÇÃO INCOMPLETA (saiu do Play no meio da medição)
+  - QualitySettings.asset mudou durante a rodada (play leve): restaurado com git checkout

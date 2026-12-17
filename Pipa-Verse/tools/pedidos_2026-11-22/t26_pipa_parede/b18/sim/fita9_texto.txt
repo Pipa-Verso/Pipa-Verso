@@ -1,0 +1,60 @@
+  NADA aplicado no Assets (só leitura); Unity não foi aberto. Este bloco vale sobre os blocos REV6c/REV6b/REV5 abaixo.
+  Versões guardadas: antes/aplicar_b18_rev5.py (rev5 do commit bfa2f1c2e); antes/aplicar_b18_rev6_variante_A_nao_usada.py (do outro agente, não usada).
+
+  COMO APLICAR (na vaga do Unity, fora do Play, com a trava, sem tools/.PARAR_MEMORIA)
+    cd "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede"
+    python b18/aplicar.py --conferir   # só leitura: "18 trechos batem 1 vez em 4 arquivos"
+    python b18/aplicar.py ; (Unity compila: 0 erros) ; bash rodar.sh cq12 180 ; python b18/aplicar.py --desfazer (devolve idêntico, md5)
+    O log da cq12 traz o ms real por aplicação e mais: "poses de partida refeitas N (sem direção livre N); quadros com a cauda oculta à espera da prova N".
+
+  A. O QUE A REV6 FAZ (tudo em CaudaFisica.cs; 18 trechos no total)
+    1. CÁPSULA DO OSSO: todos os vértices de um osso cabem numa cápsula em volta do eixo dele (raio medido na malha + o desvio que os
+       outros ossos da pele dão, calculado na pose atual, com prova no comentário de CapsulaOsso; a simulação confere o limite em toda
+       chamada: folga mínima 0,50 mm >= 0). 1 CheckCapsule falso = o osso inteiro conferido. Só o osso cuja cápsula toca algo vai para a
+       conferência por grupos/vértices da rev4. Para a cápsula caber, o osso passa a colidir com raio = raio da cápsula + 3 cm
+       => a fita não entra em vão em que não cabe (o "osso apertado" da rev5 virou regra geral).
+    2. POSE DE PARTIDA: no 1º Aplicar depois do Reiniciar a pose é conferida sem empurrar; se há vértice dentro (ou a prova passa de
+       100 consultas), a cadeia é recolocada osso a osso numa direção com a cápsula livre; sem direção livre, o resto dobra em
+       zigue-zague sobre o último trecho livre. Orçamento do quadro do Reiniciar: 260 consultas (prova + pose refeita + conferência).
+    3. NADA É DESENHADO SEM PROVA: do Reiniciar até o 1º quadro em que a conferência fecha, as malhas da cauda ficam com
+       forceRenderingOff (no máximo 30 quadros calculados); o quadro do Reiniciar é sempre calculado.
+
+  B. RESULTADO (rev6d = aplicar.py final: TETO 220, dobra até 8x; ms = consultas x 1,9 µs — medida do projeto, Profiler: 133 ms /
+     70 812 Physics.Raycast; fora do Unity NÃO dá para medir o custo por consulta; o ms real sai no log da cq12)
+    mm: 0,00 mm em TODOS os quadros (quadro 0 incluído) dos 15 casos de queda, dos 12 de fresta/vala (inclui os 4 teleportes para
+        dentro de fresta e a quina fechada), das 102 poses paradas e das 84 quinas (paradas/quinas: bloco REV6c, mesmo código).
+        ATENÇÃO: em 7 casos o quadro 0 dá 0,00 mm porque a cauda NÃO É DESENHADA nele (1 quadro oculta): os 4 teleportes para dentro de
+        fresta, as frestas de 10 e 15 cm "cai nela" e a QUINA FECHADA. No quadro 1 ela aparece provada limpa. "parede de frente" é
+        refeita e desenhada limpa já no quadro 0. Ou seja: nos 5 casos de teleporte e na quina fechada o quadro 0 NÃO sai limpo
+        desenhado; sai SEM DESENHAR (1 quadro), que é a garantia pedida para quando não fecha no mesmo quadro.
+    CUSTO, 15 quedas: média das médias 56 consultas (0,11 ms; rev5: 195 = 0,37 ms); pior quadro por caso 28 a 206 (<= 0,39 ms) em 14
+        casos; quadros parados 0 de 3600 (0,00%).
+    CUSTO, valas 10–25 cm: média 25–26, pior 36 (0,07 ms), 0 parados.
+
+  C. O QUE NÃO FECHOU (dito às claras, com o caso e o número)
+    1. quina fechada chão+2 paredes: quadro 0 = 298 consultas (0,57 ms) > 260; depois média 188, p95 211; 0 parados.
+    2. frestas 10 e 15 cm entre 2 muros, "cai nela": quadro 0 = 270 e 274 consultas (0,51–0,52 ms) > 260; depois p95 212; parados 1,2%.
+    3. frestas 20 e 25 cm entre 2 muros, "cai nela": pior quadro 354 e 378 consultas (0,67 e 0,72 ms) > 260, em quadros com o teto
+       dobrado (2x); na de 20 cm parados 7 de 240 = 2,9% > 2% (nunca 2 seguidos). Média 62 e 67.
+    4. teleportes para dentro de fresta (10/15/20/25 cm): quadro 0 = 289 / 504 / 357 / 366 consultas (0,55 a 0,96 ms, uma vez por
+       teleporte) > 260; depois média 196, p95 212, parados 1,2%, nunca 2 seguidos. O orçamento de 260 é conferido entre ossos: a
+       conferência exata de um osso com saída (até 10 voltas) passa dele na simulação. No C# o PiorPele confere o teto a cada grupo
+       (~12 consultas), então lá o estouro deve ser menor — só a cq12 mede.
+    POR QUE NÃO BAIXEI O TETO: medi a variante TETO 130 com dobra até 2x (pior teórico 260): o pior quadro continuou 293–504 e a fita
+       ficou PARADA: 39,6% dos quadros nas frestas (82% e 95% nas de 20 e 25 cm "cai nela", sequência de até 226 quadros), 49,6% na
+       quina fechada. Com a fita encostada na boca de um vão mais estreito que ela a conferência precisa de ~270–330 consultas por
+       quadro; cortar abaixo disso é trocar custo por fita parada. Fiquei com TETO 220/8x: nunca 2 quadros parados seguidos.
+    Limites que continuam: a pose limpa guardada não é conferida de novo se o CENÁRIO anda para dentro dela (carro); pipa com a raiz em
+       movimento não tem pose limpa para voltar (continua do osso em que parou, como na rev5); cadeia-filha (pai >= 0) segue a mãe
+       refeita no quadro do Reiniciar, não simulado (o modelo medido tem 1 cadeia de 29 ossos).
+
+  D. --conferir (24/11, fim): ver linha gravada abaixo deste bloco pelo comando final. COMPILAÇÃO e --desfazer: sim/compilacao_rev6d.txt
+     (Assembly-CSharp 524 arquivos 0 erros; t26_teste 0 erros; md5 depois do --desfazer = md5 de antes nos 4 arquivos).
+
+  E. O QUE SÓ O PLAY PROVA (cq12)
+    - o ms real por quadro (Stopwatch) e os contadores novos; 0 mm contra malhas de triângulos de verdade (a simulação usa caixas);
+    - MUDANÇA VISÍVEL: o eixo da fita fica a raio da cápsula + 3 cm das superfícies, então a borda mais larga da fita pousa a ~3 cm do
+      chão/parede (na rev5 eram 4 mm). Ajuste por 2 constantes (CL_PELE e MARGEM_CAPSULA) se ficar "flutuando";
+    - como fica aos olhos 1 quadro de cauda oculta no teleporte e a fita desenrolando da pose refeita/zigue-zague;
+    - a fita parada na boca do vão estreito (não entra mais em vão < ~34 cm);
+    - isVisible/LOD com forceRenderingOff (a cauda oculta conta como "na tela" para os ossos serem escritos).

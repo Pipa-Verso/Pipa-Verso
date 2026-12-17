@@ -1,0 +1,44 @@
+DESLIZE POR PONTO FIXO DA SOLA, SOLA×CHÃO E BIOMECANICA DOS NPCs — estado do jogo (limitador ligado), locais: K1, K2, K3
+apoios medidos: 301; deslize mediana 0.377 m/s; pior 4.480 m/s; NPCs×clipe com mediana > 0,10 m/s: 24 de 25
+Biomecanica: quadros 10767; fora 0
+Deslize = deslocamento horizontal do MESMO vértice da sola enquanto ele fica a ≤ 15 mm do chão ÷ duração (jb_npcs.cs). O que vale é o do TRECHO CENTRAL (20–80 % da duração; apoios de 0,10 s ou mais): o começo pega a chegada do pé e o fim o despregue.
+PLATÔ = maior trecho seguido do apoio com o vértice a ≤ 8 mm do chão e |vy| < 0,05 m/s (3 amostras ou mais): é o critério que vale. Alvo ABSOLUTO ≤ 0,10 m/s.
+CALIBRAÇÃO: a linha JOGADOR é o jogador medido com o MESMO medidor (andar aprovado pelo dono). Alvo dos NPCs: igual ao jogador ± 0,05 m/s e ≤ 0,10 m/s.
+
+NPC | clipe real | apoios | deslize no PLATÔ mediana / pior (nº; duração; pé ÷ corpo: + = clipe lento para o corpo, − = rápido) — do trecho CENTRAL do apoio mediana / pior (nº) — do apoio inteiro mediana / pior (m/s) | apoio mediano (s; mm) | corpo (m/s) | sola×chão mín…máx (mm; <0 = dentro do chão) | Biomecanica quadros/fora
+Empinador_Ana | andar_jogador | 11 | PLATÔ 0.103 / 0.329 m/s (7 platôs de 0.23 s; pé levado ÷ corpo +1 %) — CENTRAL 0.097 / 0.674 (7) — inteiro 0.466 / 3.217 | 0.33 s; 152 mm | 0.80 | -0…+45 | 308/0   <- ACIMA DE 0,10 (platô)
+Empinador_Bela | andar_jogador | 8 | PLATÔ 0.266 / 0.363 m/s (4 platôs de 0.21 s; pé levado ÷ corpo +13 %) — CENTRAL 0.408 / 0.641 (4) — inteiro 1.090 / 3.855 | 0.30 s; 161 mm | 0.80 | +0…+44 | 208/0   <- ACIMA DE 0,10 (platô)
+Empinador_Bento 2 | andar_jogador | 0 | — | — | — | — | 103/0
+Empinador_Bia | andar_jogador | 2 | PLATÔ 0.317 / 0.317 m/s (1 platôs de 0.21 s; pé levado ÷ corpo +18 %) — CENTRAL 0.279 / 0.279 (1) — inteiro 2.283 / 2.283 | 0.33 s; 125 mm | 0.79 | -0…+44 | 64/0   <- ACIMA DE 0,10 (platô)
+Empinador_Caio | andar_jogador | 25 | PLATÔ 0.024 / 0.312 m/s (21 platôs de 0.15 s; pé levado ÷ corpo +0 %) — CENTRAL 0.054 / 2.488 (22) — inteiro 0.279 / 2.686 | 0.47 s; 119 mm | 0.90 | +0…+32 | 1010/0
+Empinador_Davi | andar_jogador | 7 | PLATÔ 0.187 / 2.359 m/s (4 platôs de 0.17 s; pé levado ÷ corpo +8 %) — CENTRAL 0.247 / 2.323 (4) — inteiro 0.333 / 2.210 | 0.13 s; 154 mm | 0.80 | -1…+29 | 135/0   <- ACIMA DE 0,10 (platô)
+Empinador_Duda | andar_jogador | 5 | PLATÔ 0.218 / 0.309 m/s (4 platôs de 0.23 s; pé levado ÷ corpo +1 %) — CENTRAL 0.297 / 0.511 (4) — inteiro 0.401 / 1.383 | 0.33 s; 130 mm | 0.80 | -0…+45 | 213/0   <- ACIMA DE 0,10 (platô)
+Empinador_Gui | andar_jogador | 11 | PLATÔ 0.127 / 1.238 m/s (8 platôs de 0.15 s; pé levado ÷ corpo +2 %) — CENTRAL 0.550 / 2.168 (9) — inteiro 0.684 / 2.740 | 0.28 s; 143 mm | 0.80 | -1…+32 | 276/0   <- ACIMA DE 0,10 (platô)
+Empinador_Igor | andar_jogador | 37 | PLATÔ 0.023 / 2.574 m/s (34 platôs de 0.20 s; pé levado ÷ corpo +1 %) — CENTRAL 0.041 / 2.896 (35) — inteiro 0.263 / 2.839 | 0.52 s; 138 mm | 0.90 | -1…+34 | 1226/0
+Empinador_Lara | andar_jogador | 8 | PLATÔ 0.290 / 2.299 m/s (6 platôs de 0.20 s; pé levado ÷ corpo +10 %) — CENTRAL 0.612 / 0.842 (5) — inteiro 0.748 / 2.159 | 0.42 s; 188 mm | 0.80 | +0…+44 | 208/0   <- ACIMA DE 0,10 (platô)
+Empinador_Laura 2 | andar_jogador | 5 | PLATÔ 0.022 / 0.128 m/s (3 platôs de 0.22 s; pé levado ÷ corpo +1 %) — CENTRAL 0.096 / 0.104 (3) — inteiro 0.377 / 2.637 | 0.16 s; 114 mm | 0.80 | -0…+45 | 201/0
+Empinador_Léo | andar_jogador | 2 | PLATÔ 0.215 / 0.215 m/s (1 platôs de 0.20 s; pé levado ÷ corpo +11 %) — CENTRAL 0.214 / 0.214 (1) — inteiro 2.340 / 2.340 | 0.33 s; 117 mm | 0.78 | -0…+28 | 55/0   <- ACIMA DE 0,10 (platô)
+Empinador_Lívia | andar_jogador | 6 | PLATÔ 0.114 / 0.375 m/s (3 platôs de 0.22 s; pé levado ÷ corpo +5 %) — CENTRAL 0.359 / 0.394 (3) — inteiro 0.543 / 3.615 | 0.33 s; 158 mm | 0.80 | +0…+45 | 157/0   <- ACIMA DE 0,10 (platô)
+Empinador_Malu | andar_jogador | 14 | PLATÔ 0.103 / 0.184 m/s (9 platôs de 0.25 s; pé levado ÷ corpo +2 %) — CENTRAL 0.112 / 0.494 (9) — inteiro 0.573 / 3.325 | 0.35 s; 123 mm | 0.80 | -0…+48 | 405/0   <- ACIMA DE 0,10 (platô)
+Empinador_Nina | andar_jogador | 5 | PLATÔ 0.274 / 2.337 m/s (4 platôs de 0.25 s; pé levado ÷ corpo +19 %) — CENTRAL 0.679 / 0.730 (4) — inteiro 0.677 / 1.833 | 0.50 s; 237 mm | 0.80 | -0…+48 | 217/0   <- ACIMA DE 0,10 (platô)
+Empinador_Pedro | andar_jogador | 12 | PLATÔ 0.500 / 2.427 m/s (10 platôs de 0.16 s; pé levado ÷ corpo +37 %) — CENTRAL 0.227 / 2.392 (8) — inteiro 0.577 / 2.105 | 0.12 s; 179 mm | 0.80 | -0…+34 | 313/0   <- ACIMA DE 0,10 (platô)
+Empinador_Rafa | andar_jogador | 10 | PLATÔ 0.074 / 0.111 m/s (8 platôs de 0.21 s; pé levado ÷ corpo +2 %) — CENTRAL 0.095 / 0.561 (8) — inteiro 0.326 / 2.722 | 0.43 s; 174 mm | 0.80 | -1…+32 | 324/0
+Empinador_Théo | andar_jogador | 12 | PLATÔ 0.186 / 1.854 m/s (9 platôs de 0.17 s; pé levado ÷ corpo +6 %) — CENTRAL 0.180 / 1.929 (10) — inteiro 0.349 / 4.480 | 0.30 s; 169 mm | 0.80 | -1…+34 | 235/0   <- ACIMA DE 0,10 (platô)
+Empinador_Yasmin | andar_jogador | 6 | PLATÔ 0.016 / 1.644 m/s (3 platôs de 0.23 s; pé levado ÷ corpo +2 %) — CENTRAL 0.378 / 0.378 (2) — inteiro 0.550 / 1.372 | 0.10 s; 137 mm | 0.80 | +0…+48 | 160/0
+JOGADOR | andar_jogador | 53 | PLATÔ 0.041 / 2.875 m/s (50 platôs de 0.13 s; pé levado ÷ corpo +3 %) — CENTRAL 0.032 / 3.112 (51) — inteiro 0.178 / 2.760 | 0.25 s; 49 mm | 1.69 | -28…+42 | 1487/0
+Morador da cidade 91 | andar_jogador | 5 | PLATÔ 0.801 / 1.324 m/s (4 platôs de 0.12 s; pé levado ÷ corpo +7 %) — CENTRAL 0.172 / 2.792 (5) — inteiro 0.629 / 2.834 | 0.15 s; 201 mm | 1.30 | -5…+105 | 544/0   <- ACIMA DE 0,10 (platô)
+Morador da cidade 94 | andar_jogador | 4 | PLATÔ 0.036 / 0.059 m/s (4 platôs de 0.15 s; pé levado ÷ corpo +3 %) — CENTRAL 0.096 / 0.102 (4) — inteiro 0.382 / 0.447 | 0.40 s; 153 mm | 1.12 | -1…+32 | 199/0
+Moço com o cachorro (Praça do Vento) | andar_jogador | 25 | PLATÔ 0.436 / 1.118 m/s (25 platôs de 0.33 s; pé levado ÷ corpo +44 %) — CENTRAL 0.135 / 0.178 (25) — inteiro 0.440 / 0.498 | 0.57 s; 253 mm | 1.00 | -4…+129 | 1351/0   <- ACIMA DE 0,10 (platô)
+Senhor com o cachorro (Praça do Vento) | andar_jogador | 26 | PLATÔ 0.299 / 1.112 m/s (25 platôs de 0.33 s; pé levado ÷ corpo +30 %) — CENTRAL 0.146 / 0.193 (26) — inteiro 0.456 / 0.512 | 0.47 s; 213 mm | 1.00 | -0…+127 | 1038/0   <- ACIMA DE 0,10 (platô)
+Empinador_Enzo | correr | 0 | — | — | — | -0…+276 | 142/0
+Empinador_Nina | pipa_parado | 1 | PLATÔ 0.291 / 0.291 m/s (1 platôs de 0.25 s; pé levado ÷ corpo +17 %) — CENTRAL 0.287 / 0.287 (1) — inteiro 0.466 / 0.466 | 0.40 s; 186 mm | 0.73 | +0…+44 | 2/0   <- ACIMA DE 0,10 (platô)
+Empinador_Yasmin | puxar_linha | 1 | PLATÔ 0.056 / 0.056 m/s (1 platôs de 0.27 s; pé levado ÷ corpo +4 %) — CENTRAL 0.034 / 0.034 (1) — inteiro 0.085 / 0.085 | 0.40 s; 34 mm | 0.73 | +1…+24 | 1/0
+Morador da cidade 94 | sentar | 0 | — | — | — | -1…+28 | 39/0
+Moço com o cachorro (Praça do Vento) | sentar | 0 | — | — | — | — | 78/0
+
+apoios DESCARTADOS por terem a pose nova em menos de 95 % dos quadros (NPC fora do quadro ou no LOD manual): 30
+
+FPS e LOD por janela (do medidor):
+   K1 agora: : 144; fps médio 21,7, quadro mediano 42,2 ms, 1 % pior 131,9 ms (571 quadros); olhando para Empinador_Igor; LOD: AndandoSemprePose=True, promovidos agora 54, avaliações manuais na janela 45843 (80.3 por quadro); NPC: 234 pelve, 0 abdução, 55 joelho, 0 tornozelo, 0 ombro
+   K2 agora: : 113; fps médio 23,1, quadro mediano 40,3 ms, 1 % pior 89,1 ms (467 quadros); olhando para Empinador_Caio; LOD: AndandoSemprePose=True, promovidos agora 9, avaliações manuais na janela 35726 (76.5 por quadro); NPC: 278 pelve, 0 abdução, 55 joelho, 0 tornozelo, 0 ombro
+   K3 agora: : 74; fps médio 22,9, quadro mediano 39,6 ms, 1 % pior 124,5 ms (465 quadros); olhando para Empinador_Caio; LOD: AndandoSemprePose=True, promovidos agora 50, avaliações manuais na janela 41461 (89.2 por quadro); NPC: 292 pelve, 0 abdução, 55 joelho, 0 tornozelo, 0 ombro

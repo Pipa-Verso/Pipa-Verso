@@ -1,0 +1,12 @@
+Ferramenta que causou o defeito (para não voltar na próxima otimização da cópia Web) — NÃO aplicado (Assets da cópia Web).
+Arquivo: D:/Pipa Verse/PipaVerse-Web/Assets/WebOtimizar/Editor/WebOtimizar.cs (fonte versionada: tools/web/WebOtimizar.cs),
+método GlbCompr(), função local Mat(Material m), logo depois de  n = new Material(m) { name = m.name };  acrescentar:
+
+    // T31 (23/11/2026): material de .glb importado com o shader Built-In do glTFast não é desenhado pelo URP (só a sombra):
+    // a cópia usa o Shader Graph URP do glTFast, o mesmo das outras cópias.
+    if (n.shader != null && n.shader.name.StartsWith("glTF/") && !n.shader.name.Contains("shadergraph") &&
+        AssetDatabase.GetAssetPath(n.shader).Contains("/Built-In/"))
+        n.shader = AssetDatabase.LoadAssetAtPath<Shader>(
+            "Packages/com.unity.cloud.gltfast/Runtime/Shader/glTF-pbrMetallicRoughness.shadergraph");
+
+Prova da ferramenta: depois de rodar "Pipa Verse/Web/2c", `python aplicar.py --conferir` tem de dar "0 de 5 ... CORRIGIDO".

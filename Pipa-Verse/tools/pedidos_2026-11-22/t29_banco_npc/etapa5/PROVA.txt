@@ -1,0 +1,77 @@
+T29 etapa 5 — REVISADA por REV_T29 em 23/11/2026. Nada foi gravado em Assets; o Unity não foi aberto.
+
+=== 1. RESULTADO DA REVISÃO: os moradores 11 e 01 são CRIANÇAS e não alcançam o chão sentados nestes bancos ===
+Metas: 0 vértices no banco + pé a 0–8 mm do chão + joelho 0–140° + tornozelo +20°/−35°.
+Conta completa e saída: geometria/perna.py -> geometria/perna.txt (plano sagital, com a inclinação da coxa).
+
+Bancos (malhas lidas do disco: Mobiliario.asset, Alameda.asset, Bosque.asset, Palco.asset; geometria/bancos.txt):
+  - 67 bancos de sentar, um modelo só: 1,80 m de comprimento, assento a 0,48 m (38 bancos) ou 0,49 m (29) acima da base,
+    fundo do assento 0,42 m, todos com encosto. 26 banquinhos de 0,35 m não contam (o jogo já recusa: comprimento < 0,8 m).
+  - Banco_026: topo y 0,580, chão da chegada 0,120 -> assento 0,460 m. Banco_passeio_013: topo 0,600, chão 0,121 -> 0,479 m
+    (mesmo modelo do 026, girado 12°). Alameda/bosque/palco: 0,49 m.
+Altura dos NPCs (lida, não suposta):
+  - Malandro da praça: 1,80 m, adulto (NpcsGenies.cs linha 144).
+  - Morador da cidade 11: 1,45 m, CRIANÇA, menino. Morador da cidade 01: 1,31 m, CRIANÇA, menina.
+    (NpcsGenies.Extras, System.Random(2026); o sorteio foi refeito em Python e os 12 primeiros números batem com o .NET de verdade.)
+  - Dos 136 moradores extras: 46 crianças (1,31–1,48 m), 67 adultos e 23 idosos (1,56–1,84 m).
+Perna (bindpose Genies em tools/agentes_12-11/t02_manobras_bike1/rodada17_pose/calca_unity.json, avatar base):
+  coxa 0,358, canela 0,310, tornozelo 0,077 m; pele abaixo do eixo: 0,093 no quadril, 0,084 no meio da coxa.
+  Escala = altura / (1,183 x 1,35) (AvatarJogador.cs linhas 47–48: a Raiz compensa a escala do Morador).
+Pose calculada: quadril 187 mm atrás da borda, pele a 3 mm do topo; a coxa desce do quadril ao joelho passando pela borda acima
+do topo; a canela vai do joelho ao tornozelo; pé no chão, chato ou na ponta até 35° (limite da LEI).
+  NPC (altura)            banco    quadril(eixo)  coxa desce no máx.  joelho a   canela+pé(35°) alcançam   pé no ar   assento teria de baixar
+  Malandro (1,80)         0,460    0,568 m        4,1°                0,539 m    0,504 m                   36 mm      38 mm
+  Malandro (1,80)         0,479    0,587          4,1°                0,558      0,504                     55         56
+  Malandro (1,80)         0,490    0,598          4,1°                0,569      0,504                     66         68
+  Morador 11 (1,45)       0,460    0,548          3,5°                0,528      0,407                     121        124
+  Morador 11 (1,45)       0,479    0,567          3,5°                0,547      0,407                     140        142
+  Morador 01 (1,31)       0,460    0,540          3,3°                0,523      0,368                     156        156
+  Morador 01 (1,31)       0,479    0,559          3,3°                0,542      0,368                     175        176
+  (a coxa só pode descer 3–4° porque, a 187 mm da borda, mais que isso a pele de baixo corta a quina: folga coxa×borda = 0 mm)
+  Sentando na beirada (quadril a 60 mm da borda): o Malandro cabe (coxa desce 11,0°, joelho 77°, tornozelo −26°, folga 0 mm);
+  os moradores 11 e 01 não cabem nem assim.
+  Os 136 extras no assento de 0,46 m: no lugar normal não cabe nenhum; só na beirada cabem 17 adultos e 4 idosos; não cabem
+  50 adultos, 19 idosos e as 46 crianças. Sentados direito, o pé chato fica 126–177 mm (adultos) e 193–223 mm (crianças) no ar.
+Conferência contra os logs (o que bate e o que não bate):
+  - e4, Malandro (subida 250 mm, frente 150 mm, joelho 28°): com a perna medida, o clipe "sentado" fica com o eixo do quadril a
+    0,544 m do chão e 331 mm atrás do tornozelo (pele 21 mm abaixo do topo). Subindo 250 mm o eixo vai a 0,794 m: a perna fica
+    quase esticada, a 76° da horizontal, e a coxa desce ~62° por cima da quina -> os 323 vértices das pernas do log.
+    Este ajuste usa os dois números do log (83° e 28°), então fecha por construção: não é prova independente.
+  - "pé −16 mm" do e4: é do Malandro em pé também (solido_log, RESUMO: "sola em pé −15 mm (−16…−14)"), não vem do sentar.
+  - Previsão independente, e3 (subida 109 mm, frente 140 mm): a conta dá joelho 75°; o log mediu 65° / 62°. Erro de 10–13°.
+  - O "mais de 171 mm de subida" do solido_log para o Malandro a conta dos ossos NÃO reproduz (dá 21 mm só para a coxa).
+  Leitura: a conta acerta a ordem de grandeza, não o centímetro. Para o Malandro (faltam 36–66 mm) o resultado está DENTRO do erro
+  do modelo: não afirmo que ele não cabe. Para as crianças 11 e 01 faltam 121–175 mm (30–45 % da canela+pé): fora de qualquer erro.
+DECISÃO QUE FALTA (as metas nomeiam os moradores 11 e 01, e para eles as quatro juntas não fecham):
+  1) criança sentada com os pés no ar (0 vértices, joelho e tornozelo na LEI; a meta "pé a 0–8 mm" não vale para criança no banco).
+     O Morador já sobe o corpo assim na cadeira de brinquedo (Morador.cs, ElevarNaCadeira, comentário de 03/11/2026); não achei
+     registro de aprovação do Eduardo para isso, só o comentário do código.
+  2) criança não senta nestes bancos (a AgendaNpc escolhe outra atividade); a prova troca 11 e 01 por dois adultos.
+  3) mexer no banco (o assento teria de baixar o que está na última coluna; para a criança de 1,31 m, 156–186 mm).
+  Para os adultos a mesma pergunta vale se o Play confirmar a conta (a prova nova escreve "CABE / só na ponta do pé / NÃO CABE").
+
+=== 2. O QUE ESTA ETAPA CORRIGE (certo com qualquer das decisões) ===
+  - 47 dos 67 bancos estão girados 2,5…45°; o código usa a caixa alinhada aos eixos. Pelo código de hoje 100 de 134 lugares caem
+    errados (geometria/tabela.txt). Exemplos (quadril hoje, medido na malha):
+      Banco_026 #0/#1        giro 0°    187 mm atrás da borda, 238 mm do encosto                       ok
+      Banco_passeio_013 #0   giro 12°   101 mm atrás da borda, corpo 12° torto                         errado
+      Banco_passeio_013 #1   giro 12°   266 mm atrás da borda, 159 mm do encosto                       errado
+      Banco_passeio_012 #0   giro 31°   390 mm atrás da borda, 35 mm do encosto (dentro do encosto)    errado
+      Banco_bosque_01 #0     giro 44,5° 451 mm atrás da borda, -31 mm do encosto                       errado
+  - Código novo (tabela medida na malha): 134 de 134 lugares no assento, quadril 187 mm atrás da borda e 238 mm à frente do
+    encosto, olhando para a frente real do banco (geometria/conferir_lugares.txt). Banco_026 #0: (670,617; 70,233) = ponto de hoje.
+  - Rejeição por LUGAR (não mais o banco inteiro): chegada a > 8 cm do chão real, ou assento fora de altMin…altMax (0,40…0,52).
+    Pela altura não sai nenhum dos 67 (0,46–0,49). Pela chegada: os da e4 (31 de 114 lugares tinham chegada fora do chão ou sem
+    caminho). Banco_025#0 sai (chegada 0,434 x chão 0,12); o #1 já não tinha caminho.
+  - Prova t29_banco5: sem malha/pé/tornozelo medido é FALHA; escreve vértices lidos, quadril x borda/topo, perna medida nos ossos e
+    "CABE / só na ponta do pé / NÃO CABE" por NPC, e quantos bancos vieram da tabela.
+  Compilado fora do Unity (dotnet csc, mesmas referências do editor) com o patch e a prova: 0 erros.
+
+=== 3. COMO RODAR (não é rodada de aprovação: sem a decisão do item 1, os moradores 11 e 01 falham em vértices ou em pé no chão) ===
+Unity FORA do Play, RAM livre >= 8 GB, trava pega (mkdir tools/.trava_unity).
+  cd "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t29_banco_npc"
+  python etapa5/aplicar.py --conferir && python etapa5/aplicar.py
+  (Unity compila: 0 erros) ; bash etapa5/rodada5.sh e5 > medidas/e5_rodada.txt   -> medidas/e5_log.txt
+  Desfazer: python etapa5/aplicar.py --desfazer
+No log conferir: "bancos pela malha: 67"; AGENDA 01 -> Banco_passeio_013 com olhar girado (não mais (-1, 0, 0));
+"perna: ... CABE/NÃO CABE" de cada NPC; RESUMO sem "MALHA NÃO MEDIDA".

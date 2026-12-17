@@ -1,0 +1,35 @@
+ensaio 24/11/2026 21:20:03 — cópia em C:\Users\USURIO~2\AppData\Local\Temp\t26_b24_escada_t8kaa7pu
+original D:\Pipa Verse\Pipa-Verse\tools\ue\rs\importar_reelo.cs md5 84b61bb2cc4b0cca3e389e518f22af94 (17324 bytes)
+ok     sem modo -> código 2 (esperado 2)
+        uso (um modo, sempre):
+            python aplicar.py --conferir | --aplicar | --desfazer   [--copia PASTA]
+        Sem modo, com dois modos ou com argumento desconhecido (--help, erro de digitação), NADA é gravado.
+ok     dois modos -> código 2 (esperado 2)
+        uso (um modo, sempre):
+            python aplicar.py --conferir | --aplicar | --desfazer   [--copia PASTA]
+        Sem modo, com dois modos ou com argumento desconhecido (--help, erro de digitação), NADA é gravado.
+ok     --copia apontando para tools\ue\rs -> código 3 (esperado 3)
+        RECUSADO: --copia não pode apontar para o projeto do Unity, o PipaVerse-Web nem tools\ue.
+ok     --aplicar com trava de outro dono (dono.txt na cópia) -> código 3 (esperado 3)
+        RECUSADO: --aplicar sem a trava do Unity desta tarefa (C:\Users\USURIO~2\AppData\Local\Temp\t26_b24_escada_t8kaa7pu\dono.txt é de outro dono: P07 — outro dono). Nada foi gravado.
+        md5 da cópia depois da recusa: 84b61bb2cc4b0cca3e389e518f22af94 (igual)
+ok     --desfazer sem nada aplicado -> código 3 (esperado 3)
+        RECUSADO: nada a desfazer (sem C:\Users\USURIO~2\AppData\Local\Temp\t26_b24_escada_t8kaa7pu\antes_b24\b24_md5.json).
+ok     --conferir na cópia -> código 0 (esperado 0)
+        SÓ LEITURA: C:\Users\USURIO~2\AppData\Local\Temp\t26_b24_escada_t8kaa7pu\importar_reelo.cs md5 84b61bb2cc4b0cca3e389e518f22af94
+          b20_escada/t26_escada_colisor.cs md5 4616f4dad89d0b45993129fde87367db
+          as 2 âncoras do importador e os trechos do b20 batem 1 vez cada; depois do --aplicar o md5 seria 62e49f3322d2ce1a0200886bc29ffb79
+ok     --aplicar na cópia (trava T26 na cópia) -> código 0 (esperado 0)
+        gravado C:\Users\USURIO~2\AppData\Local\Temp\t26_b24_escada_t8kaa7pu\importar_reelo.cs 62e49f3322d2ce1a0200886bc29ffb79 (antes 84b61bb2cc4b0cca3e389e518f22af94, cópia em C:\Users\USURIO~2\AppData\Local\Temp\t26_b24_escada_t8kaa7pu\antes_b24\importar_reelo_2026-11-24_antes_b24.cs; b20 4616f4dad89d0b45993129fde87367db)
+        md5 depois do patch: 62e49f3322d2ce1a0200886bc29ffb79 (25495 bytes)
+compilação original (21:20:04): 0 erros, 0 avisos do arquivo (código de saída 0, dll gerada)
+compilação com_patch (21:20:05): 0 erros, 0 avisos do arquivo (código de saída 0, dll gerada)
+ok     2º --aplicar (já tem o patch) -> código 3 (esperado 3)
+        RECUSADO: o arquivo JÁ tem o patch do b24 (T26Escada)
+        Nada foi gravado.
+ok     --desfazer na cópia -> código 0 (esperado 0)
+        desfeito C:\Users\USURIO~2\AppData\Local\Temp\t26_b24_escada_t8kaa7pu\importar_reelo.cs -> md5 84b61bb2cc4b0cca3e389e518f22af94 (igual ao de antes)
+ok     ida e volta: antes 84b61bb2cc4b0cca3e389e518f22af94 | com patch 62e49f3322d2ce1a0200886bc29ffb79 | depois de desfazer 84b61bb2cc4b0cca3e389e518f22af94
+ok     o arquivo do projeto não mudou: 84b61bb2cc4b0cca3e389e518f22af94
+prévia do arquivo com patch: importar_reelo_com_patch_PREVIA.cs.txt (só leitura; não é usado por ninguém)
+RESULTADO: TUDO CERTO

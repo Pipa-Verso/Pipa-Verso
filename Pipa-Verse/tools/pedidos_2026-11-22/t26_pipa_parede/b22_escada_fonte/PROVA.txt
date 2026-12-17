@@ -1,0 +1,143 @@
+T26 b22_escada_fonte — PROVA (24/11/2026 21:10, fora do Unity; Unity não aberto por mim; nada gravado em Assets nem em cenas;
+trava não tocada; nenhum processo morto; b20_escada/ e b21/ intactas; os scripts e o rodada_b22.sh NUNCA rodaram no Unity)
+
+======================================================================
+0. CONCLUSÃO
+----------------------------------------------------------------------
+  Cena-fonte: PipaVerse-Unity63/Assets/PipaVerse/Cenas/ReeloCity.unity — 150.822.497 bytes (143,8 MB), gravada 24/11 18:42,
+  no git (sem LFS). Lida do disco hoje: 89 Casa_*_EscadaMao_<id>, todas em ReeloCityBairros/Bairro_Vila/Vila_Casas, cada uma só
+  com Transform + MeshFilter + MeshRenderer (84 sem filho, 5 com 1 filho), 0 "T26_ColisorEscada"; a cena tem 50.457 GameObject e
+  7.242 BoxCollider.
+  Entregue: t26_escada_fonte.cs (só lista), _aplicar.cs, _desfazer.cs (cópias geradas por compilar.py, 0 erros nos 3),
+  rodada_b22.sh (bash -n 0, --seco 0, saída em seco_saida.txt), PENDENTE_FONTE_novo.txt.
+  Teto realista da rodada: 25 min até a etapa F no caminho bom; até ~36 min se a F tiver de desfazer a fonte. NÃO cabe em 15.
+
+======================================================================
+1. POR QUE AS 89 DA FONTE NÃO GANHARAM COLISOR ÀS 20:56 (pergunta do pedido)
+----------------------------------------------------------------------
+  O b20_escada/PROVA.txt não diz, e o código não faz, "com a ReeloCity aberta as 89 de Vila_Casas ganham":
+   - b20_escada/t26_escada_colisor_aplicar.cs:107-108 põe as cenas ABERTAS na lista (por isso a fonte, se aberta, é LIDA);
+   - :115  podeGravar = caminho.Contains("/Gerado/Cidade/Setores/Perto_")  -> falso para Cenas/ReeloCity.unity;
+   - :152  nMexer > 0 && !podeGravar -> "CENA NÃO TOCADA (fora de Setores/Perto_)" e as escadas contam como recusadas.
+  Ou seja: o aplicar do b20 NUNCA grava na fonte, aberta ou não. E às 20:56 ela nem estava aberta (a cena aberta fora do Play era a
+  Abertura; "cenas vistas 16" no desfazer = Abertura + 15 Perto_*). As 170 caixas foram para 15 cenas Perto_* que o Play do editor
+  não carregou (memoria_play_normal.txt: cenas 1, Perto 0) -> "caixas 0" na subida "depois".
+  Causa do Play com a cidade inteira (achada pela outra sessão, conferida no código): Editor/Cidade/PlayCidade.cs:58-66 Decidir()
+  só usa núcleo + setores se GeradorCidade.EmDia() (GeradorCidade.cs:79-84 compara tamanho e data da fonte com geracao.json);
+  a fonte foi gravada às 18:42, depois da geração. Gravar a fonte de novo (esta rodada) mantém "não em dia" até o P05_GERAR.
+
+======================================================================
+2. O QUE O SCRIPT DA FONTE FAZ (t26_escada_fonte*.cs) — uma chamada só, síncrona
+----------------------------------------------------------------------
+  Geometria e critério: funções MenorLod, Avanco, CamadaDaParede, Caixa e as 5 recusas COPIADAS do b20_escada sem mudança
+  (2 caixas de 0,05 m atrás das laterais, da parede até afasta - 0,025, de chão + 0,25 até laje - 0,05).
+  Ordem (qualquer falha = nada gravado; o texto devolvido começa com FONTE_APLICAR / FONTE_DESFAZER / FONTE_LISTA):
+   1) recusa em Play, compilando, com .PARAR_MEMORIA, sem a trava ("RODADA_b22" ou "T26" em tools/.trava_unity/dono.txt),
+      com cena suja aberta, com livre do PC < 14 GB (GlobalMemoryStatusEx = o FreePhysicalMemory do p05_fonte.sh) ou disco < 2 GB;
+   2) abre a fonte (OpenSceneMode.Single, como o p05_abrir.cs); se o livre cair abaixo de 4 GB (guarda do p05_fonte.sh), descarta;
+   3) CENSO antes: GameObject e componentes por tipo;
+   4) acha as Casa_*_EscadaMao_<id> com ancestral Vila_Casas; mesmas recusas do b20. Tem de dar 89 escadas / 85 com caixa / 4
+      recusadas / 0 com outro colisor, sem plano ou sem malha — outro número = NÃO grava;
+   5) CÓPIA: ReeloCity.unity e .meta -> tools/pedidos_2026-11-22/rodada_b22_resultados/fonte_antes/ReeloCity_<aaaammdd_hhmmss>.unity(.meta),
+      com tamanho e md5 conferidos contra o original. Falhou = descarta sem salvar. (O desfazer copia para fonte_antes_desfazer/.)
+   6) cria as 170 caixas; CENSO depois: a diferença tem de ser SÓ GameObject +170, Transform +170, BoxCollider +170
+      (o Transform é inevitável: todo GameObject tem um). Qualquer outra diferença = descarta sem salvar;
+   7) salva; conta "m_Name: T26_ColisorEscada" no arquivo gravado (tem de ser 170); grava md5 antes/depois e os tempos;
+   8) volta à cena que estava aberta (ou à Abertura). Descartar = OpenScene(Single) por script, que não pergunta (p05_descartar.cs).
+  Saída: rodada_b22_resultados/t26_escada_fonte_{,aplicar_,desfazer_}saida.txt (censo antes, uma linha por escada, a diferença).
+  Desfazer: remove só os filhos "T26_ColisorEscada" de pai Casa_*_EscadaMao_<id> em Vila_Casas; censo tem de dar só -k nos 3 tipos;
+  confere 0 no arquivo. Último recurso (Unity FECHADO): copiar de volta o .unity e o .meta de fonte_antes/.
+  Diferença possível fonte x Perto_*: a camada das caixas vem de um raio até a parede atrás; na fonte a cidade inteira está
+  carregada, nas Perto_* só a cena do setor — a camada pode sair diferente ("mantida" x "raio:..."). Sai escrito nas duas saídas.
+
+======================================================================
+3. TEMPO E MEMÓRIA (número da outra sessão, não medido por mim)
+----------------------------------------------------------------------
+  Fonte: tools/pedidos_2026-11-23/p05_postes_fios/RODADA_24-11.md seção 3 (medido 23/11 15:48-15:50):
+     abrir a fonte leva o Unity a 9,5-9,9 GB + 1,5-1,6 GB dos 2 auxiliares; "mínimo 14 GB livres por cerca de 12 min:
+     abrir 3 min, aplicar e gravar 5 min, fechar e reiniciar 3 min".
+  Rodada inteira, com os tempos medidos no b21 (RODADA_b21_andamento.txt: Unity pronto em 47 s; entrar em Play ~95 s; subida ~60 s;
+  aplicar Perto_* 31 s; desfazer Perto_* 13 s):
+     abrir Unity 1 | A (Play + subida antes) 3 | reiniciar 2 | B fonte 8 + Perto_* 0,5 | reiniciar 2 | C (Play + subida depois) 3
+     | F fechar 1   = ~20,5 min  -> TETO_TOTAL = 1500 s (25 min) até entrar na F; TETO_PLAY = 600 s.
+     Se a F desfizer: reiniciar 2 + fonte 8 + Perto_* 0,5 = +10,5 min -> até ~36 min no pior caso.
+  Memória: o .cs recusa abaixo de 14 GB; o rodada_b22.sh só chama com >= 15 GB (LIVRE_FONTE) e o Unity RECÉM-ABERTO. Conta: abrir a
+  fonte custa ~7,7 GB a mais que o Unity ocioso (9,9 + 1,6 - 3,8 medido no b21 às 20:50, livre 19,1 GB) -> de 15 sobra ~7,3 GB,
+  acima da guarda de 6,5. Por isso há 2 reinícios do Unity (antes de abrir a fonte e antes do Play "depois").
+  ATENÇÃO: com exatos 14 GB sobrariam ~6,3 GB — a guarda de 6,5 dispararia no meio. Às 21:08 a vigia marcava 11,6 GB livres com o
+  Unity da outra sessão em 14,2 GB: com o Unity recém-aberto deve haver ~19 GB (como às 20:50), mas isso só se vê na hora.
+
+======================================================================
+4. USO
+----------------------------------------------------------------------
+  Trava: tools/.trava_unity/dono.txt contendo "RODADA_b22" (ex.: "RODADA_b22 — T26 escadas fonte — 24/11 HH:MM").
+  Rodada inteira (primeiro plano):
+     bash "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b22_escada_fonte/rodada_b22.sh"
+     opções: --seco | --so-etapas B,C (usa o "antes" já em rodada_b22_resultados/escada_subida_antes.txt)
+  Avulsos (fora do Play, Unity recém-aberto, trava com "RODADA_b22" ou "T26"; timeout 900 — 600 pode não bastar para 3 + 5 min):
+     bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b22_escada_fonte/t26_escada_fonte.cs" 900
+     bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b22_escada_fonte/t26_escada_fonte_aplicar.cs" 900
+     bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b22_escada_fonte/t26_escada_fonte_desfazer.cs" 900
+  Recompilar depois de editar t26_escada_fonte.cs:  [ ! -e "D:/Pipa Verse/Pipa-Verse/tools/.PARAR_MEMORIA" ] && python compilar.py
+  Andamento: tools/pedidos_2026-11-22/RODADA_b22_andamento.txt. Resultados: tools/pedidos_2026-11-22/rodada_b22_resultados/.
+
+======================================================================
+5. O QUE CADA ETAPA DO rodada_b22.sh PROVA
+----------------------------------------------------------------------
+  antes de abrir: trava nossa; sem .PARAR_MEMORIA/.janela_blender; save = cópia 5e2f; livre > 6,5; 0 caixas no disco (fonte e Gerado).
+  A  Play -> b21/t26_escada_subida.cs "antes" nas 4027 e 4086: a subida SEM colisor (referência). Só vale se caixas = 0 nas linhas DADO.
+  B  Unity reiniciado, livre >= 15 GB: fonte (FONTE_APLICAR OK + caixas no arquivo) e SÓ ENTÃO Perto_* (b20_escada). Prova: censo
+     +170/+170/+170 e mais nada; 170 no arquivo; md5 antes/depois. Fonte não gravou = Perto_* não aplicadas (ficam iguais).
+  C  Unity reiniciado, Play -> subida "depois". PROVA = terminou + em TODAS as escadas caixas > 0 e menor distância cápsula x caixa
+     > 0 + comparar.py (depois PASSOU, alturas ± 2 cm, tempos ± 10 %). Com prova, os colisores FICAM nos dois lugares.
+  F  sem prova: desfaz Perto_* e fonte e confere 0 no disco (grep "m_Name: T26_ColisorEscada" na ReeloCity.unity; grep -rl em
+     Assets/PipaVerse/Gerado). Fecha o Unity pela janela; QualitySettings (git checkout se mudou); cmp do save; md5 dos 4 arquivos.
+  Guardas: livre <= 6,5 GB ou .PARAR_MEMORIA -> sai do Play e fecha o Unity; cada chamada com timeout; 3 chamadas mudas = fechamento.
+  A gravação da fonte é uma chamada síncrona: fechar a janela no meio só é atendido depois de salvar ou descartar (sem diálogo).
+  O teste de subida é o do b21 sem mudança de lógica: o sed só troca o argumento, a pasta de saída (b22_escada_fonte/) e o prefixo
+  das fotos (production/qa/evidence/pedidos_2026-11-22/t26_escadas/b22_*.png).
+
+======================================================================
+6. OS DOIS MODOS DE PLAY E A GERAÇÃO DE SETORES (aviso do coordenador)
+----------------------------------------------------------------------
+  O teste não depende de qual cena está carregada: acha as caixas com Object.FindObjectsByType<BoxCollider> (todas as cenas
+  carregadas) pelo nome e a até 3 m do pé; as escadas vêm de Resources/escadas_mao.json. Vale com a cidade inteira (fonte) e com
+  núcleo + setores. Na etapa B os dois lugares recebem as caixas, então a prova da C vale em qualquer dos modos.
+  Se o P05_GERAR rodar DEPOIS desta rodada, as caixas das Perto_* passam a vir da FONTE. Lido em Editor/Cidade/CidadeSetoresCenas.cs:
+   - :47   COLISOR_VAI_JUNTO = true; :248 Separar(g, todos: malhaViaria || !COLISOR_VAI_JUNTO) -> só fica no núcleo o colisor cujo
+           nome/pai casa com ColisorFica (:76: calcada, asfalto, rua, beco, viela, grama, chao, piso, passeio, meio_fio, toldo,
+           marquise, cobertura, placa, banco). "t26_colisorescada/casa_g<n>_escadamao_<id>" não contém nenhuma: a caixa DESCE junto;
+   - :463-472 o veredito por objeto deixa passar Collider ("continue") — BoxCollider não é "componente extra";
+   - :286-291 cada colisor que desce ganha um componente ColisorSetor (a caixa regenerada terá BoxCollider + ColisorSetor; o nome
+           continua "T26_ColisorEscada" e ela continua filha da escada: o b20 desfazer e o teste continuam achando).
+  Depois da geração, o aplicar do b20 nas Perto_* responde "JÁ TEM" (não duplica). Se a geração rodar ANTES desta rodada, nada muda
+  no uso: a etapa B aplica na fonte e nas Perto_* novas.
+  NÃO conferi: ColisorSoGlobal (:169, :1060 — "malha só de colisão em todo colisor sem visual") e o corte por tamanho; se algum
+  deles mexer em BoxCollider sem Renderer, a caixa pode mudar de forma/lugar na geração. Só a geração seguida da listagem
+  (b20_escada/t26_escada_colisor.cs -> "já tinham as caixas 85") prova.
+
+======================================================================
+7. COMPILAÇÃO E ENSAIOS A SECO
+----------------------------------------------------------------------
+  24/11/2026 21:08:42 (compilar.py; csc do editor 6000.3.25f1, referências do Assembly-CSharp-Editor em Library/Bee; sem
+  .PARAR_MEMORIA; cópia em %TEMP%\t26_b22_92wn6vvf; registro em compilacao.txt):
+     t26_escada_fonte.cs: 0 erros, 0 avisos | t26_escada_fonte_aplicar.cs: 0 erros, 0 avisos | t26_escada_fonte_desfazer.cs: 0 erros, 0 avisos
+  bash -n rodada_b22.sh: 0.  rodada_b22.sh --seco: saída 0 (seco_saida.txt); com o estado de 21:08 a rodada real pararia em
+  "trava não é nossa (P07 — ângulo — 24/11 21:00)" — correto.
+
+======================================================================
+8. SÓ O UNITY PROVA / NUNCA RODOU / NÃO FIZ
+----------------------------------------------------------------------
+  - NADA daqui rodou no Unity: abrir e salvar a fonte, o P/Invoke GlobalMemoryStatusEx dentro do editor, o censo, a cópia, o raio da
+    camada na cena inteira, a volta à Abertura. Compilar não é rodar.
+  - que a fonte dá mesmo 89 / 85 / 4 (previsão das Perto_*; se der outro número o aplicar recusa e a rodada termina sem gravar nada).
+    Recomendo rodar ANTES a listagem avulsa (t26_escada_fonte.cs), se houver janela: custa os mesmos ~3 min de abrir, sem salvar.
+  - tempo e memória reais de abrir/salvar (uso o número da outra sessão) e se o timeout de 900 s basta;
+  - que o Unity reabre sem reimportar por muito tempo depois de a fonte mudar (150 MB);
+  - que as caixas aparecem no Play (caixas > 0) e que a subida fica igual — é a etapa C;
+  - a rabiola na mão-francesa da 4027 (caso w1_V-45) não está nesta rodada;
+  - a regeneração de setores levando as caixas (item 6: lido no código, não executado);
+  - gravar a fonte deixa a ReeloCity.unity modificada no git (150 MB): NÃO faço commit dela — decisão do coordenador;
+  - se a rodada parar entre a fonte gravada e a prova (queda do PC), a fonte fica com caixas sem prova: a conferência inicial da
+    próxima rodada recusa ("já há T26_ColisorEscada no disco") e o desfazer avulso resolve;
+  - não medi o custo dos 170 BoxCollider a mais na fonte.

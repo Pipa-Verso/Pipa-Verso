@@ -1,0 +1,44 @@
+[25/11 07:06:55 +0s] == RODADA_b29 início (CONTATO IMPOSTO na escada 4027, com e sem caixas: etapas C + F), teto 330s, Play 270s, SECO: nada é executado | vigia: 25/11 07:06:51 livre=13,5GB commit=46% cpu=7% gpu(mem,temp,uso,W)=3426,40,29,14.97 top=[Unity:10,9 claude:1,1 claude:0,9]
+  (seco) com o estado de AGORA a rodada pararia aqui: trava não é nossa (dono.txt: P07 — PELE_BRACO_3 — 25/11 06:55);
+[25/11 07:06:58 +3s] == ETAPA C: contato imposto na escada 4027 — patches do teste (lote -> fotos -> contato), Play, jogador em frente à escada (ir -8.5 8.0), teste 'b29'
+[25/11 07:06:58 +3s]   VEREDITO: sem caixas entra > 0 mm e com caixas 0 = ESCADA PROTEGE; nem sem caixas entra = SEM DEFEITO OBSERVADO; com caixas ainda entra = CAIXA NÃO RESOLVE (topo/meio); caso que não chega a 50 mm da malha = SEM CONTATO
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/lote.py --aplicar
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b23_fotos/fotos.py --aplicar
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b29_escada_contato/contato.py --aplicar
+    + mv medidas/b29_log.txt medidas/b29_casos.csv -> rodada_b29_resultados/*_anterior_HHMMSS (se existirem)
+    + echo "4027" > tools/.t26_contato.txt
+[25/11 07:06:59 +4s] abrindo o Unity -force-d3d11
+    + "/c/Program Files/Unity/Hub/Editor/6000.3.25f1/Editor/Unity.exe" -projectPath "D:/Pipa Verse/Pipa-Verse/PipaVerse-Unity63" -force-d3d11 &
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[25/11 07:06:59 +4s] Unity pronto (SECO), 'error CS' no Editor.log: 0 | 25/11 07:06:57 livre=13,4GB commit=46% cpu=19% gpu(mem,temp,uso,W)=3426,40,29,14.30 top=[Unity:10,9 claude:1,2 claude:0,9]
+[25/11 07:06:59 +4s] entrando no Play (sem gravar) | 25/11 07:06:57 livre=13,4GB commit=46% cpu=19% gpu(mem,temp,uso,W)=3426,40,29,14.30 top=[Unity:10,9 claude:1,2 claude:0,9]
+    + timeout 70 bash tools/rs.sh "sem_gravar.cs" 30
+    + timeout 70 bash tools/rs.sh "play_on.cs" 30
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_entrar_cidade.cs" 40
+    + timeout 80 bash tools/rs.sh "continuar_sem_gravar.cs" 40
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+[25/11 07:06:59 +4s] no Play, cidade, modo livre (SECO) | 25/11 07:06:57 livre=13,4GB commit=46% cpu=19% gpu(mem,temp,uso,W)=3426,40,29,14.30 top=[Unity:10,9 claude:1,2 claude:0,9]
+    + timeout 70 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/t26_play_leve.cs" 30
+[25/11 07:06:59 +5s] play leve: SECO
+    + bash t26_pipa_parede/rodar.sh "ir -8.5 8.0" 60
+[25/11 07:07:00 +5s] jogador em frente à escada (ir -8.5 8.0)
+    + timeout 100 bash t26_pipa_parede/rodar.sh b29 60 ; o teste espera os setores (3 a 30 s), roda a fase 'com' (7 s + 6 fotos), desliga as caixas da 4027 no Play, roda a fase 'sem' (7 s + 6 fotos), religa ; espera '^fim:' em medidas/b29_log.txt (até o teto)
+    + timeout 80 bash tools/rs.sh "parar_play.cs" 40
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[25/11 07:07:00 +5s] saiu do Play: SECO | 25/11 07:06:57 livre=13,4GB commit=46% cpu=19% gpu(mem,temp,uso,W)=3426,40,29,14.30 top=[Unity:10,9 claude:1,2 claude:0,9]
+[25/11 07:07:00 +5s] Play somado: 1s de 270s
+    + cp medidas/b29_log.txt rodada_b29_resultados/ ; python b29_escada_contato/criterio.py rodada_b29_resultados/b29_log.txt 4027 > rodada_b29_resultados/criterio.txt
+[25/11 07:07:00 +5s] == ETAPA F: fechar
+[25/11 07:07:00 +5s] desfazendo os patches do teste (contato -> fotos -> lote)
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b29_escada_contato/contato.py --desfazer
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b23_fotos/fotos.py --desfazer
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/lote.py --desfazer
+    + : > tools/.t26_contato.txt (esvazia)
+[25/11 07:07:01 +6s] fechando o Unity pela janela (foi esta rodada que abriu)
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+    + git -C "D:/Pipa Verse/Pipa-Verse" diff --quiet -- PipaVerse-Unity63/ProjectSettings/QualitySettings.asset || git -C "D:/Pipa Verse/Pipa-Verse" checkout -- PipaVerse-Unity63/ProjectSettings/QualitySettings.asset
+    + cmp save x save_b19/jogador_eduardo_5e2f.json ; md5sum tools/ue/rs/t26_teste.cs = d35f157f31c65a0fb646fc325f1b2ffa ; cenas com T26_ColisorEscada = 15 (não muda)

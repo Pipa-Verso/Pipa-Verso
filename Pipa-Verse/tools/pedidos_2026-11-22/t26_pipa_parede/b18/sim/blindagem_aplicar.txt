@@ -1,0 +1,23 @@
+BLINDAGEM DO aplicar.py (24/11/2026 11:13) â€” md5 na ordem Pipa.cs CaudaFisica.cs PipaParede.cs t26_teste.cs
+arquivos reais antes dos testes: 0ba02eacba5d93877cc348c128f3c556 f93e3085d8fc8dc0fdf36a1a0d1e83a5 c0c8a6af70e77946194fe64cfb4081a5 f41e98c6263c2edd53b96252012dd7f0 
+copia antes dos testes:          0ba02eacba5d93877cc348c128f3c556 f93e3085d8fc8dc0fdf36a1a0d1e83a5 c0c8a6af70e77946194fe64cfb4081a5 f41e98c6263c2edd53b96252012dd7f0 
+1. sem argumento                          -> codigo 2 (esperado 2)
+2. --help                                 -> codigo 2 (esperado 2)
+3. -h --copia PASTA                       -> codigo 2 (esperado 2)
+4. --aplicr (erro de digitacao) --copia   -> codigo 2 (esperado 2)
+5. so --copia PASTA (sem modo)            -> codigo 2 (esperado 2)
+6. dois modos juntos                      -> codigo 2 (esperado 2)
+   copia igual depois dos casos 1-6: SIM
+   arquivos reais iguais depois dos casos 1-6: SIM
+   trava agora: P09 animais flutuando â€” 24/11 10:20 
+RECUSADO: --aplicar sem a trava do Unity desta rodada (D:\Pipa Verse\Pipa-Verse\tools\.trava_unity\dono.txt é de outro dono: P09 animais flutuando — 24/11 10:20
+7. --aplicar nos arquivos reais sem a trava -> codigo 3 (esperado 3)
+8. --desfazer nos arquivos reais sem a trava -> codigo 3 (esperado 3)
+   arquivos reais iguais depois dos casos 7-8: SIM
+9. --conferir (so leitura)                -> codigo 0 (esperado 0)
+10. --aplicar --copia PASTA               -> codigo 0 (esperado 0)
+   copia depois de aplicar:      04a0b93b36377762f09a7291d2254589 330513cf4fd087f3d9b102b9fab1c34e cec701906c93cf7cb1b6337e0a4baf26 9a95dd357b6a43c4eee9758b32b6ab06 
+11. --desfazer --copia PASTA              -> codigo 0 (esperado 0)
+   copia depois do --desfazer:   0ba02eacba5d93877cc348c128f3c556 f93e3085d8fc8dc0fdf36a1a0d1e83a5 c0c8a6af70e77946194fe64cfb4081a5 f41e98c6263c2edd53b96252012dd7f0 
+   md5 depois do --desfazer = md5 de antes nos 4 arquivos (comparado): SIM
+   arquivos reais iguais no fim: SIM

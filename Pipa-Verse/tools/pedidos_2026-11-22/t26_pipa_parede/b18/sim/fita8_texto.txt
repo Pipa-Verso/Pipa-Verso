@@ -1,0 +1,8 @@
+  NADA aplicado no Assets; Unity não foi aberto. rev6c = cápsula por osso + pose de partida refeita SÓ se a conferência acha vértice
+  dentro + cauda oculta enquanto não há pose provada (no máximo 30 quadros). ms = consultas × 1,9 µs (medida do projeto, Profiler:
+  133 ms / 70 812 Physics.Raycast; fora do Unity não dá para medir; o ms real sai no log da cq12).
+  QUEDAS e FRESTAS: 0,00 mm em TODOS os quadros, quadro 0 incluído, também nos teleportes e na quina fechada (ver linhas).
+  FORA DO ALVO nesta variante (corrigido na rev6d, bloco acima): o QUADRO 0 de quem nasce atravessado ou perto de muro custava
+  367 a 720 consultas (0,70 a 1,37 ms, uma vez por teleporte) — prova da partida + pose refeita + conferência sem orçamento comum.
+  Depois do quadro 0: pior 240 consultas (0,46 ms); parados <= 1,7% dos quadros, nunca 2 seguidos.
+  PARADAS e QUINAS (não usam a pose de partida: valem também para a rev6d): linhas abaixo.

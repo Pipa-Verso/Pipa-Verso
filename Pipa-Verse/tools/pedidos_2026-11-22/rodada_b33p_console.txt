@@ -1,0 +1,65 @@
+[25/11 09:58:21 +0s] === RODADA_b33 (patch): C coleta (teto 340 s) -> S simulador (teto 60 s) -> P patch b33 (teto 420 s)
+[25/11 09:58:21 +0s] === ETAPA P — patch b33 (pouso geométrico) + teste + lote + fotos; desfaz tudo no fim
+[25/11 09:58:22 +1s] == RODADA_b33 início (fita com a correção b33: lote "M teto=13000", teste b33; teto 420s, Play 340s) | vigia: 25/11 09:58:17 livre=19,3GB commit=35% cpu=21% gpu(mem,temp,uso,W)=1264,49,17,16.73 top=[claude:1,2 claude:0,9 MsMpEng:0,7]
+[25/11 09:58:22 +1s] estimativa (tempos medidos em 24–25/11): aplicar 5 s + abrir/compilar 60 s + entrar no Play 99 s + play leve/Vila 25 s + teste dos 16 casos M ~75 s + sair/fechar/desfazer 20 s = ~285 s (4 min 45 s) de 480 s
+[25/11 09:58:22 +1s] md5 do COMEÇO: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5(original); PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs d35f157f31c65a0fb646fc325f1b2ffa;
+[25/11 09:58:22 +2s] ponto de partida: DIFERENTE dos originais (outra rodada deixou algo aplicado): aplico só o que falta e devolvo a ESTES md5
+[25/11 09:58:23 +2s] conferido: trava nossa, sem .PARAR_MEMORIA/.janela_blender, save 5e2f idêntico à cópia, livre 19.3 GB
+[25/11 09:58:23 +2s] cópia de segurança dos 4 arquivos do começo: D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/rodada_b33_resultados/inicio_095823
+[25/11 09:58:23 +2s] == APLICAR (fecha o Unity se estiver aberto; aplica só o que falta)
+[25/11 09:58:25 +4s]   aplicado b33 (b33_fita/aplicar.py ): 04a0b93b36377762f09a7291d2254589 876cec975364c3f8962a34cfd789fdd9 37c93f2bf18241a9fbf57058715fc782 ea049b655c3a9c8656b092e2376f5bad
+[25/11 09:58:26 +5s]   aplicado lote (b20/lote.py ): 04a0b93b36377762f09a7291d2254589 876cec975364c3f8962a34cfd789fdd9 37c93f2bf18241a9fbf57058715fc782 1879c0c0a9abea240649a1b05bcae453
+[25/11 09:58:27 +6s]   aplicado fotos (b23_fotos/fotos.py ): 04a0b93b36377762f09a7291d2254589 876cec975364c3f8962a34cfd789fdd9 37c93f2bf18241a9fbf57058715fc782 784add071deb7ab3971881f80d2d6716
+[25/11 09:58:28 +7s] tudo aplicado [b33 lote fotos]: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs 876cec975364c3f8962a34cfd789fdd9; PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs 784add071deb7ab3971881f80d2d6716;
+[25/11 09:58:29 +8s] abrindo o Unity -force-d3d11
+[25/11 09:59:14 +53s] Unity pronto ("result":"play=False compilando=False"), 'error CS' no Editor.log: 0 | 25/11 09:59:14 livre=14,3GB commit=44% cpu=15% gpu(mem,temp,uso,W)=1612,49,7,25.73 top=[Unity:4,1 dotnet:1,3 claude:1,2]
+[25/11 09:59:15 +54s] editor aberto: 14.3 GB livres (>= 10): entro no Play
+[25/11 09:59:15 +54s] entrando no Play (sem gravar) | 25/11 09:59:14 livre=14,3GB commit=44% cpu=15% gpu(mem,temp,uso,W)=1612,49,7,25.73 top=[Unity:4,1 dotnet:1,3 claude:1,2]
+[25/11 10:00:50 +149s] no Play, cidade, modo livre ("result":"antes emPrologo=False EmMissao=False EmCena=False dialogo=False | depois livre=True caes=True fase=Livre") | 25/11 10:00:48 livre=10,1GB commit=57% cpu=77% gpu(mem,temp,uso,W)=4162,50,17,19.32 top=[Unity:11,0 dotnet:1,3 claude:1,2]
+[25/11 10:00:51 +150s] play leve: "result":"25/11/2026 10:00:50 PLAY LEVE: nível do streaming 0 -> 0; sem anel longe True; visão 50 m; médio 110 m; reservado pelo Unity 4733 MB |   desligado PipaVerse.TrafegoCidade em TrafegoCidade |   componentes desligados: 1 | "
+[25/11 10:02:06 +225s] teste b33: 193 linhas no log; casos M com linha "b33 pouso": 16 (esperado 16); já dormindo na hora da medida: 0; erros b33: 0
+[25/11 10:02:06 +225s]   b23 setores: carregamento parado aos 3,0 s — cenas carregadas 29 (Perto_ 21, Medio_ 7; CenasSetores.Carregadas 28), pendentes 0, ProntoEm(60 m) True, segurando False, chão sob o jogador True; jogador em (4.84,-0.08,52.04)
+[25/11 10:02:06 +225s]   b23 setores: cenas: ReeloCity Perto_-1_0 Perto_0_0 Perto_0_1 Perto_1_0 Perto_2_4 Perto_6_3 Perto_10_1 Perto_10_4 Perto_10_8 Perto_10_9 Perto_16_5 Perto_-1_1 Perto_-2_0 Perto_-2_3 Perto_-2_-1 Perto_1_1 Perto_0_2 Perto_-2_1 Perto_-1_2 Perto_-1_-1 Perto_0_-1 Medio_-1_0 Medio_0_0 Medio_-1_-1
+[25/11 10:02:06 +225s]   b23 setores: parede 0: IGUAL à da rodada b19 — agora Perto_0_0/Platibanda_G82_Oeste em (17.79,12.00,39.09); era Platibanda_G82_Oeste em (17.79,12.00,39.09) (0,00 m, nome igual)
+[25/11 10:02:06 +225s]   b23 setores: parede 1: IGUAL à da rodada b19 — agora Perto_-1_0/Casa_G88_Laje em (-14.15,12.00,26.39); era Casa_G88_Laje em (-14.15,12.00,26.39) (0,00 m, nome igual)
+[25/11 10:02:06 +225s]   b23 setores: parede 2: IGUAL à da rodada b19 — agora Perto_0_1/Casa_G122_Laje em (8.85,5.92,53.11); era Casa_G122_Laje em (8.85,5.92,53.11) (0,00 m, nome igual)
+[25/11 10:02:06 +225s]   b23 setores: parede 3: IGUAL à da rodada b19 — agora Perto_0_0/Casa_G63_Laje em (4.84,12.00,5.59); era Casa_G63_Laje em (4.84,12.00,5.59) (0,00 m, nome igual)
+[25/11 10:02:07 +226s]   b23 setores: as 4 paredes são as da rodada b19, na mesma ordem: os ids do lote (w0_ = Platibanda_G82_Oeste/poste, w1_ = Casa_G88_Laje, w2_ = Casa_G122_Laje/borda do patamar) valem
+[25/11 10:02:07 +226s]   RESUMO b19 penetração: FITA (casos M: 16) máx no colisor 96 mm, na malha desenhada 96 mm; LAÇO (casos C e V: 0) no colisor 0 mm, na malha desenhada 0 mm; malhas puladas por forceRenderingOff: 79056
+[25/11 10:02:07 +226s]   fim: ok; casos 16, com malha dentro no fim: 15
+[25/11 10:02:07 +226s]   RESUMO b33 regra: casos com cauda 16; já dormindo na hora da medida 0 (os outros precisaram de 3042 passos extras; não dormiram: 0); trechos pousados pela regra nova 419 de 448; sem chão (só conferidos) 19; sem lugar 10; empurrados para fora 44; AINDA dentro pela conferência 0; acordou 0 vez(es); malhas sem pesos legíveis 0
+[25/11 10:02:07 +226s]   RESUMO b33 medida: penetração máx no colisor 95,6 mm, na malha desenhada 95,6 mm; ossos com chão embaixo (<= 0,3 m): 429, com a pele a <= 8 mm: 39 (9,1%), DENTRO (não contam): 0, pior folga 178 mm; pior trecho esticado/encolhido 73,7%
+[25/11 10:02:07 +226s]   RESUMO b33 custo (LateUpdate da cauda, pipa caída): solta 0,354 ms por quadro em 333 quadros; pousando 0,000 ms em 0; dormindo 0,000 ms em 0
+[25/11 10:02:07 +226s]   VEREDITO b33: NÃO PASSA (critério: 0 mm dentro no colisor e na malha desenhada, nenhum trecho DENTRO, >= 95% dos ossos com chão embaixo com a pele a <= 8 mm, trecho sem esticar/encolher mais de 5%, todas as caudas dormindo)
+[25/11 10:02:07 +227s] RESUMO b33 regra: casos com cauda 16; já dormindo na hora da medida 0 (os outros precisaram de 3042 passos extras; não dormiram: 0); trechos pousados pela regra nova 419 de 448; sem chão (só conferidos) 19; sem lugar 10; empurrados para fora 44; AINDA dentro pela conferência 0; acordou 0 vez(es); malhas sem pesos legíveis 0
+[25/11 10:02:08 +227s] RESUMO b33 medida: penetração máx no colisor 95,6 mm, na malha desenhada 95,6 mm; ossos com chão embaixo (<= 0,3 m): 429, com a pele a <= 8 mm: 39 (9,1%), DENTRO (não contam): 0, pior folga 178 mm; pior trecho esticado/encolhido 73,7%
+[25/11 10:02:08 +227s] RESUMO b33 custo (LateUpdate da cauda, pipa caída): solta 0,354 ms por quadro em 333 quadros; pousando 0,000 ms em 0; dormindo 0,000 ms em 0
+[25/11 10:02:08 +227s] RESUMO b19 penetração: FITA (casos M: 16) máx no colisor 96 mm, na malha desenhada 96 mm; LAÇO (casos C e V: 0) no colisor 0 mm, na malha desenhada 0 mm; malhas puladas por forceRenderingOff: 79056
+[25/11 10:02:08 +227s] VEREDITO b33: NÃO PASSA (critério: 0 mm dentro no colisor e na malha desenhada, nenhum trecho DENTRO, >= 95% dos ossos com chão embaixo com a pele a <= 8 mm, trecho sem esticar/encolher mais de 5%, todas as caudas dormindo)
+[25/11 10:02:09 +228s] caso em que a fita ORIGINAL entra — w3_Mdesc: penetração corpo queda 0 mm, fim corpo 0 / cauda 34 / linha 0 mm; contra a malha desenhada (52 malhas): corpo 0 / cauda 34 mm | trechos pousados pela regra nova: 28 de 28; sem chão a <= 0,3 m (só conferidos): 0; sem lugar (ficaram como o resolvedor deixou): 0; empurrados para fora pela conferência: 3; AINDA dentro pela conferência: 0; consultas de física do pouso: 1468; dormindo: 
+[25/11 10:02:09 +228s] caso em que a fita ORIGINAL entra — w1_M-45: penetração corpo queda 0 mm, fim corpo 0 / cauda 34 / linha 0 mm; contra a malha desenhada (38 malhas): corpo 0 / cauda 34 mm | trechos pousados pela regra nova: 28 de 28; sem chão a <= 0,3 m (só conferidos): 0; sem lugar (ficaram como o resolvedor deixou): 0; empurrados para fora pela conferência: 1; AINDA dentro pela conferência: 0; consultas de física do pouso: 1420; dormindo: 
+[25/11 10:02:10 +229s] == FECHAR
+[25/11 10:02:16 +235s] saiu do Play: "result":"play=False compilando=False" | 25/11 10:02:10 livre=10,1GB commit=56% cpu=93% gpu(mem,temp,uso,W)=4206,49,21,18.88 top=[Unity:11,3 claude:1,2 dotnet:1,1]
+[25/11 10:02:16 +235s] Play somado: 179s de 340s
+[25/11 10:02:16 +235s] fechando o Unity pela janela
+[25/11 10:02:27 +246s] desfazendo o que esta chamada aplicou, na ordem inversa de [b33 lote fotos], Unity fechado
+[25/11 10:02:27 +246s]   desfeito fotos: desfeito D:\Pipa Verse\Pipa-Verse\tools\ue\rs\t26_teste.cs -> md5 1879c0c0a9abea240649a1b05bcae453 (igual ao de antes)
+[25/11 10:02:28 +247s]   desfeito lote: desfeito D:\Pipa Verse\Pipa-Verse\tools\ue\rs\t26_teste.cs -> md5 ea049b655c3a9c8656b092e2376f5bad (igual ao de antes)
+[25/11 10:02:28 +247s]   desfeito b33: desfeito D:\Pipa Verse\Pipa-Verse\tools\ue\rs\t26_teste.cs -> md5 d35f157f31c65a0fb646fc325f1b2ffa (igual ao de antes)
+[25/11 10:02:28 +247s] tools/.t26_lote.txt devolvido (0 bytes)
+warning: in the working copy of 'PipaVerse-Unity63/ProjectSettings/QualitySettings.asset', LF will be replaced by CRLF the next time Git touches it
+[25/11 10:02:31 +250s] QualitySettings.asset tinha mudado: restaurado com git checkout
+[25/11 10:02:31 +250s] save: idêntico à cópia 5e2f
+[25/11 10:02:31 +250s] md5 conferidos = os do COMEÇO desta chamada: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5(original); PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs d35f157f31c65a0fb646fc325f1b2ffa;
+[25/11 10:02:32 +251s] == RESUMO RODADA_b33: total 251s, Play 179s | mediu: sim (16 casos M com linha b33 pouso) | pendência: não
+  - teste b33: 193 linhas no log; casos M com linha "b33 pouso": 16 (esperado 16); já dormindo na hora da medida: 0; erros b33: 0
+  - RESUMO b33 regra: casos com cauda 16; já dormindo na hora da medida 0 (os outros precisaram de 3042 passos extras; não dormiram: 0); trechos pousados pela regra nova 419 de 448; sem chão (só conferidos) 19; sem lugar 10; empurrados para fora 44; AINDA dentro pela conferência 0; acordou 0 vez(es); malhas sem pesos legíveis 0
+  - RESUMO b33 medida: penetração máx no colisor 95,6 mm, na malha desenhada 95,6 mm; ossos com chão embaixo (<= 0,3 m): 429, com a pele a <= 8 mm: 39 (9,1%), DENTRO (não contam): 0, pior folga 178 mm; pior trecho esticado/encolhido 73,7%
+  - RESUMO b33 custo (LateUpdate da cauda, pipa caída): solta 0,354 ms por quadro em 333 quadros; pousando 0,000 ms em 0; dormindo 0,000 ms em 0
+  - RESUMO b19 penetração: FITA (casos M: 16) máx no colisor 96 mm, na malha desenhada 96 mm; LAÇO (casos C e V: 0) no colisor 0 mm, na malha desenhada 0 mm; malhas puladas por forceRenderingOff: 79056
+  - VEREDITO b33: NÃO PASSA (critério: 0 mm dentro no colisor e na malha desenhada, nenhum trecho DENTRO, >= 95% dos ossos com chão embaixo com a pele a <= 8 mm, trecho sem esticar/encolher mais de 5%, todas as caudas dormindo)
+  - caso em que a fita ORIGINAL entra — w3_Mdesc: penetração corpo queda 0 mm, fim corpo 0 / cauda 34 / linha 0 mm; contra a malha desenhada (52 malhas): corpo 0 / cauda 34 mm | trechos pousados pela regra nova: 28 de 28; sem chão a <= 0,3 m (só conferidos): 0; sem lugar (ficaram como o resolvedor deixou): 0; empurrados para fora pela conferência: 3; AINDA dentro pela conferência: 0; consultas de física do pouso: 1468; dormindo: 
+  - caso em que a fita ORIGINAL entra — w1_M-45: penetração corpo queda 0 mm, fim corpo 0 / cauda 34 / linha 0 mm; contra a malha desenhada (38 malhas): corpo 0 / cauda 34 mm | trechos pousados pela regra nova: 28 de 28; sem chão a <= 0,3 m (só conferidos): 0; sem lugar (ficaram como o resolvedor deixou): 0; empurrados para fora pela conferência: 1; AINDA dentro pela conferência: 0; consultas de física do pouso: 1420; dormindo: 
+  - QualitySettings.asset tinha mudado: restaurado com git checkout
+[25/11 10:02:32 +251s] resultados em D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/rodada_b33_resultados (b33_log.txt, b33_casos.csv, inicio_*/ = os 4 arquivos do começo, vigia_durante.txt); fotos em production/qa/evidence/pedidos_2026-11-22/t26_pipa_parede/
+[25/11 10:02:32 +251s] === RODADA_b33 fim: etapa P com código 0; total 251 s. Ler em rodada_b33_resultados/b33_log.txt: RESUMO b33 regra / medida / custo e VEREDITO b33. Nada ficou aplicado; se PASSA, aplicar depois com o Unity fechado: python b33_fita/aplicar.py --aplicar

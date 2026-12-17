@@ -1,0 +1,107 @@
+T23 novo6 — PROVA (24/11/2026, sem Unity). Base: DIAGNOSTICO.txt desta pasta.
+O novo6 muda SÓ o teste tools/ue/rs/t23_chao_diag.cs (16 trechos). Nenhum arquivo do jogo. Aplica por cima do novo5 já aplicado.
+
+PARA QUE SERVE
+ A r18 mediu 8,1 mm no chute 1 (limite 8). O diagnóstico diz que é a fase da amostra (o pé passa a ~3,4 mm entre dois quadros de
+ tela), sem prova. A r19 com este teste mede o mínimo de verdade e responde também os dois pontos em aberto (aviso "[golpe DEPOIS
+ da reação no mesmo quadro]" e o 1,0 mm no quadro do acerto).
+
+O QUE O TESTE NOVO MEDE
+ 1. Quadro com 2 casas nas amostras e na linha ">>> ACERTOU" (q10,07 em vez de q10,1).
+ 2. Câmera lenta no contato: de q8,5 a q11 de cada golpe o timeScale vai de 0,12 para 0,02 e volta. Começa em q8,5 (e não q9)
+    porque fora da câmera lenta o jogo anda ~0,5 quadro de animação por quadro de tela: assim q9–q11 fica inteiro dentro dela.
+    Na parada do impacto do jogo (hit-stop: o quadro da animação não anda) volta a 0,12 para não gastar relógio.
+    Cada amostra grava o quadro de jogo (Time.frameCount) e o resumo diz "N amostras em M quadros de jogo" — se N < M, avisa.
+    NÃO MUDA O GOLPE: o passo (CorpoLuta.PassoNoChao) é calculado no Golpes.Comecar -> EscolherAlvo (Golpes.cs:235 e :125), no
+    começo do golpe, antes de q8,5; a pose é função do tempo do golpe (Golpes.cs:388–394) e o tempo do morador deitado é tempo de
+    jogo (ReacaoNpc.cs:109). timeScale só muda quantos quadros de tela cabem em cada quadro da animação. O 0,12 que o teste já
+    punha no 1º clique continua igual; fora do trecho lento nada mudou.
+ 3. Por golpe, no fim: MÍNIMO VERDADEIRO pé×corpo (menor amostra de q7 a q13) e o quadro dele; mínimo interpolado (parábola pelas
+    3 amostras em volta); folga no quadro do ACERTO (campo Golpes.acertou — vale para os 7 golpes; a linha antiga ">>> ACERTOU" só
+    sai quando a vida cai, e na r18 só caiu no 1º); folga prevista pelo passo; pé dentro do corpo (máximo); deitado em todas as
+    amostras; ms do passo do jogo e com que mapa saiu.
+ 4. ORDEM (aviso "[golpe DEPOIS ...]"): em cada clique direto do teste, no mesmo instante do passo: se a reação do morador já tinha
+    rodado naquele quadro (confQuadro × Time.frameCount), distância e ângulo entre a pose conferida (confPos/confRot) e o quadril
+    real, e entre o referencial do mapa (prepQuadril/prepRot) e o quadril real. No resumo: lista dos golpes com o aviso × lista
+    dos golpes clicados direto pelo teste.
+    Hipótese que a r19 confirma ou derruba (lida no código, não medida): o clique do teste sai do EditorApplication.update, fora
+    do Update do jogo e depois do ReacaoNpc daquele quadro — por isso o aviso. No jogo o clique sai do Jogo.Update (ordem 0),
+    antes do ReacaoNpc (ordem 10). Bate com a r18: aviso nos golpes 1 e 4 (cliques diretos), sem aviso nos 2 e 3 (fila, dentro
+    do Golpes.Update). Se as duas listas saírem iguais na r19, o comentário do bloco ORDEM do CorpoLuta vale para o jogo.
+ 5. O 1,0 mm do quadro do acerto: em toda amostra de q8 a q11,5, quanto andaram desde a amostra anterior o quadril e o peito do
+    morador, o osso do pé do chute e a raiz do jogador (mm, 2 casas), a variação da folga e do quadro; e a linha
+    ">>> ACERTO do golpe N" com a folga no quadro do acerto e no anterior e as posições do quadril e do pé.
+ 6. Última linha do log: "VEREDITO <tag>: PASSA — ..." ou "VEREDITO <tag>: NÃO PASSA — motivo; motivo".
+    PASSA só se, nos 7 golpes: mínimo verdadeiro de 1,00 a 8,00 mm, pé dentro 0,0 mm, morador deitado em todas as amostras e no
+    fim; sequência igual à esperada; 1º golpe (passo do jogo) ≤ 40 ms; 1º clique não tardio (senão "a rodada não vale: repetir").
+
+SEQUÊNCIA FINAL (7 golpes, mesmo morador, uma queda só)
+   chute, chute, chute  (repetição do chute 1: cada um clicado fora da fila, depois do fim do anterior, morador deitado)
+   chute → pisão → chute → pisão  (como hoje: 1º fora da fila, 2º e 3º da fila, 4º fora da fila)
+ Não precisou cair para "3 chutes + 1 pisão": cada golpe que acerta repõe a espera deitado em 1,0 s de jogo (ReacaoNpc.cs:50) e
+ o intervalo entre impactos (≈ 0,8 s de jogo) é o mesmo que a r18 já teve do golpe 3 para o 4. O teste grava a espera que resta em
+ cada clique e avisa se estiver curta (< 0,32 s).
+ TRÊS COISAS QUE O TESTE FAZ A MAIS PARA ISSO (dizer ao ler o log):
+  a) antes dos cliques 2, 3 e 4 zera Golpes.idxChao (campo privado, por reflexão). O jogo alterna chute/pisão no mesmo deitado e só
+     recomeça no chute depois de 2,5 s; sem isso não há chute depois de chute. Não muda passo, margem nem medida.
+  b) nos golpes 1–3 NÃO força o "caminho 2" (o teste do novo5 apagava o dono do mapa e montava outro depois de cada golpe): os três
+     chutes repetidos usam o mapa que o JOGO preparou. Do golpe 4 em diante o caminho 2 forçado é medido como antes.
+  c) golpe novo é reconhecido também quando o mesmo clipe recomeça (quadro volta mais de 2); antes chute depois de chute não contava.
+ Limite de tempo do teste: 200 s -> 300 s.
+
+USO (nesta pasta) — igual ao novo5
+   python aplicar.py --conferir | --aplicar | --desfazer [--forcar]   [--copia PASTA]
+   --conferir : só leitura; código 0 se os 3 md5 de partida são os do novo5 e os 16 trechos casam 1 vez cada
+   --aplicar  : grava só tools/ue/rs/t23_chao_diag.cs; exige "T23" em tools/.trava_unity/dono.txt; Unity fora do Play
+   --desfazer : devolve o teste idêntico ao do novo5 (md5 conferido); recusa se mudou depois (--forcar para perder)
+   --copia PASTA : o mesmo numa cópia; estado em PASTA/_t23_novo6_antes; sem trava
+   sem modo / dois modos / argumento desconhecido: não grava, código 2
+ ORDEM NA RODADA r19:
+   1. python novo5/aplicar.py --aplicar      (ver AVISO abaixo)
+   2. python novo6/aplicar.py --aplicar      -> teste com md5 d9f694d9bd04b5da8fed2d257ef6c255
+   3. teste com a tag r19 (log em medidas/r19_log.txt; última linha = VEREDITO r19)
+   4. python novo6/aplicar.py --desfazer     -> teste volta a 81842360c42081d1bcaaaffa6343b485
+   5. python novo5/aplicar.py --desfazer     -> os 3 voltam a 89c421f7… / 56e851a6… / b4d6460f…
+   O --desfazer do novo5 ANTES do novo6 recusa (conferido na cópia: "mudou depois de aplicar", código 1) — é a trava certa.
+ AVISO (não é desta pasta; só leitura): existe novo5/antes/aplicado.json (22:29) com os arquivos reais já de volta ao estado de
+ antes. Assim o "novo5/aplicar.py --aplicar" recusa ("já foi aplicado (use --desfazer antes)"). Antes do passo 1, rodar
+ "python novo5/aplicar.py --desfazer" com a trava T23: ele diz "já está como antes" nos 3 e apaga esse estado velho.
+
+CONFERIDO FORA DO UNITY (24/11, 22:45–22:50; cópia nova no scratchpad: t23n6_c2)
+ md5 de ida e volta (CorpoLuta.cs | ReacaoNpc.cs | t23_chao_diag.cs):
+   cópia dos arquivos reais      89c421f78b384b72990a0040e179d7b1 | 56e851a62a3f2a7e89644fbd3af60c52 | b4d6460f71242480819943ad9d470c2a
+   novo5 --aplicar               4e9849b4f6ad5db93ac764b23569786d | d422fc56057b3c658447615ad2375ce0 | 81842360c42081d1bcaaaffa6343b485
+   novo6 --aplicar               4e9849b4f6ad5db93ac764b23569786d | d422fc56057b3c658447615ad2375ce0 | d9f694d9bd04b5da8fed2d257ef6c255
+   novo6 --desfazer              4e9849b4f6ad5db93ac764b23569786d | d422fc56057b3c658447615ad2375ce0 | 81842360c42081d1bcaaaffa6343b485
+   novo5 --desfazer              89c421f78b384b72990a0040e179d7b1 | 56e851a62a3f2a7e89644fbd3af60c52 | b4d6460f71242480819943ad9d470c2a
+ Blindagem: --conferir sobre o estado de antes do novo5 -> "o ponto de partida NÃO é o novo5 aplicado", código 1, nada gravado;
+   --conferir sobre o novo5 -> "ok: 16 edições casam", código 0, md5 do teste igual antes e depois; --aplicar duas vezes -> a 2ª
+   recusa, código 1; sem modo -> código 2. NÃO executado: --aplicar e --desfazer na raiz real (a trava era de outra tarefa).
+ Arquivos reais depois de tudo: 89c421f7… | 56e851a6… | b4d6460f… (iguais aos do começo). Nada gravado em PipaVerse-Unity63 nem
+ em tools/ue/rs.
+ COMPILAÇÃO (dotnet, 22:48, conferindo antes que tools/.PARAR_MEMORIA não existia): Assembly-CSharp-Editor com o teste da cópia
+ (novo5 + novo6): 0 Erro(s), 2 Aviso(s) — os dois CS0162 antigos (eram as linhas 26 e 27, agora 117 e 118). O projeto é o do
+ novo5 (scratchpad n5b/E/E.csproj) com os caminhos trocados; a referência Assembly-CSharp.dll é a compilada às 14:42 com o
+ CorpoLuta/ReacaoNpc do novo5. Limite: prova que o teste compila contra o jogo com o novo5 daquela hora; o que entrou no jogo
+ depois das 14:42 em outros arquivos não foi recompilado aqui.
+
+TEMPO ESTIMADO
+ Teste r18: 67 s. r19: ~1 min 50 s a 2 min 20 s (estimativa, não medido):
+   + 3 chutes a mais ............ ~18 s (na r18 um chute levou 5–8 s de relógio)
+   + câmera lenta em 7 golpes ... ~25–30 s (2,5 quadros de animação a 0,02 ≈ 4 s por golpe, contra 0,7 s)
+ Etapa inteira (abrir, compilar, Play, cidade, teste, sair): 4 min 46 s na r18 -> ~5 min 40 s a 6 min 15 s.
+ Quem espera o teste deve esperar até 300 s antes de desistir.
+ Resolução esperada da câmera lenta: ~0,07–0,09 quadro de animação entre amostras (o teste escreve o valor medido). Com a curva
+ do chute a 27–49 mm por quadro, a menor amostra fica até ~1–2 mm ACIMA do mínimo real; o "interpolado" cobre essa sobra.
+
+O QUE SÓ O UNITY PROVA (nada disto rodou)
+ - que a sequência sai mesmo chute, chute, chute, chute, pisão, chute, pisão e o morador fica deitado nos 7 (o intervalo entre
+   impactos fora da fila tem ~0,1–0,2 s de jogo de sobra; se ele levantar, o VEREDITO diz qual golpe e a rodada repete com
+   "3 chutes + 1 pisão" — trocar N_GOLPES/ESPERADA no teste);
+ - o mínimo verdadeiro do chute 1 e das repetições: ~3–4 mm fecha "era a fase da amostra"; ~8 mm diz que o pé está mesmo longe;
+ - se o aviso "[golpe DEPOIS ...]" acompanha os cliques diretos do teste, e quanto a pose conferida dista do quadril real;
+ - quem andou 1,0 mm no quadro do acerto (morador ou pé);
+ - quantos quadros de animação por amostra a câmera lenta dá de verdade, se algum quadro de jogo ficou sem amostra, e o tempo;
+ - o 1º golpe ≤ 40 ms (r18: 14,5 ms) com o mapa preparado;
+ - que a câmera lenta não muda o golpe na prática (lido no código; a folga prevista e o "passo parou" têm de sair como na r18).
+ Se o VEREDITO for PASSA, falta ainda a regra da casa: foto em zoom do contato (as fotos golpeN_*_impacto continuam saindo).

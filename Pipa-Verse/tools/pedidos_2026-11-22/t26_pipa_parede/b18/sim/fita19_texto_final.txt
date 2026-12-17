@@ -1,0 +1,55 @@
+  NADA aplicado no Assets (só --copia); Unity não foi aberto. ESTE BLOCO VALE SOBRE OS DE BAIXO. aplicar.py = REV9 (20 trechos).
+  Guardadas em antes/: aplicar_b18_rev8.py, _rev7.py, _rev6.py, _rev5.py.
+  Uso: python b18/aplicar.py --conferir && python b18/aplicar.py --aplicar (com a trava RODADA_b18/T26); depois bash rodar.sh cq12 180.
+  O t26_teste roda DUAS passadas (modo 0, depois modo 1) e grava <nome>_modos.txt com, por modo: penetração máx da cauda, folga no
+  pouso por trecho (mín/mediana/máx e quantos trechos a <= 8 mm), ms por aplicação (média e pior), quadros parados; e
+  <nome>_modo0_log.txt / <nome>_modo1_log.txt. CaudaFisica.usarLista liga/desliga a lista (padrão ligada).
+
+  O QUE A REV9 TEM (CaudaFisica.cs)
+    MODO 0 (PADRÃO NO JOGO) = raio largo: todo osso colide com raio = raio da cápsula dele + 6 mm; a cápsula fica livre (1–2 testes por osso).
+    MODO 1 = promoção + repouso: todo osso começa largo; encostado, vira FINO (raio 3 cm, pousa pela pele) — no máximo 4 finos acordados
+      ao mesmo tempo, 2 promoções por quadro; fino apoiado (empurrado pela conferência ou encostado pelo Solida) e quieto (< 8 mm por
+      quadro) há 3 quadros DORME: enquanto a física o tira menos de 8 mm do lugar provado ele volta EXATAMENTE para lá, e o osso cujos
+      vértices estão na mesma pose do último quadro provado limpo não é conferido de novo (0 consultas, tolerância zero).
+      Acorda se a raiz/pipa anda (> 0,5 mm / 0,3°), se a lista de colisores próximos muda (entrou, saiu ou andou), ou após 5 s.
+      DIFERENÇA DO PEDIDO: a tolerância de repouso é 8 mm por quadro, não 0,5 mm — com 3 mm os ossos finos NUNCA dormiam (andam 3 a
+      5 mm por quadro em repouso: a gravidade desce, a conferência devolve; sim/fita17_*). Não mexi no limiar de vento/força.
+    Pose de partida provada, cauda oculta sem prova, lista de colisores próximos, blindagem do aplicar.py: como nas rev6–rev8.
+
+  TABELA POR MODO (simulação; consultas = "consultas de cena equivalentes", caso OTIMISTA da lista: 1 de cena por quadro + cada teste
+  x nº de colisores x 0,16 — o 0,16 é ESTIMATIVA (0,3 µs / 1,9 µs); o ms real só a cq12 mede. 240 quadros por caso.)
+                                              MODO 0 (largo)                         MODO 1 (fino + repouso)
+    penetração, todos os quadros (0 incl.)    0,00 mm (15 quedas, 12 frestas)        0,00 mm (15 quedas, 12 frestas, 102 paradas, 84 quinas)
+    folga no pouso por trecho (chão plano)    0 de 28 trechos a <= 8 mm; 21 a 164 mm  17 de 28 a <= 8 mm (0,7 a 7 mm); os outros 18 a 114 mm
+      fita dobrada                            0 de 28; 21 a 161 mm                    18 de 28 (2 ossos ainda andando aos 8 s)
+      patamares 6 cm (reto / diagonal)        0 de 28                                 16 e 15 de 28
+      patamares 10 cm (reto / diagonal)       0 de 28 (reto; diagonal não saiu)       8 e 8 de 28 (parada 34 e 32 dos últimos 60 quadros)
+      fresta 25 cm "cai nela"                 não saiu                                1 de 28 (parada os 60 últimos quadros: não entra no vão)
+    quedas: consultas média / pior            86 / 365 (pior fora o quadro 0 da quina fechada: 194)   86 / 477
+    quedas: quadros parados                   0 de 3600 = 0,00%                       247 de 3600 = 6,86% (por caso 0% a 25%), maior sequência 2
+    frestas: consultas média / pior           114 / 745                              123 / 954
+    frestas: quadros parados                  75 de 2880 = 2,60%, maior sequência 14 648 de 2880 = 22,5%, maior sequência 224
+    tremor em repouso (andou no último quadro) 3,7 a 6,5 mm por quadro (sem repouso)  0,0 mm em 5 de 7 casos; 23,1 mm (fita dobrada) e 3,7 mm (patamares 10 cm reto)
+    quadro 0 dos teleportes / quina fechada   cauda oculta 1 quadro (não desenhada)   idem
+
+  CRITÉRIOS — O QUE NÃO FECHOU, POR MODO (com número)
+    MODO 0: contato <= 8 mm: NÃO (21 a 164 mm; a fita fica ~2 cm acima). Tremor < 0,1 mm: NÃO (3,7 a 6,5 mm por quadro em repouso —
+            o repouso só existe no modo 1). Pior quadro <= 260: NÃO em 4 casos (quina fechada 365 no quadro 0; frestas 10 e 20 cm
+            "cai nela" 449 e 745; fresta 25 cm "cai nela" 419; teleportes 254 a 271). Parados <= 2%: NÃO em 3 frestas "cai nela"
+            (16,2% / 7,5% com 14 seguidos / 7,5%). Nas 15 quedas: 0% parados e pior <= 194 fora o quadro 0 da quina fechada.
+    MODO 1: pior quadro <= 260: NÃO (quedas até 477; frestas até 954). Parados <= 2%: NÃO (quedas 6,86%; patamares 10–25%; frestas
+            22,5%, com 3 casos "cai nela" parados 50% a 93%, até 224 seguidos). Contato <= 8 mm: PARCIAL (8 a 18 de 28 trechos; os
+            demais ficam a 18–131 mm — não verifiquei se é a hélice apoiada nos pontos baixos ou osso preso no raio largo/apertado).
+            Tremor: fechou em 5 de 7 casos.
+    Nos dois: penetração 0,00 mm em todos os quadros: FECHOU.
+  MODO PADRÃO = 0 (largo). Por quê: nenhum modo passa em todos os critérios; pela regra combinada fica o de menor risco: 0,00 mm de
+  penetração, 0% de quadros parados nas quedas e custo mais baixo. O preço é a fita ~2 cm acima da superfície e tremendo alguns mm em
+  repouso na simulação. O modo 1 fica no código para a cq12 medir os dois com número real.
+  O QUE FARIA O MODO 1 FECHAR (não feito): repouso também para os ossos largos (tira o tremor do modo 0); promover mais devagar nos
+  patamares/frestas (os parados vêm de 4 finos acordados + vizinhos conferidos com 3–6 colisores na lista); "cai nela": osso apertado
+  não deveria ser promovido de novo.
+
+  NÃO FEITO DO PEDIDO: limiar de vento/força para acordar; ms por QUADRO no teste (o teste escreve ms por APLICAÇÃO da conferência:
+  média e pior); paradas/quinas do modo 0 e 2 tabelas por osso do modo 0 podem não ter saído quando este bloco foi gravado (ver linhas).
+  O QUE SÓ O PLAY PROVA: tudo acima contra malhas de verdade; a segunda passada do teste (Run() chamado de novo no fim da primeira)
+  nunca rodou; FindObjectsByType/forceRenderingOff/bounds; quantos colisores entram na lista na cidade.

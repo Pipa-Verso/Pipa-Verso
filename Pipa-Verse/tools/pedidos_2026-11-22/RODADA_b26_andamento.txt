@@ -1,0 +1,32 @@
+[25/11 06:43:39 +0s] == RODADA_b26 início (etapas B,C + F, teto 420s, Play 330s) | vigia: 25/11 06:43:35 livre=20,9GB commit=27% cpu=20% gpu(mem,temp,uso,W)=692,50,23,12.22 top=[claude:1,2 claude:0,8 MsMpEng:0,8]
+[25/11 06:43:41 +2s] conferido: trava nossa, sem .PARAR_MEMORIA/.janela_blender, save 5e2f idêntico à cópia, livre 20.9 GB, 0 colisores de escada no disco
+[25/11 06:43:41 +2s] abrindo o Unity -force-d3d11
+[25/11 06:44:22 +43s] Unity pronto ("result":"play=False compilando=False"), 'error CS' no Editor.log: 0 | 25/11 06:44:21 livre=15,9GB commit=37% cpu=23% gpu(mem,temp,uso,W)=901,50,12,13.29 top=[Unity:4,1 dotnet:1,3 claude:1,2]
+[25/11 06:44:22 +43s] ANTES copiado de rodada_b21_resultados/escada_subida_antes.txt (medido 25/11 00:10, sem caixas, com o teste do b21)
+[25/11 06:44:22 +43s] usando o ANTES já medido em rodada_b26_resultados/escada_subida_antes.txt
+[25/11 06:44:22 +43s] == ETAPA B: aplicar os colisores das escadas (fora do Play)
+[25/11 06:44:52 +73s]   "result":"APLICADO [2 BoxCollider \"
+[25/11 06:44:53 +74s]   cenas com T26_ColisorEscada no disco: 15
+[25/11 06:44:53 +74s] == ETAPA C: subida DEPOIS (Play leve) e comparação
+[25/11 06:44:53 +74s] entrando no Play (sem gravar) | 25/11 06:44:52 livre=11,8GB commit=46% cpu=80% gpu(mem,temp,uso,W)=970,50,7,12.74 top=[Unity:4,8 Unity:1,4 Unity:1,4]
+[25/11 06:47:18 +219s] no Play, cidade, modo livre ("result":"antes emPrologo=False EmMissao=False EmCena=False dialogo=True | depois livre=True caes=True fase=Livre") | 25/11 06:47:18 livre=8,9GB commit=56% cpu=36% gpu(mem,temp,uso,W)=3533,43,43,15.95 top=[Unity:10,8 Unity:1,5 Unity:1,5]
+[25/11 06:47:29 +230s] jogador na Vila (ir 4.84 52.04)
+[25/11 06:47:30 +231s] play leve: "result":"25/11/2026 06:47:29 PLAY LEVE: nível do streaming 0 -> 0; sem anel longe True; visão 50 m; médio 110 m; reservado pelo Unity 4679 MB |   desligado PipaVerse.TrafegoCidade em TrafegoCidade |   componentes desligados: 1 | "
+[25/11 06:47:42 +243s] subida depois: "result":"subida 'depois' iniciada para 4027,4086 -> D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b26_escada/escada_subida_depois.txt"
+[25/11 06:48:28 +289s] subida depois: terminou — 06:48:25 FIM todas medidas
+[25/11 06:48:28 +290s]   escada 4027 (Cuboid_501): engatou sim | altura inicial 6.020 | máxima 14.579 | laje esperada 14.580 | subida 13.360 s | saiu no topo sim (y 14.505, a 0.167 m do vão) | engatou pelo topo sim | desceu ao chão sim (y 6.020, chão 6.000) | descida 13.518 s | caixas 2, menor folga do volume da cápsula 0.082 m | PASSOU | chão real 6.000 (plano 6.000); FOLGA mínima 0.082 m (exigido >= 0.020) em: entrando pelo topo (passando a borda); pés (-12.972; 13.991; 5.168), eixo a 0.277 m da parede, 0.001 m de lado, pés a -0.589 m da laje; controlador desligado; mínima com o controlador LIGADO 0.100 m; 588 amostras; cápsula raio 0.320, altura 1.840, centro y 0.920;
+[25/11 06:48:29 +290s]   escada 4086 (Cuboid_145): engatou sim | altura inicial -0.060 | máxima 3.000 | laje esperada 2.980 | subida 5.154 s | saiu no topo sim (y 3.000, a 0.178 m do vão) | engatou pelo topo sim | desceu ao chão sim (y -0.006, chão -0.004) | descida 5.224 s | caixas 2, menor folga do volume da cápsula 0.082 m | PASSOU | chão real -0.080 (plano -0.004); FOLGA mínima 0.082 m (exigido >= 0.020) em: entrando pelo topo (passando a borda); pés (-0.725; 2.391; 47.949), eixo a 0.275 m da parede, 0.001 m de lado, pés a -0.589 m da laje; controlador desligado; mínima com o controlador LIGADO 0.100 m; 291 amostras; cápsula raio 0.320, altura 1.840, centro y 0.920;
+[25/11 06:48:29 +290s]   escada 4027: antes sim;6.020;14.583;14.580;13.337;sim;sim;13.526;;0;SIM | depois sim;6.020;14.579;14.580;13.360;sim;sim;13.518;0.082;2;SIM
+[25/11 06:48:29 +290s]   escada 4086: antes sim;-0.060;3.000;2.980;5.101;sim;sim;5.296;;0;SIM | depois sim;-0.060;3.000;2.980;5.154;sim;sim;5.224;0.082;2;SIM
+[25/11 06:48:29 +290s]   IGUAL: 2 escadas, depois PASSOU em todas, alturas � 2 cm, tempos � 10 %
+[25/11 06:48:35 +296s] saiu do Play: "result":"play=False compilando=False" | 25/11 06:48:33 livre=9,4GB commit=54% cpu=100% gpu(mem,temp,uso,W)=3516,39,2,11.00 top=[Unity:10,8 Unity:1,5 Unity:1,5]
+[25/11 06:48:35 +296s] Play somado: 220s de 330s
+[25/11 06:48:35 +296s] ESCADAS: depois = antes e PASSOU (folga >= 2 cm em todo o trajeto) — colisores FICAM aplicados (decisão final do coordenador)
+[25/11 06:48:35 +296s] == ETAPA F: fechar
+[25/11 06:48:35 +296s] fechando o Unity pela janela (foi esta rodada que abriu)
+[25/11 06:48:42 +303s] QualitySettings.asset tinha mudado: restaurado com git checkout
+[25/11 06:48:43 +304s] save: idêntico à cópia 5e2f
+[25/11 06:48:43 +304s] == RESUMO RODADA_b26: total 304s, Play 220s | subida antes: sim | colisores de escada no disco: 15 cenas (COM prova) | menor livre: 8.7 GB às 06:47:08: 25/11 06:47:05 livre=8,7GB commit=57% cpu=41% gpu(mem,temp,uso,W)=3474,44,35,14.76 top=[Unity:10,6 Unity:1,5 Unity:1,5] | estouro: não
+  - ESCADAS: depois = antes e PASSOU (folga >= 2 cm em todo o trajeto) — colisores FICAM aplicados (decisão final do coordenador)
+  - QualitySettings.asset tinha mudado: restaurado com git checkout
+[25/11 06:48:44 +305s] resultados em D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/rodada_b26_resultados (escada_subida_antes/depois.txt, escada_subida_<modo>_amostras.csv, escada_comparacao.txt, t26_escada_colisor_aplicar_saida.txt, cenas_escada_antes/, vigia_durante.txt)

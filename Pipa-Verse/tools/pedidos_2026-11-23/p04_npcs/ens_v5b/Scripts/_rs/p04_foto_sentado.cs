@@ -1,0 +1,27 @@
+// 25/11/2026 (P04_V5): foto DE PERTO de um sentado, com o alvo CONFERIDO no quadro. @ARG@ =
+//   "frente <nome>" | "lado <nome>"   câmera do jogo (CameraRig.retrato) a 2,5 m do quadril do NPC "nome", de frente ou de lado
+//   "ver <nome>"                       devolve NO_QUADRO=True/False: quadril e cabeça dentro da tela (viewport 0,05–0,95, à frente) e distância
+//   "solta"                            solta o retrato
+using UnityEngine; using UnityEditor; using System.Linq; using System.Reflection;
+public static class Script_p04_foto_sentado { const string ARG = "@ARG@";
+  public static string Run() {
+    if (!EditorApplication.isPlaying) return "fora do Play";
+    var g = Object.FindFirstObjectByType<PipaVerse.Jogo>(); const BindingFlags B = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public;
+    var rig = g.GetType().GetField("rig", B).GetValue(g) as PipaVerse.CameraRig;
+    if (ARG == "solta") { rig.retrato = null; return "solto"; }
+    var a = ARG.Split(new[] { ' ' }, 2); if (a.Length < 2) return "uso: frente|lado|ver <nome>";
+    var p = Object.FindObjectsByType<PipaVerse.Personagem>(FindObjectsSortMode.None).FirstOrDefault(x => x.GetComponentInParent<PipaVerse.AgendaNpc>() != null && x.GetComponentInParent<PipaVerse.AgendaNpc>().name == a[1])
+            ?? Object.FindObjectsByType<PipaVerse.Personagem>(FindObjectsSortMode.None).FirstOrDefault(x => x.name == a[1]);
+    if (p == null || p.Animator == null || !p.Animator.isHuman) return "não achei " + a[1];
+    var hq = p.Animator.GetBoneTransform(HumanBodyBones.Hips); var hd = p.Animator.GetBoneTransform(HumanBodyBones.Head);
+    var fr = p.transform.forward; fr.y = 0; fr.Normalize();
+    if (a[0] == "frente" || a[0] == "lado") {
+      var dir = a[0] == "frente" ? fr : new Vector3(fr.z, 0, -fr.x);
+      rig.retrato = (hq.position + Vector3.up * 0.1f, dir, 2.5f); return $"retrato {a[0]} em {a[1]}";
+    }
+    var cam = Camera.main; if (cam == null) return "sem câmera";
+    bool Dentro(Vector3 w) { var v = cam.WorldToViewportPoint(w); return v.z > 0.2f && v.x > 0.05f && v.x < 0.95f && v.y > 0.05f && v.y < 0.95f; }
+    bool ok = Dentro(hq.position) && (hd == null || Dentro(hd.position)); float dist = Vector3.Distance(cam.transform.position, hq.position);
+    return $"NO_QUADRO={ok && dist < 4f} câmera a {dist:0.0} m do quadril; quadril {cam.WorldToViewportPoint(hq.position):F2}";
+  }
+}

@@ -1,0 +1,366 @@
+using UnityEngine;
+
+namespace PipaVerse
+{
+    // 22/11/2026 (T26, Eduardo: "Pipa caiu dentro da parede cara, isso não pode acontecer, nenhuma pipa pode bater numa parede e
+    // ficar dentro dela, se ela bater na parede ela deve cair no chão"). Causa: o Colidir antigo (desde o projeto inicial) testava só
+    // um raio no CENTRO da pipa e, ao bater em QUALQUER coisa, parava a pipa ali mesmo (velocidade zero, 12 cm na frente do ponto
+    // batido) — a cortada virava Perdida grudada na parede no alto, a da linha virava Caída grudada; e o corpo (1,3 m), girado pela
+    // velocidade zerada (deitado com a frente para baixo), e a rabiola, levada pelo vento, entravam na parede.
+    // Agora: bateu em parede (ou telhado inclinado / teto) = escorrega pela parede, encostada nela pelas costas, e cai até um chão,
+    // laje ou telhado de verdade (normal para cima); pousa deitada de costas na superfície, afastada das paredes do lado o tanto
+    // que o corpo dela mede. A rabiola, as caudas dos modelos e o pedaço de linha da cortada não passam do plano da parede.
+    // Custo: a pipa voando continua com UM raio por passo (como antes); só a que cai/avoa usa uma esfera.
+    public partial class Pipa
+    {
+        /// <summary>Raio (m) da esfera da pipa que cai/escorrega (encosta na parede antes do centro; o corpo inteiro é medido no pouso).</summary>
+        const float RAIO_TOQUE = 0.2f;
+        /// <summary>Normal com y acima disto = chão, laje ou telhado onde a pipa pousa; abaixo = parede/telhado íngreme: escorrega.</summary>
+        const float CHAO_MIN = 0.6f;
+        /// <summary>Folga (m) entre a malha da pipa e a superfície em que encosta.</summary>
+        const float FOLGA_TOQUE = 0.015f;
+
+        /// <summary>Normal da última superfície em que a pipa encostou.</summary>
+        Vector3 apoioN = Vector3.up;
+        /// <summary>Time.time do último toque (escorregando na parede).</summary>
+        float apoioEm = -99f;
+        /// <summary>Ponto da parede em que encostou (enquanto a pipa estiver a menos de um corpo deste plano, fica de costas nele).</summary>
+        Vector3 apoioP;
+        /// <summary>Pousada num chão/laje/telhado (Caída parada, ou Perdida).</summary>
+        bool apoiada;
+
+        // medidas do corpo (do próprio modelo: MeshFilters do corpo, sem a rabiola)
+        Transform corpoMedido; int corpoFilhos = -1; float corpoTras = 0.06f, corpoRaio = 0.8f;
+
+        /// <summary>
+        /// Mede o corpo da pipa: quanto ele vai para trás do centro (lado das costas, −Z do corpo) e o maior raio no plano da vela.
+        /// Só recalcula quando o corpo muda (troca de modelo).
+        /// </summary>
+        void MedirCorpo()
+        {
+            if (kiteMesh == null) return;
+            if (corpoMedido == kiteMesh && corpoFilhos == kiteMesh.childCount) return;
+            corpoMedido = kiteMesh; corpoFilhos = kiteMesh.childCount;
+            float tras = 0f, raio = 0f; bool algum = false;
+            var c = kiteMesh.position; var f = kiteMesh.forward;
+            foreach (var mf in kiteMesh.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var m = mf.sharedMesh; if (m == null) continue;
+                var b = m.bounds;
+                if (b.size.y > 2.5f) continue;   // rabiola parada de modelo (não é corpo)
+                for (int k = 0; k < 8; k++)
+                {
+                    var q = new Vector3((k & 1) == 0 ? b.min.x : b.max.x, (k & 2) == 0 ? b.min.y : b.max.y, (k & 4) == 0 ? b.min.z : b.max.z);
+                    var w = mf.transform.TransformPoint(q) - c;
+                    float z = Vector3.Dot(w, f);
+                    tras = Mathf.Max(tras, -z);
+                    raio = Mathf.Max(raio, (w - f * z).magnitude);
+                    algum = true;
+                }
+            }
+            if (!algum) return;
+            corpoTras = Mathf.Clamp(tras, 0.01f, 0.5f);
+            corpoRaio = Mathf.Clamp(raio, 0.3f, 1.5f);
+        }
+
+        /// <summary>
+        /// Varre o movimento do passo (prev → position) contra o cenário. 0 = nada; 1 = encostou numa parede e escorrega (a posição e a
+        /// velocidade já estão ajustadas); 2 = pousou num chão/laje/telhado (parada, deitada nele).
+        /// Voando: um raio no centro, como sempre (o custo das 114 pipas das crianças não muda). Caindo/avoada: esfera de
+        /// <see cref="RAIO_TOQUE"/> (e o raio, se a esfera já começou encostada).
+        /// </summary>
+        int Varrer(bool free)
+        {
+            if (!free && state == EstadoPipa.Recolhendo) return 0;
+            apoiada = false;
+            var mv = position - prev;
+            float len = mv.magnitude;
+            if (len < 1e-5f) return 0;
+            mv /= len;
+            bool esfera = state != EstadoPipa.Voando;
+            RaycastHit hit; Vector3 c;
+            if (esfera && Physics.SphereCast(prev, RAIO_TOQUE, mv, out hit, len + 0.02f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) && hit.distance > 0f)
+                c = prev + mv * hit.distance;
+            else if (Physics.Raycast(prev, mv, out hit, len + (esfera ? RAIO_TOQUE : 0.15f), Tri.MascaraCenario, QueryTriggerInteraction.Ignore))
+                c = hit.point + hit.normal * RAIO_TOQUE;
+            else
+            {
+                // a menos de um corpo de uma parede (sem encostar): a pipa já fica de costas para ela (deitada, com 0,8 m de raio,
+                // entraria nela). Só a que cai/avoa: uma esfera do tamanho do corpo.
+                if (esfera)
+                {
+                    MedirCorpo();
+                    if (Physics.SphereCast(prev, corpoRaio, mv, out var hg, len + 0.02f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) && hg.distance > 0f && hg.normal.y < CHAO_MIN)
+                    {
+                        if (ParedeAtiva() && Vector3.Dot(hg.normal, apoioN) < 0.7f) FugirDaQuina(hg.point, hg.normal);   // quina: fica na primeira, longe da outra
+                        else { apoioN = hg.normal; apoioP = hg.point; apoioEm = Time.time; }
+                    }
+                }
+                return PousoPelaPonta() ? 2 : 0;
+            }
+            var n = hit.normal;
+            // quina: já de costas numa parede e encostou em outra (outra direção): continua de costas na primeira, afastada da segunda
+            bool quina = n.y < CHAO_MIN && ParedeAtiva() && Vector3.Dot(n, apoioN) < 0.7f;
+            Vector3 nAnt = apoioN, pAnt = apoioP;
+            apoioN = n; apoioEm = Time.time; apoioP = hit.point;
+            if (n.y >= CHAO_MIN)
+            {
+                if (Pousar(ref c, out var nc)) { position = c; velocity = Vector3.zero; apoiada = true; apoioN = nc; return 2; }
+                // não cabe deitada (beiral, peitoril): Pousar já a afastou da parede até passar da beira; segue caindo
+                position = c;
+                velocity = new Vector3(0f, Mathf.Min(0f, velocity.y), 0f);
+                apoioN = Vector3.up; apoioEm = -99f;
+                return 1;
+            }
+            // parede, telhado íngreme ou teto: encosta pelas costas e escorrega (atrito na parede; não sobe)
+            MedirCorpo();
+            position = c + n * Mathf.Max(0.02f, corpoTras + FOLGA_TOQUE + 0.02f - RAIO_TOQUE);
+            // relevo da parede embaixo do corpo inteiro (vigas, pilares, molduras de laje que saltam do tijolo, como na foto): uma
+            // esfera do tamanho do corpo vem de fora até a parede; a superfície em que ela encosta é a mais saliente ali — as costas
+            // da pipa ficam na frente dela
+            float s0 = corpoRaio + 0.3f;
+            if (Physics.SphereCast(position + n * s0, corpoRaio, -n, out var hr, s0 + 0.5f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) && hr.distance > 0f)
+            {
+                float falta = Vector3.Dot(hr.point - position, n) + corpoTras + FOLGA_TOQUE;
+                if (falta > 0f) position += n * falta;
+            }
+            var v = Vector3.ProjectOnPlane(velocity, n);
+            v.x *= 0.6f; v.z *= 0.6f; if (v.y > 0f) v.y *= 0.3f;
+            velocity = v;
+            if (quina) { var pOutra = hit.point; apoioN = nAnt; apoioP = pAnt; FugirDaQuina(pOutra, n); }
+            return PousoPelaPonta() ? 2 : 1;
+        }
+
+        /// <summary>De costas numa parede agora (encostou há pouco ou ainda está a menos de um corpo dela).</summary>
+        bool ParedeAtiva()
+        {
+            if (apoioN.y >= CHAO_MIN || apoioEm < 0f) return false;
+            if (Time.time - apoioEm <= 0.3f) return true;
+            MedirCorpo();
+            return Vector3.Dot(position - apoioP, apoioN) <= corpoRaio + 0.05f;
+        }
+
+        /// <summary>
+        /// Quina: a pipa está de costas na parede (apoioN) e há outra parede (<paramref name="nOutra"/>) perto: anda no plano da
+        /// primeira, para longe da segunda, até o corpo (raio <see cref="corpoRaio"/>) caber.
+        /// </summary>
+        void FugirDaQuina(Vector3 pOutra, Vector3 nOutra)
+        {
+            MedirCorpo();
+            var t = Vector3.ProjectOnPlane(nOutra, apoioN);
+            if (t.sqrMagnitude < 1e-4f) return;
+            t.Normalize();
+            float dn = Vector3.Dot(position - pOutra, nOutra);
+            float cos = Mathf.Max(0.3f, Vector3.Dot(t, nOutra));
+            float falta = (corpoRaio + FOLGA_TOQUE - dn) / cos;
+            if (falta > 0f) { position += t * Mathf.Min(falta, 1f); var vt = Vector3.Dot(velocity, t); if (vt < 0f) velocity -= t * vt; }
+        }
+
+        /// <summary>
+        /// Caindo (em pé na parede ou rodando no ar): a ponta de baixo chega no chão antes do centro (a esfera é menor que o corpo). Um
+        /// raio para baixo do tamanho do corpo: chegou = pousa ali (deitada). Só a que cai/avoa, descendo.
+        /// </summary>
+        bool PousoPelaPonta()
+        {
+            // toda pipa caindo (encostada na parede, em pé, ou rodando no ar): a ponta mais baixa chega antes da esfera do centro
+            if (velocity.y > 0f || (state != EstadoPipa.Caida && state != EstadoPipa.Cortada)) return false;
+            MedirCorpo();
+            if (!Physics.Raycast(position, Vector3.down, out var hc, corpoRaio + FOLGA_TOQUE, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) || hc.normal.y < CHAO_MIN) return false;
+            var pc = hc.point + hc.normal * RAIO_TOQUE;
+            if (!Pousar(ref pc, out var nc)) { position = new Vector3(pc.x, position.y, pc.z); return false; }
+            position = pc; velocity = Vector3.zero; apoiada = true; apoioN = nc;
+            return true;
+        }
+
+        /// <summary>
+        /// Pouso no chão/laje/telhado embaixo de <paramref name="c"/>: deitada de costas na superfície, afastada das paredes do lado o
+        /// tanto que o corpo mede no plano (8 raios na altura dela). False = ali não cabe (beiral estreito): segue caindo.
+        /// </summary>
+        bool Pousar(ref Vector3 c, out Vector3 n)
+        {
+            n = Vector3.up;
+            MedirCorpo();
+            float r = corpoRaio + FOLGA_TOQUE;
+            float px = 0f, nx = 0f, pz = 0f, nz = 0f;
+            for (int k = 0; k < 16; k++)
+            {
+                // rente ao chão (meio-fio, degrau, rodapé) e na altura do cabresto, que fica para cima
+                var o = c + Vector3.up * ((k < 8 ? 0.04f : 0.25f) - RAIO_TOQUE);
+                var dir = Quaternion.Euler(0f, (k & 7) * 45f, 0f) * Vector3.forward;
+                if (!Physics.Raycast(o, dir, out var h, r, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) || h.normal.y >= CHAO_MIN) continue;
+                var hn = new Vector3(h.normal.x, 0f, h.normal.z);
+                if (hn.sqrMagnitude < 1e-6f) continue;
+                hn.Normalize();
+                float falta = (r - h.distance) * Mathf.Max(0.2f, -Vector3.Dot(dir, hn));
+                var e = hn * falta;
+                px = Mathf.Max(px, e.x); nx = Mathf.Min(nx, e.x); pz = Mathf.Max(pz, e.z); nz = Mathf.Min(nz, e.z);
+            }
+            var novo = c + new Vector3(px + nx, 0f, pz + nz);
+            if (!Physics.Raycast(novo + Vector3.up * 0.6f, Vector3.down, out var hc, 0.6f + RAIO_TOQUE + 0.6f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)
+                || hc.normal.y < CHAO_MIN || hc.point.y < c.y - RAIO_TOQUE - 0.4f) { c = novo; return false; }
+            n = hc.normal;
+            c = hc.point + n * (corpoTras + FOLGA_TOQUE);
+            // meio-fio, degrau, pedra embaixo do corpo: deita no ponto mais alto que ele cobre (4 raios a 60% do raio)
+            float maisAlto = hc.point.y;
+            for (int k = 0; k < 4; k++)
+            {
+                var q = new Vector3(c.x, 0f, c.z) + Quaternion.Euler(0f, k * 90f + 45f, 0f) * Vector3.forward * (corpoRaio * 0.6f);
+                q.y = c.y + 0.5f;
+                if (Physics.Raycast(q, Vector3.down, out var hq, 1.2f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) && hq.normal.y >= CHAO_MIN && hq.point.y <= c.y + 0.3f)
+                    maisAlto = Mathf.Max(maisAlto, hq.point.y);
+            }
+            c.y += maisAlto - hc.point.y;
+            return true;
+        }
+
+        /// <summary>
+        /// Caída (bateu voando) e ainda não pousou: cai com a gravidade, levada de leve pelo vento, escorregando na parede, até um chão
+        /// de verdade. A linha do carretel acompanha (até <see cref="maxLine"/>).
+        /// </summary>
+        void PassoCaidaLivre(float dt)
+        {
+            var w = windField.Amostra(position);
+            float k = Mathf.Min(1f, 2f * dt);
+            velocity.x += (w.x * ventoCortada - velocity.x) * k;
+            velocity.z += (w.z * ventoCortada - velocity.z) * k;
+            velocity.y -= GRAVIDADE * dt;
+            if (velocity.y < -quedaMaxCortada) velocity.y = -quedaMaxCortada;
+            prev = position;
+            position += velocity * dt;
+            var r = position - anchor; float L = r.magnitude;
+            if (L > maxLine && L > 1e-4f) { position = anchor + r * (maxLine / L); L = maxLine; }
+            lineLength = Mathf.Clamp(Mathf.Max(lineLength, L), 1.5f, maxLine);
+            heading = Tri.Wrap(heading + dt * 0.8f);
+            Varrer(false);
+        }
+
+        /// <summary>A pipa caída/avoada encostada numa superfície fica de costas nela (direção d = −normal); senão, false.</summary>
+        bool ApoioVisual(out Vector3 dApoio)
+        {
+            dApoio = Vector3.zero;
+            if (state != EstadoPipa.Caida && state != EstadoPipa.Cortada && state != EstadoPipa.Perdida) return false;
+            // ainda perto da parede em que encostou (escorregando sem o vento a empurrar contra ela): continua de costas nela
+            if (!apoiada && Time.time - apoioEm > 0.3f && !ParedeAtiva()) return false;
+            dApoio = -apoioN;
+            return true;
+        }
+
+        readonly float[] linhaChao = new float[33]; float linhaChaoT;
+
+        /// <summary>
+        /// Pipa caída (ainda na linha): a linha da mão até ela não fica embaixo do chão (a barriga deitava a linha dentro do chão).
+        /// O chão embaixo de cada ponto é procurado a cada 0,3 s (só a pipa caída, que é rara).
+        /// </summary>
+        void LinhaNoChao(float dt)
+        {
+            int n = linePts.Length;
+            linhaChaoT -= dt;
+            if (linhaChaoT <= 0f)
+            {
+                linhaChaoT = 0.3f;
+                for (int i = 0; i < n; i++)
+                {
+                    // a partir da reta mão → pipa (a barriga só desce abaixo dela): não pega telhado/toldo acima da linha
+                    var p = linePts[i];
+                    float topo = Mathf.Lerp(anchor.y, position.y, i / (float)(n - 1)) + 0.3f;
+                    linhaChao[i] = Physics.Raycast(new Vector3(p.x, topo, p.z), Vector3.down, out var h, Mathf.Max(0f, topo - p.y) + 5f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)
+                        ? h.point.y : float.NegativeInfinity;
+                }
+            }
+            for (int i = 1; i < n - 1; i++) if (linePts[i].y < linhaChao[i] + 0.01f) linePts[i].y = linhaChao[i] + 0.01f;
+        }
+
+        /// <summary>Põe a pipa pousada em <paramref name="p"/> (a pipa perdida que escorregou do telhado para a rua), afastada das paredes.</summary>
+        void PousarEm(Vector3 p)
+        {
+            var c = p + Vector3.up * RAIO_TOQUE;
+            if (Pousar(ref c, out var n)) { position = c; apoioN = n; apoiada = true; }
+            else position = p;
+            kiteMesh.position = position;
+            if (apoiada)
+            {
+                d = -apoioN; CalcularBico();
+                if (Vector3.Cross(-d, nose).sqrMagnitude > 1e-8f) kiteMesh.rotation = Quaternion.LookRotation(-d, nose);
+            }
+        }
+
+        // pedaço de linha da avoada: chão e paredes (planos procurados a cada 0,2 s)
+        readonly Vector3[] sobraPlanoP = new Vector3[2], sobraPlanoN = new Vector3[2];
+        int sobraPlanos; float sobraChaoY = float.NegativeInfinity, sobraT;
+
+        /// <summary>O pedaço de linha da cortada não entra no chão nem na parede.</summary>
+        void ColidirSobra(float dt)
+        {
+            int n = linePts.Length;
+            sobraT -= dt;
+            if (sobraT <= 0f)
+            {
+                sobraT = 0.2f;
+                sobraPlanos = ParedeCauda.Planos(position, linePts, n, sobraPlanoP, sobraPlanoN);
+                var ponta = linePts[n - 1];
+                sobraChaoY = Physics.Raycast(new Vector3(ponta.x, Mathf.Max(ponta.y, position.y) + 0.1f, ponta.z), Vector3.down, out var h, 80f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) ? h.point.y : float.NegativeInfinity;
+            }
+            for (int i = 1; i < n; i++)
+                if (linePts[i].y < sobraChaoY + 0.01f) { linePts[i].y = sobraChaoY + 0.01f; sobraAnt[i] = Vector3.Lerp(sobraAnt[i], linePts[i], 0.8f); }
+            ParedeCauda.Empurrar(linePts, sobraAnt, 1, n, sobraPlanoP, sobraPlanoN, sobraPlanos, 0.01f);
+        }
+    }
+
+    /// <summary>
+    /// 22/11/2026 (T26): rabiola, caudas e pedaço de linha não passam da parede. A cada 0,2 s, 3 raios da raiz (ponta da pipa) até
+    /// 1/3, 2/3 e a ponta da corrente acham até 2 paredes (normal deitada); a cada passo, todo ponto atrás do plano volta para a
+    /// frente dele com a folga pedida. Barato: 3 raios a cada 0,2 s por rabiola visível, e produtos escalares.
+    /// </summary>
+    public static class ParedeCauda
+    {
+        /// <summary>Normal com |y| abaixo disto = parede (o chão é tratado à parte, pelo raio para baixo).</summary>
+        const float PAREDE_MAX_Y = 0.7f;
+
+        /// <summary>Procura até 2 planos de parede entre <paramref name="raiz"/> e a corrente <paramref name="pts"/> (n pontos).</summary>
+        public static int Planos(Vector3 raiz, Vector3[] pts, int n, Vector3[] pp, Vector3[] pn)
+        {
+            int k = 0;
+            if (n < 2) return 0;
+            int a = Mathf.Max(1, n / 3), b = Mathf.Max(1, (2 * n) / 3), c = n - 1;
+            for (int s = 0; s < 3 && k < pp.Length; s++)
+            {
+                int idx = s == 0 ? a : s == 1 ? b : c;
+                if (s > 0 && idx == (s == 1 ? a : b)) continue;
+                var d = pts[idx] - raiz; float len = d.magnitude;
+                if (len < 0.05f) continue;
+                if (!Physics.Raycast(raiz, d / len, out var h, len + 0.1f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) continue;
+                if (Mathf.Abs(h.normal.y) >= PAREDE_MAX_Y) continue;
+                bool igual = false;
+                for (int j = 0; j < k; j++) if (Vector3.Dot(pn[j], h.normal) > 0.95f && Mathf.Abs(Vector3.Dot(h.point - pp[j], pn[j])) < 0.1f) { igual = true; break; }
+                if (igual) continue;
+                pp[k] = h.point; pn[k] = h.normal; k++;
+            }
+            return k;
+        }
+
+        /// <summary>Todo ponto de <paramref name="de"/> a n−1 a menos de <paramref name="folga"/> do plano (ou atrás dele) volta para a frente.</summary>
+        public static void Empurrar(Vector3[] pts, Vector3[] prev, int de, int n, Vector3[] pp, Vector3[] pn, int k, float folga)
+        {
+            for (int j = 0; j < k; j++)
+            {
+                var P = pp[j]; var N = pn[j];
+                for (int i = de; i < n; i++)
+                {
+                    float s = Vector3.Dot(pts[i] - P, N);
+                    if (s >= folga) continue;
+                    var e = N * (folga - s);
+                    pts[i] += e;
+                    prev[i] = Vector3.Lerp(prev[i] + e, pts[i], 0.6f);   // atrito na parede
+                }
+            }
+        }
+
+        /// <summary>Normal da superfície (parede achada ou chão em <paramref name="chaoY"/>) a menos de <paramref name="dist"/> do ponto.</summary>
+        public static bool Perto(Vector3 p, Vector3[] pp, Vector3[] pn, int k, float chaoY, float dist, out Vector3 n)
+        {
+            for (int j = 0; j < k; j++) if (Vector3.Dot(p - pp[j], pn[j]) < dist) { n = pn[j]; return true; }
+            if (p.y - chaoY < dist) { n = Vector3.up; return true; }
+            n = Vector3.up; return false;
+        }
+    }
+}

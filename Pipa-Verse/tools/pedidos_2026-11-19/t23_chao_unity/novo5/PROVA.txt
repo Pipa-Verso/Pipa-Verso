@@ -1,0 +1,55 @@
+T23 novo5 — PROVA (24/11/2026, 2ª versão). Por que a r17 reprovou: ver DIAGNOSTICO.txt (causa do levantar NÃO PROVADA: clique
+tardio do teste × patch; a r18 abaixo foi desenhada para separar as duas).
+
+O QUE É O novo5 (em relação ao novo4)
+ - ReacaoNpc.cs: IGUAL ao novo4 (cópia com o novo5 aplicado == novo4/trabalho/ReacaoNpc.cs).
+ - CorpoLuta.cs: novo4 + UMA mudança — o teto do preparo do mapa por quadro deixa de ser fixo:
+       ms = min(PREPARO_MS_TETO = 8, max(PREPARO_MS = 2, tempo do quadro × PREPARO_FRACAO = 0,12))
+   A 60 quadros/s dá os mesmos 2 ms do novo4; em quadro longo (editor na cidade) gasta até 12 % do quadro, nunca mais de 8 ms.
+   DIVERGE DO COMBINADO (teto de 2 ms por quadro). CorpoLuta.PREPARO_FRACAO = 0 volta ao teto fixo de 2 ms. Motivo: na r17 o mapa
+   só ficou pronto 2,59 s depois da queda; com o clique cedo (2,15 s) o 1º golpe sairia pelo caminho 2.
+ - Teste tools/ue/rs/t23_chao_diag.cs:
+     . 1º clique pelo relógio da REAÇÃO do morador: 2,15 s de jogo desde o soco que derruba (tempo do clipe de queda + espera
+       deitado já gasta, lidos do ReacaoNpc), com o jogador assentado há ≥ 0,45 s. Não espera o mapa.
+     . grava no clique: s de jogo desde a queda, espera que resta, quadros/s, reação, mapa PRONTO ou não, quadros e maior ms do
+       preparo; avisa "CLIQUE TARDIO ... a rodada NÃO vale" se passar de 2,25 s.
+     . "teve de medir de novo" calculado antes do caminho 2 forçado (no novo4 dava sempre "sim").
+
+USO (na pasta novo5)
+   python aplicar.py --conferir | --aplicar | --desfazer [--forcar]   [--copia PASTA]
+   --conferir : só leitura (as 10 edições casam?); não grava nada
+   --aplicar  : grava; exige "T23" em tools/.trava_unity/dono.txt e o Unity fora do Play
+   --desfazer : devolve os 3 arquivos idênticos aos de antes (md5 conferido); --forcar só se for para perder mudança posterior
+   --copia PASTA : o mesmo sobre uma cópia (mesmos caminhos relativos); não exige a trava
+   sem argumento ou com argumento desconhecido: NÃO grava, mostra o uso e sai com código 2
+ Depois de aplicar: bash tools/pedidos_2026-11-19/t23_chao_unity/rodada.sh r18
+
+CONFERIDO FORA DO UNITY (24/11)
+ - sem argumento -> código 2, nada gravado; "--xyz" -> código 2, nada gravado; --conferir -> "ok: 10 edições casam em 3 arquivos", 0.
+ - --aplicar --copia <scratchpad>/n5b -> gravou só na cópia. md5 dos 3 arquivos reais iguais antes e depois:
+   CorpoLuta 89c421f78b38…, ReacaoNpc 56e851a62a3f…, t23_chao_diag b4d6460f7124…
+ - NÃO executado: --aplicar na raiz real (sem a trava) e --desfazer; o código dessas duas partes é o do novo4, sem mudança.
+ - Compilação com dotnet na cópia n5b: ver o fim deste arquivo.
+
+O QUE A r18 TEM DE MOSTRAR PARA PASSAR
+ 1. Linha "1º clique aos X s de jogo desde o soco que derruba": X entre 2,15 e 2,25 e "espera deitado que resta" ≥ 0,30 s,
+    sem "CLIQUE TARDIO". Fora disso a rodada não vale e se repete (não é reprovação do patch).
+ 2. Morador em "reacao_cair caido" nos 4 golpes e "reação final ... deitado=True"; nenhuma linha reacao_levantar.
+    Se levantar COM o item 1 cumprido: a causa é o patch (ordem de execução) — desfazer e avisar.
+ 3. Folgas como a r16: chute ~4–5 mm (r16: 4,3 e 5,4), pisão ~2,5 mm, "pé dentro do corpo 0,0 mm" nos 4, morador×chão 0,0 mm.
+ 4. 1º golpe, linha "golpe REAL (Golpes) X ms (caminho N ...)": caminho 1 e ~15 ms = ganho mantido (r17: 14,7 ms).
+    Caminho 2 (~35 ms; antes do patch 48–53) com "mapa ... NÃO estava pronto" = comportamento certo, ganho NÃO veio: avisar com
+    os quadros/s e os quadros de preparo da linha do clique. O ganho com o clique cedo NÃO está garantido.
+ 5. "teve de medir de novo: não" nos golpes com o morador deitado; "maior ... ms/quadro" do preparo ≤ 8 ms.
+ Só o Play prova: os itens 1–5; e a troca de referencial do pé ("pé levado ao referencial do mapa"), que não rodou na r17.
+
+COMPILAÇÃO (dotnet, cópia n5b no scratchpad; nada gravado em PipaVerse-Unity63)
+ dotnet, 24/11, cada chamada conferindo antes que tools/.PARAR_MEMORIA nao existia (o aviso ficou de pe das 14:27 as ~14:41; nesse
+ tempo nada foi compilado).
+   14:42:20  Assembly-CSharp (jogo, com CorpoLuta.cs e ReacaoNpc.cs da copia n5b):  0 Erro(s), 283 Aviso(s) - nenhum em
+             CorpoLuta.cs nem em ReacaoNpc.cs.  "Compilacao com exito."
+   14:42:26  Assembly-CSharp-Editor (teste t23_chao_diag.cs da copia, contra o Assembly-CSharp acima):  0 Erro(s), 2 Aviso(s)
+             (CS0162 nas linhas 26 e 27, antigos).  "Compilacao com exito."
+ Tentativa anterior (14:41:31): 10 erros, nenhum do novo5 - o projeto de compilacao era o de ontem e nao listava dois arquivos
+ novos de outra tarefa (Mundo/ApoioNoChao.cs e Mundo/ChaoMundo.cs); incluidos no projeto da copia, 0 erros.
+ Isto prova que compila; NAO prova comportamento - isso e a r18 no Play.

@@ -1,0 +1,106 @@
+        /// <summary>
+        /// 22/11/2026 (T23, LEI "objetos são sólidos": pé na MALHA do outro a ≤ 8 mm, nada entra): golpe no chão (chute de bico/pisão)
+        /// em quem está deitado. Mapa de alturas (células de 1 cm, no mundo) do topo da SUPERFÍCIE da malha visível do corpo deitado;
+        /// o pé do golpe (malha do sapato nos quadros do contato, <paramref name="pePorQuadro"/>, referencial da animação) avança pela
+        /// frente do jogador (passos de 2 cm e depois 2,5 mm) até o último passo em que nenhum vértice fica a menos de
+        /// <paramref name="margem"/> do topo do corpo. Devolve false se o pé não alcança o corpo (passa no vazio).
+        /// O mapa fica guardado por morador enquanto ele continua parado na mesma pose deitada (o 1º golpe mede, os outros reaproveitam).
+        /// </summary>
+        public static bool PassoNoChao(Animator vitima, Vector3 p0, Quaternion rot, System.Collections.Generic.List<Vector3>[] pePorQuadro, float margem, out Vector3 passo, out float folga)
+        {
+            passo = Vector3.zero; folga = float.PositiveInfinity;
+            if (vitima == null || pePorQuadro == null) return false;
+            var mapa = MapaDeitado(vitima);
+            if (mapa == null || mapa.Count == 0) return false;
+            var frente = rot * Vector3.forward; frente.y = 0f; frente.Normalize();
+            var centro = CentroDeitado(vitima, p0, out _);
+            bool Livre(float s) { var dc = p0 + frente * s - centro; dc.y = 0f; return dc.magnitude >= DIST_MIN; }   // raiz a ≥ 0,46 m do tronco
+            // grosso (2 cm) até o 1º passo que chega perto demais do corpo, depois fino (2,5 mm) a partir do último livre
+            float sOk = -RECUO_MAX; bool bateu = false;
+            for (float s = -RECUO_MAX; s <= PASSO_MAX + 1e-4f; s += 0.02f)
+            {
+                if (Penetra(mapa, p0 + frente * s, rot, pePorQuadro, margem, out _)) { bateu = true; break; }
+                if (!Livre(s)) break;
+                sOk = s;
+            }
+            if (bateu) for (float s = sOk + 0.0025f; s < sOk + 0.02f; s += 0.0025f) { if (Penetra(mapa, p0 + frente * s, rot, pePorQuadro, margem, out _) || !Livre(s)) break; sOk = s; }
+            passo = frente * sOk;
+            Penetra(mapa, p0 + passo, rot, pePorQuadro, margem, out folga);
+            return bateu;
+        }
+
+        const float CELULA = 0.01f;   // 1 cm
+        static long Celula(Vector3 p) => ((long)Mathf.FloorToInt(p.x / CELULA) << 32) ^ (uint)Mathf.FloorToInt(p.z / CELULA);
+
+        // guarda do mapa: um por morador, válido enquanto o quadril dele não anda 1 cm nem gira 1° (pose deitada parada)
+        static Animator mapaDe; static Vector3 mapaQuadril; static Quaternion mapaRotQuadril;
+        static readonly System.Collections.Generic.Dictionary<long, float> mapaMundo = new System.Collections.Generic.Dictionary<long, float>();
+        /// <summary>22/11/2026 (T23): quantas vezes o mapa foi medido de novo (para a prova do custo).</summary>
+        public static int MapasMedidos;
+
+        /// <summary>Mapa de alturas do topo da superfície da malha visível de 'vitima' (guardado enquanto a pose deitada não muda).</summary>
+        static System.Collections.Generic.Dictionary<long, float> MapaDeitado(Animator vitima)
+        {
+            var q = vitima.GetBoneTransform(HumanBodyBones.Hips);
+            if (q == null) return null;
+            if (mapaDe == vitima && (q.position - mapaQuadril).sqrMagnitude < 1e-4f && Quaternion.Angle(q.rotation, mapaRotQuadril) < 1f && mapaMundo.Count > 0) return mapaMundo;
+            mapaMundo.Clear(); mapaDe = vitima; mapaQuadril = q.position; mapaRotQuadril = q.rotation; MapasMedidos++;
+            var mesh = new Mesh();
+            foreach (var smr in vitima.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+            {
+                if (!smr.enabled || smr.sharedMesh == null || !smr.gameObject.activeInHierarchy) continue;
+                smr.BakeMesh(mesh, true); var m = smr.transform.localToWorldMatrix; var v = mesh.vertices;
+                var w = new Vector3[v.Length];
+                for (int i = 0; i < v.Length; i++) w[i] = m.MultiplyPoint3x4(v[i]);
+                // a SUPERFÍCIE (triângulos amostrados a cada ≤ 1 cm), não só os vértices: entre vértices afastados o peito arredondado
+                // fica mais alto que o vértice da célula (prova r9: o pisão entrava 15 mm com o mapa só de vértices)
+                var tr = mesh.triangles;
+                for (int i = 0; i < tr.Length; i += 3)
+                {
+                    Vector3 a = w[tr[i]], b = w[tr[i + 1]], c = w[tr[i + 2]];
+                    float lado = Mathf.Max((b - a).sqrMagnitude, Mathf.Max((c - b).sqrMagnitude, (a - c).sqrMagnitude));
+                    int n = lado <= CELULA * CELULA ? 1 : Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(lado) / CELULA), 1, 40);
+                    for (int iu = 0; iu <= n; iu++) for (int iv = 0; iv <= n - iu; iv++)
+                    {
+                        var pt = a + (b - a) * ((float)iu / n) + (c - a) * ((float)iv / n); long k = Celula(pt);
+                        if (!mapaMundo.TryGetValue(k, out var y) || pt.y > y) mapaMundo[k] = pt.y;
+                    }
+                }
+            }
+            Object.Destroy(mesh);
+            return mapaMundo;
+        }
+
+        /// <summary>Topo do corpo na célula de 'w'; célula vazia (buraco entre amostras) usa a maior das 4 vizinhas.</summary>
+        static bool Topo(System.Collections.Generic.Dictionary<long, float> mapa, Vector3 w, out float topo)
+        {
+            if (mapa.TryGetValue(Celula(w), out topo)) return true;
+            bool ok = false; topo = float.NegativeInfinity;
+            for (int d = 0; d < 4; d++)
+            {
+                var o = w + new Vector3(d == 0 ? CELULA : d == 1 ? -CELULA : 0f, 0f, d == 2 ? CELULA : d == 3 ? -CELULA : 0f);
+                if (mapa.TryGetValue(Celula(o), out var t) && t > topo) { topo = t; ok = true; }
+            }
+            return ok;
+        }
+
+        /// <summary>Algum vértice do pé (em algum quadro do contato), com a raiz em 'raiz', fica a menos de 'margem' do topo do corpo?
+        /// 'folga' = menor altura do pé acima do topo do corpo, nas células onde há corpo.</summary>
+        static bool Penetra(System.Collections.Generic.Dictionary<long, float> mapa, Vector3 raiz, Quaternion rot, System.Collections.Generic.List<Vector3>[] pe, float margem, out float folga)
+        {
+            folga = float.PositiveInfinity;
+            foreach (var lista in pe)
+            {
+                if (lista == null) continue;
+                foreach (var l in lista)
+                {
+                    var w = raiz + rot * l;
+                    if (!Topo(mapa, w, out var topo)) continue;
+                    float d = w.y - topo;
+                    if (d < margem) return true;
+                    if (d < folga) folga = d;
+                }
+            }
+            return false;
+        }
+

@@ -1,0 +1,21 @@
+T26 b19_corpo — corpo da pipa caída (poste e borda de patamar). NADA aplicado no projeto; nada rodou no Play.
+
+USO (na vez do Unity, com a trava em nome de RODADA/T26, Unity fora do Play):
+  python aplicar.py --conferir      (só leitura: 8 trechos batem 1 vez em PipaParede.cs)
+  python aplicar.py --aplicar       (grava; recusa sem a trava)
+  python aplicar.py --desfazer      (devolve o arquivo idêntico)
+  Sem argumento ou com argumento desconhecido não grava (código 2).
+ORDEM com o patch da cauda: aplicar primeiro b19/aplicar.py (cauda/laço), depois este; desfazer na ordem inversa.
+  Antes de aplicar os dois no projeto: --conferir deste sobre uma cópia já com o patch da cauda b19 (ainda NÃO feito: o b19 da cauda não estava pronto).
+
+CONFERÊNCIA DO COORDENADOR (24/11/2026 14:46, sem tools/.PARAR_MEMORIA; cópia no scratchpad, projeto intocado)
+  --conferir no projeto: "ok: 8 trechos batem 1 vez em 1 arquivo (nada gravado)".
+  PipaParede.cs original c0c8a6af70e77946194fe64cfb4081a5 -> com o patch (cópia) 07a7553b876d11c44f326c09d235922e -> após --desfazer (cópia) c0c8a6af70e77946194fe64cfb4081a5
+  projeto depois de tudo: c0c8a6af70e77946194fe64cfb4081a5 (igual ao original = nada tocado).
+  Compilação (compilar_copia.py, csc do editor): Assembly-CSharp com a cópia de PipaParede: 526 arquivos .cs, 0 erros, 0 avisos no PipaParede.cs (saída 0).
+  NÃO conferido aqui: compilação junto com o patch da cauda b19 (só com o b18, pelo agente); recusa pela trava de outro dono; o teste do Editor (este patch não muda o teste).
+
+O QUE A PRÓXIMA RODADA TEM DE MOSTRAR
+  w0_M45: termina "Perdida" no chão bem antes dos 25 s (não a 8,19 m), corpo 0 mm no colisor e na malha desenhada, sem toque no Poste_04.
+  w2_V0: corpo 0 / cauda 0 no colisor e na malha desenhada, apoiada=True.
+  Demais casos: corpo e linha 0 mm, fresta pousa, jogador 0/0/0.

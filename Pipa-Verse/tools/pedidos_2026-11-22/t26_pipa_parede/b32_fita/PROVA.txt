@@ -1,0 +1,118 @@
+T26 b32 — PROVA (25/11/2026 08:45) — por que o b31 piorou, a representação escolhida e a rodada de COLETA que falta antes do patch do jogo
+ESTADO: itens 1–3 do pedido prontos. Item 4 (patch do JOGO) NÃO ESCRITO, de propósito: os logs não têm os dados para validar a regra
+fora do Unity (item 3 do pedido manda parar aí e escrever só o patch de TESTE que coleta). Nada aplicado no projeto, Unity não aberto,
+nenhuma pasta existente editada. Caminhos relativos a tools/pedidos_2026-11-22/. Linhas "CF:n" = t26_pipa_parede/b32_fita/copia_b31/
+CaudaFisica.cs (o CaudaFisica com o b31, md5 338c4841…, gerado por b31_fita/aplicar.py --aplicar --copia sobre o ORIGINAL f93e3085…).
+Números: python b32_fita/analise.py (lê rodada_b31_resultados/b31_log.txt) e python b32_fita/sim.py.
+
+1. POR QUE 71% CONTINUAM ALTOS COM O RAIO MEDIDO (225 altos de 318 ossos com apoio embaixo; analise.py, item 1)
+   classe                                                       n   pele  osso-apoio  raio usado  medido  (medianas, mm)
+   A sem raio medido (raio do b19)                            109    81      175         172        0
+   B osso NO AR, > 8 mm acima do próprio raio                  33    64      142          62       62
+   C raio medido = LARGO (teto)                                 5   136      172         172      172
+   D raio medido < largo, osso apoiado NELE, pele longe        78    66      104         102      102
+   a) C + D = 83 ossos estão apoiados exatamente no raio medido e a pele do trecho está a 66–136 mm. A MEDIDA SE CONFIRMA SOZINHA:
+      em 75 dos 116 altos com raio medido (65%), medido = altura do osso (±3 mm). Causa, CF:560:
+          ch.rMed[k] = Clamp(altura do osso − sobra + PELE, …)
+      "sobra" (CF:453–464, lista CF:550 lg.vDe = TODO vértice em que o osso pesa > 1%) é o vértice mais baixo da lista, e esse
+      vértice é puxado por um VIZINHO baixo: sobra mediana 5 mm enquanto a pele DO TRECHO (a conta do teste, pelo osso de maior
+      peso) está a 80 mm. Então raio = altura atual do osso: o osso fica onde está. O comentário de CF:519–521 ("os ossos podem
+      descer juntos") não vale: a medida congela a pose em vez de baixá-la.
+      Dente de serra: 108 dos 218 altos têm um vizinho a <= 8 mm e 41 têm OS DOIS (alto colado em baixo: 75 105 118 31 5 2 136 4 146 0…).
+   b) A = 109 ossos nem chegaram a ter raio medido. Portas do MedirPele no log (linha "RESUMO b31 caminho novo"): 35.017 pedidos
+      "sem vez no quadro" (CF:552, 6 medidas por quadro por cauda, CF:445) contra 12.064 medidos — 74% dos pedidos esperam; 19.017
+      "sem apoio ao alcance" (CF:545: o raio de CF:832 só existe se o osso já tem normal de contato). Estado dos altos: 114 LARGO,
+      49 no bloqueio de 0,5 s (CF:794/860/869), 33 cabe=n, 32 levanta=s.
+   c) B = 33 ossos com raio pequeno (62 mm) pendurados na corrente a 142 mm: o "assenta" (CF:847–850) desce 2 cm por quadro e a
+      corrente (vizinho no raio largo, 173 mm) puxa de volta. Nenhum raio de esfera resolve isso.
+   d) A conta do b31 ainda está INFLADA: osso com folga 0 porque está DENTRO conta como "a <= 8 mm" (CF:598–612 só imprime linha
+      se a folga passa de 8 mm). Em 6 casos o osso do pior ponto dentro está entre os 93 "assentados".
+
+2. DE ONDE VÊM OS 88,8 mm (w1_M-45; rodada_b31_resultados/b31_log.txt:156–157)
+   OSSO: c00_27 (penúltimo da cadeia). COLISOR: Bairro_Vila/Vila_Patamares_pedra/inst24_1_tri_pedra_fff4e0_1_1_n, face de CIMA
+   (n = 0,1,0; y = 3,00). Vértice (-15.41, 2.91, 8.02), a 0,15 m do osso, 89 mm abaixo do topo.
+   Reconstrução (o teste mede do osso até o vértice; o raio bateu em pt = (-15.40, 3.00, 8.04), a 92 mm do vértice, quase na
+   vertical): o osso está ~57 mm ACIMA da face (±10 mm, o log tem 2 casas) e a pele desce 150 mm RETO PARA BAIXO dele = a fita
+   está DE PÉ (largura na vertical) com o osso num raio de fita DEITADA. O raio fino do c00_27 é 46 mm (largo 173): 46 + 4 de pele
+   + folga = a altura achada; 150 − 57 ≈ 89. Mesmo desenho nos outros 5 casos dentro (27–51 mm): vértice a 0,12–0,18 m de um
+   osso BAIXO (sem linha no log), 4 deles entre dois vizinhos no raio largo (171–205 mm).
+   REGRA QUE EMPURROU: o raio é decidido ANTES do resolvedor com o estado dos quadros anteriores (CF:795 fino se deitado[k];
+   CF:803 rUso = min(rMed, largo)) e a orientação é decidida DEPOIS, em Aplicar (CF:894 zera nAplic; só deita se CF:896/906
+   passarem; CF:872 zera nL quando o osso avisa que levanta). Entre uma coisa e outra o osso fica com raio de deitado e pele de pé;
+   quem devia tirá-lo de lá é a conferência de CF:556 (soSobe -> empurra), que não roda se o osso cai em CF:545 (sem apoio ao
+   alcance / podeDeitar falso, CF:825), CF:551 (parado desde a última medida) ou CF:552 (sem vez). E o "assenta" (CF:847–850) desce
+   o osso até o raio SEM olhar a pele.
+   O QUE NÃO DÁ PARA AFIRMAR: qual das três portas (545, 551, 552) o c00_27 pegou. O log não tem linha para osso com folga <= 8 mm
+   (CF:598–612), logo não tem deitado/rMed/nAplic/levanta dele. É dado que falta, não conclusão.
+
+3. DECISÃO: A ESFERA POR OSSO NÃO CUMPRE O CRITÉRIO — MUDAR A REPRESENTAÇÃO DO CONTATO NO POUSO (alternativa a)
+   Por que nenhuma esfera serve: a pele de um trecho chega a 0,12–0,18 m do osso (os 7 piores vértices do log) e o lado fino dela
+   vai de 27 a 144 mm conforme o osso (mediana 97 nos altos) — a fita NÃO é um retângulo de espessura ~0. Um raio só vale para UMA
+   orientação sobre UM plano: para nunca entrar precisa de >= 150–180 mm (flutua: b19 mediana 112 mm); para pousar precisa de
+   ~30 mm (entra assim que a orientação muda: 88,8 mm). As 4 rodadas (original, b19, b28, b31) são esse mesmo dilema.
+   custo (b31_log: 0,802 ms por quadro com 55,6 consultas = ~14 µs por consulta; orçamento <= 1 ms):
+   (b) cápsula/caixa no resolvedor: 28 trechos × (varredura + sobreposição + despenetração) ~ 100 consultas = ~1,4 ms por quadro,
+       TODO quadro; e a orientação viraria estado do resolvedor (ParedeCauda.Solida só resolve posições): reescrever o resolvedor
+       que o corpo e o laço já aprovados usam. Não resolve a classe B (osso no ar). RECUSADA.
+   (c) 5 esferas pequenas por trecho: 140 esferas por quadro ~ 2,0 ms; e os cantos não são rígidos com o osso (vértices misturados
+       com o vizinho — exatamente o erro de CF:560). Não resolve a classe B. RECUSADA.
+   (a) POUSO GEOMÉTRICO depois de a cadeia assentar: ESCOLHIDA. Mede o que o critério mede (os vértices da pele em que o osso é
+       o de maior peso), não um raio; roda UMA vez por trecho (5 raios para baixo + 1 caixa + até 2 despenetrações ~ 8 consultas
+       × 28 = ~224 consultas = ~3,2 ms no total; a 6 trechos por quadro = ~0,7 ms por 5 quadros) e depois a cadeia DORME (0 ms,
+       menos que os 0,55–0,80 ms de hoje) até a pipa ou o vento mexerem. Passos, na ordem (são os do sim.py):
+         1. deitar: girar o osso em volta do próprio trecho até a pele dele ter a menor altura sobre o plano do apoio;
+         2. pousar: mover o osso pela normal do apoio até o vértice mais baixo DELE ficar a 3 mm; vértice além da beira não conta
+            (fita pendurada na borda da laje é legítima); osso sem chão a <= 0,3 m não é tocado (encostado de pé na parede é legítimo);
+         3. face ao lado (parede, degrau, corredor): vértice a menos de 3 mm dela -> o osso se afasta pela normal dela
+            (no jogo: caixa fina + Physics.ComputePenetration; faces dos dois lados = corredor estreito -> o trecho fica como está);
+         4. corrente: o osso seguinte volta ao comprimento do trecho andando NO PLANO (desfaz o dente de serra sem esticar a pele).
+       O passo 4 é obrigatório: descendo só na vertical, 71 dos 129 pares ALTO-ALTO mudam de comprimento mais de 5% (pior encolhe
+       43%, pior estica 36%) — seria malha distorcida.
+
+4. O QUE O SIMULADOR PREVÊ (b32_fita/sim.py)
+   MODO LOG (dados de hoje): descida necessária mediana 73 mm (máx 231); 184 altos só precisam descer e deitar; 8 são vizinhos de
+   beira/parede e 33 não têm lugar (cabe=n) — incertos, o log não tem a face. FAIXA: piso 271/318 = 85,2%, teto 318/318 = 100%.
+   A PREVISÃO NÃO FECHA: o piso está abaixo de 95%. Penetração contra o plano do apoio: 0 mm por construção; contra qualquer
+   outra face: não previsível com o log. Não vou chamar isso de "passa".
+   MODO SINTÉTICO (--auto; dente de serra 170/30 mm, fita torcida até 80°, parede a 100 mm): 0% -> 100% a <= 8 mm, 74,3 -> 0,0 mm
+   dentro, trecho 2,5%. Prova só que as contas do simulador fecham; não prova nada sobre o jogo.
+   FALTAM NOS LOGS: (1) vértices da pele por trecho (posição no osso + pesos); (2) rotação e escala dos ossos; (3) posição e estado
+   dos ossos a <= 8 mm; (4) o apoio em volta do osso (beira) e as faces ao lado.
+   O SIMULADOR NÃO COBRE: colisor não gravado (cada face vira plano sem fim: quina e objeto solto não aparecem); a malha
+   desenhada; a dinâmica (vento, corrente voltando a mexer, tempo até assentar); o custo por quadro; se o C# faz o que a regra diz.
+
+5. O PATCH DE TESTE QUE COLETA (b32_fita/coleta_aplicar.py) — SÓ t26_teste.cs; o jogo fica ORIGINAL
+   Sobre tools/ue/rs/t26_teste.cs d35f157f… -> c3572bbb… (3 trechos; --conferir / --aplicar com trava "T26" ou "RODADA" /
+   --desfazer por md5 / --copia; recusa âncora dentro de comentário e confere 5 instruções novas fora de comentário).
+   Grava medidas/b32_b32_coleta.txt: PELE/V (influências), CASO, OSSO (pose de TODOS os ossos + apoio embaixo), AMOSTRA (9 raios
+   do apoio em volta: beira), LADO (faces ao lado). No log, a prova de que agiu: por caso "<caso> b32 COLETA: … ossos da corrente
+   N, com superfície embaixo N, faces ao lado N"; no fim "RESUMO b32 coleta" (inclui a fórmula do simulador contra o BakeMesh, em
+   mm) e "VEREDITO b32 coleta: SERVE / NÃO SERVE" (não serve com 0 casos, 0 ossos com apoio, pele não gravada ou diferença >= 2 mm).
+
+6. PROVADO FORA DO UNITY
+   compilar.py (compilacao.txt, 08:41): Assembly-CSharp (527 .cs, jogo ORIGINAL) 0 erros; t26_teste.cs [coleta + lote] 0 erros;
+     aplicador: uso -> 2; trava de outro dono -> 3; 2º --aplicar -> 3; ida e volta com md5 do começo; RESULTADO TUDO OK.
+     (1ª execução parou por erro MEU no compilar.py — nome de arquivo com ":" — depois de compilar o Assembly; corrigido e
+     rodado de novo, uma compilação por vez.)
+   rodada_b32.sh (gerar_rodada.py, a partir de b31_fita/rodada_b31.sh): bash -n 0; --seco 0 (seco_saida.txt); --ensaio-copia OK,
+     md5 final = começo (ensaio_saida.txt). Cadeia: coleta -> lote. SEM fotos: b23_fotos/fotos.py recusa por cima da coleta
+     (confere o md5 de uma faixa de 92 linhas que a coleta muda) e a coleta não precisa de foto.
+   NÃO PROVADO: ColetaB32 nunca rodou no Unity (malha legível? nº de vértices? tempo de gravar o arquivo no fim do teste).
+   ATENÇÃO: o --seco imprimiu "conferido: trava nossa" com a trava em nome de "P07 — PELE_BRACO_4" (comportamento herdado do
+   rodada_b31.sh; não investiguei). Não tomar essa linha do seco como prova de trava.
+   Comentários do cabeçalho de rodada_b32.sh abaixo da linha 5 vêm do b31 (falam de fotos e "correção"): não valem aqui.
+
+7. COMO RODAR (trava com "RODADA_b32" ou "T26"; CaudaFisica ORIGINAL e t26_teste d35f157f…)
+     bash "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b32_fita/rodada_b32.sh"
+   ~285 s pela estimativa do script (tetos 420 s / 340 s de Play), 16 casos M, desfaz tudo e confere os md5. Depois, sem Unity:
+     python b32_fita/sim.py --coleta rodada_b32_resultados/b32_b32_coleta.txt
+   Ler: "RESUMO b32 coleta", "VEREDITO b32 coleta"; no simulador, ANTES tem de reproduzir o que o log do teste diz do jogo original
+   (senão o simulador está errado e a previsão não vale), e DEPOIS é a previsão da regra.
+
+8. O QUE FALTA, EXATAMENTE (item 4 do pedido)
+   a) rodar a coleta (7) e o sim.py --coleta; só seguir se ANTES bater com o log e DEPOIS der >= 95%, 0 mm, trecho <= 5%;
+   b) escrever o patch do JOGO (aplicador blindado sobre o ORIGINAL f93e3085…, num passo): passo de pouso (3, alternativa a) depois
+      de N quadros com velocidade baixa, cadeia dormindo depois; contadores no teste (trechos pousados pela regra, por caso) e veredito;
+   c) compilar uma vez em cópia, rodada própria (16 casos M, tetos 420/340 s), PROVA.
+   Decisões que são do Eduardo/da direção e não tomei: N quadros e limiar de "assentou"; o que acorda a cadeia; corredor mais
+   estreito que a fita (proponho: o trecho fica como está, sem pousar).

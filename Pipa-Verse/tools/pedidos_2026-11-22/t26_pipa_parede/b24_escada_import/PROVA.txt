@@ -1,0 +1,128 @@
+T26 b24_escada_import — PROVA (24/11/2026 21:25, fora do Unity; Unity não aberto por mim; nada gravado em Assets, em cenas nem em
+tools/ue/rs; trava não tocada (era "P07 — ângulo — 24/11 21:00"); nenhum processo morto; b20_escada/, b21/, b22_escada_fonte/ e
+b23_fotos/ intactas. O PATCH NÃO ESTÁ APLICADO NO PROJETO: só foi aplicado, compilado e desfeito numa cópia temporária.)
+
+======================================================================
+0. CONCLUSÃO
+----------------------------------------------------------------------
+  O lugar certo NÃO é o tools/ue/rs/importar_mapa.cs:102 que os PROVA do b20/b22 apontavam. Quem cria as Casa_<grupo>_EscadaMao_<id>
+  da cena fonte de hoje é o tools/ue/rs/importar_reelo.cs, e nele a escada fica sem colisor DE PROPÓSITO (lista SEM_COLISAO, :16).
+  O b24 entrega aplicar.py, que acrescenta a esse importador os mesmos 2 BoxCollider "T26_ColisorEscada" do b20_escada, com a conta e
+  o critério COPIADOS do b20 na hora de aplicar (nada redigitado). Ensaiado numa cópia: compila com 0 erros, ida e volta com md5 igual.
+  A correção só vale na PRÓXIMA importação do mapa — e reimportar o mapa hoje não é um caminho barato nem seguro (item 5).
+  As 85 escadas que já estão na fonte continuam sem colisor até rodar o b22_escada_fonte.
+
+======================================================================
+1. CAUSA (arquivo:linha) — lido do disco hoje
+----------------------------------------------------------------------
+  a) Onde a peça desenhada nasce: tools/uniao/unity/cidade.json tem 89 objetos Casa_*_EscadaMao_<id>, todos "mesh", pai e coleção
+     "Vila_Casas" (contado por script; batem com as 89 da fonte em ReeloCityBairros/Bairro_Vila/Vila_Casas, b22 PROVA item 0).
+     Quem lê esse arquivo e cria os objetos é tools/ue/rs/importar_reelo.cs (:8 PASTA = tools/uniao/unity/, :10 raiz "ReeloCityBairros").
+  b) Por que nasce sem colisor:
+       importar_reelo.cs:16   SEM_COLISAO = { ..., "escadamao", "escada_mao", "escadaagarrar" }
+       importar_reelo.cs:147  if (Tem(nome, SEM_COLISAO) || Tem(me, SEM_COLISAO) || ...) { nSem++; ... }   -> nenhum colisor
+       importar_reelo.cs:155  (todo o resto) else { go.AddComponent<MeshCollider>().sharedMesh = mesh; }
+     É decisão antiga e correta para a subida (MeshCollider da malha inteira deixaria os degraus sólidos — b20 PROVA item 2); o que
+     faltava era cobrir as mãos-francesas atrás das laterais.
+  c) Por que NÃO é o importar_mapa.cs:102: ele monta a raiz "CenarioBlender" (:83-84) a partir de tools/mapa_blender/mapa.bin + mapa.json.
+     Essa raiz é a Vila ANTIGA, apagada pelo tools/ue/rs/integrar_reelo.cs:21 em 05/10 ("CenarioBlender" na lista de apagados), e o
+     mapa.bin não existe mais em tools/mapa_blender/ (só os .json): esse importador nem roda hoje. O mapa.json dele também tem as
+     Casa_*_EscadaMao (por isso a confusão), mas não é dele que vem a fonte. NÃO editei o importar_mapa.cs.
+  d) Escada de agarrar: Assets/PipaVerse/Editor/EscadasMaoImportar.cs:59-67 cria EscadasMao/EscadaMao_<id> com 2 caixas "lateral"
+     de 5 cm. Roda só por menu ("Pipa Verse/Escadas/Colocar escadas de agarrar" :30, "... novas" :34; chamados por
+     tools/ue/importar_mao.cs e tools/ue/colocar_novas.cs). NÃO editei. Por que não pôr o colisor ali:
+       - ficaria filho de EscadasMao/, não da peça desenhada: não desce para as Perto_* junto com o desenho, e o desfazer do b20 e o
+         teste do b21 procuram filho de Casa_*_EscadaMao_<id>;
+       - o critério do b20 mede a malha DESENHADA (é ele que recusa as 4 deslocadas 4001, 4002, 4011, 4012); na de agarrar a caixa
+         ficaria no lugar do plano, 1–1,7 m longe do desenho nessas 4;
+       - o "Colocar" sem "novas" apaga a raiz EscadasMao (:42), recorta malhas da cidade nos vãos (:82) e SALVA a cena (:85).
+     Não provei que o colisor na de agarrar bastaria; não segui por aí.
+  e) Gerador de setores (Assets/PipaVerse/Editor/Cidade/CidadeSetoresCenas.cs): :47 COLISOR_VAI_JUNTO = true; :76 ColisorFica não tem
+     nenhuma palavra que case com "t26_colisorescada"/"casa_g<n>_escadamao_<id>"; :248 Separar(...); :286-291 cada colisor que desce
+     ganha ColisorSetor. Ou seja, caixa que existe na FONTE como filha da escada desce com ela para a Perto_*. Lido (linhas 44-48,
+     74-78, 244-250, 284-292, e a leitura mais longa do b22 PROVA item 6); nunca visto numa geração.
+
+======================================================================
+2. O QUE O PATCH MUDA em tools/ue/rs/importar_reelo.cs (2 trechos; prévia inteira em importar_reelo_com_patch_PREVIA.cs.txt)
+----------------------------------------------------------------------
+  1) antes de "public static string Run() {" entra a classe aninhada Script.T26Escada, com:
+       COPIADO do b20_escada/t26_escada_colisor.cs (md5 4616f4dad89d0b45993129fde87367db), sem mudar um caractere além do recuo:
+         - as linhas NOME ("T26_ColisorEscada"), SAPATA 0,05, MEIA_LATERAL 0,025, TOL 0,01 / BASE 0,25 / ABAIXO_DA_LAJE 0,05, RX;
+         - as funções MenorLod, Avanco, CamadaDaParede e Caixa (2 caixas de 0,05 m, da parede até afasta − 0,025, chão + 0,25 a laje − 0,05);
+         - as 5 recusas (frente, maior lado, topo, escala, escada curta), embrulhadas na função Recusa(...);
+       NOVO (só a cola): Aplicar(criados, log) — percorre os objetos recém-criados, pula quem já tem colisor / não tem plano / não tem
+         malha, aplica Recusa, acha a camada, chama Caixa(−1) e Caixa(+1) e escreve uma linha de resumo no log do importador
+         ("escadas de mão desenhadas ...: 89; GANHARAM ... 85 (caixas 170); RECUSADAS 4 ..." é o esperado) mais uma linha por recusada.
+  2) depois da linha de log "objetos: malhas ..." (:157 do original) entra a chamada  T26Escada.Aplicar(gos.Values, log);
+     — depois do laço, porque aí todas as paredes já existem (a camada da caixa vem de um raio até a parede).
+  Não muda: SEM_COLISAO (a escada continua sem MeshCollider), nenhum outro colisor, materiais, malhas, floresta, o fim
+  ("cena marcada (nao salva)" :185-186). Não toca EscadasMaoImportar.cs, EscadasMao.cs nem as caixas "lateral".
+  O plano usado é PipaVerse.EscadasMao.Todas (Assets/PipaVerse/Resources/escadas_mao.json), o mesmo do b20.
+  Se alguém mudar a conta no b20, o --conferir passa a mostrar outro md5 "depois": reaplicar leva a conta nova (uma fonte só).
+
+======================================================================
+3. COMPILAÇÃO E IDA E VOLTA (compilar.py -> compilacao.txt; csc do editor 6000.3.25f1, referências do Assembly-CSharp-Editor em
+   Library/Bee, como b20_escada/compilar.py; sem .PARAR_MEMORIA; cópia nova em %TEMP%\t26_b24_escada_t8kaa7pu)
+----------------------------------------------------------------------
+  24/11/2026 21:20:03 ensaio; 21:20:04 original: 0 erros, 0 avisos, dll gerada; 21:20:05 COM PATCH: 0 erros, 0 avisos, dll gerada.
+  md5 de importar_reelo.cs:  antes 84b61bb2cc4b0cca3e389e518f22af94 (17.324 bytes)
+                             com patch 62e49f3322d2ce1a0200886bc29ffb79 (25.495 bytes)
+                             depois do --desfazer 84b61bb2cc4b0cca3e389e518f22af94  -> IGUAL
+  O arquivo do projeto ficou em 84b61bb2... do começo ao fim (conferido no fim do ensaio e por --conferir às 21:22).
+  Recusas ensaiadas: sem modo = 2; dois modos = 2; --copia em tools\ue\rs = 3; --aplicar com dono.txt de outro dono = 3 (cópia sem
+  mudança); --desfazer sem nada aplicado = 3; 2º --aplicar = 3 ("JÁ tem o patch").
+
+======================================================================
+4. USO
+----------------------------------------------------------------------
+  python aplicar.py --conferir      só leitura (hoje: âncoras batem; md5 depois seria 62e49f33...)
+  python aplicar.py --aplicar       grava tools/ue/rs/importar_reelo.cs; exige tools/.trava_unity/dono.txt com "T26" ou "RODADA";
+                                    cópia de antes em b24_escada_import/antes/ + b24_md5.json
+  python aplicar.py --desfazer      devolve o md5 de antes; recusa se o arquivo mudou depois do --aplicar
+  (qualquer um) --copia PASTA       trabalha em PASTA\importar_reelo.cs (PASTA nova; não pode ser o projeto nem tools\ue)
+  Ensaiar de novo: [ ! -e "D:/Pipa Verse/Pipa-Verse/tools/.PARAR_MEMORIA" ] && python compilar.py
+  Aplicar o patch é só editar um .cs de tools/ue/rs (fora de Assets): não recompila o Unity nem mexe em cena. Ele só AGE quando
+  alguém rodar o importador.
+
+======================================================================
+5. O QUE ESTA CORREÇÃO NÃO FAZ — e o que dispara a reimportação
+----------------------------------------------------------------------
+  NÃO põe colisor em nenhuma escada que já existe: nem nas 85 da fonte Assets/PipaVerse/Cenas/ReeloCity.unity, nem nas Perto_*.
+  Ela só vale quando o mapa for importado de novo.
+  O que dispara: a cadeia do Blender da cidade (3 passos, fora do Play, cena ativa = ReeloCity — o importador recusa outra, :27):
+     tools/uniao/exportar_reelo_unity.py (no Blender do Reelo_City)  ->  bash tools/rs.sh importar_reelo.cs 1800
+     ->  tools/ue/rs/integrar_reelo.cs (salva a cena).
+  O que mais ela mexe (é o motivo de NÃO ser o caminho para pôr estes colisores agora):
+     - importar_reelo.cs:120 APAGA a raiz ReeloCityBairros inteira e recria tudo a partir do cidade.json (:121-156); refaz os
+       materiais (:41-72) e apaga/recria os .asset de malha (:109-116). Tudo o que foi posto dentro de ReeloCityBairros DEPOIS de
+       05/10 por outros scripts some. Indício do tamanho disso: o cidade.json tem 11.233 objetos; a fonte tem 50.457 GameObject.
+     - o cidade.bin é de 05/10 16:45 e o cidade.json de 03/11 11:49: o .json foi regravado depois do .bin. Não conferi se os
+       deslocamentos ("pos") ainda batem; reimportar pede exportar de novo do Blender.
+  Custo: não achei registro de tempo nem de memória de uma importação (procurei nos .txt/.md/.log de tools por "cena marcada").
+     O que há: o tempo limite que o próprio script pede, 1800 s (30 min, cabeçalho :4); abrir a fonte leva o Unity a 9,5–9,9 GB
+     (RODADA_24-11.md do p05, citado no b22 PROVA item 3); o Blender da cidade vai a 26–53 GB ao exportar e já derrubou o Unity
+     (memória do projeto, 05/10). Não medi nada disso.
+  Jeito barato de rodar SÓ a parte das escadas sobre a cena já existente: já existe e é a mesma conta —
+     fonte:    bash tools/rs.sh ".../b22_escada_fonte/t26_escada_fonte_aplicar.cs" 900   (~8 min, >= 14 GB livres, Unity recém-aberto,
+               trava com "RODADA_b22" ou "T26"; cópia da fonte antes; censo +170/+170/+170)  — nunca rodou no Unity;
+     Perto_*:  bash tools/rs.sh ".../b20_escada/t26_escada_colisor_aplicar.cs" 600           (31 s medidos no b21).
+  Os três (b20, b22 e este importador) usam a mesma conta: o b22 copiou as funções do b20; o b24 as copia por script.
+  Também continuam valendo: as 4 deslocadas (4001, 4002, 4011, 4012) ficam sem colisor; os degraus e a sapata ficam sem colisor.
+
+======================================================================
+6. SÓ O UNITY PROVA / NÃO PROVEI
+----------------------------------------------------------------------
+  - o patch NUNCA rodou: compilar não é rodar. Em especial, dentro da importação:
+      * se dá mesmo 89 / 85 / 4 (o critério mede a malha recém-criada; os números vêm das Perto_*, medidos às 16:14);
+      * a camada: o raio de CamadaDaParede acerta MeshCollider criado na mesma chamada? Se não acertar, sai "camada mantida" (a da
+        escada). Na importação todo objeto nasce na camada 0 (o importador não define camada), então o resultado deve ser 0 nos dois
+        casos — mas se algum script posterior troca a camada das paredes, as caixas NÃO acompanham (no b20/b22 elas copiam a camada
+        que a parede tem na hora). Não procurei esse script;
+      * que o plano (Resources/escadas_mao.json) carrega fora do Play dentro do importador (o b20 usa igual, e rodou às 16:14–20:56);
+  - que as caixas descem para as Perto_* na geração de setores (item 1e: lido, não executado; o b22 item 6 lista o que não conferiu:
+    ColisorSoGlobal e o corte por tamanho);
+  - que a subida fica igual e que a rabiola para de entrar na mão-francesa da 4027: é a prova do b22 (etapa C), não desta entrega;
+  - tempo e memória de uma reimportação (sem registro; item 5);
+  - não li o exportador (tools/uniao/exportar_reelo_unity.py) além de confirmar que não cita "EscadaMao" pelo nome;
+  - não conferi se há OUTRO caminho que recria as Casa_*_EscadaMao na fonte sem passar pelo importar_reelo.cs (procurei nomes em
+    tools/ue/rs por "import|integr|reelo|escada"; a busca geral no repositório parou no limite de tempo, incompleta).

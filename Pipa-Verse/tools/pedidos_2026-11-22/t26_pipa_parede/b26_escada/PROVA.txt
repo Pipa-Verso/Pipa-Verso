@@ -1,0 +1,80 @@
+T26 b26_escada — PROVA (25/11/2026 00:35, fora do Unity; Unity não aberto por mim; nada gravado em Assets, cenas ou ProjectSettings;
+trava não tocada; b20_escada/, b21/ e b25_fita/ intactas; NENHUM script desta pasta rodou no Unity — só compilação a seco, bash -n e --seco)
+
+1. O QUE ERAM OS -0,131 m
+   b21/t26_escada_subida.cs:77  d = (b.ClosestPoint(p) - p).magnitude - cc.radius   -> "distância de um ponto do EIXO à caixa, menos o raio".
+   Raio = o do CharacterController de verdade: 0,32 (Jogador.cs:46 RAIO, :537). Altura 1,84 (:538 = 2 x (0,6 + 0,32)), centro y 0,92 (:539),
+   stepOffset 0,2 (:541), skinWidth 0,02 (:543). Eixo = de pés + 0,32 a pés + 1,52. Negativo = o VOLUME da cápsula entra 13,1 cm na caixa
+   (o ponto do eixo ficou a 0,189 m dela; não é o eixo dentro da caixa).
+   A conta (calcular.py -> calcular.txt, com o quadril gravado nas poses aprovadas e a geometria de EscadasMao.cs:143 e :185-189) dá
+   EXATAMENTE -0,131 nas duas escadas, e só num trecho: SAINDO no topo e ENTRANDO pelo topo (pose_escada_mao_sair_topo / entrar_topo),
+   com o controlador DESLIGADO (EscadasMao.cs:153, :178). Nesse quadro o eixo está a 0,019 m da parede (atravessando a borda da laje),
+   0,007 m de lado, pés 0,361 m abaixo da laje; a ponta de baixo do eixo fica 0,9 cm acima do topo da caixa do b20 (laje - 0,05) e a
+   caixa começa a 0,195 m do meio:  raiz((0,195 - 0,007)² + 0,009²) - 0,32 = -0,131.  Igual nas duas escadas porque é a mesma pose.
+   Os teleportes do teste entram na amostragem, mas NÃO foram o mínimo: ao pé +0,121; ao vão do topo +0,272.
+
+2. ONDE FICA O JOGADOR (conta; b = caixa do b20)
+   subindo / descendo   eixo a 0,520 m da parede (afasta 0,18 + DL 0,34, EscadasMao.cs:90, :143; quadril z = 0 nas poses), ±0,018 m de lado
+                        (±0,026 com Shift)                                                       folga b20 +0,086 / +0,082
+   saindo / entrando    eixo vai de 0,520 a -0,210 m (21 cm para dentro da laje), pés de laje - 0,59 a laje    folga b20 -0,131
+   em pé na laje        eixo a -0,210 m (Terminar, :215). O Play mediu 0,178 / 0,167 m do vão (-0,40): a conta dá 0,190 —
+                        1 a 2 cm de diferença (o jogador anda um instante com o controlador já ligado)      folga b20 +0,164
+   entrada pelo vão     teleporte do teste a -0,400 m (:43)                                                  folga b20 +0,272
+   solto no chão        eixo a 0,770 m (Soltar, :223)                                                        folga b20 +0,325
+   engate ao pé         teleporte do teste a 0,550 m (:61)                                                   folga b20 +0,121
+   Com o controlador LIGADO (andar até o pé, em pé na laje, solto no chão) a folga foi sempre positiva (>= +0,12): a caixa do b20 não
+   bloqueava nem empurrava — bate com os tempos idênticos do Play (13,3/13,5 s e 5,1/5,2 s antes e depois).
+   A sobreposição só existe com o controlador desligado, na passagem da borda. E ela JÁ EXISTE HOJE: as caixas "lateral" das escadas
+   de agarrar (EscadasMaoImportar.cs:60-68, do chão à laje) ficam -0,128 m dentro da mesma cápsula nesse mesmo trecho (calcular.txt,
+   último bloco). É a cápsula (raio 0,32) passando por um vão de 0,39 m entre laterais a 0,22 do meio: nenhuma caixa atrás das
+   laterais cabe nesse trecho. NÃO medi a MALHA do corpo (só a cápsula); a malha é mais estreita que a cápsula.
+
+3. DESENHO NOVO (o que não exige ProjectSettings nem código do jogo)
+   As mesmas 2 caixas "T26_ColisorEscada" por escada: 5 cm de largura centradas na lateral, fundo da parede até 0,155 m, de
+   chão + 0,25 até LAJE - 0,60 (era laje - 0,05). Só mudou o topo.
+   Folga da cápsula real em TODO o trajeto, 201 escadas do plano, quadril interpolado: +0,081 m (saindo no topo); subindo +0,082.
+   Menor recuo que passa com 2 cm: laje - 0,53 (+0,026). Escolhi 0,60 porque a pose é conta, não medida no Play.
+   Encurtar o fundo NÃO resolve o topo: com fundo 0,06 ainda é preciso laje - 0,45 (calcular.txt) e a mão-francesa ficaria meio descoberta.
+   Cobre: o ponto do caso (4027: 4,8 cm da parede, 20,9 cm de lado, altura 6,34 — caixa de 6,25 a 13,98: DENTRO) e 1218 das 1468
+   mãos-francesas por lateral do plano (gerador escadas_mao_blender.py:80-83).
+   NÃO cobre: a mão-francesa de cima (laje - 0,12) de TODAS as escadas e mais 49 que caem nos últimos 60 cm; degraus; sapata.
+   Contagem feita nas 201 do plano (não só nas 89 desenhadas).
+   Para fechar o trecho de cima só há saída com o jogador ignorando o colisor:
+     - camada: NÃO existe. TagManager.asset: só Default, TransparentFX, Ignore Raycast, Water, UI, Moradores(8), Jogador(9), Pipa(10),
+       Panorama(11), SoCamera(12). DynamicsManager.asset:20: a linha do Jogador colide com tudo menos SoCamera; SoCamera não colide com
+       nada, mas a rabiola/pipa consultam Tri.MascaraCenario (CaudaFisica.cs:361, Pipa.cs:1195/1948/1956), que EXCLUI SoCamera
+       (Tri.cs:28) — não serve. Camada nova = mexer em ProjectSettings.
+     - código: Physics.IgnoreCollision(CharacterController, caixa) ao carregar o setor (o projeto já usa em BikeTombada.cs:59 e
+       CorpoAtivo.cs:407). É código do jogo (fora desta tarefa) e, pela regra "nada entra em nada", a cápsula continuaria ocupando o
+       volume da caixa — como já ocupa o das "lateral". Decisão do coordenador/Eduardo; não fiz.
+
+4. ARQUIVOS (montar.py gera a partir dos originais, sem editá-los)
+   t26_escada_colisor.cs (lista) / _aplicar.cs / _desfazer.cs   mesma segurança do b20: só Setores/Perto_*, cópia da cena e do .meta
+        antes de salvar, trava T26/RODADA, desfazer remove só os filhos "T26_ColisorEscada". Saídas em rodada_b26_resultados/.
+   t26_escada_subida.cs   cópia do b21 com: folga do VOLUME da cápsula (segmento do eixo x caixa, raio/altura/centro lidos do
+        CharacterController); toda amostra em escada_subida_<modo>_amostras.csv (posição, fase, controlador ligado, folga); PASSOU só
+        com folga >= 0,02 em todo o trajeto; diz onde foi o mínimo e o mínimo com o controlador ligado. Colunas DADO iguais.
+   comparar.py (cópia igual), compilar.py, calcular.py / calcular.txt, rodada_b26.sh, seco_saida.txt, compilacao.txt
+
+5. COMPILAÇÃO (compilar.py, 25/11 00:30, sem .PARAR_MEMORIA; csc do editor 6000.3.25f1 contra Assembly-CSharp.ref.dll)
+   colisor, _aplicar, _desfazer: 0 erros, 0 avisos.  t26_escada_subida.cs: 0 erros, 1 aviso CS0162 na linha do ARG == "ler"
+   (o marcador @ARG@ é constante; o original do b21 tem a mesma linha).
+
+6. COMO RODAR
+   O b21/rodada_b21.sh NÃO tem variável para trocar: os caminhos b20_escada/ e b21/ estão escritos nas linhas 145-158, 218, 273, 285
+   e 393. Por isso: b26_escada/rodada_b26.sh (etapas A, B, C e F copiadas; TETO_TOTAL 420 s, TETO_PLAY 330 s; mesmas guardas).
+     trava: tools/.trava_unity/dono.txt contendo RODADA_b26
+     bash tools/pedidos_2026-11-22/t26_pipa_parede/b26_escada/rodada_b26.sh              (padrão: etapas B,C + F)
+   Padrão B,C: usa o "antes" de 25/11 00:10 (rodada_b21_resultados/escada_subida_antes.txt, sem caixas). Duas entradas em Play
+   (A e C) não cabem em 7 min; --so-etapas A,B,C existe, mas o teto deve cortar antes da C (e a F desfaz).
+   Tempo estimado B,C: ~4 min depois do Unity pronto (na rodada b21 foram 3,5 min entre a subida antes e a depois; a subida leva 44 s),
+   mais o fechamento. Se o Unity estiver fechado, o tempo de abrir entra nos 7 min — não medi; pode estourar o teto.
+   bash -n: OK.  --seco: rc 0 (seco_saida.txt; com o estado de agora pararia na trava, que é da P04 — nada executado).
+   Mudança em relação ao b21: se o Unity já estava aberto, esta rodada não o fecha no fim.
+
+7. SÓ O UNITY PROVA
+   - que os 4 scripts rodam; que a listagem dá 85 / 4 como no b20 (o critério de recusa não mudou);
+   - a folga de verdade (o teste novo grava as posições; a minha é conta pelas poses) e que subida/descida continuam iguais;
+   - que a rabiola para de entrar na mão-francesa da 4027 (repetir w1_V-45) — não está nesta rodada;
+   - a malha do corpo x caixas (só medi a cápsula).
+   Parei um processo meu (python calcular.py, PID 6772, 1ª versão lenta demais); nenhum outro.

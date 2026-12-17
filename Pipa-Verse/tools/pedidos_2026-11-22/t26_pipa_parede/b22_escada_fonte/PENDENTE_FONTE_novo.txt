@@ -1,0 +1,33 @@
+PENDENTE_FONTE (texto novo, proposto pelo b22 para substituir b20_escada/PENDENTE_FONTE.txt DEPOIS que a RODADA_b22 gravar com prova)
+colisores das escadas de mão (T26 b20_escada + b22_escada_fonte), 24/11/2026
+
+O que é: 2 BoxCollider finos por escada (filhos "T26_ColisorEscada" de Casa_*_EscadaMao_<id>), 85 escadas, 170 caixas.
+
+Onde ficam, a partir da RODADA_b22:
+  - na cena FONTE Assets/PipaVerse/Cenas/ReeloCity.unity (ReeloCityBairros/Bairro_Vila/Vila_Casas), gravados por
+    b22_escada_fonte/t26_escada_fonte_aplicar.cs;
+  - nas cenas de setor Setores/Perto_* (15 cenas), gravados por b20_escada/t26_escada_colisor_aplicar.cs, na MESMA rodada.
+  Fonte e setores ficam iguais. Não estão no gerador de escadas (tools/ue/rs/importar_mapa.cs:102 continua sem criar o colisor).
+
+Estado em 24/11 21:10: NADA aplicado ainda (fonte 0 caixas, Gerado 0 cenas). Às 19:05 e às 20:56 as Perto_* receberam as 170 e
+foram desfeitas (o Play do editor carregava a fonte inteira, não os setores: "caixas 0" na subida). Ver RODADA_b22_andamento.txt:
+só vale "FICAM" se a etapa C deu prova; sem prova a etapa F desfaz os dois lugares.
+
+Risco que ACABA com a fonte gravada: gerar setores a partir da fonte NÃO apaga mais os colisores — eles descem com a escada
+(CidadeSetoresCenas.cs: COLISOR_VAI_JUNTO = true; o nome não está em ColisorFica; cada caixa ganha um ColisorSetor). Lido no código,
+ainda não visto numa geração. Depois de gerar, conferir: bash tools/rs.sh ".../b20_escada/t26_escada_colisor.cs" 600 tem de
+responder "já tinham as caixas 85".
+
+Risco que CONTINUA:
+  - regerar as escadas pelo Blender/importar_mapa.cs recria Casa_*_EscadaMao_<id> sem os filhos: reaplicar na fonte
+    (bash tools/rs.sh ".../b22_escada_fonte/t26_escada_fonte_aplicar.cs" 900, Unity recém-aberto, >= 14 GB livres, trava com T26);
+  - as 4 deslocadas (4001, 4002, 4011, 4012) continuam sem colisor;
+  - os DEGRAUS continuam sem colisor.
+
+Desfazer (os dois, fora do Play, com a trava):
+  bash tools/rs.sh ".../b22_escada_fonte/t26_escada_fonte_desfazer.cs" 900     (fonte; cópia antes em rodada_b22_resultados/fonte_antes_desfazer/)
+  bash tools/rs.sh ".../b20_escada/t26_escada_colisor_desfazer.cs" 600         (Perto_*)
+  Último recurso para a fonte, com o Unity FECHADO: copiar de volta ReeloCity_<carimbo>.unity e .meta de
+  tools/pedidos_2026-11-22/rodada_b22_resultados/fonte_antes/.
+
+Molduras de janela (Guarnicao_*_janela): sem mudança em relação ao texto do b20_escada (os 454 MeshCollider não ficam).

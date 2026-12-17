@@ -1,0 +1,41 @@
+T31 — POSTES INVISÍVEIS = SEMÁFOROS (23/11/2026, agente T31b)
+
+O QUE É E ONDE
+- Vídeo "Postes faltando.mp4": a sombra (haste ~3 m + cabeça retangular) é de um SEMÁFORO (Resources/Trafego/Semaforo,
+  posto em Play pelo Semaforos.cs a partir de Resources/Trafego/rede_trafego.json "postes"). O do vídeo: cruzamento 41,
+  tipo "principal", em x 551,9 ; z 142,5 (praça de terra a NE da Arena, ao lado da faixa de pedestre, olhando para a Arena).
+  A cidade tem 201 semáforos (log: "[Semaforos] 39 cruzamentos, 201 postes") — todos usam o mesmo prefab: todos invisíveis.
+
+REPRODUZIDO NA BUILD b16 (PipaVerse-Web/Build/Windows, qualidade Alta manual: pipaverse.qual=2, qual.manual=1)
+- Roteiro: tools/pedidos_2026-11-22/t31_postes/roteiro_build_t31b_perto.txt; save de teste tools/.../t31_postes/save_teste
+  (cópia de tools/agentes_2026-11-11/item6_save_teste); save do Eduardo devolvido (cmp jogador.json e .bak OK, md5 5e2f9d40…).
+- Fotos: production/qa/evidence/pedidos_2026-11-22/t31_postes/build_t31b_perto/
+  T_video_3a_pessoa.png (mesmo ângulo do vídeo: sombra no chão, nenhum poste), T_chao_de_cima_N.png (sombra comprida sem objeto),
+  T_perto_6m_N/L/O/S.png (a 6 m, dos 4 lados: nada), T_longe_30m_N.png (de longe: nada), T_compara_RE0321.png (poste de rede ao
+  lado aparece normal). Também build_praca/P_r205_o-5_x551_z147.png.
+
+CAUSA (no disco, cópia D:/Pipa Verse/PipaVerse-Web — a build sai dela)
+- O passo "Pipa Verse/Web/2c Texturas dos glb" (WebOtimizar.GlbCompr, otimização da build, 28/10 08:54) trocou no
+  Resources/Trafego/Semaforo.prefab os 5 materiais do Semaforo.glb por cópias em Assets/WebGerado/MatGlb
+  (diff com o prefab do projeto principal: 5 linhas 'm_Materials.Array.data[0]' a mais, só na cópia Web).
+- As 5 cópias (2740fecaa…_Sem_Aco_galvanizado, _Sem_Caixa_preta, _Sem_Lente_amarela/verde/vermelha) usam o shader
+  guid 99fa998bbbed3408aafa652b466d261d = glTFast Runtime/Shader/Built-In/glTFPbrMetallicRoughness.shader (pipeline ANTIGO).
+  O jogo é URP: o URP não desenha o passo de cor desse shader, mas desenha o passo ShadowCaster -> fica só a sombra; a caixa
+  de colisão do semáforo continua -> "tem a física do poste, mas não tem o poste".
+- Das 70 cópias em MatGlb, só estas 5 (+ glTF-Default-Material, que nada usa) estão no Built-In; as outras 64 usam o Shader
+  Graph URP do glTFast e aparecem.
+- Não é das O12 (12–16/11): ShadowsOnly 0 na cena, renderingLayerMask todos 1, GRD/oclusão/tela mínima não tocam nisso
+  (o defeito é de shader, igual em qualquer qualidade). O agente anterior só olhou objetos "Poste*" da cena; o semáforo nasce em Play.
+
+CORREÇÃO PREPARADA (não aplicada — não gravar em Assets sem a vaga)
+- tools/pedidos_2026-11-22/t31_postes/correcao/aplicar.py: reescreve SÓ os 5 materiais com o Shader Graph URP do glTFast
+  (o mesmo das cópias que aparecem), mantendo cor/metal/rugosidade/emissão de cada um; cópia datada antes_<data>/; --desfazer
+  devolve byte a byte; --conferir mede.
+- Testado numa cópia (teste_em_copia.txt): antes 5/5 Built-In -> aplicar 0/5 -> desfazer idêntico ao original (cmp).
+- Para não voltar: WebOtimizar_GlbCompr_patch.txt (ferramenta 2c troca shader Built-In pelo URP ao copiar).
+
+COMO PROVAR DEPOIS DE APLICAR
+1. python aplicar.py --conferir  -> "0 de 5 ... CORRIGIDO".
+2. Reimportar e gerar a build da cópia Web (SÓ com ordem do Eduardo).
+3. Rodar a build com -conferir roteiro_build_t31b_perto.txt (mesmo save de teste, save dele salvo e devolvido):
+   T_video_3a_pessoa / T_perto_6m_* têm de mostrar o semáforo de pé (poste cinza, caixa preta, lentes) com a sombra embaixo.

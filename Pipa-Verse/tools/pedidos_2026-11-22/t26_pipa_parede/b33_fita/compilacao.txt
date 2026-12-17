@@ -1,0 +1,33 @@
+T26 b33 — compilação e prova do aplicador (compilar.py) em 25/11/2026 08:57:18
+projeto: CaudaFisica.cs md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5
+projeto: Pipa.cs md5 04a0b93b36377762f09a7291d2254589
+projeto: PipaParede.cs md5 37c93f2bf18241a9fbf57058715fc782
+projeto: t26_teste.cs md5 d35f157f31c65a0fb646fc325f1b2ffa
+
+1. aplicar.py em cópia
+  OK    aplicar.py (sem argumento) -> código 2, só mostra o uso, não grava
+  OK    aplicar.py --aplcar -> código 2, só mostra o uso, não grava
+  OK    aplicar.py --aplicar --conferir -> código 2, só mostra o uso, não grava
+  OK    aplicar.py --copia -> código 2, só mostra o uso, não grava
+  OK    dono.txt de outro dono: --aplicar RECUSADO (código 3), arquivos intactos
+  OK    cópia C:\Users\USURIO~2\AppData\Local\Temp\t26_b19_rthgw3m2, dono.txt "RODADA_b33 T26": --conferir 0; --aplicar 0 -> CaudaFisica md5 876cec975364c3f8962a34cfd789fdd9 (era f93e3085d8fc8dc0fdf36a1a0d1e83a5), teste md5 ea049b655c3a9c8656b092e2376f5bad (era d35f157f31c65a0fb646fc325f1b2ffa)
+  guardados em b33_fita/copia_b33/: CaudaFisica.cs (md5 876cec975364c3f8962a34cfd789fdd9) e t26_teste.cs (md5 ea049b655c3a9c8656b092e2376f5bad) — os dois COM o b33, para citar arquivo:linha
+  OK    2º --aplicar RECUSADO (código 3), arquivos intactos
+
+2. b33 -> lote -> fotos + COMPILAÇÃO fora do Unity (csc do editor 6000.3.25f1)
+  OK    por cima do b33: b20/lote.py --aplicar (0); teste md5 784add071deb7ab3971881f80d2d6716
+  OK    por cima do b33 + lote: b23_fotos/fotos.py --aplicar (0) — COMBINA com as fotos: sim
+  AVISO: Assets/PipaVerse/Scripts/ClipesPipaNpc.cs está na lista do Unity mas NÃO existe no disco (apagado por outra sessão depois da última compilação do Unity): fora da compilação
+  Assembly-CSharp: 527 arquivos .cs
+  OK     Assembly-CSharp [Pipa e PipaParede do projeto + CaudaFisica com o b33]: 0 erros (código de saída 0) às 08:57:22
+  OK     t26_teste.cs [b33 + lote + fotos]: 0 erros (código de saída 0) às 08:57:23
+
+3. desfazer
+  OK    desfazer fotos (0) -> lote (0): CaudaFisica e teste com o md5 do b33
+  OK    desfazer b33 (0)
+  OK    CaudaFisica.cs de volta: md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5 = o do começo da cópia
+  OK    Pipa.cs de volta: md5 04a0b93b36377762f09a7291d2254589 = o do começo da cópia
+  OK    PipaParede.cs de volta: md5 37c93f2bf18241a9fbf57058715fc782 = o do começo da cópia
+  OK    t26_teste.cs de volta: md5 d35f157f31c65a0fb646fc325f1b2ffa = o do começo da cópia
+
+RESULTADO: TUDO OK

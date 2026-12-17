@@ -1,0 +1,90 @@
+== CASO 1 — saída REAL de 25/11 07:44 (1 par, saiu do Play): código 1 (esperado 1); reserva chamada: não (esperado não) => OK
+     [25/11 08:30:55 +1s] (ensaio) o Unity NÃO é aberto
+         (ensaio) rodar.sh "ir 4.84 52.04" não é chamado
+     [25/11 08:30:57 +3s] custo2: "result":"INICIADA_OK guarnicoes=413 colisores_nossos=413 ligados=413 religados_de_antes=0 cenas=33 contador_cauda=False saida=b30_custo/molduras_custo2.txt"
+     [25/11 08:31:01 +7s] NOTA: A MEDIDA NÃO VALE (pares válidos 0, mínimo 6; RESTAURADO: sim) | CUSTO DAS MOLDURAS: -0.023 ms/quadro ± 0.000 (limite 0,3) — INCONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.023; -0.023], mín -0.023, máx -0.023, 1 pares válidos de 8 (0 descartados); = simulação -0.073 + con
+     [25/11 08:31:02 +8s] == FECHAR
+     [25/11 08:31:02 +8s] saiu do Play: "result":"play=False compilando=False" | 25/11 08:31:00 livre=17,1GB commit=36% cpu=57% gpu(mem,temp,uso,W)=712,46,13,33.88 top=[dotnet:1,6 claude:1,2 Unity:1,0]
+     [25/11 08:31:03 +9s] == RESUMO RODADA_b30: total 8s, Play 6s | custo das molduras: NÃO MEDIDO | pendência: não | menor livre:  | estouro: não
+       - A MEDIDA NÃO VALE (pares válidos 0, mínimo 6; RESTAURADO: sim) | CUSTO DAS MOLDURAS: -0.023 ms/quadro ± 0.000 (limite 0,3) — INCONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.023; -0.023], mín -0.023, máx -0.023, 1 pares válidos de 8 (0 descartados); = simulação -0.073 + consultas 0.050 (medianas)
+
+== CASO 2 — completo, 8 pares, RESTAURADO: sim: código 0 (esperado 0); reserva chamada: não (esperado não) => OK
+     [25/11 08:31:04 +1s] (ensaio) o Unity NÃO é aberto
+         (ensaio) rodar.sh "ir 4.84 52.04" não é chamado
+     [25/11 08:31:06 +3s] custo2: "result":"INICIADA_OK guarnicoes=413 colisores_nossos=413 ligados=413 religados_de_antes=0 cenas=33 contador_cauda=False saida=b30_custo/molduras_custo2.txt"
+     [25/11 08:31:09 +6s]   STREAMING: NÃO pausado (ensaio); pares descartados e repetidos por mudança de cena 0
+     [25/11 08:31:09 +6s]   MEDIU 8 pares válidos de 8 (mínimo para qualquer veredito: 6); descartados 0; fim: medição completa
+     [25/11 08:31:10 +7s]   CAUDA REAL: SEM MEDIDA — (ensaio)
+     [25/11 08:31:10 +7s] NOTA: MEDIU 8 pares | CUSTO DAS MOLDURAS: 0.078 ms/quadro ± 0.070 (limite 0,3) — CONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.010; 0.130], mín -0.040; máx 0.170, 8 pares válidos de 8 (0 descartados); = simulação 0.028 + consultas 0.050 (medianas); 413 molduras ligadas na Vila
+     [25/11 08:31:10 +7s] == FECHAR
+     [25/11 08:31:10 +7s] saiu do Play: "result":"play=False compilando=False" | 25/11 08:31:06 livre=16,5GB commit=37% cpu=76% gpu(mem,temp,uso,W)=719,46,27,11.70 top=[Unity:1,6 dotnet:1,6 claude:1,2]
+     [25/11 08:31:11 +8s] == RESUMO RODADA_b30: total 8s, Play 5s | custo das molduras: tem a linha (b30_custo/resultados/molduras_custo2.txt) | pendência: não | menor livre:  | estouro: não
+       - MEDIU 8 pares | CUSTO DAS MOLDURAS: 0.078 ms/quadro ± 0.070 (limite 0,3) — CONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.010; 0.130], mín -0.040; máx 0.170, 8 pares válidos de 8 (0 descartados); = simulação 0.028 + consultas 0.050 (medianas); 413 molduras ligadas na Vila
+
+== CASO 3 — a linha final nunca chega: código 1 (esperado 1); reserva chamada: sim (esperado sim) => OK
+     [25/11 08:31:12 +0s] (ensaio) o Unity NÃO é aberto
+         (ensaio) rodar.sh "ir 4.84 52.04" não é chamado
+     [25/11 08:31:15 +3s] custo2: "result":"INICIADA_OK guarnicoes=413 colisores_nossos=413 ligados=413 religados_de_antes=0 cenas=33 contador_cauda=False saida=b30_custo/molduras_custo2.txt"
+     [25/11 08:31:23 +11s] NOTA: CUSTO DAS MOLDURAS: NÃO MEDIDO (sem a linha final em 6 s; 1ª linha do arquivo: EM ANDAMENTO desde (ensaio))
+         (ensaio) RESERVA CHAMADA: t26_molduras_religar2.cs
+     [25/11 08:31:24 +12s] == FECHAR
+     [25/11 08:31:24 +12s] saiu do Play: "result":"play=False compilando=False" | 25/11 08:31:19 livre=15,4GB commit=37% cpu=49% gpu(mem,temp,uso,W)=728,46,28,11.81 top=[Unity:3,6 dotnet:1,6 claude:1,2]
+     [25/11 08:31:25 +13s] == RESUMO RODADA_b30: total 13s, Play 10s | custo das molduras: NÃO MEDIDO | pendência: não | menor livre:  | estouro: não
+       - CUSTO DAS MOLDURAS: NÃO MEDIDO (sem a linha final em 6 s; 1ª linha do arquivo: EM ANDAMENTO desde (ensaio))
+
+== CASO 4 — formato novo, MEDIU 1 pares, NÃO MEDIDO: código 1 (esperado 1); reserva chamada: não (esperado não) => OK
+     [25/11 08:31:26 +1s] (ensaio) o Unity NÃO é aberto
+         (ensaio) rodar.sh "ir 4.84 52.04" não é chamado
+     [25/11 08:31:28 +3s] custo2: "result":"INICIADA_OK guarnicoes=413 colisores_nossos=413 ligados=413 religados_de_antes=0 cenas=33 contador_cauda=False saida=b30_custo/molduras_custo2.txt"
+     [25/11 08:31:32 +7s]   STREAMING: NÃO pausado (ensaio); pares descartados e repetidos por mudança de cena 0
+     [25/11 08:31:32 +7s]   MEDIU 1 pares válidos de 8 (mínimo para qualquer veredito: 6); descartados 0; fim: medição completa
+     [25/11 08:31:33 +8s]   CAUDA REAL: SEM MEDIDA — (ensaio)
+     [25/11 08:31:33 +8s] NOTA: A MEDIDA NÃO VALE (pares válidos 1, mínimo 6; RESTAURADO: sim) | CUSTO DAS MOLDURAS: NÃO MEDIDO — só 1 pares válidos de 8 (mínimo 6): saiu do Play no meio da medição (limite 0,3) — INCONCLUSIVO, sem veredito
+     [25/11 08:31:33 +8s] == FECHAR
+     [25/11 08:31:34 +9s] saiu do Play: "result":"play=False compilando=False" | 25/11 08:31:33 livre=14,9GB commit=39% cpu=97% gpu(mem,temp,uso,W)=930,47,2,34.95 top=[Unity:4,1 dotnet:1,6 claude:1,2]
+     [25/11 08:31:35 +10s] == RESUMO RODADA_b30: total 9s, Play 7s | custo das molduras: NÃO MEDIDO | pendência: não | menor livre:  | estouro: não
+       - A MEDIDA NÃO VALE (pares válidos 1, mínimo 6; RESTAURADO: sim) | CUSTO DAS MOLDURAS: NÃO MEDIDO — só 1 pares válidos de 8 (mínimo 6): saiu do Play no meio da medição (limite 0,3) — INCONCLUSIVO, sem veredito
+
+== CASO 5 — 8 pares mas RESTAURADO: CONFERIR: código 1 (esperado 1); reserva chamada: sim (esperado sim) => OK
+     [25/11 08:31:37 +1s] (ensaio) o Unity NÃO é aberto
+         (ensaio) rodar.sh "ir 4.84 52.04" não é chamado
+     [25/11 08:31:39 +4s] custo2: "result":"INICIADA_OK guarnicoes=413 colisores_nossos=413 ligados=413 religados_de_antes=0 cenas=33 contador_cauda=False saida=b30_custo/molduras_custo2.txt"
+     [25/11 08:31:43 +7s]   STREAMING: NÃO pausado (ensaio); pares descartados e repetidos por mudança de cena 0
+     [25/11 08:31:43 +7s]   MEDIU 8 pares válidos de 8 (mínimo para qualquer veredito: 6); descartados 0; fim: medição completa
+     [25/11 08:31:44 +8s]   CAUDA REAL: SEM MEDIDA — (ensaio)
+     [25/11 08:31:44 +8s] NOTA: A MEDIDA NÃO VALE (pares válidos 8, mínimo 6; RESTAURADO: NÃO CONFIRMADO) | CUSTO DAS MOLDURAS: 0.078 ms/quadro ± 0.070 (limite 0,3) — CONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.010; 0.130], mín -0.040; máx 0.170, 8 pares válidos de 8 (0 descartados); = simulação 0.028
+         (ensaio) RESERVA CHAMADA: t26_molduras_religar2.cs
+     [25/11 08:31:44 +8s] == FECHAR
+     [25/11 08:31:45 +9s] saiu do Play: "result":"play=False compilando=False" | 25/11 08:31:39 livre=12,5GB commit=44% cpu=97% gpu(mem,temp,uso,W)=931,47,18,11.34 top=[Unity:4,4 dotnet:1,6 claude:1,2]
+     [25/11 08:31:46 +10s] == RESUMO RODADA_b30: total 10s, Play 7s | custo das molduras: NÃO MEDIDO | pendência: não | menor livre:  | estouro: não
+       - A MEDIDA NÃO VALE (pares válidos 8, mínimo 6; RESTAURADO: NÃO CONFIRMADO) | CUSTO DAS MOLDURAS: 0.078 ms/quadro ± 0.070 (limite 0,3) — CONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.010; 0.130], mín -0.040; máx 0.170, 8 pares válidos de 8 (0 descartados); = simulação 0.028 + consultas 0.050 (med
+
+== CASO 6 — MEDIU 5 pares com número na linha final: código 1 (esperado 1); reserva chamada: não (esperado não) => OK
+     [25/11 08:31:47 +0s] (ensaio) o Unity NÃO é aberto
+         (ensaio) rodar.sh "ir 4.84 52.04" não é chamado
+     [25/11 08:31:50 +3s] custo2: "result":"INICIADA_OK guarnicoes=413 colisores_nossos=413 ligados=413 religados_de_antes=0 cenas=33 contador_cauda=False saida=b30_custo/molduras_custo2.txt"
+     [25/11 08:31:53 +6s]   STREAMING: NÃO pausado (ensaio); pares descartados e repetidos por mudança de cena 0
+     [25/11 08:31:53 +6s]   MEDIU 5 pares válidos de 8 (mínimo para qualquer veredito: 6); descartados 0; fim: medição completa
+     [25/11 08:31:54 +7s]   CAUDA REAL: SEM MEDIDA — (ensaio)
+     [25/11 08:31:54 +7s] NOTA: A MEDIDA NÃO VALE (pares válidos 5, mínimo 6; RESTAURADO: sim) | CUSTO DAS MOLDURAS: 0.078 ms/quadro ± 0.070 (limite 0,3) — CONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.010; 0.130], mín -0.040; máx 0.170, 8 pares válidos de 8 (0 descartados); = simulação 0.028 + consultas
+     [25/11 08:31:54 +7s] == FECHAR
+     [25/11 08:31:55 +8s] saiu do Play: "result":"play=False compilando=False" | 25/11 08:31:52 livre=10,8GB commit=48% cpu=71% gpu(mem,temp,uso,W)=940,47,7,10.60 top=[Unity:4,0 dotnet:1,6 Unity:1,4]
+     [25/11 08:31:55 +8s] == RESUMO RODADA_b30: total 8s, Play 7s | custo das molduras: NÃO MEDIDO | pendência: não | menor livre:  | estouro: não
+       - A MEDIDA NÃO VALE (pares válidos 5, mínimo 6; RESTAURADO: sim) | CUSTO DAS MOLDURAS: 0.078 ms/quadro ± 0.070 (limite 0,3) — CONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.010; 0.130], mín -0.040; máx 0.170, 8 pares válidos de 8 (0 descartados); = simulação 0.028 + consultas 0.050 (medianas); 413 
+
+== CASO 7 — completo, chamado com --unity-aberto-em-play: código 0 (esperado 0); reserva chamada: não (esperado não) => OK
+     [25/11 08:31:57 +1s] custo2: "result":"INICIADA_OK guarnicoes=413 colisores_nossos=413 ligados=413 religados_de_antes=0 cenas=33 contador_cauda=False saida=b30_custo/molduras_custo2.txt"
+     [25/11 08:32:00 +4s]   STREAMING: NÃO pausado (ensaio); pares descartados e repetidos por mudança de cena 0
+     [25/11 08:32:00 +5s]   MEDIU 8 pares válidos de 8 (mínimo para qualquer veredito: 6); descartados 0; fim: medição completa
+     [25/11 08:32:01 +5s]   CAUDA REAL: SEM MEDIDA — (ensaio)
+     [25/11 08:32:01 +5s] NOTA: MEDIU 8 pares | CUSTO DAS MOLDURAS: 0.078 ms/quadro ± 0.070 (limite 0,3) — CONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.010; 0.130], mín -0.040; máx 0.170, 8 pares válidos de 8 (0 descartados); = simulação 0.028 + consultas 0.050 (medianas); 413 molduras ligadas na Vila
+     [25/11 08:32:01 +6s] == RESUMO RODADA_b30 (Unity já em Play; fica como estava): total 5s | custo das molduras: tem a linha (b30_custo/resultados/molduras_custo2.txt) | pendência: não
+       - MEDIU 8 pares | CUSTO DAS MOLDURAS: 0.078 ms/quadro ± 0.070 (limite 0,3) — CONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.010; 0.130], mín -0.040; máx 0.170, 8 pares válidos de 8 (0 descartados); = simulação 0.028 + consultas 0.050 (medianas); 413 molduras ligadas na Vila
+
+== CASO 8 — saída real de hoje, com --unity-aberto-em-play: código 1 (esperado 1); reserva chamada: não (esperado não) => OK
+     [25/11 08:32:03 +1s] custo2: "result":"INICIADA_OK guarnicoes=413 colisores_nossos=413 ligados=413 religados_de_antes=0 cenas=33 contador_cauda=False saida=b30_custo/molduras_custo2.txt"
+     [25/11 08:32:07 +5s] NOTA: A MEDIDA NÃO VALE (pares válidos 0, mínimo 6; RESTAURADO: sim) | CUSTO DAS MOLDURAS: -0.023 ms/quadro ± 0.000 (limite 0,3) — INCONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.023; -0.023], mín -0.023, máx -0.023, 1 pares válidos de 8 (0 descartados); = simulação -0.073 + con
+     [25/11 08:32:07 +5s] == RESUMO RODADA_b30 (Unity já em Play; fica como estava): total 5s | custo das molduras: NÃO MEDIDO | pendência: não
+       - A MEDIDA NÃO VALE (pares válidos 0, mínimo 6; RESTAURADO: sim) | CUSTO DAS MOLDURAS: -0.023 ms/quadro ± 0.000 (limite 0,3) — INCONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.023; -0.023], mín -0.023, máx -0.023, 1 pares válidos de 8 (0 descartados); = simulação -0.073 + consultas 0.050 (medianas)
+
+RESULTADO DO ENSAIO: TUDO OK (8 casos)

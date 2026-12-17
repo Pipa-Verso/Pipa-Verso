@@ -1,0 +1,29 @@
+T26 b25 — compilação e prova do diagnóstico por osso (compilar.py) em 24/11/2026 22:58:32
+projeto: CaudaFisica.cs md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5
+projeto: Pipa.cs md5 0ba02eacba5d93877cc348c128f3c556
+projeto: PipaParede.cs md5 c0c8a6af70e77946194fe64cfb4081a5
+projeto: t26_teste.cs md5 f41e98c6263c2edd53b96252012dd7f0
+
+1. aplicar.py em cópias
+  OK    aplicar.py (sem argumento) -> código 2, só mostra o uso
+  OK    aplicar.py --help -> código 2, só mostra o uso
+  OK    aplicar.py --aplcar -> código 2, só mostra o uso
+  OK    aplicar.py --aplicar --conferir -> código 2, só mostra o uso
+  OK    sobre o código ATUAL (sem o b19 fita): --aplicar RECUSADO (código 1), arquivos intactos
+
+2. IDA E VOLTA dos 5 patches + COMPILAÇÃO fora do Unity (csc do editor 6000.3.25f1)
+  OK    cópia C:\Users\USURIO~2\AppData\Local\Temp\t26_b19_jfwl89x_: b19 laco,fita (0) -> corpo (0) -> lote (0) -> fotos (0); CaudaFisica md5 791e669bcdb2b6b241db7f498c2877b6, teste md5 b4cbcf3758e4e5fa34376bee6f328047
+  OK    dono.txt de outro dono: --aplicar RECUSADO (código 3), arquivos intactos
+  OK    b25 com dono.txt "RODADA_b25 T26": --conferir 0; --aplicar 0 -> CaudaFisica md5 b3f895d7c8e01a1f03a717aee35ed258, teste md5 0d12b762ee847c3ffe01394a39ad9701
+  OK    2º --aplicar RECUSADO (código 3), arquivos intactos
+  Assembly-CSharp: 526 arquivos .cs
+  OK     Assembly-CSharp [b19 laco,fita + corpo + b25 DiagOssos]: 0 erros (código de saída 0) às 22:58:36
+  OK     t26_teste.cs [b19 laco,fita + lote + fotos + b25]: 0 erros (código de saída 0) às 22:58:39
+  OK    desfazer b25 (0): CaudaFisica e teste com o md5 de antes do b25
+  OK    desfazer o resto na ordem inversa: fotos (0) -> lote (0) -> corpo (0) -> b19 (0)
+  OK    CaudaFisica.cs de volta: md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5 = o do projeto
+  OK    Pipa.cs de volta: md5 0ba02eacba5d93877cc348c128f3c556 = o do projeto
+  OK    PipaParede.cs de volta: md5 c0c8a6af70e77946194fe64cfb4081a5 = o do projeto
+  OK    t26_teste.cs de volta: md5 f41e98c6263c2edd53b96252012dd7f0 = o do projeto
+
+RESULTADO: TUDO OK

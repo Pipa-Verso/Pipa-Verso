@@ -1,0 +1,96 @@
+DESLIZE POR PONTO FIXO DA SOLA, SOLA×CHÃO E BIOMECANICA DOS NPCs — estado do jogo (limitador ligado), locais: QVm:antes, QVm, QCe, QCm, QVp, QCs
+apoios medidos: 624; deslize mediana 0.375 m/s; pior 9.842 m/s; NPCs×clipe com mediana > 0,10 m/s: 57 de 59
+Biomecanica: quadros 11596; fora 0
+Deslize = deslocamento horizontal do MESMO vértice da sola enquanto ele fica a ≤ 15 mm do chão ÷ duração do apoio (jb_npcs.cs). Alvo ≤ 0,10 m/s.
+
+NPC | clipe real | apoios | deslize mediana / pior (m/s) | apoio mediano (s; mm) | corpo (m/s) | sola×chão mín…máx (mm; <0 = dentro do chão) | Biomecanica quadros/fora
+Adolescente do campinho | andar_jogador | 2 | 1.920 / 1.920 | 0.24 s; 453 mm | 0.00 | -2…+3 | 352/0   <- ACIMA DE 0,10
+Empinador_Alice | andar_jogador | 0 | — | — | — | -15…+119 | 44/0
+Empinador_Alice [ANTES: chave desligada] | andar_jogador | 0 | — | — | — | — | 25/0
+Empinador_Ana | andar_jogador | 10 | 0.422 / 2.097 | 0.25 s; 103 mm | 0.80 | -0…+52 | 145/0   <- ACIMA DE 0,10
+Empinador_Arthur | andar_jogador | 2 | 0.364 / 0.364 | 0.24 s; 87 mm | 0.80 | -0…+52 | 17/0   <- ACIMA DE 0,10
+Empinador_Arthur [ANTES: chave desligada] | andar_jogador | 4 | 0.475 / 0.826 | 0.28 s; 70 mm | 0.80 | -0…+52 | 34/0   <- ACIMA DE 0,10
+Empinador_Bela | andar_jogador | 7 | 0.385 / 0.721 | 0.26 s; 102 mm | 0.80 | -0…+52 | 106/0   <- ACIMA DE 0,10
+Empinador_Bento | andar_jogador | 0 | — | — | — | — | 91/0
+Empinador_Bia | andar_jogador | 3 | 0.232 / 0.669 | 0.24 s; 55 mm | 0.80 | +0…+53 | 32/0   <- ACIMA DE 0,10
+Empinador_Biel | andar_jogador | 0 | — | — | — | — | 43/0
+Empinador_Biel [ANTES: chave desligada] | andar_jogador | 0 | — | — | — | — | 21/0
+Empinador_Caio | andar_jogador | 15 | 0.255 / 2.316 | 0.18 s; 61 mm | 0.80 | -1…+33 | 198/0   <- ACIMA DE 0,10
+Empinador_Caio 2 | andar_jogador | 3 | 0.366 / 0.766 | 0.18 s; 77 mm | 0.80 | -0…+52 | 28/0   <- ACIMA DE 0,10
+Empinador_Caio 2 [ANTES: chave desligada] | andar_jogador | 3 | 0.424 / 0.902 | 0.28 s; 104 mm | 0.80 | -0…+52 | 48/0   <- ACIMA DE 0,10
+Empinador_Davi | andar_jogador | 14 | 0.205 / 2.282 | 0.24 s; 97 mm | 0.80 | -1…+35 | 192/0   <- ACIMA DE 0,10
+Empinador_Duda | andar_jogador | 3 | 0.545 / 1.028 | 0.27 s; 130 mm | 0.80 | -0…+52 | 57/0   <- ACIMA DE 0,10
+Empinador_Enzo | andar_jogador | 41 | 0.265 / 1.489 | 0.15 s; 46 mm | 2.40 | -1…+37 | 435/0   <- ACIMA DE 0,10
+Empinador_Gael | andar_jogador | 2 | 0.732 / 0.732 | 0.28 s; 75 mm | 0.80 | +0…+43 | 13/0   <- ACIMA DE 0,10
+Empinador_Gui | andar_jogador | 12 | 0.311 / 3.092 | 0.17 s; 81 mm | 0.80 | -1…+33 | 139/0   <- ACIMA DE 0,10
+Empinador_Heitor | andar_jogador | 0 | — | — | — | — | 54/0
+Empinador_Helena | andar_jogador | 0 | — | — | — | — | 59/0
+Empinador_Helena [ANTES: chave desligada] | andar_jogador | 0 | — | — | — | — | 39/0
+Empinador_Igor | andar_jogador | 23 | 0.138 / 0.876 | 0.52 s; 57 mm | 0.80 | -1…+43 | 503/0   <- ACIMA DE 0,10
+Empinador_Igor 2 | andar_jogador | 3 | 0.641 / 1.050 | 0.15 s; 94 mm | 2.40 | -1…+101 | 26/0   <- ACIMA DE 0,10
+Empinador_Isa [ANTES: chave desligada] | andar_jogador | 0 | — | — | — | — | 29/0
+Empinador_João | andar_jogador | 2 | 1.770 / 1.770 | 0.22 s; 203 mm | 0.80 | -1…+33 | 23/0   <- ACIMA DE 0,10
+Empinador_João [ANTES: chave desligada] | andar_jogador | 2 | 1.122 / 1.122 | 0.19 s; 57 mm | 0.80 | -1…+32 | 36/0   <- ACIMA DE 0,10
+Empinador_Kaique | andar_jogador | 1 | 0.440 / 0.440 | 0.15 s; 65 mm | 0.80 | +0…+37 | 96/0   <- ACIMA DE 0,10
+Empinador_Kaique [ANTES: chave desligada] | andar_jogador | 0 | — | — | — | — | 30/0
+Empinador_Kauã | andar_jogador | 4 | 0.323 / 0.878 | 0.21 s; 66 mm | 0.80 | -1…+33 | 58/0   <- ACIMA DE 0,10
+Empinador_Lara | andar_jogador | 12 | 0.540 / 2.851 | 0.25 s; 87 mm | 0.80 | -0…+52 | 142/0   <- ACIMA DE 0,10
+Empinador_Laura | andar_jogador | 3 | 0.248 / 2.041 | 0.16 s; 41 mm | 0.80 | -1…+33 | 27/0   <- ACIMA DE 0,10
+Empinador_Laura [ANTES: chave desligada] | andar_jogador | 0 | — | — | — | — | 62/0
+Empinador_Lorena 2 | andar_jogador | 4 | 0.942 / 1.043 | 0.25 s; 104 mm | 0.80 | -0…+45 | 31/0   <- ACIMA DE 0,10
+Empinador_Lucas [ANTES: chave desligada] | andar_jogador | 0 | — | — | — | — | 50/0
+Empinador_Luna | andar_jogador | 0 | — | — | — | — | 40/0
+Empinador_Léo | andar_jogador | 2 | 2.093 / 2.093 | 0.25 s; 176 mm | 0.80 | -1…+33 | 30/0   <- ACIMA DE 0,10
+Empinador_Lívia | andar_jogador | 4 | 0.390 / 0.856 | 0.25 s; 89 mm | 0.80 | -0…+52 | 121/0   <- ACIMA DE 0,10
+Empinador_Malu | andar_jogador | 11 | 0.304 / 1.760 | 0.30 s; 177 mm | 0.80 | -0…+52 | 210/0   <- ACIMA DE 0,10
+Empinador_Mel | andar_jogador | 0 | — | — | — | — | 27/0
+Empinador_Miguel | andar_jogador | 2 | 1.517 / 1.517 | 0.29 s; 164 mm | 0.80 | +0…+45 | 12/0   <- ACIMA DE 0,10
+Empinador_Nina | andar_jogador | 3 | 0.175 / 1.185 | 0.30 s; 59 mm | 0.80 | -0…+46 | 39/0   <- ACIMA DE 0,10
+Empinador_Pedro | andar_jogador | 13 | 0.218 / 1.861 | 0.24 s; 95 mm | 0.80 | -1…+36 | 177/0   <- ACIMA DE 0,10
+Empinador_Rafa | andar_jogador | 9 | 0.263 / 0.970 | 0.19 s; 56 mm | 0.80 | -1…+35 | 135/0   <- ACIMA DE 0,10
+Empinador_Samuel | andar_jogador | 1 | 0.323 / 0.323 | 0.10 s; 32 mm | 0.78 | +0…+41 | 5/0   <- ACIMA DE 0,10
+Empinador_Samuel 2 | andar_jogador | 7 | 1.759 / 2.705 | 0.12 s; 102 mm | 0.80 | -11…+136 | 68/0   <- ACIMA DE 0,10
+Empinador_Samuel [ANTES: chave desligada] | andar_jogador | 0 | — | — | — | — | 20/0
+Empinador_Sofia | andar_jogador | 12 | 0.207 / 3.000 | 0.26 s; 87 mm | 0.80 | -0…+52 | 166/0   <- ACIMA DE 0,10
+Empinador_Théo | andar_jogador | 9 | 0.253 / 2.569 | 0.24 s; 67 mm | 0.80 | -1…+37 | 97/0   <- ACIMA DE 0,10
+Empinador_Valentina | andar_jogador | 0 | — | — | — | — | 93/0
+Empinador_Vitor | andar_jogador | 3 | 0.138 / 0.155 | 0.24 s; 33 mm | 0.80 | -1…+33 | 45/0   <- ACIMA DE 0,10
+Empinador_Yasmin | andar_jogador | 13 | 0.323 / 2.277 | 0.29 s; 138 mm | 0.80 | -0…+52 | 197/0   <- ACIMA DE 0,10
+Malandro da praça | andar_jogador | 2 | 0.154 / 0.154 | 0.73 s; 113 mm | 0.70 | -1…+32 | 284/0   <- ACIMA DE 0,10
+Morador da cidade 37 | andar_jogador | 0 | — | — | — | — | 282/0
+Morador da cidade 37 [ANTES: chave desligada] | andar_jogador | 0 | — | — | — | — | 126/0
+Morador da cidade 38 | andar_jogador | 64 | 0.637 / 1.335 | 0.38 s; 185 mm | 1.34 | -188…+542 | 636/0   <- ACIMA DE 0,10
+Morador da cidade 38 [ANTES: chave desligada] | andar_jogador | 28 | 0.592 / 0.872 | 0.41 s; 245 mm | 1.34 | -0…+60 | 293/0   <- ACIMA DE 0,10
+Morador da cidade 39 | andar_jogador | 26 | 0.000 / 1.304 | 0.31 s; 0 mm | 0.00 | +0…+47 | 352/0
+Morador da cidade 91 | andar_jogador | 0 | — | — | — | — | 341/0
+Moço com o cachorro (Praça do Vento) | andar_jogador | 39 | 0.423 / 1.432 | 0.52 s; 224 mm | 1.00 | +1…+61 | 675/0   <- ACIMA DE 0,10
+Senhor com o cachorro (Praça do Vento) | andar_jogador | 27 | 0.314 / 0.425 | 0.46 s; 152 mm | 1.00 | -13…+53 | 721/0   <- ACIMA DE 0,10
+Seu Zé (idoso) | andar_jogador | 13 | 0.327 / 0.700 | 0.72 s; 231 mm | 0.70 | -0…+39 | 284/0   <- ACIMA DE 0,10
+Seu Zé (idoso) [ANTES: chave desligada] | andar_jogador | 10 | 0.203 / 0.290 | 0.73 s; 172 mm | 0.70 | -0…+41 | 220/0   <- ACIMA DE 0,10
+Empinador_Duda | correr | 18 | 4.256 / 9.842 | 0.08 s; 266 mm | 5.40 | -170…+223 | 180/0   <- ACIMA DE 0,10
+Empinador_Enzo | correr | 1 | 1.898 / 1.898 | 0.05 s; 95 mm | 3.03 | -1…+302 | 229/0   <- ACIMA DE 0,10
+Empinador_Igor | correr | 1 | 5.000 / 5.000 | 0.10 s; 500 mm | 5.00 | +1…+96 | 3/0   <- ACIMA DE 0,10
+Empinador_Igor 2 | correr | 1 | 5.398 / 5.398 | 0.08 s; 427 mm | 5.40 | +0…+249 | 11/0   <- ACIMA DE 0,10
+Jovem descolado | correr | 18 | 0.105 / 1.880 | 0.16 s; 13 mm | 0.06 | -396…+713 | 352/0   <- ACIMA DE 0,10
+Morador da cidade 01 | correr | 47 | 2.176 / 9.133 | 0.08 s; 184 mm | 3.00 | -197…+264 | 352/0   <- ACIMA DE 0,10
+Morador da cidade 04 | correr | 11 | 3.000 / 3.003 | 0.14 s; 414 mm | 3.00 | -13…+450 | 284/0   <- ACIMA DE 0,10
+Morador da cidade 04 [ANTES: chave desligada] | correr | 0 | — | — | — | — | 27/0
+Morador da cidade 37 | correr | 0 | — | — | — | +0…+269 | 183/0
+Passeante da praça | correr | 44 | 0.098 / 0.597 | 0.13 s; 15 mm | 0.05 | -134…+445 | 352/0
+Pedestre apressado [ANTES: chave desligada] | correr | 0 | — | — | — | — | 293/0
+Moço com o cachorro (Praça do Vento) | idle_peso | 3 | 1.278 / 1.461 | 0.19 s; 241 mm | 0.62 | +1…+39 | 21/0   <- ACIMA DE 0,10
+Seu Zé (idoso) [ANTES: chave desligada] | idle_peso | 1 | 0.199 / 0.199 | 0.18 s; 35 mm | 0.45 | -0…+22 | 24/0   <- ACIMA DE 0,10
+Empinador_Ana | pipa_parado | 1 | 0.286 / 0.286 | 0.56 s; 161 mm | 0.76 | +0…+52 | 5/0   <- ACIMA DE 0,10
+Empinador_Davi | pipa_parado | 1 | 0.203 / 0.203 | 0.56 s; 115 mm | 0.75 | +0…+24 | 5/0   <- ACIMA DE 0,10
+Empinador_João [ANTES: chave desligada] | pipa_parado | 1 | 0.201 / 0.201 | 0.59 s; 118 mm | 0.76 | +1…+22 | 2/0   <- ACIMA DE 0,10
+Empinador_Malu | pipa_parado | 2 | 0.293 / 0.293 | 0.67 s; 187 mm | 0.76 | -0…+36 | 4/0   <- ACIMA DE 0,10
+Empinador_Yasmin | pipa_parado | 1 | 0.253 / 0.253 | 0.33 s; 83 mm | 0.73 | +0…+50 | 6/0   <- ACIMA DE 0,10
+Morador da cidade 34 | sentar | 0 | — | — | — | — | 22/0
+
+FPS e LOD por janela (do medidor):
+   QVm antes: : 49; fps médio 17,9, quadro mediano 51,1 ms, 1 % pior 182,0 ms (293 quadros); LOD: AndandoSemprePose=False, promovidos agora 0, avaliações manuais na janela 24208 (82.6 por quadro); NPC: 273 pelve, 0 abdução, 72 joelho, 0 tornozelo, 0 ombro
+   QVm agora: : 77; fps médio 17,5, quadro mediano 49,8 ms, 1 % pior 184,1 ms (284 quadros); LOD: AndandoSemprePose=True, promovidos agora 4, avaliações manuais na janela 23573 (83.0 por quadro); NPC: 320 pelve, 0 abdução, 75 joelho, 0 tornozelo, 0 ombro
+   QCe agora: : 124; fps médio 21,1, quadro mediano 42,8 ms, 1 % pior 103,7 ms (341 quadros); LOD: AndandoSemprePose=True, promovidos agora 5, avaliações manuais na janela 24241 (71.1 por quadro); NPC: 366 pelve, 0 abdução, 78 joelho, 0 tornozelo, 0 ombro
+   QCm agora: : 74; fps médio 25,4, quadro mediano 36,9 ms, 1 % pior 67,9 ms (410 quadros); LOD: AndandoSemprePose=True, promovidos agora 4, avaliações manuais na janela 30418 (74.2 por quadro); NPC: 563 pelve, 0 abdução, 89 joelho, 0 tornozelo, 0 ombro
+   QVp agora: : 173; fps médio 21,5, quadro mediano 44,0 ms, 1 % pior 90,1 ms (352 quadros); LOD: AndandoSemprePose=True, promovidos agora 8, avaliações manuais na janela 28476 (80.9 por quadro); NPC: 837 pelve, 0 abdução, 153 joelho, 0 tornozelo, 0 ombro
+   QCs agora: : 127; fps médio 22,8, quadro mediano 38,8 ms, 1 % pior 204,6 ms (380 quadros); LOD: AndandoSemprePose=True, promovidos agora 0, avaliações manuais na janela 28599 (75.3 por quadro); NPC: 933 pelve, 0 abdução, 163 joelho, 0 tornozelo, 0 ombro

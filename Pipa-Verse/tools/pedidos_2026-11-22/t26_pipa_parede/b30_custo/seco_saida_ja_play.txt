@@ -1,0 +1,10 @@
+[25/11 07:54:32 +0s] == RODADA_b30 início (só o custo das molduras, 2ª medida; teto 300s, Play 220s, SECO: nada é executado, Unity JÁ em Play: não abro, não fecho) | vigia: 25/11 07:54:28 NIVEL1 .PARAR_MEMORIA criado
+  (seco) com o estado de AGORA a rodada pararia aqui: tools/.PARAR_MEMORIA existe;
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[25/11 07:54:32 +0s] == CUSTO DAS MOLDURAS, 2ª medida (8 pares ABBA de 2 x 2,5 s, streaming travado; jogador parado na Vila)
+    (a medida só vale com RESTAURADO: sim + MEDIU n pares, n >= 6 + linha final com número; senão código 1)
+    + mv b30_custo/molduras_custo2.txt b30_custo/molduras_custo2_quadros.csv -> b30_custo/resultados/*_anterior_HHMMSS (se existirem)
+    + timeout 100 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b30_custo/t26_molduras_custo2.cs" 60
+    + espera a linha "CUSTO DAS MOLDURAS" em b30_custo/molduras_custo2.txt (até 62 s)
+    + cp b30_custo/molduras_custo2.txt b30_custo/molduras_custo2_quadros.csv b30_custo/resultados/ ; registra no andamento as linhas MOLDURAS, RESTAURADO, STREAMING, DIFERENÇA, CAUDA REAL e CUSTO DAS MOLDURAS
+    (sem a linha no prazo, ou sem "RESTAURADO: sim": rs b30_custo/t26_molduras_religar2.cs 30)

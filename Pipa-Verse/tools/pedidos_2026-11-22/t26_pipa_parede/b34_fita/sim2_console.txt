@@ -1,0 +1,167 @@
+T26 b34 sim2 — coleta b33c_b32_coleta.txt: 6 malhas, 18737 vértices, 16 casos
+pose dos ossos igual nos 6 LODs de cada caso: maior diferença 0.0000 m; trecho de repouso 168.2 mm; amostras de chão por caso: 0..262
+
+TETO GEOMÉTRICO de qualquer regra que só mexe em OSSOS (laço rígido no osso; melhor giro em volta do trecho), por osso:
+  osso: descida mínima do laço abaixo do eixo (mm) / da linha (mm) -> folga mínima da LINHA com o laço a 3 mm do chão
+  01:17/7->13  02:15/7->11  03:56/7->52  04:13/7->9  05:94/7->90  06:14/7->10  07:109/7->105  08:14/7->11  09:92/7->88  10:16/7->12  11:40/7->36  12:17/7->13  13:16/7->12  14:89/7->85  15:17/7->13  16:99/7->95  17:14/7->10  18:29/7->24  19:18/7->14  20:77/7->72  21:18/7->14  22:96/7->92  23:18/7->14  24:68/7->63  25:17/7->13  26:15/7->10  27:44/7->40  28:0/0->3
+  ossos em que a linha PODE chegar a <= 8 mm sem o laço entrar no chão: 1 de 28 = 3.6%  (critério pede 95%)
+
+CASOS PLANOS (todas as amostras num nível só, sem amostra vazia): 9 — w0_M0 w0_M45 w1_M-45 w1_M0 w1_M45 w2_M-45 w3_M-45 w3_M45 w3_Mdesc
+CASOS COM BEIRA/DEGRAU/RAMPA ou sem amostras: w0_M-45 w0_Mdesc w1_Mdesc w2_M0 w2_M45 w2_Mdesc w3_M0  (aqui o chão gravado tem resolução de 9 cm: 'dentro' perto da beira NÃO é confiável)
+
+=== R0 — pose gravada (jogo original, resolvedor de esferas)
+caso      chão  linha<=8  pele<=8  DENTRO  semchão | pior folga linha/pele mm | dentro LOD0 mm  LOD1-2 mm | trecho %  | osso máx mm | voltas
+w0_M-45      0        0        0       0       28 |          0 / 0        |          0.0        0.0 |     0.00 |          0 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w0_M0       28        0        0       0        0 |        178 / 163      |          0.0        0.0 |     0.00 |        184 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w0_M45      20        0        0       0        8 |        219 / 163      |          1.1        0.6 |     0.00 |        967 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 1 mm
+w0_Mdesc     0        0        0       0       28 |          0 / 0        |          0.0        0.0 |     0.00 |          0 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w1_M-45     28        0        0       0        0 |        177 / 163      |          0.0        0.0 |     0.00 |        184 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w1_M0       28        0        1       0        0 |        177 / 163      |          0.0        0.0 |     0.00 |        184 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w1_M45      17        0        1       0       11 |        239 / 224      |          0.9        0.6 |     0.00 |       1738 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 1 mm
+w1_Mdesc    26        0        1       0        2 |        189 / 163      |          0.0        0.0 |     0.00 |        409 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w2_M-45      8        0        0       0       20 |        188 / 175      |          0.0        0.0 |     0.00 |       2203 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w2_M0       28        0        1       0        0 |        175 / 136      |          0.0        0.0 |     0.00 |        199 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w2_M45      28        0        0       0        0 |        174 / 162      |          0.0        0.0 |     0.00 |        220 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w2_Mdesc     5        0        0       0       23 |        276 / 162      |          0.0        0.0 |     0.00 |        279 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w3_M-45     28        0        0       0        0 |        177 / 163      |          0.0        0.0 |     0.00 |        184 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w3_M0       27        0        1       0        1 |        263 / 263      |         93.1        5.6 |     0.00 |        413 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w3_M45      28        0        0       0        0 |        177 / 164      |          0.0        0.0 |     0.00 |        184 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 0 mm
+w3_Mdesc    20        0        0       0        8 |        247 / 170      |          0.0        0.0 |     0.00 |        910 |    0
+          ^ calibração: o teste de verdade mediu neste caso (jogo original, mesma rodada da coleta) cauda dentro 50 mm
+TOTAL R0: ossos com chão 319; conta A (LINHA, a do teste) 0 = 0.0%; conta A-pele (linha+laços) 5 = 1.6%; DENTRO 0; dentro máx LOD0 93.1 mm, LOD1-2 5.6 mm; trecho 0.00%; pior folga da linha 276 mm; osso mais alto 2203 mm
+  só os CASOS PLANOS: ossos com chão 205; conta A (linha) 0.0%; conta A-pele 1.0%; DENTRO 0; dentro máx 1.1 mm
+VEREDITO R0: pelo teste como está (conta A = linha): NÃO PASSA | pela pele toda (conta A-pele): NÃO PASSA
+
+=== B33 — réplica do b33: 1 volta + acerto ±50 mm, pele rígida/misturada do momento
+caso      chão  linha<=8  pele<=8  DENTRO  semchão | pior folga linha/pele mm | dentro LOD0 mm  LOD1-2 mm | trecho %  | osso máx mm | voltas
+w0_M-45      0        0        0       0       28 |          0 / 0        |          0.0        0.0 |     0.00 |          0 |    2
+w0_M0       28        1       19       0        0 |         96 / 10       |         32.9       32.6 |    18.61 |        162 |    2
+w0_M45      22        0       15       0        6 |         96 / 13       |         33.6       33.3 |    14.39 |        884 |    2
+w0_Mdesc     0        0        0       0       28 |          0 / 0        |          0.0        0.0 |     0.00 |          0 |    2
+w1_M-45     28        2       20       0        0 |         95 / 7        |         34.0       33.7 |    14.82 |        161 |    2
+w1_M0       28        1       19       0        0 |         96 / 11       |         33.6       33.3 |    15.11 |        161 |    2
+w1_M45      20        0       12       0        8 |         96 / 11       |         34.9       34.6 |    14.79 |       1413 |    2
+w1_Mdesc    28        1       19       0        0 |         97 / 13       |         33.6       33.3 |    16.37 |        161 |    2
+w2_M-45     16        0       10       0       12 |         85 / 14       |         32.3       31.9 |    15.11 |       1758 |    2
+w2_M0       28        1       20       0        0 |         95 / 17       |         20.1       19.1 |    44.10 |        154 |    2
+w2_M45      28        1       22       0        0 |         96 / 8        |         34.3       34.0 |    12.41 |        146 |    2
+w2_Mdesc     4        1        3       0       24 |         55 / 4        |         36.0       36.7 |    19.53 |        113 |    2
+w3_M-45     28        1       21       0        0 |         95 / 6        |         16.3       17.4 |    90.18 |        161 |    2
+w3_M0       28        1       17       0        0 |        102 / 24       |         98.9       99.6 |    19.74 |        161 |    2
+w3_M45      28        1       21       0        0 |         96 / 7        |         33.9       33.6 |    15.11 |        162 |    2
+w3_Mdesc    22        0       13       0        6 |         97 / 9        |         31.3       31.0 |    15.39 |        761 |    2
+TOTAL B33: ossos com chão 336; conta A (LINHA, a do teste) 11 = 3.3%; conta A-pele (linha+laços) 231 = 68.8%; DENTRO 0; dentro máx LOD0 98.9 mm, LOD1-2 99.6 mm; trecho 90.18%; pior folga da linha 102 mm; osso mais alto 1758 mm
+  só os CASOS PLANOS: ossos com chão 220; conta A (linha) 2.7%; conta A-pele 68.2%; DENTRO 0; dentro máx 34.9 mm
+VEREDITO B33: pelo teste como está (conta A = linha): NÃO PASSA | pela pele toda (conta A-pele): NÃO PASSA
+
+=== R1 — CADEIA, altura pela pele toda (linha+laços), sem giro
+caso      chão  linha<=8  pele<=8  DENTRO  semchão | pior folga linha/pele mm | dentro LOD0 mm  LOD1-2 mm | trecho %  | osso máx mm | voltas
+w0_M-45      0        0        0       0       28 |          0 / 0        |          0.0        0.0 |     0.00 |          0 |    1
+w0_M0       28        1       27       0        0 |        136 / 65       |          0.0        0.0 |     0.00 |        197 |   13
+w0_M45      28        1       26       0        0 |        138 / 61       |          2.1        2.4 |     0.00 |        204 |   24
+w0_Mdesc     0        0        0       0       28 |          0 / 0        |          0.0        0.0 |     0.00 |          0 |    1
+w1_M-45     28        1       27       0        0 |        138 / 59       |          0.0        0.0 |     0.00 |        197 |   16
+w1_M0       28        1       27       0        0 |        138 / 61       |          0.0        0.0 |     0.00 |        197 |   16
+w1_M45      28        1       26       0        0 |        138 / 61       |          2.8        3.0 |     0.00 |        204 |   24
+w1_Mdesc    27        0       25       1        1 |        138 / 61       |         55.8       55.4 |     0.00 |        197 |   24
+w2_M-45     28        1       27       0        0 |        136 / 61       |          0.0        0.0 |     0.00 |        210 |   16
+w2_M0       28        1       26       0        0 |        138 / 46       |         95.8       96.2 |     0.00 |        199 |   24
+w2_M45      27        1       26       0        1 |        135 / 60       |         68.9       68.4 |     0.00 |        171 |   24
+w2_Mdesc     5        0        2       0       23 |        223 / 96       |         30.0       29.2 |     0.00 |        226 |   24
+w3_M-45     28        1       27       0        0 |        138 / 87       |         63.8       62.0 |     0.00 |        197 |   24
+w3_M0       28        1       24       0        0 |        138 / 55       |          0.0        7.0 |     0.00 |        197 |   24
+w3_M45      28        1       27       0        0 |        138 / 59       |          0.0        0.0 |     0.00 |        197 |   20
+w3_Mdesc    28        1       27       0        0 |        138 / 60       |         99.9       99.5 |     0.00 |        208 |   16
+TOTAL R1: ossos com chão 367; conta A (LINHA, a do teste) 12 = 3.3%; conta A-pele (linha+laços) 344 = 93.7%; DENTRO 1; dentro máx LOD0 99.9 mm, LOD1-2 99.5 mm; trecho 0.00%; pior folga da linha 223 mm; osso mais alto 226 mm
+  só os CASOS PLANOS: ossos com chão 252; conta A (linha) 3.6%; conta A-pele 95.6%; DENTRO 0; dentro máx 99.9 mm
+VEREDITO R1: pelo teste como está (conta A = linha): NÃO PASSA | pela pele toda (conta A-pele): NÃO PASSA
+
+=== R2 — CADEIA, altura pela pele toda, com giro por osso (laço deitado)
+caso      chão  linha<=8  pele<=8  DENTRO  semchão | pior folga linha/pele mm | dentro LOD0 mm  LOD1-2 mm | trecho %  | osso máx mm | voltas
+w0_M-45      0        0        0       0       28 |          0 / 0        |          0.0        0.0 |     0.00 |          0 |    1
+w0_M0       28        2       27       0        0 |         70 / 13       |          0.0        0.0 |     0.00 |        197 |   24
+w0_M45      28        2       27       0        0 |         70 / 13       |          0.0        0.0 |     0.00 |        199 |   24
+w0_Mdesc     0        0        0       0       28 |          0 / 0        |          0.0        0.0 |     0.00 |          0 |    1
+w1_M-45     28        2       27       0        0 |         70 / 13       |          0.0        0.0 |     0.00 |        197 |   24
+w1_M0       28        2       27       0        0 |         70 / 13       |          0.0        0.0 |     0.00 |        197 |   24
+w1_M45      28        2       27       0        0 |         70 / 13       |          0.0        0.0 |     0.00 |        198 |   24
+w1_Mdesc    20        1       15       1        8 |        123 / 123      |         78.3       77.8 |     0.00 |        182 |   24
+w2_M-45     28        2       27       0        0 |         70 / 13       |          0.0        0.0 |     0.00 |        196 |   24
+w2_M0       14        2       12       1       14 |         70 / 8        |        100.0       98.7 |     0.00 |        181 |   24
+w2_M45      27        2       26       0        1 |         70 / 12       |          0.0        3.7 |     0.00 |        199 |   24
+w2_Mdesc     5        0        5       0       23 |        101 / 3        |         98.5       99.9 |     0.00 |        157 |   24
+w3_M-45     28        2       27       0        0 |         75 / 75       |         19.6       20.0 |     0.00 |        197 |   24
+w3_M0       17        2       14       0       11 |         72 / 21       |         76.3       75.8 |     0.00 |        182 |   24
+w3_M45      28        2       27       0        0 |         70 / 13       |          0.0        0.0 |     0.00 |        197 |   24
+w3_Mdesc    28        2       27       0        0 |         75 / 13       |         76.8       76.6 |     0.00 |        196 |   24
+TOTAL R2: ossos com chão 335; conta A (LINHA, a do teste) 25 = 7.5%; conta A-pele (linha+laços) 315 = 94.0%; DENTRO 2; dentro máx LOD0 100.0 mm, LOD1-2 99.9 mm; trecho 0.00%; pior folga da linha 123 mm; osso mais alto 199 mm
+  só os CASOS PLANOS: ossos com chão 252; conta A (linha) 7.1%; conta A-pele 96.4%; DENTRO 0; dentro máx 76.8 mm
+VEREDITO R2: pelo teste como está (conta A = linha): NÃO PASSA | pela pele toda (conta A-pele): NÃO PASSA
+
+=== R3 — CADEIA, altura só pela LINHA (laços ignorados)
+caso      chão  linha<=8  pele<=8  DENTRO  semchão | pior folga linha/pele mm | dentro LOD0 mm  LOD1-2 mm | trecho %  | osso máx mm | voltas
+w0_M-45      0        0        0       0       28 |          0 / 0        |          0.0        0.0 |     0.00 |          0 |    1
+w0_M0       28       28        1       0        0 |          3 / 3        |        129.5      129.5 |     0.00 |         12 |    8
+w0_M45      28       28        1       0        0 |          3 / 3        |        129.8      129.7 |     0.00 |         12 |    7
+w0_Mdesc     0        0        0       0       28 |          0 / 0        |          0.0        0.0 |     0.00 |          0 |    1
+w1_M-45     28       28        1       0        0 |          3 / 3        |        129.6      129.5 |     0.00 |         12 |    6
+w1_M0       28       28        1       0        0 |          3 / 3        |        129.7      129.6 |     0.00 |         12 |    6
+w1_M45      28       28        1       0        0 |          3 / 3        |        129.7      129.6 |     0.00 |         12 |    9
+w1_Mdesc    26       21        0       3        2 |         44 / 44       |         99.9       99.9 |     0.00 |         82 |   24
+w2_M-45     28       28        1       0        0 |          3 / 3        |        130.2      130.1 |     0.00 |         12 |    6
+w2_M0       26       22        0       1        2 |         21 / 12       |         99.8       99.5 |     0.00 |         69 |   24
+w2_M45      26       23        1       1        2 |         26 / 13       |         99.9       97.9 |     0.00 |         72 |   24
+w2_Mdesc     7        5        0       1       21 |         57 / 53       |         98.9       99.4 |     0.00 |        182 |   24
+w3_M-45     28       27        1       0        0 |         68 / 68       |        129.5      129.5 |     0.00 |        174 |   24
+w3_M0       26       17        0       3        2 |         41 / 41       |        100.0       99.9 |     0.00 |         78 |   24
+w3_M45      28       28        1       0        0 |          3 / 3        |        129.6      129.5 |     0.00 |         12 |    6
+w3_Mdesc    28       28        1       0        0 |          3 / 3        |        129.6      129.5 |     0.00 |         11 |    5
+TOTAL R3: ossos com chão 363; conta A (LINHA, a do teste) 339 = 93.4%; conta A-pele (linha+laços) 10 = 2.8%; DENTRO 9; dentro máx LOD0 130.2 mm, LOD1-2 130.1 mm; trecho 0.00%; pior folga da linha 68 mm; osso mais alto 182 mm
+  só os CASOS PLANOS: ossos com chão 252; conta A (linha) 99.6%; conta A-pele 3.6%; DENTRO 0; dentro máx 130.2 mm
+VEREDITO R3: pelo teste como está (conta A = linha): NÃO PASSA | pela pele toda (conta A-pele): NÃO PASSA
+
+=== R4 — R3 + MODELO papel mole: vértice do laço abaixo do chão encosta nele (mexe na malha, não é osso)
+caso      chão  linha<=8  pele<=8  DENTRO  semchão | pior folga linha/pele mm | dentro LOD0 mm  LOD1-2 mm | trecho %  | osso máx mm | voltas | amassou até mm
+w0_M-45      0        0        0       0       28 |          0 / 0        |          0.0        0.0 |     0.00 |          0 |    1 |        0
+w0_M0       28       28       28       0        0 |          3 / 3        |          0.0        0.0 |     0.00 |         12 |    8 |      133
+w0_M45      28       28       28       0        0 |          3 / 3        |         99.2       99.5 |     0.00 |         12 |    7 |      133
+w0_Mdesc     0        0        0       0       28 |          0 / 0        |          0.0        0.0 |     0.00 |          0 |    1 |        0
+w1_M-45     28       28       28       0        0 |          3 / 3        |          0.0        0.0 |     0.00 |         12 |    6 |      133
+w1_M0       28       28       28       0        0 |          3 / 3        |          0.0        0.0 |     0.00 |         12 |    6 |      133
+w1_M45      28       28       28       0        0 |          3 / 3        |          0.0        0.0 |     0.00 |         12 |    9 |      133
+w1_Mdesc    26       24       25       0        2 |         44 / 44       |         32.3       32.1 |     0.00 |         82 |   24 |      103
+w2_M-45     28       28       28       0        0 |          3 / 3        |          0.0        0.0 |     0.00 |         12 |    6 |      133
+w2_M0       26       23       25       0        2 |         21 / 12       |         99.4       97.9 |     0.00 |         69 |   24 |      103
+w2_M45      26       24       25       0        2 |         26 / 13       |          0.0        0.0 |     0.00 |         72 |   24 |      103
+w2_Mdesc     7        6        6       0       21 |         57 / 53       |          0.0        0.0 |     0.00 |        182 |   24 |      102
+w3_M-45     28       27       27       0        0 |         68 / 68       |          0.0        0.0 |     0.00 |        174 |   24 |      133
+w3_M0       26       20       24       0        2 |         41 / 41       |        100.0       99.9 |     0.00 |         78 |   24 |      103
+w3_M45      28       28       28       0        0 |          3 / 3        |          0.0        0.0 |     0.00 |         12 |    6 |      133
+w3_Mdesc    28       28       28       0        0 |          3 / 3        |         48.7       40.8 |     0.00 |         11 |    5 |      133
+TOTAL R4: ossos com chão 363; conta A (LINHA, a do teste) 348 = 95.9%; conta A-pele (linha+laços) 356 = 98.1%; DENTRO 0; dentro máx LOD0 100.0 mm, LOD1-2 99.9 mm; trecho 0.00%; pior folga da linha 68 mm; osso mais alto 182 mm; malha amassada até 133 mm
+  só os CASOS PLANOS: ossos com chão 252; conta A (linha) 99.6%; conta A-pele 99.6%; DENTRO 0; dentro máx 99.5 mm
+VEREDITO R4: pelo teste como está (conta A = linha): NÃO PASSA | pela pele toda (conta A-pele): NÃO PASSA
+
+TABELA DAS REGRAS (16 casos)
+regra | ossos c/ chão | conta A linha % | conta A-pele % | dentro mm | trecho % | pior folga linha mm | osso mais alto mm | teste como está | pela pele toda | malha amassada mm
+R0    |  319 |    0.0 |    1.6 |   93.1 |   0.00 |   276 |  2203 | NÃO PASSA | NÃO PASSA | - | planos: 205 ossos, A 0.0%, A-pele 1.0%, dentro 1.1 mm |  pose gravada (jogo original, resolvedor de esferas)
+B33   |  336 |    3.3 |   68.8 |   99.6 |  90.18 |   102 |  1758 | NÃO PASSA | NÃO PASSA | - | planos: 220 ossos, A 2.7%, A-pele 68.2%, dentro 34.9 mm |  réplica do b33: 1 volta + acerto ±50 mm, pele rígida/misturada do momento
+R1    |  367 |    3.3 |   93.7 |   99.9 |   0.00 |   223 |   226 | NÃO PASSA | NÃO PASSA | - | planos: 252 ossos, A 3.6%, A-pele 95.6%, dentro 99.9 mm |  CADEIA, altura pela pele toda (linha+laços), sem giro
+R2    |  335 |    7.5 |   94.0 |  100.0 |   0.00 |   123 |   199 | NÃO PASSA | NÃO PASSA | - | planos: 252 ossos, A 7.1%, A-pele 96.4%, dentro 76.8 mm |  CADEIA, altura pela pele toda, com giro por osso (laço deitado)
+R3    |  363 |   93.4 |    2.8 |  130.2 |   0.00 |    68 |   182 | NÃO PASSA | NÃO PASSA | - | planos: 252 ossos, A 99.6%, A-pele 3.6%, dentro 130.2 mm |  CADEIA, altura só pela LINHA (laços ignorados)
+R4    |  363 |   95.9 |   98.1 |  100.0 |   0.00 |    68 |   182 | NÃO PASSA | NÃO PASSA | 133 | planos: 252 ossos, A 99.6%, A-pele 99.6%, dentro 99.5 mm |  R3 + MODELO papel mole: vértice do laço abaixo do chão encosta nele (mexe na malha, não é osso)

@@ -1,0 +1,214 @@
+T26 b18 REV4 (23/11/2026, 23:50) — A FITA SEM VÃO ENTRE AMOSTRAS. RESULTADO: 0,00 mm em tudo MENOS na fita dentro de fresta de 20 cm (FALHA, item 3). NADA aplicado no Assets (só leitura); Unity não foi aberto.
+Este bloco vale sobre o texto de 15:45 que continua abaixo (onde ele fala em "765 amostras" e "12 trechos", agora é isto aqui).
+
+COMO APLICAR (na vaga do Unity, fora do Play, com a trava, RAM livre >= 8 GB e sem tools/.PARAR_MEMORIA)
+  cd "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede"
+  python b18/aplicar.py --conferir     # SÓ LEITURA: "13 trechos batem 1 vez em 4 arquivos" + md5 dos 4 arquivos
+  python b18/aplicar.py                # copia o que está no disco NA HORA para b18/antes/ e anota os md5 em b18/antes/estado_b18.json
+  (Unity compila: 0 erros) ; bash rodar.sh cq12 180
+  python b18/aplicar.py --desfazer     # devolve os 4 arquivos idênticos (md5); não sobrescreve arquivo que outra sessão mudou depois
+  O log da cq12 passa a trazer a linha "custo da conferência da fita: ... ms por aplicação ... esferas, cápsulas, raios" (medida real).
+
+1. O QUE MUDOU
+  - Risco fechado: a fita era conferida em 765 vértices extremos de 18 737. Agora é conferida em TODOS os vértices com dono (13 116
+    sem repetir, dos 3 LODs; os 26 que sobram são só da raiz, a até 29 mm dela, e andam com a pipa). Foi a opção (a), com uma fase
+    larga que PROVA o que dispensa, para não pesar.
+  - CaudaFisica.cs: MedirAmostras guarda todos os vértices (não mais os extremos em 226 direções) em vetores compactos (classe Pele,
+    ~0,75 MB por modelo de pipa com fita deste tamanho, 1 vez por modelo), em grupos de ~4 cm (1 300 grupos, 10 vértices em média).
+    PiorPele confere cada grupo por um de 3 caminhos (abaixo). AmostrasCadeia devolve se sobrou algo dentro. Aplicar guarda a pose
+    conferida limpa e não confere de novo a cadeia parada nela (< 0,5 mm e 0,3° por até 0,5 s, igual ao laço).
+  - t26_teste.cs: 1 trecho novo (a linha do custo medido). Pipa.cs e PipaParede.cs: os mesmos trechos de antes (laço: todos os vértices).
+  - aplicar.py: 13 trechos; --conferir só leitura com md5; --desfazer com md5 e recusa; --copia PASTA (trabalha numa cópia).
+    O aplicar.py de antes desta revisão: b18/antes/aplicar_b18_antes_rev4.py. Compilação a seco: b18/compilar_copia.py.
+
+2. PROVA DE QUE NÃO HÁ VÃO (maior vão possível entre vértices conferidos = 0)
+  Posição do vértice v (conta da pele): pos_v = soma_j w_vj T_j(v), com T_j rígidas (osso j) e soma_j w_vj = 1.
+  Grupo com centro c (centro da caixa dos vértices em repouso), pesos médios wm_j e centro na pose atual m = soma_j wm_j T_j(c):
+     pos_v - m = soma_j w_vj (T_j(v) - T_j(c))  +  soma_j (w_vj - wm_j) (T_j(c) - T_dono(c))        [soma_j (w_vj - wm_j) = 0]
+     |pos_v - m| <= f*rho + soma_{j != dono} D_j * |T_j(c) - T_dono(c)|  =: raio
+     (f = escala; rho = maior |v - c| em repouso; D_j = maior |w_vj - wm_j| no grupo; + 0,5 mm de arredondamento.)
+  Todo grupo cai em UM de 3 caminhos, e nos 3 todos os vértices dele ficam conferidos:
+   1. BOLA LIVRE: Physics.CheckSphere(osso, R) falso (R por 4 bisseções) e |m - osso| + raio <= R. A bola não tem cenário; o grupo e os
+      raios osso->vértice estão dentro dela (bola é convexa) => a conta da prova (raio do osso ao vértice) dá 0. Nenhuma consulta por grupo.
+   2. CÁPSULA LIVRE: Physics.CheckCapsule(osso, m, raio) falso. A cápsula é convexa e contém o osso e a bola (m, raio) => contém todos
+      os raios osso->vértice do grupo => nenhum toca o cenário => 0.
+   3. SENÃO: Physics.Linecast(osso, vértice) em CADA vértice do grupo (é a própria conta da prova); o que entrou empurra o osso para fora.
+  Não existe 4º caminho: nenhum vértice fica sem conferir. Na simulação os dois limites foram conferidos em TODAS as chamadas:
+  o vértice mais perto de sair da bola do grupo ficou 0,50 mm por dentro; da bola livre do osso, 0,54 mm por dentro; e nenhum
+  grupo dado por livre teve vértice dentro (0,00 mm).
+  O que a prova NÃO cobre (dito sem rodeio): (i) ela é por VÉRTICE da malha, como no laço — uma ponta mais fina que o espaço entre dois
+  vértices vizinhos da malha (LOD0: milímetros) pode passar pelo meio de um triângulo sem pegar vértice; (ii) vértices a menos de
+  0,01 mm um do outro com os mesmos pesos contam como um; (iii) supõe o centro do osso fora do cenário (é o que o Solida garante).
+
+3. SIMULAÇÕES (python, caixas; medida = conta da prova em TODOS os 18 737 vértices dos 3 LODs; saídas em b18/sim/)
+  ATUAL = código do Assets hoje | b18 = patch de 15:45 (765 amostras) | rev4 = este patch.        scripts: sim_fita3.py, sim_fita4.py
+  LAÇO (sim_laco.py rodado de novo, saída idêntica à de 15:45 — laco.txt): pior de todos os vértices, mm
+    w1_V45 41,0 -> 0,00 | w1_V-45 26,2 -> 0,00 | quina fechada 76,7 -> 0,00 | chapa 2 cm 16,5 -> 0,00 | fresta 20 cm 35,0 -> 0,00
+    | degrau 45,0 -> 0,00 | 791 poses ao acaso na quina de 3 faces: até 104 -> 0,00 (0 poses > 0)
+  FITA, poses paradas (fita4_paradas.txt)                          ATUAL      b18      rev4
+    w1_M-45 reconstituído (log 42 mm)                               46,4      0,00     0,00
+    fita de pé no meio (c00_15..19)                                 31,6      0,00     0,00
+    60 poses ao acaso no patamar                                 até 92       0,00     0,00
+    40 poses ao acaso, parede de lado + degrau de 12 cm          até 86       0,00     0,00
+      (no sim_fita2 de 15:45 este caso era VAZIO: o degrau estava do lado errado e todas as 40 poses eram puladas; corrigido)
+  FITA, QUINA ENTRANDO NO MEIO DO TRECHO, ENTRE AMOSTRAS (fita4_quinas.txt) — o caso pedido. Alvo: em cada osso, os 3 vértices mais
+    longe de qualquer amostra do b18 (63 a 145 mm da amostra mais perto); o obstáculo sobe do chão até 6 mm acima do vértice.
+                                              casos     ATUAL        b18 (765 amostras)                 rev4
+    pino de 16 mm                               26    até 14,4    até 12,82 mm (17 casos > 1 mm)     0,00 (0 casos > 0)
+    quina de bloco (canto de parede/degrau)     52    até 140,5   até 17,12 mm (13 casos > 1 mm)     0,00 (0 casos > 0)
+    aresta de degrau                             6    até 89,8        0,00                           0,00
+    => o risco era real: o b18 de 15:45 deixava até 17 mm em 30 de 84 casos. rev4: 0,00 mm nos 84.
+  FITA, quedas de 4 s (240 quadros; fim / pico durante a queda, mm) (fita4_quedas_sem_teto.txt)
+                                             ATUAL          b18           rev4      consultas por quadro: b18 média/pior | rev4 média/pior
+    w1_M-45: patamar, fita dobrada         0,00 / 0,0    0,00 / 0,0   0,00 / 0,0        298 /  602   |  121 /  250
+    patamar, fita caindo de pé             1,44 / 1,6    0,00 / 0,0   0,00 / 0,0        296 / 1126   |  184 /  735
+    patamar, fita esticada                 0,00 / 1,5    0,00 / 0,0   0,00 / 0,0        839 / 1322   |  344 /  570
+    w1_Mdesc: parede de lado              28,67 / 34,9   0,00 / 0,0   0,00 / 0,0        960 / 1320   |  380 /  602
+    parede de frente                       0,00 / 1,6    0,00 / 0,0   0,00 / 0,0        707 / 1326   |  356 /  723
+    degrau (quina), reto                   0,00 / 1,9    0,00 / 0,0   0,00 / 0,0        615 / 1330   |  262 /  576
+    degrau (quina), diagonal               0,89 / 1,6    0,00 / 0,0   0,00 / 0,0        675 / 1322   |  269 /  561
+    meio-fio de 15 cm                      0,00 / 1,6    0,00 / 0,0   0,00 / 0,0        474 / 1322   |  216 /  670
+    patamares 6 cm (3 quedas)              ver arquivo   0,00 / 0,0   0,00 / 0,0    468–594 / 1206   |  199–246 / 511
+    patamares 10 cm (3 quedas)             até 1,39/1,5  0,00 / 0,0   0,00 / 0,0    526–586 / 1322   |  216–243 / 503
+    quina fechada (chão + 2 paredes) NOVO  0,00 / 28,5   0,00 / 0,0   0,00 / 0,0        622 / 2242   |  304 / 2518
+    fresta de 20 cm NOVO                 118,50 / 118,8  0,00 / 118,7 0,00 / 118,7     12 931 / 28 311  | 69 401 / 200 771   <- SEM teto
+  As linhas acima são do rev4 SEM teto de consultas (fita4_quedas_sem_teto.txt). A fresta mostrou que sem teto o custo explode
+  (53 mil raios por quadro em média, 156 mil no pior: dezenas de ms por quadro), então o patch entregue TEM teto de 1 000 consultas
+  (cápsulas + raios) por cadeia por quadro; o que não coube continua no quadro seguinte. Com o teto (fita4_quedas_teto.txt, só rev4,
+  medindo também os quadros 0 a 29 um a um):
+    patamar, fita caindo de pé             0,00 / 0,0 mm; nenhum quadro com vértice dentro; 0 quadros no teto
+    parede de frente                       0,00 / 0,0 mm; nenhum quadro com vértice dentro; 0 quadros no teto
+    quina fechada (chão + 2 paredes)       0,00 mm no fim; 58,1 mm SÓ no quadro 0 (a pose de partida da simulação já nasce atravessada na
+                                           parede e esse quadro bateu no teto); do quadro 1 em diante 0,00; pior quadro 701 raios + 468 cápsulas
+    fresta de 20 cm                        FALHA: 123,83 mm no fim, pico 132,0 mm; os 240 quadros bateram no teto (~1 230 consultas por quadro)
+  TOTAL com o patch entregue: laço 0,00 mm em tudo; fita 0,00 mm nas poses paradas (102), nas quinas no meio do trecho (84) e nas
+  quedas, COM DUAS EXCEÇÕES: (1) fita que nasce dentro de uma fresta de 20 cm, mais estreita que ela (28 cm): 124 mm — NÃO resolvido;
+  (2) 1 quadro de 58 mm na quina fechada quando a pose de partida já está atravessada (teleporte).
+  Por que a fresta falha: a fita não cabe deitada; sair de uma parede empurra para dentro da outra. Empurrar vértice a vértice não
+  resolve isso; falta a fita ficar de pé (largura na vertical) quando o vão é menor que a largura — o equivalente do giro que o laço
+  já faz. Não fiz: não é correção pontual e precisa ser vista no Play. O b18 de 15:45 falha no mesmo caso (pico 118,7 mm) e nunca
+  tinha sido testado nele (a "fresta de 20 cm" de 15:45 era só do laço).
+
+4. CUSTO POR QUADRO (por pipa-modelo com a fita encostada no cenário; pipa no céu continua pagando 0)
+  Contado na simulação, nas 15 quedas: consultas de física por quadro
+    ATUAL (Assets hoje): 0 (não confere a malha da fita)
+    b18 de 15:45:  581 em média (só Linecast), pior quadro 2 242
+    rev4:          252 em média (117 CheckSphere + 122 CheckCapsule + 12 Linecast), pior quadro típico 250–735; 1 quadro de 2 518 na
+                   quina fechada (b18 no mesmo caso: 2 242)
+    => confere 17 vezes mais vértices (13 116 contra 765) com 43% das consultas do b18.
+  Em ms: NÃO MEDIDO — o custo de uma consulta do PhysX só existe dentro do Unity, que eu não podia abrir. Estimativa com 1 µs por
+    consulta (suposição, não medida): rev4 ~0,25 ms por quadro em média (b18 ~0,58 ms); quadro típico mais caro 0,25–0,75 ms;
+    o quadro isolado da quina fechada ~2,5 ms. A média fica abaixo do alvo de 0,5 ms SE a suposição valer; o pior quadro, não.
+    A medida de verdade sai no log da cq12 (linha "custo da conferência da fita": Stopwatch em volta de AmostrasCadeia).
+  Teto: no máximo ~1 000 consultas por cadeia por quadro mais a conferência de 1 osso (medido na fresta: 1 421 raios + 384 cápsulas
+    no pior quadro, ~1,8 ms com a mesma suposição). Sem o teto a fresta custava 53 mil raios por quadro. Quadro que bate no teto
+    não é dado por limpo; o log da cq12 conta quantos bateram ("no teto").
+  Parado: a cadeia parada na pose conferida não paga nada por até 0,5 s. Nas quedas simuladas isso NÃO disparou (0 de 240 quadros:
+    a fita ainda se mexia mais de 0,5 mm aos 4 s), então não contei com ele em número nenhum acima.
+  Memória: ~0,75 MB por modelo de pipa (cache por malha), mais ~3 MB de lixo temporário 1 vez por modelo na montagem.
+
+5. --conferir (só leitura, 23:14, contra os arquivos do disco)
+  "ok: 13 trechos batem 1 vez em 4 arquivos (nada gravado)"
+    Pipa.cs        0ba02eacba5d93877cc348c128f3c556   <- MUDOU hoje às 23:08 (era 4478e9e7…): a sessão P07 alterou 3 linhas
+                                                         (donoNpc, SobraOuMao, SobraDaPipaOuMao). Nenhuma é âncora; os trechos casam.
+    CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5   (igual a 13:56)
+    PipaParede.cs  c0c8a6af70e77946194fe64cfb4081a5   (igual a 13:56)
+    t26_teste.cs   f41e98c6263c2edd53b96252012dd7f0   (igual a 13:56)
+  ATENÇÃO: b18/antes/Pipa_2026-11-23_antes_b18.cs é de 13:56 e está VELHO (sem as 3 linhas do P07). O aplicar.py novo regrava as
+  cópias na hora de aplicar; o --desfazer de 15:45 teria apagado o trabalho do P07. Rodar --conferir de novo na vaga (o P07 segue mexendo).
+
+6. COMPILAÇÃO FORA DO UNITY (versão final com o teto: 23:40, sem tools/.PARAR_MEMORIA, 9,4 GB livres; csc do editor 6000.3.25f1 com o Assembly-CSharp.rsp do Library/Bee de 23:08)
+  python b18/compilar_copia.py <cópia com o patch>
+    Assembly-CSharp COM o patch: 524 arquivos .cs, 0 erros (código de saída 0)
+    t26_teste COM o patch: 1 arquivo .cs, 0 erros (código de saída 0)        (contra o Assembly-CSharp recém-compilado)
+  A cópia fica fora do projeto (pasta temporária); nada foi gravado em Assets nem em Library.
+
+7. --desfazer NA CÓPIA (md5)
+                    antes de aplicar                      depois de aplicar                     depois do --desfazer
+    Pipa.cs         0ba02eacba5d93877cc348c128f3c556      04a0b93b36377762f09a7291d2254589      0ba02eacba5d93877cc348c128f3c556  =
+    CaudaFisica.cs  f93e3085d8fc8dc0fdf36a1a0d1e83a5      9263a0f6ab0a581121d0d25cbfdddb68      f93e3085d8fc8dc0fdf36a1a0d1e83a5  =
+    PipaParede.cs   c0c8a6af70e77946194fe64cfb4081a5      cec701906c93cf7cb1b6337e0a4baf26      c0c8a6af70e77946194fe64cfb4081a5  =
+    t26_teste.cs    f41e98c6263c2edd53b96252012dd7f0      e1c1b288f01276059047b9f92bebc9c4      f41e98c6263c2edd53b96252012dd7f0  =
+  Os 4 voltaram idênticos (cmp com os arquivos do disco: iguais). Recusa testada: com 1 linha acrescentada no PipaParede.cs depois do
+  aplicar, o --desfazer devolveu os outros 3 e NÃO tocou nele ("NAO DESFEITO: ... mudou depois do aplicar").
+
+8. O QUE SÓ O PLAY PROVA (cq12)
+  - Se a fita chega a cair numa fresta mais estreita que ela na cena (o caso que falha na simulação) e quanto fica dentro.
+  - 0 mm contra os colisores de verdade da cena (malhas de triângulos, não caixas) e contra a malha desenhada; as poses da simulação
+    são reconstituídas do log cq11.
+  - O custo em ms (linha nova do log) e se a fita chega a parar para o "parado" valer.
+  - Que o CheckSphere/CheckCapsule do PhysX se comportam como na simulação junto de malha de triângulos aberta (guia do meio-fio).
+  - Malha desenhada sem colisor continua fora do alcance da física (o teste diz o nome dela).
+  - O teste mede 1 vértice sim, 1 não da fita (i += 2); o patch confere todos.
+
+======================================================================================================================================
+TEXTO DE 15:45 (b18 antes da rev4) — vale para o laço e para o roteiro; a parte da fita com 765 amostras foi substituída pelo bloco acima
+======================================================================================================================================
+T26 b18 (23/11/2026) — rabiola/cauda sólida em toda a malha. Unity FORA do Play, RAM livre >= 8 GB, trava pega (mkdir tools/.trava_unity).
+  cd "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede"
+  python b18/aplicar.py --conferir && python b18/aplicar.py     # 12 trechos em Pipa.cs, CaudaFisica.cs, PipaParede.cs, tools/ue/rs/t26_teste.cs
+  (Unity compila: 0 erros) ; bash rodar.sh cq12 180              -> medidas/cq12_log.txt e cq12_casos.csv
+  Save do Eduardo: copiar antes e devolver depois (cmp), soltar a trava.
+Desfazer: python b18/aplicar.py --desfazer   (b18/antes/*_2026-11-23_antes_b18.cs = estado de 23/11 antes do b18)
+Estado em 23/11 15:45: NADA aplicado (os 4 arquivos são iguais a b18/antes/); --conferir: "12 trechos batem 1 vez em 4 arquivos".
+Compilado fora do Unity com o patch (dotnet, refs Library/ScriptAssemblies): Assembly-CSharp (522 arquivos) 0 erros;
+  Assembly-CSharp-Editor só com o t26_teste.cs contra esse Assembly-CSharp: 0 erros.
+
+Metas da cq12 (os 47 casos + jogador, no fim, pipas paradas):
+  - "fim ... cauda X mm" <= 1 mm em TODOS (colisor)            [cq11: 39 w1_V45, 26 w1_V-45, 42 w1_M-45, 16 w1_Mdesc, 6, 5, 2, 1]
+  - "contra a malha desenhada ... cauda X mm" <= 1 mm em TODOS  [cq11: 81 w1_V-45, 37 w1_V45, 16 w1_Mdesc, 5, 2, 1]
+  - corpo e linha continuam 0 mm; (a) linha 0 mm; (b) fresta pousa; jogador 0/0/0.
+  - Fotos zoom dos casos w1_V45, w1_V-45, w1_M-45, w1_Mdesc (t26_cq12_zoom_*).
+Se falhar: o log diz "rabiola laço N ... bateu <colisor>" ou "Cauda_1 vértice ... a X m do osso". Malha desenhada SEM colisor (o
+  colisor fica atrás da malha) não pode ser resolvida pela física: anotar o nome da malha e a distância colisor×malha.
+
+O QUE O PATCH FAZ (revisado 3 vezes em 23/11 pelo REV_T26, sem Unity; o b18 de antes está em antes/aplicar_b18_antes_revisao.py, 13 trechos)
+  Laço da rabiola (Pipa.cs, Rabiola.Update):
+   - laço com cenário ao alcance da malha dele (1 CheckSphere) é conferido em TODOS os vértices (228 sem repetir), na rotação final,
+     pela mesma conta da prova (raio do centro ao vértice); o ponto sai pela normal o que passou + 1,5 mm, até 8 voltas, e a função
+     devolve o que SOBROU; se não há para onde sair (fresta), o laço gira em volta da linha (±15°…±90°) até caber;
+   - esse laço não tremula; o ponto empurrado tem atrito (não acumula queda); o laço parado (< 0,5 mm e 0,3°) no lugar conferido
+     há menos de 0,5 s fica nele sem conferir de novo.
+   - rev1 usava só os extremos (26 direções no b18 original; 1226 na rev1): a quina que entra pelo MEIO da asa não era vista
+     (simulação: 26 direções deixavam até 53 mm em 10 de 791 poses; 1226 direções, 1,68 mm em 1 pose; todos os vértices, 0,00 mm).
+  Fita da pipa-modelo (CaudaFisica.cs):
+   - rev2: a amostra deixa de ser rígida por osso. MedirAmostras guarda, de TODAS as malhas com pele de TODOS os LODs, os vértices
+     extremos de cada osso dono (o de maior peso, o mesmo de onde a prova mede) COM os pesos da pele; PosAmostra faz a conta da pele
+     (soma de peso × osso × lugar). Plastico_azul_laranja: 765 amostras de 18 737 vértices (27 por osso em média).
+   - AmostrasCadeia: o osso dono sai pela normal (passou + 4 mm) / peso dele, até 10 voltas; Aplicar recalcula a rotação de todos os
+     ossos e confere de novo até nada se mexer (máx. 6 voltas): a pose final é a conferida.
+  Teste (tools/ue/rs/t26_teste.cs):
+   - rev2: pula renderizador com forceRenderingOff em vez de olhar o nome "Medio_". É assim que o streaming apaga o anel médio quando
+     o perto chega: SetorCidade.Atualizar (Scripts/Mundo/SetorCidade.cs:79–84) chama Ligar(n, n == m), que põe
+     forceRenderingOff = !sim (linha 75). O Medio_0_0/…/LOD2_medio do caso de 81 mm continua "enabled" mas NÃO é desenhado.
+
+SIMULAÇÕES (python, sem Unity; scripts e saídas em b18/sim/: geo.py, sim_laco.py, sim_fita.py, sim_fita2.py, laco.txt, fita2.txt)
+  Cenário = caixas com Linecast/SphereCast/CheckSphere; medida = a conta da prova em TODOS os vértices. O log cq11 não traz rotações:
+  as poses foram reconstituídas a partir do centro, do ponto batido, da normal e da profundidade do log.
+  Laço (malha real Pipa_Tira.glb, 289 vértices):
+    w1_V45  (FrentePedra_G78, topo y=4,00): ANTES 41,0 mm [log 39] -> DEPOIS 0,00 mm, 0 vértices dentro (centro andou 42,5 mm)
+    w1_V-45 (Casa_G78_Vidros, face -x):      ANTES 26,2 mm [log 26] -> DEPOIS 0,00 mm, 0 dentro (andou 27,7 mm)
+    quina fechada chão+parede 76,7 -> 0,00 | chapa fina de 2 cm 16,5 -> 0,00 | laço deitado no degrau 45,0 -> 0,00
+    fresta de 20 cm (o laço de 27 cm não cabe): 35,0 -> 0,00 girando 90° em volta da linha (o b18 original deixava 35,0)
+    791 poses ao acaso numa quina de 3 faces: ANTES até 104 mm -> DEPOIS até 0,00 mm (0 poses > 1 mm)
+  Fita (Plastico_azul_laranja LOD0/1/2 com os pesos dos .glb; física portada de CaudaFisica + ParedeCauda.Solida):
+    w1_M-45 reconstituído (fita no patamar com os ossos c00_03..06 deitados na face de lado; raio do c00_04 = 0,089 m, meia-largura
+      0,140 m): ANTES 46,4 mm no osso c00_04, 42 vértices [log: 42 mm no c00_04] -> DEPOIS 0,00 mm, 0 vértices > 1 mm
+    fita de pé nos ossos c00_15..19: ANTES 31,6 mm no c00_17 -> DEPOIS 0,00 mm
+    60 poses ao acaso (ossos rolados e abaixados): 60 com a fita dentro, ANTES até 92 mm -> DEPOIS até 0,00 mm (0 poses > 1 mm)
+    Queda de 4 s (240 quadros), fim e pico durante a queda:
+      w1_Mdesc, parede de lado: ANTES fim 28,7 mm / pico 34,9 mm (osso c00_04) [log 16] -> DEPOIS 0,00 / 0,0
+      patamar (3 quedas): ANTES até 1,4 mm / 1,7 -> DEPOIS 0,00 / 0,0 | parede de frente, degrau reto e na diagonal, meio-fio de
+      15 cm: ANTES 0–0,9 mm no fim, pico 1,6–1,9 -> DEPOIS 0,00 / 0,0
+    Custo medido na simulação: 220 a 960 raios por quadro por pipa-modelo com a fita no cenário; até 4 voltas.
+  Passo grande / parede fina: o ponto continua varrido pelo Solida (SphereCast do último lugar livre + Linecast do ponto de cima);
+    o que o patch acrescenta é conferido na pose final de cada quadro, não depende do tamanho do passo (chapa de 2 cm: 16,5 -> 0,00).
+  Teleporte (Rabiola.Reset, volta do "longe", CaudaFisica.Reiniciar): o Solida já parte do ponto de cima quando o último lugar livre
+    está a mais de 2 m, dentro de algo ou atrás de algo; as amostras são conferidas no mesmo quadro, na pose final.
+
+RISCO QUE SOBRA
+  - A simulação usa caixas e poses reconstituídas, não os colisores da cena: a prova é a cq12 no Play.
+  - Fita: confere 765 extremos de 18 737 vértices. Em todas as simulações o pior de TODOS os vértices deu 0,00 mm, mas uma quina que
+    entre pelo meio da fita, entre duas amostras, não é vista (no laço isso deu 1,68 mm antes de passar a conferir todos os vértices).
+  - Queda da fita em chão plano com o código atual deu só 0–1,6 mm: os 42 mm do w1_M-45 só apareceram com a fita de pé na borda.
+  - Malha desenhada sem colisor continua fora do alcance da física (o teste diz o nome dela).

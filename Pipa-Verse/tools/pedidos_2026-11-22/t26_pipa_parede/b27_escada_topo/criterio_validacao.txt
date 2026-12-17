@@ -1,0 +1,30 @@
+### criterio.py no log da rodada b21 de 24/11 (laço aplicado, SEM caixas, 47 casos): esperado PASSA sem mirados
+log rodada_b21_resultados/b21_log.txt: 169 linhas; casos medidos: 48 (parede w1: 12; mirados na escada 4027: 0)
+  w1_C-45        colisor: corpo 0 / cauda 0 / linha 0 mm | malha desenhada: corpo 0 / cauda 0 mm
+  w1_C0          colisor: corpo 0 / cauda 0 / linha 0 mm | malha desenhada: corpo 0 / cauda 0 mm
+  w1_C45         colisor: corpo 0 / cauda 0 / linha 0 mm | malha desenhada: corpo 0 / cauda 0 mm
+  w1_Cdesc       colisor: corpo 0 / cauda 0 / linha 0 mm | malha desenhada: corpo 0 / cauda 0 mm
+  w1_M-45        colisor: corpo 0 / cauda 16 / linha 0 mm | malha desenhada: corpo 0 / cauda 17 mm
+  w1_M0          colisor: corpo 0 / cauda 0 / linha 0 mm | malha desenhada: corpo 0 / cauda 0 mm
+  w1_M45         colisor: corpo 0 / cauda 0 / linha 0 mm | malha desenhada: corpo 0 / cauda 0 mm
+  w1_Mdesc       colisor: corpo 0 / cauda 0 / linha 0 mm | malha desenhada: corpo 0 / cauda 0 mm
+  w1_V-45        colisor: corpo 0 / cauda 0 / linha 0 mm | malha desenhada: corpo 0 / cauda 0 mm
+  w1_V0          colisor: corpo 0 / cauda 0 / linha 0 mm | malha desenhada: corpo 0 / cauda 0 mm
+  w1_V45         colisor: corpo 0 / cauda 0 / linha 0 mm | malha desenhada: corpo 0 / cauda 0 mm
+  w1_Vdesc       colisor: corpo 0 / cauda 0 / linha 0 mm | malha desenhada: corpo 0 / cauda 0 mm
+CRITÉRIO b27: PASSA — 0 mm no colisor e 0 mm na malha desenhada da escada 4027 em 12 casos (w1_V-45 incluído; sem casos mirados)
+rc=0
+
+### criterio.py no trecho da rodada cq12 (antes do laço; w1_V-45 com 11 mm na 4027): esperado NÃO PASSA
+log rodada_b18_resultados/cq12_modo1_10_casos_com_malha_dentro.txt: 39 linhas; casos medidos: 10 (parede w1: 4; mirados na escada 4027: 0)
+  w1_M-45        colisor: corpo 0 / cauda 87 / linha 0 mm | malha desenhada: corpo 0 / cauda 88 mm
+  w1_M0          colisor: corpo 0 / cauda 107 / linha 0 mm | malha desenhada: corpo 0 / cauda 105 mm
+  w1_Mdesc       colisor: corpo 0 / cauda 106 / linha 0 mm | malha desenhada: corpo 0 / cauda 108 mm
+  w1_V-45        colisor: corpo 0 / cauda 0 / linha 0 mm | malha desenhada: corpo 0 / cauda 11 mm
+CRITÉRIO b27: NÃO PASSA — a pipa/rabiola entrou na escada 4027 em 1 medida(s):
+  w1_V-45: 11 mm no MALHA DESENHADA, ponto (-13.20,6.34,4.96) | w1_V-45: cauda na MALHA DESENHADA 11 mm: rabiola laço 19 (ponto (-13.20,6.22,5.00)) bateu vis:Perto_-1_0/Casa_G36_EscadaMao_4027 n=(0.00,-0.50,0.87) pt=(-13.20,6.34,4.96)
+rc=1
+
+### com --mirado num log sem mirados: esperado SEM PROVA
+CRITÉRIO b27: SEM PROVA — só 0 dos 4 casos mirados foram medidos
+rc=2

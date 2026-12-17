@@ -1,0 +1,25 @@
+T23 novo4 (23/11/2026) — custo do 1º chute/pisão no deitado. Aplicar e provar com o Unity FORA do Play e a trava pega (mkdir tools/.trava_unity)
+  cd "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-19/t23_chao_unity"
+  python novo4/aplicar.py --conferir && python novo4/aplicar.py      # 12 edições: CorpoLuta.cs, ReacaoNpc.cs (1 linha), tools/ue/rs/t23_chao_diag.cs
+  (deixar o Unity compilar: 0 erros)  ;  bash rodada.sh r17 "Adolescente no topo da escadaria"
+  medidas: medidas/r17_log.txt
+    linha nova "1º golpe REAL (Golpes) X ms (mapa já pronto | terminou o preparo no golpe | mapa inteiro no golpe); preparo deitado N quadros, maior Y ms/quadro"
+    linha "custo do passo pela malha: com o mapa guardado ... ; medindo o mapa ..."  (medindo o mapa = pior caso FORÇADO: mapa inteiro de uma vez + busca)
+Metas: folgas pé×corpo 1–8 mm (r16: chute 4,3/5,4, pisão 2,5/2,5 — devem sair IGUAIS, a busca dá o mesmo passo), dentro 0,0 mm,
+       1º golpe REAL ≤ 40 ms (ideal ≤ 16 ms), "mapa já pronto", preparo ≤ ~2 ms/quadro; pior caso forçado também ≤ 40 ms.
+Se o 1º golpe REAL disser "mapa inteiro no golpe": o golpe veio antes de o morador ficar parado deitado (o preparo só roda na espera
+       do fim da queda, jogador a ≤ 3,5 m) — anotar o tempo entre a queda e o golpe.
+Desfazer: python novo4/aplicar.py --desfazer   (volta novo4/antes/CorpoLuta_2026-11-23.cs, ReacaoNpc_2026-11-23.cs, t23_chao_diag_2026-11-23.cs)
+Compilado fora do Unity (dotnet; csproj no scratchpad n4/ apontando para PipaVerse-Unity63/Library/ScriptAssemblies):
+       Assembly-CSharp 0 erros (nenhum aviso novo em CorpoLuta/ReacaoNpc), prova t23_chao_diag (Editor) 0 erros.
+NÃO medido ainda no Unity (outra sessão estava com ele): os ms acima são a meta, não o resultado.
+
+REVISÃO REV_T23 (23/11/2026, sem Unity) — 3 correções dentro do aplicar.py (continua 12 edições; cópia antes/aplicar_antes_rev_2026-11-23.py):
+  r1 ReacaoNpc: PrepararDeitado ANTES do graph.Evaluate (depois dele o esqueleto está na pose crua do clipe, sem a correção do deitado
+     do PesNoChaoNpc.LateUpdate — o mapa sairia de outra pose: "mapa inteiro no golpe" sempre, ou mapa até 1 cm fora do lugar).
+  r2 validade do mapa/preparo pela pose (quadril, cabeça, mãos, pés a 0,5 mm; antes só quadril 1 cm/1°) e preparo só com o corpo parado
+     (igual ao quadro anterior) — malhas assadas em quadros diferentes são sempre da mesma pose.
+  r3 salto da busca fina com sobra de 0,25 mm (float a 1–2 km da origem). O salto é exato: o pé é uma nuvem rígida que só translada.
+  Recompilado fora do Unity (scratchpad n5): Assembly-CSharp 0 erros, 0 avisos em CorpoLuta/ReacaoNpc; prova (Editor) 0 erros.
+Se o r17 disser "mapa inteiro no golpe" com o morador parado há > 0,5 s: (a) a pose deitada treme > 0,5 mm entre quadros (ver POSE_TOL2), ou
+  (b) o golpe do jogo roda depois do ReacaoNpc.Update no mesmo quadro (vê a pose crua) — anotar e avisar; as folgas não mudam nesses casos.

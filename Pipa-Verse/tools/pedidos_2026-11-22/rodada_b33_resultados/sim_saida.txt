@@ -1,0 +1,29 @@
+coleta: D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/rodada_b33_resultados/b33c_b32_coleta.txt — 6 malhas de pele (18737 vértices), 16 caudas em 16 casos
+caso      malha        | ANTES apoio  <=8mm  dentro(mm) | DEPOIS apoio <=8mm dentro(mm) | pousados voltas esticado%
+w0_M-45   Cauda_Cauda_ |     0      0        0.0 |     0      0        0.0 |      0      1      0.0
+w0_M0     Cauda_Cauda_ |    28      0        0.0 |    28     24        3.1 |     28     11     27.1
+w0_M45    Cauda_Cauda_ |    20      0        0.0 |    20     18       12.4 |     20     12     26.0
+w0_Mdesc  Cauda_Cauda_ |     0      0        0.0 |     0      0        0.0 |      0      1      0.0
+w1_M-45   Cauda_Cauda_ |    28      0        0.0 |    28     24        3.1 |     28     11     26.3
+w1_M0     Cauda_Cauda_ |    28      0        0.0 |    28     24        3.1 |     28     11     25.3
+w1_M45    Cauda_Cauda_ |    17      0        0.0 |    17     15        2.8 |     17     10     26.4
+w1_Mdesc  Cauda_Cauda_ |    26      0        0.0 |    26     24        3.1 |     26     12     25.4
+w2_M-45   Cauda_Cauda_ |     8      0        0.0 |     8      8        0.3 |      8     12     25.4
+w2_M0     Cauda_Cauda_ |    28      0        0.0 |    28     24        2.9 |     28     12     51.8
+w2_M45    Cauda_Cauda_ |    28      0        0.0 |    26     23       53.6 |     28     10    127.1
+w2_Mdesc  Cauda_Cauda_ |     4      0        0.0 |     4      4        0.0 |      4     12      0.1
+w3_M-45   Cauda_Cauda_ |    28      0        0.0 |    28     24       27.0 |     28     12     37.0
+w3_M0     Cauda_Cauda_ |    27      0       41.6 |    26     23       26.2 |     27     12    376.2
+w3_M45    Cauda_Cauda_ |    28      0        0.0 |    28     26        2.9 |     28     12     26.2
+w3_Mdesc  Cauda_Cauda_ |    20      0        0.0 |    20     18       14.7 |     20      9     24.1
+
+ANTES  (pose gravada): 318 ossos com apoio embaixo, 0 a <= 8 mm = 0.0%; pior DENTRO 41.6 mm; 130 sem superfície embaixo (fora da conta)
+DEPOIS (regra do pouso): 315 ossos com apoio embaixo, 279 a <= 8 mm = 88.6%; pior DENTRO 53.6 mm; ossos mexidos pela regra 318; pior trecho esticado/encolhido 376.2%
+PREVISÃO DO SIMULADOR: NÃO PASSA (critério: >= 95% a <= 8 mm, 0 mm dentro dos planos gravados, trecho sem esticar mais de 5%)
+O QUE O SIMULADOR NÃO COBRE:
+  - colisor que não foi gravado: só existem o plano do apoio de cada osso, as amostras em volta dele e as faces ao lado gravadas;
+    cada face é tratada como PLANO (sem fim) — quina, degrau entre amostras e objeto solto não aparecem;
+  - a MALHA DESENHADA (o teste mede contra ela; aqui só colisor);
+  - a dinâmica: vento, a corrente voltando a se mexer depois do pouso, a pipa sendo puxada, o tempo até assentar;
+  - o custo por quadro (só o Unity mede);
+  - se o código C# faz o que esta regra descreve (só a rodada no Play prova, pelos contadores do log).

@@ -1,0 +1,141 @@
+T26 b19_escada — PROVA (24/11/2026, fora do Unity; nada gravado em Assets nem no PipaVerse-Web; Unity não aberto; trava não tocada;
+nenhum script que grava foi rodado; b19/ e b19_corpo/ não tocados)
+
+======================================================================
+0. CONCLUSÃO
+----------------------------------------------------------------------
+  A "Casa_G36_EscadaMao_4027" NÃO é enfeite solto: é o DESENHO da escada de AGARRAR 4027 (a que o jogador sobe). São 89, uma por
+  escada do plano, em 15 cenas Perto_*. Nenhuma tem colisor. O colisor da escalada fica em OUTRO objeto (EscadasMao/EscadaMao_<id>,
+  cena principal) e são só 2 caixas de 5 cm nas laterais: degraus e mãos-francesas (as peças que prendem a escada na parede) ficaram
+  sem colisor — foi numa delas que o laço entrou 11 mm.
+  Dois scripts de Editor prontos e compilados (0 erros). NUNCA rodaram: o efeito na pipa e na escalada só o Unity/Play prova.
+
+======================================================================
+1. O QUE ACHEI (só disco; levantar.py -> levantamento.txt, 1087 cenas lidas)
+----------------------------------------------------------------------
+  a) O fato: tools/pedidos_2026-11-22/rodada_b18_resultados/cq12_modo1_log.txt:50
+       w1_V-45: cauda na MALHA DESENHADA 11 mm ... bateu vis:Perto_-1_0/Casa_G36_EscadaMao_4027 n=(0.00,-0.50,0.87) pt=(-13.20,6.34,4.96)
+  b) A mesma escada no plano: tools/escadas_mao_plano.json:696 (id 4027, grupo 36, px -13.248, pz 5.169, normal +X, afasta 0,18,
+     meia_largura 0,22, chão 6,0, topo 14,58). O ponto batido está a 5 cm da parede (x -13,20), ENTRE a parede (-13,248) e a lateral
+     (-13,068), em z 4,96 = linha da lateral (5,169 - 0,22 = 4,949): é uma mão-francesa, não o degrau nem a lateral.
+  c) Modelo: tools/escadas_mao_blender.py:73 (coleção EscadaMao_<id>); :76-80 laterais (tubo de 2 cm até o piso da laje), sapata e
+     "mãos-francesas até a parede (a cada ~1,5 m e uma perto do topo)". A malha acaba no piso da laje (não há corrimão acima).
+  d) Colisor que existe: PipaVerse-Unity63/Assets/PipaVerse/Editor/EscadasMaoImportar.cs:52-67 cria EscadasMao/EscadaMao_<id> e,
+     comentário da :59, "laterais com colisão (não se atravessa a escada andando); degraus sem colisão (a subida é pela animação)":
+     2 BoxCollider 0,05 x altura x 0,05 em filhos "lateral". Nada para degraus nem mãos-francesas. É por isso que não há colisor.
+  e) Contagem (levantamento.txt):
+       Casa_*_EscadaMao_<id>   89 em Gerado/Cidade/Setores/Perto_* (15 cenas), camada 0, com LODGroup, sem filhos, SEM colisor
+                               89 em Medio_* (sufixo _medio, LOD de longe)  e  89 em Cenas/ReeloCity.unity (pai Vila_Casas) — SEM colisor
+       EscadasMao/EscadaMao_<id>   89 em Gerado/Cidade/ReeloCity.unity e 89 em Cenas/ReeloCity.unity — COM as 2 caixas "lateral"
+       plano (tools/escadas_mao_plano.json): 89 escadas
+       ATENÇÃO: o plano que o JOGO carrega, Assets/PipaVerse/Resources/escadas_mao.json, tem 201: as mesmas 89 (px, pz, topo, chão
+       e normal iguais ao de tools, conferido) + 112 de id 5001–5223 (104 em "Predio_#", 2 "Entrada_Torre_#", 5 "Apoio_*" e
+       "Pavilhao_corpo"; gravadas por tools/ue/rs/escadas_mao_reelo.cs:3-6). Ou seja, parte das "outras" desenhadas abaixo também
+       é de agarrar. Os scripts usam o plano do jogo (PipaVerse.EscadasMao.Todas) e só mexem nas Casa_*_EscadaMao_<id>.
+       OUTRAS escadas desenhadas sem colisor: 127 nas Perto_* (Predio_###_EscadaMao e _frente do Parque, EscadaMao.### de Predio_Q* e
+       das Torres, Pavilhao_EscadaMao). Não medi penetração nelas e não mexo nas torres: os scripts só LISTAM.
+  f) GERADOR das 89 desenhadas (corrigido na 2ª passada; a 1ª dizia "não achei" — estava errado, a cadeia está toda no disco):
+     1. modelo no Blender: tools/escadas_mao_blender.py:73 (uma coleção EscadaMao_<id> por escada do plano);
+     2. nome e casa: tools/organizar_mapa_blender.py:231-240 (igual em tools/organizar_rapido_blender.py:233-241): lê
+        escadas_mao_plano.json, acha a casa do "predio" da escada e faz pendurar(ob, casa); ob.name = "<casa>_<chave>" — é aqui que
+        EscadaMao_4027 vira Casa_G36_EscadaMao_4027 (lei "mapa por objeto": Casa_G<n> > peças);
+     3. entrada no Unity: tools/ue/rs/importar_mapa.cs:86-104 recria a hierarquia do Blender e SÓ põe MeshCollider em chão
+        (lista colChao :86), "Degrau_" e "Casa_C" (:102); postes e caixas ganham cápsula (:103-104). "Casa_G*_EscadaMao_*" não
+        entra em nenhum caso -> nasce sem colisor. ESTE é o motivo;
+     4. tools/ue/rs/integrar_mapa.cs:17 desliga os MeshRenderer de EscadasMao (a de agarrar antiga fica só com as 2 caixas
+        "lateral" de EscadasMaoImportar.cs:61-67) — o que se vê passa a ser o desenho da casa;
+     5. recorte em setores: PipaVerse-Unity63/Assets/PipaVerse/Editor/Cidade/CidadeSetoresCenas.cs:235-293 move a peça para a cena
+        Perto_<x>_<y> LEVANDO os colisores que ela tiver (:282-286) e cria a cópia "<nome>_medio" (:264); :1206-1216 põe um
+        LODGroup de 1 nível em cada renderizador. Ou seja: o recorte não tira colisor nenhum, ela já chega sem.
+  g) DUPLICADO? (duplicado.py -> duplicado.txt, pelo YAML): não é desenhado em dobro — as 89 EscadasMao/EscadaMao_<id> têm o
+     MeshRenderer DESLIGADO e as 89 Casa_*_EscadaMao_<id> ligado. Lugar: 85 de 89 coincidem com a de agarrar (centro da caixa do
+     desenho x centro das 2 laterais: ~0,07 m no plano, 0,000 m na altura). 4 NÃO coincidem — o desenho tem o Transform deslocado
+     em Z e a escada de agarrar (plano + laterais) ficou onde estava:
+        4001 Casa_G1_EscadaMao_4001   Perto_0_-2    0,963 m       4011 Casa_G15_EscadaMao_4011  Perto_0_-2   1,725 m
+        4002 Casa_G2_EscadaMao_4002   Perto_-1_-2   1,249 m       4012 Casa_G16_EscadaMao_4012  Perto_0_-2   1,274 m
+     Nessas 4 o jogador sobe "no ar", a 1–1,7 m da escada que se vê (defeito que já existe, fora desta tarefa: avisar o
+     coordenador). O LODGroup de todas tem 1 nível: "menor LOD" = a própria malha.
+
+======================================================================
+2. RISCO PARA A ESCALADA DO JOGADOR
+----------------------------------------------------------------------
+  Como a escalada acha a escada: por POSIÇÃO contra o plano, sem colisor nem gatilho —
+    Assets/PipaVerse/Scripts/EscadasMao.cs:36-52 (NoTopo) e :54-70 (NoPe: pés a 0,10–1,00 m da parede, ±0,35 m de lado).
+  Durante a subida/descida a cápsula está desligada (cc.enabled = false, :153 e :178) e o corpo é posto por transform; religa em
+  Terminar (:230). Logo um colisor na escada NÃO muda o engate nem a animação.
+  Onde poderia atrapalhar: (1) no vão da mureta, se a malha subisse acima da laje; (2) ao religar a cápsula ou ao chegar andando, se
+  a malha avançasse mais para fora que as caixas "lateral" que já estão lá.
+  Como evitei: o _aplicar só põe colisor na escada cuja malha (a) não passa de topo + 3 cm, (b) não avança além de afasta + 2,5 cm
+  (meia caixa lateral) + 1,2 cm e (c) não sai de lado além de meia_largura + 2,5 cm + 6 cm. Quem não passa fica SEM colisor e sai
+  na saída como "RISCO". O de só leitura mostra as mesmas três medidas por escada ANTES de aplicar.
+  Pelo disco já se sabe que as 4 deslocadas (4001, 4002, 4011, 4012; item 1g) caem em (c): ficam SEM colisor de propósito, porque
+  ali desenho e escalada estão em lugares diferentes e um colisor no desenho ficaria fora das laterais, no caminho do jogador.
+  Esperado ao rodar: até 85 ganham, 4 em RISCO (a pipa continua entrando nessas 4 até alguém pôr desenho e escalada no mesmo lugar).
+  Risco que SOBRA e que eu não consegui fechar no disco:
+   - os degraus passam a ser sólidos ENTRE as laterais (vão de 39 cm). Uma cápsula mais larga que isso já parava nas laterais; a
+     frente redonda dela entra alguns cm entre as duas e agora encosta no degrau um pouco antes (para raio 0,30 m: ~5 cm). O raio
+     real é variável (Jogo.cs:249 "c.radius = raio"), não li o valor. O engate tem 45 cm de tolerância, então não deve mudar — só o
+     Play confirma: subir pelo pé, descer até o chão, entrar pelo topo, sair no topo, em pelo menos 2 escadas.
+   - camada: não existe camada que "só a pipa consulta". A pipa usa Tri.MascaraCenario (Scripts/Tri.cs:28 = tudo menos Moradores,
+     Jogador, Pipa, Panorama, SoCamera) e a matriz de colisão não tem camada que o Jogador ignore e o cenário veja. Criar uma mexe em
+     ProjectSettings (TagManager + matriz) — fora desta tarefa. Por isso o colisor vai na camada da parede (hoje tudo é camada 0).
+   - câmera (Tri.MascaraCamera inclui o cenário) e raios de chão passam a ver degraus e mãos-francesas.
+   - NPCs/cães/objetos soltos passam a bater na escada (efeito desejado, mas não testado).
+
+======================================================================
+3. SCRIPTS (mesmo padrão das guarnições: MODO é constante, o rs.sh não passa argumento)
+----------------------------------------------------------------------
+  t26_escada_colisor.cs          só leitura. Lista cada escada: cena, colisor/gatilho, camada, triângulos e LOD da malha, topo da
+                                 malha x laje e avanço x laterais; e as de agarrar e as "outras". Saída: t26_escada_colisor_saida.txt
+  t26_escada_colisor_aplicar.cs  cópia com MODO = "aplicar" (gerada por compilar.py). Recusa dentro do Play e sem a trava do Unity
+                                 em nome de T26/RODADA. Cenas abertas + cada Perto_* cujo arquivo cita "EscadaMao" (aberta por cima,
+                                 uma de cada vez, salva, fechada). MeshCollider NÃO convexo com a malha do menor LOD do LODGroup;
+                                 camada = a da parede atrás (raio de 0,8 m à frente; ignora as "lateral"). Escreve quantas ganharam
+                                 em t26_escada_colisor_aplicar_saida.txt.
+  Atenção: se a Cenas/ReeloCity.unity estiver aberta, as 89 de Vila_Casas também ganham (cenas abertas entram, como nas guarnições).
+
+======================================================================
+4. COMPILAÇÃO (compilar.py; csc do editor 6000.3.25f1, referências do Assembly-CSharp-Editor em Library/Bee)
+----------------------------------------------------------------------
+  1ª versão: 24/11/2026 15:14:02, 0 erros nos dois (cópia %TEMP%\t26_b19_escada_s5t259n6).
+  VERSÃO FINAL (com a conferência de lado, item 2c): às 15:19:39 apareceu tools/.PARAR_MEMORIA (livre 7,9 GB, commit 86%) e a
+  compilação NÃO foi feita enquanto ele existiu (esperei em laço de 10 s, sem compilar); sumiu e compilou em 24/11/2026 15:22:19,
+  cópia nova em %TEMP%\t26_b19_escada_mf0yn6i1 (registro: compilacao.txt):
+    t26_escada_colisor.cs:         0 erros, 0 avisos, dll gerada
+    t26_escada_colisor_aplicar.cs: 0 erros, 0 avisos, dll gerada
+  Código do jogo usado: Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.ref.dll (o que o Unity compilou por último), de onde vêm
+  PipaVerse.EscadasMao.Todas e EscadaMaoDef. Diferença para as guarnições: lá compilou contra uma cópia recém-compilada com patch;
+  aqui não há patch no jogo, então usei a referência do próprio Unity.
+
+======================================================================
+5. USO NA NOSSA VEZ (fora do Play; trava com T26 ou RODADA)
+----------------------------------------------------------------------
+  bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b19_escada/t26_escada_colisor.cs" 600
+     -> ler t26_escada_colisor_saida.txt: esperado 89 escadas, 0 já tinham, e quantas dão RISCO
+  bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b19_escada/t26_escada_colisor_aplicar.cs" 600
+     -> ler t26_escada_colisor_aplicar_saida.txt ("GANHARAM colisor N; cenas salvas M")
+  Recompilar depois de editar:  [ ! -e "D:/Pipa Verse/Pipa-Verse/tools/.PARAR_MEMORIA" ] && python compilar.py
+  Refazer o levantamento do disco:  python levantar.py
+
+======================================================================
+6. ONDE O COLISOR DEVERIA NASCER JUNTO (não editado)
+----------------------------------------------------------------------
+  São dois objetos diferentes, dois lugares:
+  (a) EscadasMao/EscadaMao_<id> (a de agarrar, renderer desligado): PipaVerse-Unity63/Assets/PipaVerse/Editor/
+      EscadasMaoImportar.cs, em Colocar, laço das "lateral" (:61-67). Ali só entram as 2 caixas. NÃO é onde a pipa bate.
+  (b) Casa_*_EscadaMao_<id> (o desenho, ONDE A PIPA BATE): tools/ue/rs/importar_mapa.cs:102 — a condição que decide quem ganha
+      MeshCollider ("colChao.Contains(col) || nome.StartsWith("Degrau_") || nome.StartsWith("Casa_C")"). É nela que deveria
+      entrar a peça cujo nome contém "_EscadaMao_" (com o mesmo teste de envelope contra o plano). Feito isso, o recorte
+      (CidadeSetoresCenas.cs:282-293) já leva o colisor para a cena Perto_* sem mudança nenhuma.
+      O nome que essa condição enxerga é dado em tools/organizar_mapa_blender.py:240 (e organizar_rapido_blender.py:241).
+
+======================================================================
+7. SÓ O UNITY PROVA / NÃO PROVEI
+----------------------------------------------------------------------
+  - que os scripts rodam (nunca rodaram) e quantas das 85 no lugar passam em (a) e (b) (a caixa exata da malha não li do disco;
+    o YAML só dá o centro e o tamanho do LODGroup);
+  - que o laço para de entrar na Casa_G36_EscadaMao_4027 (repetir w1_V-45 com usarVisual);
+  - a escalada nas 4 passagens (pé, chão, entrar pelo topo, sair no topo) depois do colisor;
+  - custo: 89 MeshCollider não convexos a mais (triângulos por escada saem na listagem);
+  - cenas Addressables alteradas precisam do conteúdo refeito antes de um build (igual às guarnições);
+  - as 4 escadas deslocadas (item 1g): conferir em Play que o jogador sobe fora do desenho; correção é de outra tarefa.

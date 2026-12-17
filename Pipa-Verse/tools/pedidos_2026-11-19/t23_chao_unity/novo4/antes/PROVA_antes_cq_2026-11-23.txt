@@ -1,0 +1,93 @@
+T23 novo4 (23/11/2026) — custo do 1º chute/pisão no deitado. Aplicar e provar com o Unity FORA do Play e a trava pega (mkdir tools/.trava_unity)
+  cd "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-19/t23_chao_unity"
+  (a trava tem de estar em nosso nome: tools/.trava_unity/dono.txt com "T23" — sem isso o aplicar.py recusa gravar)
+  python novo4/aplicar.py --conferir && python novo4/aplicar.py      # 14 edições: CorpoLuta.cs (9), ReacaoNpc.cs (2), tools/ue/rs/t23_chao_diag.cs (4)
+  (deixar o Unity compilar: 0 erros)  ;  bash rodada.sh r17 "Adolescente no topo da escadaria"
+  medidas: medidas/r17_log.txt
+    linha nova "1º golpe REAL (Golpes) X ms (mapa já pronto | terminou o preparo no golpe | mapa inteiro no golpe); preparo deitado N quadros, maior Y ms/quadro"
+    linha "custo do passo pela malha: com o mapa guardado ... ; medindo o mapa ..."  (medindo o mapa = pior caso FORÇADO: mapa inteiro de uma vez + busca)
+Metas: folgas pé×corpo 1–8 mm (r16: chute 4,3/5,4, pisão 2,5/2,5 — devem sair IGUAIS, a busca dá o mesmo passo), dentro 0,0 mm,
+       1º golpe REAL ≤ 40 ms (ideal ≤ 16 ms), "mapa já pronto", preparo ≤ ~2 ms/quadro; pior caso forçado também ≤ 40 ms.
+Se o 1º golpe REAL disser "mapa inteiro no golpe": o golpe veio antes de o morador ficar parado deitado (o preparo só roda na espera
+       do fim da queda, jogador a ≤ 3,5 m) — anotar o tempo entre a queda e o golpe.
+Desfazer: python novo4/aplicar.py --desfazer   (volta os bytes guardados NA HORA de aplicar: novo4/antes/*_antes_aplicar.cs + aplicado.json; md5 conferido)
+Compilado fora do Unity (dotnet; csproj no scratchpad n4/ apontando para PipaVerse-Unity63/Library/ScriptAssemblies):
+       Assembly-CSharp 0 erros (nenhum aviso novo em CorpoLuta/ReacaoNpc), prova t23_chao_diag (Editor) 0 erros.
+NÃO medido ainda no Unity (outra sessão estava com ele): os ms acima são a meta, não o resultado.
+
+REVISÃO REV_T23 (23/11/2026, sem Unity) — 3 correções dentro do aplicar.py (continua 12 edições; cópia antes/aplicar_antes_rev_2026-11-23.py):
+  r1 ReacaoNpc: PrepararDeitado ANTES do graph.Evaluate (depois dele o esqueleto está na pose crua do clipe, sem a correção do deitado
+     do PesNoChaoNpc.LateUpdate — o mapa sairia de outra pose: "mapa inteiro no golpe" sempre, ou mapa até 1 cm fora do lugar).
+  r2 validade do mapa/preparo pela pose (quadril, cabeça, mãos, pés a 0,5 mm; antes só quadril 1 cm/1°) e preparo só com o corpo parado
+     (igual ao quadro anterior) — malhas assadas em quadros diferentes são sempre da mesma pose.
+  r3 salto da busca fina com sobra de 0,25 mm (float a 1–2 km da origem). O salto é exato: o pé é uma nuvem rígida que só translada.
+  Recompilado fora do Unity (scratchpad n5): Assembly-CSharp 0 erros, 0 avisos em CorpoLuta/ReacaoNpc; prova (Editor) 0 erros.
+Se o r17 disser "mapa inteiro no golpe" com o morador parado há > 0,5 s: (a) a pose deitada treme > 0,5 mm entre quadros (ver POSE_TOL2), ou
+  (b) o golpe do jogo roda depois do ReacaoNpc.Update no mesmo quadro (vê a pose crua) — anotar e avisar; as folgas não mudam nesses casos.
+
+==========================================================================================================================
+ORDEM golpe × reação (23/11/2026 noite, SEM Unity; outra tarefa — P07 — estava com a trava) — fecha o item (b) acima.
+Cópia de antes: antes/aplicar_antes_ordem_2026-11-23.py e antes/PROVA_antes_ordem_2026-11-23.txt. aplicar.py md5 951869f6ffd1a7fb96462305dce99cd4.
+
+O QUE ACHEI (lendo os .cs do disco, md5 iguais aos de novo4/antes: ninguém mexeu neles hoje depois das 14:09)
+  - Quem dá o golpe no chão: Golpes.Comecar -> EscolherAlvo -> CorpoLuta.PassoNoChao. Só é chamado de Jogo.Update (cliques, linhas 443/451,
+    e PassoFixo -> Jogador.PassoFixo, linhas 582/584) e de Golpes.Update (golpe guardado na fila). Jogo, Jogador e Golpes: ordem 0.
+  - ReacaoNpc: também ordem 0 (sem atributo, .meta sem executionOrder) => ordem entre golpe e reação INDEFINIDA. Confirmado.
+  - Quem reescreve o esqueleto: ReacaoNpc.Update (graph.Evaluate, pose crua do clipe) quando o motor do morador é o próprio avatar que
+    se vê; a pose que se vê volta no LateUpdate (EspelhoHumanoide 10000, PesNoChaoNpc 10050). Nada mais escreve o esqueleto visível
+    no Update antes da ordem 20000.
+  - Golpe em morador caído NÃO mexe no corpo: ReacaoNpc.Atingir só renova a espera (linha 50) e LutadorGTA.AplicarEmpurrao zera o
+    empurrão com a reação ativa (linha 451). Por isso o mapa continua valendo de um golpe para o outro.
+
+O QUE MUDOU (14 edições; eram 12)
+  o1 ReacaoNpc.cs: [DefaultExecutionOrder(10)]. O golpe (ordem 0) roda SEMPRE antes de a reação reescrever o esqueleto. 10 fica antes de
+     CerebroNpc (50) e Morador (100), como já era; nenhum script do projeto tem ordem entre 1 e 49.
+  o2 CorpoLuta.cs, trava que não depende da ordem: o PrepararDeitado (chamado pelo ReacaoNpc ANTES do Evaluate) carimba quadro + resultado
+     da conferência da pose (confDe/confQuadro/confIgual). Golpe que chegue depois dele no mesmo quadro usa o carimbo e NÃO lê o
+     esqueleto (MapaValido, Montar e o centro do tronco = prepCentro). A prova escreve "[golpe DEPOIS da reação no mesmo quadro]".
+  o3 CorpoLuta.cs: com dois deitados perto, o mapa fica PRIORIDADE_S = 3 s com o morador em que o jogador bateu (golpeDe/golpeEm).
+  aplicar.py: --conferir só leitura e trecho por trecho; --desfazer por md5 (recusa se o arquivo mudou depois); --raiz <cópia>; exige
+     "T23" na trava para gravar no projeto; guarda os bytes de antes na hora de aplicar.
+
+POR CAMINHO — por que o mapa está válido no golpe
+  1 CHUTE em morador deitado parado: o mapa foi montado pelo PrepararDeitado na pose do fim do quadro anterior. O golpe (ordem 0) lê o
+    esqueleto antes do ReacaoNpc (ordem 10) => mesma pose => "mapa já pronto". Se a ordem falhasse: carimbo (o2) => mapa aceito igual.
+  2 PISÃO: mesmo caminho do chute (mesmo PassoNoChao, só muda a margem). Idem.
+  3 DOIS GOLPES SEGUIDOS (fila): o 1º golpe não move o corpo (ver acima) e renova a espera para 1,0 s a partir do impacto; o 2º começa
+    ~0,4–0,5 s depois, com o morador ainda deitado na mesma pose => mapa do 1º golpe continua válido, nada é refeito.
+    Se o 1º impacto fizer a mão soltar um objeto (ObjetosNaBriga), a pose muda: o preparo recomeça em segundo plano durante o resto do
+    1º golpe; se não der tempo, o 2º "termina o preparo no golpe" (só o que falta).
+  4 MORADOR SE MEXENDO NO CHÃO (correção do PesNoChaoNpc entrando 0,15 s, pose mudando > 0,5 mm): NÃO existe mapa válido — o preparo só
+    começa com o corpo parado (2 quadros iguais). Golpe nessa janela monta o mapa inteiro no golpe. NÃO FECHADO por construção.
+  5 MORADOR LEVANTANDO (reacao_levantar): no quadro em que a espera acaba o golpe ainda roda antes (o1) e o mapa vale. Dos quadros
+    seguintes em diante o corpo muda a cada quadro e o PrepararDeitado não é mais chamado => golpe aí monta o mapa inteiro no golpe.
+    NÃO FECHADO por construção (não dá para ter pronto o mapa de uma pose que ainda não existe).
+  6 FIM DA QUEDA (golpe antes de o preparo terminar, ~0,15 s + 2 quadros + N quadros de 2 ms): "terminou o preparo no golpe" (parcial) ou
+    "mapa inteiro no golpe" se ainda nem começou.
+  Nos caminhos 4, 5 e 6 o custo é o do "pior caso forçado" da prova (mapa de uma vez + busca), já sem alocação e com o salto da busca.
+
+--conferir (23/11, só leitura; md5 e data dos 3 arquivos iguais antes e depois de rodar):
+  14/14 edições [casa] — CorpoLuta.cs 1–8, ReacaoNpc.cs 9–10, t23_chao_diag.cs 11–14; ida e volta idêntica nos 3
+  (CorpoLuta BOM+CRLF, ReacaoNpc BOM+LF, t23_chao_diag sem BOM+CRLF).
+  md5 atual: CorpoLuta 89c421f78b384b72990a0040e179d7b1 | ReacaoNpc 56e851a62a3f2a7e89644fbd3af60c52 | t23_chao_diag b4d6460f71242480819943ad9d470c2a
+  "ok: 14 edições casam em 3 arquivos — só conferência, NADA gravado."
+
+--desfazer numa CÓPIA (scratchpad n6/raiz, python aplicar.py --raiz ...):
+  antes     CorpoLuta 89c421f78b384b72990a0040e179d7b1 | ReacaoNpc 56e851a62a3f2a7e89644fbd3af60c52 | diag b4d6460f71242480819943ad9d470c2a
+  aplicado  CorpoLuta 946f4a6c07cc599903b1079f34815c25 | ReacaoNpc d422fc56057b3c658447615ad2375ce0 | diag 8f0e4067132d19a1d112207134032400
+  desfeito  CorpoLuta 89c421f78b384b72990a0040e179d7b1 | ReacaoNpc 56e851a62a3f2a7e89644fbd3af60c52 | diag b4d6460f71242480819943ad9d470c2a  (IDÊNTICOS)
+  também testado: desfazer sem ter aplicado ("nada a desfazer"); aplicar 2x (recusa); arquivo mexido depois de aplicar (recusa; --forcar devolve).
+  NÃO testado: a recusa pela trava no projeto de verdade (só roda fora de --raiz; não rodei gravação nenhuma no projeto).
+
+dotnet (10.0.401) fora do Unity, sobre a cópia com o patch (scratchpad n6: A/A.csproj e E/E.csproj feitos de Assembly-CSharp.csproj e
+  Assembly-CSharp-Editor.csproj; saída e obj em n6; nada gravado em PipaVerse-Unity63):
+  Assembly-CSharp: 0 erros; 0 avisos em CorpoLuta.cs/ReacaoNpc.cs.   Prova t23_chao_diag (Editor): 0 erros.
+
+O QUE SÓ O PLAY PROVA (r17)
+  - os ms: nenhum número de custo foi medido; 1º golpe REAL ≤ 40 ms e "pior caso forçado" ≤ 40 ms continuam sendo meta.
+  - que a pose deitada fica mesmo parada a 0,5 mm entre quadros (PesNoChaoNpc remede a malha a cada 0,25 s); se tremer, o mapa
+    recomeça sozinho e o golpe pode cair em "terminou o preparo"/"mapa inteiro".
+  - que o [DefaultExecutionOrder(10)] não muda nada que se veja nas reações (cambalear/cair/levantar/revide).
+  - a prova espera só 0,6 s entre "no chão" e o 1º clique: pode cair no caminho 6. Ler a linha "1º golpe REAL (...)":
+    "mapa já pronto" = caminho 1; qualquer "[golpe DEPOIS da reação no mesmo quadro]" numa linha de golpe REAL = o1 não valeu, avisar.
+    (As 2 chamadas que a própria prova faz ao PassoNoChao rodam fora do Update e não contam para isso.)

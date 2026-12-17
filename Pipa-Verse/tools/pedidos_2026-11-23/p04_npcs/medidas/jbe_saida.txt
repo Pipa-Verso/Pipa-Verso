@@ -1,0 +1,13 @@
+03:07:44 [jbe] TRAVA MINHA
+03:08:40 [jbe] editor sem error CS; 6 scripts de medida compilam no editor
+03:13:42 [jbe] AVISO do LOD (não muda nada): LOD E1Lg (alternado): deslize no platô desligada 0.505 (37) -> ligada 0.530 (31) m/s; fps (mediana de 3 janelas) 23.9 -> 23.9 => DESFAZER
+03:13:42 [jbe] de perto (pose nova ≥ 95 %): npc_andar: platô 0.213 m/s (99 platôs)  <- ACIMA DE 0,10|npc_correr: platô nan m/s (0 platôs)  (menos de 10 platôs: não decide)|
+03:13:43 [jbe] corrigir_pelo_plato (só NPC, mesmo teto do jogador): caso | platôs | deslize no platô (mediana, m/s) | pé ÷ corpo (mediana) | natural usada -> certa | decisão|jog_andar | 0 | nan | +nan % | 2.600 -> nan | NÃO GRAVO: só 0 platôs (mínimo 10)|jog_correr | 0 | nan | +nan % | 2.120 -> nan | NÃO GRAVO: só 0 platôs (mínimo 10)|npc_andar | 99 | 0.213 | -8.9 % | 2.490 -> 2.712 | GRAVO|npc_correr | 0 | nan | +nan % | 2.290 -> nan | NÃO GRAVO: só 0 platôs (mínimo 10)|   Personagem.cs: NaturalAndarNovoNpc = 2.49f;  ->  NaturalAndarNovoNpc = 2.712f;|GRAVADO: 1 linha(s) em 1 arquivo(s). Desfazer: python -I corrigir_pelo_plato.py --desfazer|
+03:14:03 [jbe] 2º Play SEM MEDIDA POR MEMÓRIA (saída 8): nada é concluído sobre ele
+03:14:03 [jbe] a correção das velocidades naturais ficou SEM conferência: desfaço (não fica nada sem prova)
+desfeito só nas 1 linhas trocadas
+03:14:13 [jbe] TRAVA SOLTA
+03:14:25 [jbe] resumo: medidas/deslize_plato_final.txt — apoios medidos: 415; deslize mediana 0.379 m/s; pior 14.145 m/s; NPCs×clipe com mediana > 0,10 m/s: 27 de 27 Biomecanica: quadros 11031; fora 0 
+03:14:25 [jbe] fotos andar: RESULTADO: 8 fotos; velocidade máxima 6,35 m/s — ANDOU
+03:14:25 [jbe] fotos correr: RESULTADO: 8 fotos; velocidade máxima 6,81 m/s — CORREU
+03:14:25 [jbe] save 5e2f9d40; chave do LOD no arquivo: public static bool AndandoSemprePose = true; correção das velocidades gravada: não

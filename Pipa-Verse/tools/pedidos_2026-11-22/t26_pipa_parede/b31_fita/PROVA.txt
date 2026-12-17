@@ -1,0 +1,74 @@
+T26 b31 — PROVA (25/11/2026 07:52) — por que a rodada b28 NÃO PASSOU e o patch corrigido (2ª versão: com os ossos sem lugar)
+ESTADO: compilado e ensaiado em cópia. NÃO rodou no Unity. Nada aplicado no projeto. Caminhos relativos a tools/pedidos_2026-11-22/.
+Números: diagnostico_b28.py -> DIAGNOSTICO_b28_numeros.txt (lê rodada_b28_resultados/b28_log.txt).
+
+1. POR QUE "medidas da pele por quadro: 0,00" (rodada b28, 25/11 07:33–07:37) — ERRO MEU NO APLICADOR DO b28
+   b31_fita/CaudaFisica_com_b28_como_rodou.cs = o CaudaFisica.cs que rodou (md5 5b6ab4e0…, rodada_b28_console.txt:11).
+     linha 580:  long tk0 = System.Diagnostics.Stopwatch.GetTimestamp();   // 24/11/2026 (T26 b19): custo medido orcamento = MED_POR_QUADRO;   // b28
+   A atribuição da vez (6 medidas por quadro) caiu DEPOIS do "//" que a linha do b19 já tinha: virou comentário. O campo (linha 149)
+   fica 0; a linha 482 "if (orcamento <= 0) continue;" pula todo osso; a 483 (custoMedidas++) nunca roda. Compila sem erro.
+   No log: "medido 0" nas 276 linhas ALTO; as outras portas (linhas 478–480) estavam abertas em 247 dos 276.
+
+2. OS 276 ALTOS — o quadro da b25: nenhum raio veio da medida
+   FINO fixo do b19 ............ 171: raio usado mediana 98 mm x pele real 26 mm -> pele a 81 mm
+   LARGO com orientação deitada . 84: raio 173 mm x pele real 43 mm -> pele a 140 mm (44 no bloqueio de 0,5 s)
+   LARGO de pé .................. 21: raio 173 mm, pele a 116 mm
+   Raio = largo em 117, = fino fixo em 149, = fino rígido do c00_01 (135 mm) em 10.
+
+3. OS 29 QUE NÃO PASSAM AS PORTAS, OSSO A OSSO (DIAGNOSTICO_b28_numeros.txt, item 4) — não são "quina": 20 estão NO AR
+   NO AR ............... 20: osso a 208–296 mm do piso, ALÉM do alcance do raio de apoio (203 mm) e acima do raio largo (173): não
+                         apoiam em nada, a corrente os segura/joga. Causa no código: cada volta fino -> largo (aviso de levantar de
+                         um vizinho, bloqueio de 0,5 s) sobe o osso 13 cm em 1 quadro; a corrente fica pulando.
+   SEM LUGAR ............ 8: osso ao alcance do piso (42–202 mm), a caixa de "cabe" do b19 não coube. Essa caixa tem de altura 2 x o
+                         fino RÍGIDO (até 165 mm = 33 cm): esbarra em qualquer coisa perto. O log não grava em quê.
+   PAREDE ............... 1: apoio só na parede (pendurado).
+
+4. CORREÇÃO (aplicar.py; sobre o ORIGINAL f93e3085… e o teste d35f157f…, b19 fita + b31 num passo; 19 trechos + 4)
+   a) a vez das medidas numa linha própria; o aplicador RECUSA trecho que caia dentro de um "//" (ou que comente o resto da linha);
+      compilar.py confere 16 instruções do caminho novo no arquivo SEM os comentários (e 4 do teste).
+   b) NO AR: o aviso de levantar do vizinho não derruba mais a medida (o salto de 13 cm some; a medida do quadro seguinte sobe só o
+      que faltar).
+   c) SEM LUGAR: a caixa de "cabe" passa a ser rente ao apoio (48 mm de altura; depois de medido, a espessura medida). Se ainda não
+      couber, 4 raios rentes ao apoio acham a face ao lado (parede, degrau): o osso DEITA no apoio pelo raio medido na pele e a
+      pele que chegar a menos de 4 mm da face empurra o osso para longe dela (posição, sem velocidade). Face dos dois lados
+      (corredor mais estreito que a fita) ou face não achada: regra do b19, como hoje.
+   d) NUNCA DENTRO: todo osso com apoio ao alcance confere a pele, mesmo sem as condições do raio medido; se a pele passou dos 4 mm
+      do plano do apoio, o osso é empurrado para fora pelo que falta. Vértice abaixo do plano só vale se a face existe embaixo dele
+      (1 raio): fita pendurada na beira da laje não levanta o osso da beira.
+   e) PROVA NO LOG: por caso "ossos com raio MEDIDO na pele: N"; "RESUMO b31 caminho novo" (medidas, ossos medidos, portas);
+      "RESUMO b31 as duas contas" (A e B); "VEREDITO b31: CAMINHO NOVO NÃO AGIU ... — NÃO PASSA" com 0 medidas ou 0 ossos medidos.
+   f) CRITÉRIO DO VEREDITO = conta A, a do pedido: ossos com superfície EMBAIXO a <= 0,3 m (raio para baixo; ou contra a normal em
+      que deita se ela aponta para cima, n y > 0,5). A conta B (a da b28: + ossos encostados só em parede) sai no RESUMO, ao lado.
+
+5. PREVISÃO DO CRITÉRIO, COM OS CAMPOS DO LOG (DIAGNOSTICO_b28_numeros.txt, item 5) — conta, não simulação
+   cenário                                                     conta A (veredito)      conta B (b28)
+   1. só a vez consertada                                      267/295 = 90,5%  não    306/335 = 91,3%  não
+   2. + sem lugar resolvidos                                   275/295 = 93,2%  não    314/335 = 93,7%  não
+   3. + ossos no ar descem = regra completa do b31             295/295 = 100%   PASSA  334/335 = 99,7%  PASSA
+   4. regra completa, mas os de parede não encostam            295/295 = 100%   PASSA  295/335 = 88,1%  não
+   5. regra completa, mas os no ar continuam no ar             275/295 = 93,2%  não    314/335 = 93,7%  não
+   PREVISÃO: PASSA na conta A (cenário 3 ou 4) SE os 20 ossos no ar descerem; o que os tirava do chão (o salto) foi removido,
+   mas isso só o Unity confirma — se continuarem no ar dá 93,2% e NÃO PASSA. Raio previsto dos 247: mediana 31 mm (hoje 137).
+   Suposição da conta A: nenhum dos 59 já assentados é de parede (o log não lista os assentados).
+
+6. OS 3–4 mm DENTRO (c00_05 em w3_Mdesc e w1_M-45) COM A REGRA DO b31 (item 6 do diagnóstico)
+   Origem: vértice a 0,14 / 0,19 m do c00_05, 4/3 e 3/3 mm abaixo do topo de Vila_Patamares_pedra (rodada_b28_resultados/
+   b28_log.txt:399,425 e 198,224); trecho 5 com folga 1 mm = osso assentado no raio FINO FIXO do b19 (a medida do b28 não rodou).
+   Não separado pelo log: o "deita sem diferença largo/fino" do b28 mudou c00_07/c00_09, que podem pesar no vértice a 0,19 m.
+   Conta (pior caso, com o arredondamento do log): vértice a −4,5 mm -> falta 8,5 mm.
+     todos os ossos que pesam nele medidos no mesmo quadro: −4,5 + 8,5 = +4,0 mm em 1 medida
+     só o c00_05 sobe, peso 0,50: −0,2 -> +1,9 mm (2 medidas); peso 0,25 (o mínimo do dono): −2,4 -> −0,8 -> +0,4 mm (3 medidas)
+   Tende a +4 mm nos três. Vale com ou sem lugar (item 4d). Como a medida roda desde o primeiro contato, o vértice não chega a
+   −4,5; os 2–3 quadros são o pior caso partindo do estado da b28. Limite: 1 quadro de atraso, 6 ossos por quadro por cauda.
+
+7. PROVADO FORA DO UNITY
+   compilar.py: Assembly-CSharp (527 .cs) 0 erros; t26_teste.cs (b19 fita + b31 + lote + fotos) 0 erros; RESULTADO TUDO OK.
+     md5 com o b31: CaudaFisica 338c48411f6915c56ce115e3c17eab76 | teste 47e7956a47afe2d2836b968335876c31 (com lote+fotos e19e71ec…).
+   rodada_b31.sh: bash -n 0; --seco 0 (seco_saida.txt; b31 --conferir de agora = 0); --ensaio-copia OK, md5 final = começo.
+   NÃO PROVADO: MedirPele, Laterais e o empurrão nunca foram executados. Riscos: (1) custo — até 6 medidas por quadro, mais 1 por
+   face ao lado; (2) o empurrão move o osso sem conferir o que há do outro lado; (3) a caixa rente não vê algo suspenso acima de
+   48 mm antes da 1ª medida; (4) corredor estreito e face não achada continuam na regra do b19 (raio largo = flutua ali).
+
+8. COMO RODAR (trava com "RODADA_b31" ou "T26"; CaudaFisica original e t26_teste d35f157f…)
+     bash "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b31_fita/rodada_b31.sh"
+   ~285 s (tetos 420 s / 340 s de Play), 16 casos M, desfaz tudo e confere os md5. Ler: "RESUMO b31 caminho novo", "as duas contas", veredito.

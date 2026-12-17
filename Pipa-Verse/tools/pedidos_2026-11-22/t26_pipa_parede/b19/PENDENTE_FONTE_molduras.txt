@@ -1,0 +1,16 @@
+PENDENTE_FONTE — colisores das molduras de janela (T26), 25/11/2026 00:20
+
+O que é: MeshCollider (malha LOD2) nas 454 Guarnicao_*_janela de 16 cenas de setor Setores/Perto_*, postos pelo script
+  tools/pedidos_2026-11-22/t26_pipa_parede/b19/t26_guarnicoes_colisor_aplicar.cs em 25/11 00:01 (0 -> 454, Unity e disco).
+Prova: rodada de 25/11 00:05 (48 casos, cidade por setores): laço da rabiola 0 mm no colisor e 0 mm na malha desenhada (sem os
+  colisores entrava 120 mm na Guarnicao_G107_janela); corpo e linha 0 mm; 0 pipas presas no ar; jogador 0/0/0.
+  NÃO medido: custo de física por quadro antes x depois; enrosco de pipa/linha em janela fora desses 48 casos.
+Só nas cenas de setor: a cena fonte ReeloCity.unity NÃO tem esses colisores. Qualquer geração de setores a partir da fonte os APAGA.
+Depois de gerar setores: reaplicar com  bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b19/t26_guarnicoes_colisor_aplicar.cs" 240
+Desfazer: bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/t26_guarnicoes_colisor_desfazer.cs" 240
+Cópia das 16 cenas de antes: tools/pedidos_2026-11-22/rodada_b21_resultados/cenas_molduras_antes/ (fora do git).
+
+--- 25/11/2026 08:42 — CUSTO MEDIDO (b30_custo, 6 pares válidos de 8, 4 descartados por troca de cena) ---
+CUSTO DAS MOLDURAS: 0,081 ms/quadro ± 0,072 (limite 0,3) — CONCLUSIVO, intervalo inteiro dentro do limite [0,045; 0,190].
+  simulação por quadro +0,009 ms (intervalo −0,008 a +0,061); 400 consultas por quadro miradas em moldura +0,076 ms (0,038 a 0,129). 313 molduras ligadas na Vila.
+  Editor, Play leve, jogador parado; as 400 consultas são carga de pior caso, não o uso real da pipa.

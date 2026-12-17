@@ -1,0 +1,19 @@
+T26 b30 — CUSTO DE FÍSICA DAS MOLDURAS DE JANELA (MeshCollider LOD2), 2ª medida — 25/11/2026 07:44:49 — saiu do Play no meio da medição
+jogador (4.840,-0.080,52.040); setores no fim: 33 cenas, 32 de setor, cargas 36, descargas 4; Physics.simulationMode FixedUpdate; fixedDeltaTime 0.017 s; maximumDeltaTime 0.100 s; timeScale 1.000; 8 pares ABBA de 2 x 2.500 s (+0.250 s de assentamento fora da medida); duração 10.386 s
+MOLDURAS: guarnições de janela carregadas 413; com MeshCollider nosso 413 (malha igual à do filtro em 413); ligados no início 413; religadas no fim 413; ligados depois de restaurar 413 (destruídos por descarga de setor 0); outros colisores dentro das guarnições (não tocados) 0; religados de uma chamada anterior 0
+RESTAURADO: sim (colisores ligados 413 + destruídos 0 x 413 no início; streaming religado)
+STREAMING: PAUSADO durante a medida (StreamingSetores.enabled=false); pares descartados e repetidos por mudança de cena 0
+CONSULTAS por quadro: 200 Physics.Raycast (2.500 m) + 200 Physics.CheckSphere (raio 0.050 m), máscara Tri.MascaraCenario, pontos fixos em volta de: Guarnicao_G107_janela [Perto_0_0] a 13.354 m, 48 triângulos; Guarnicao_G107_janela [Perto_0_0] a 14.625 m, 48 triângulos; Guarnicao_G107_janela [Perto_0_0] a 15.573 m, 48 triângulos
+setores parados por 3.172 s antes de medir (33 cenas, 32 de setor, cargas 36, descargas 4; molduras ligadas 413; fila de carga 0)
+
+simulação = marcador FixedUpdate.PhysicsFixedUpdate; por PASSO = soma do marcador na fase / passos fixos da fase
+par; ordem; cenas; quadros COM/SEM; colisores ligados COM/SEM; raios cujo 1º acerto é moldura COM/SEM; quadro mediana COM/SEM; passos por quadro COM/SEM; simulação por passo COM/SEM; consultas mediana COM/SEM; DIF simulação por passo; DIF simulação por quadro; DIF consultas; DIF TOTAL por quadro
+1; COM,SEM; 33/33; 54/52; 413/0; 14/0; 43.563/45.720; 2.815/2.846; 0.430/0.456; 0.538/0.488; -0.026; -0.073; 0.050; -0.023
+
+DIFERENÇA (com − sem) simulação por PASSO fixo (ms): mediana -0.026; intervalo [-0.026; -0.026] (meia-largura 0.000); mín -0.026; máx -0.026; 1 pares
+DIFERENÇA (com − sem) simulação por quadro, na taxa medida (ms): mediana -0.073; intervalo [-0.073; -0.073] (meia-largura 0.000); mín -0.073; máx -0.073; 1 pares
+DIFERENÇA (com − sem) consultas, 400 por quadro miradas em moldura (ms): mediana 0.050; intervalo [0.050; 0.050] (meia-largura 0.000); mín 0.050; máx 0.050; 1 pares
+DIFERENÇA (com − sem) quadro inteiro, mediana (ms; só informativo): mediana -2.157; intervalo [-2.157; -2.157] (meia-largura 0.000); mín -2.157; máx -2.157; 1 pares
+CUSTO a 60 qps (1 passo por quadro) = simulação por passo + consultas (ms/quadro): mediana 0.024; intervalo [0.024; 0.024] (meia-largura 0.000); mín 0.024; máx 0.024; 1 pares
+CAUDA REAL: SEM MEDIDA — o CaudaFisica carregado não tem custoTicks/custoQuadros (só existem com o b19 --partes fita aplicado); o custo de consultas fica no pior caso das 400
+CUSTO DAS MOLDURAS: -0.023 ms/quadro ± 0.000 (limite 0,3) — INCONCLUSIVO — intervalo inteiro DENTRO do limite: intervalo [-0.023; -0.023], mín -0.023, máx -0.023, 1 pares válidos de 8 (0 descartados); = simulação -0.073 + consultas 0.050 (medianas); 413 molduras ligadas na Vila | MEDIÇÃO INCOMPLETA (saiu do Play no meio da medição)

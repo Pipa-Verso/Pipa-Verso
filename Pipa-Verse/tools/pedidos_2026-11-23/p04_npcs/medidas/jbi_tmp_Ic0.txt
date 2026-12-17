@@ -1,0 +1,24 @@
+DESLIZE POR PONTO FIXO DA SOLA, SOLA×CHÃO E BIOMECANICA DOS NPCs — estado do jogo (limitador ligado), locais: Ic0
+apoios medidos: 37; deslize mediana 6.423 m/s; pior 13.925 m/s; NPCs×clipe com mediana > 0,10 m/s: 4 de 4
+Biomecanica: quadros 4646; fora 0
+Deslize = deslocamento horizontal do MESMO vértice da sola enquanto ele fica a ≤ 15 mm do chão ÷ duração (jb_npcs.cs). O que vale é o do TRECHO CENTRAL (20–80 % da duração; apoios de 0,10 s ou mais): o começo pega a chegada do pé e o fim o despregue.
+PLATÔ = maior trecho seguido do apoio com o vértice a ≤ 8 mm do chão e |vy| < 0,05 m/s (3 amostras ou mais): é o critério que vale. Alvo ABSOLUTO ≤ 0,10 m/s.
+CALIBRAÇÃO: a linha JOGADOR é o jogador medido com o MESMO medidor (andar aprovado pelo dono). Alvo dos NPCs: igual ao jogador ± 0,05 m/s e ≤ 0,10 m/s.
+
+NPC | clipe real | apoios | deslize no PLATÔ mediana / pior (nº; duração; pé ÷ corpo: + = clipe lento para o corpo, − = rápido) — do trecho CENTRAL do apoio mediana / pior (nº) — do apoio inteiro mediana / pior (m/s) | apoio mediano (s; mm) | corpo (m/s) | sola×chão mín…máx (mm; <0 = dentro do chão) | Biomecanica quadros/fora
+Empinador_João 2 | andar_jogador | 0 | — | — | — | — | 143/0
+JOGADOR | andar_jogador | 4 | PLATÔ nan / nan m/s (0 platôs de nan s; pé levado ÷ corpo +nan %) — CENTRAL 9.576 / 9.576 (2) — inteiro 7.425 / 9.076 | 0.12 s; 720 mm | 2.64 | -69…+162 | 117/0   <- sem platô: ver o central
+Morador da cidade 37 | andar_jogador | 0 | — | — | — | — | 672/0
+Seu Zé (idoso) | andar_jogador | 3 | PLATÔ 0.029 / 0.123 m/s (3 platôs de 0.84 s; pé levado ÷ corpo +7 %) — CENTRAL 0.016 / 0.042 (3) — inteiro 0.113 / 0.184 | 1.13 s; 128 mm | 0.45 | -0…+42 | 873/0
+Empinador_Lívia 2 | correr | 3 | PLATÔ 4.898 / 4.898 m/s (1 platôs de 0.04 s; pé levado ÷ corpo +98 %) — CENTRAL 5.007 / 5.007 (1) — inteiro 4.984 / 5.089 | 0.06 s; 321 mm | 5.00 | -239…+346 | 872/0   <- ACIMA DE 0,10 (platô)
+JOGADOR | correr | 27 | PLATÔ 0.204 / 2.398 m/s (3 platôs de 0.05 s; pé levado ÷ corpo +5 %) — CENTRAL 1.359 / 2.034 (4) — inteiro 7.108 / 13.925 | 0.06 s; 470 mm | 5.90 | -142…+257 | 753/0   <- ACIMA DE 0,10 (platô)
+Adolescente do campinho | idle_peso | 0 | — | — | — | — | 20/0
+Morador da cidade 37 | idle_peso | 0 | — | — | — | — | 30/0
+Moradora alegre | idle_peso | 0 | — | — | — | -13…+326 | 351/0
+Passeante da praça | idle_peso | 0 | — | — | — | -0…+34 | 376/0
+Pedestre apressado | idle_peso | 0 | — | — | — | -1…+328 | 419/0
+
+apoios DESCARTADOS por terem a pose nova em menos de 95 % dos quadros (NPC fora do quadro ou no LOD manual): 35
+
+FPS e LOD por janela (do medidor):
+   Ic0 agora: : 72; fps médio 27,1, quadro mediano 33,6 ms, 1 % pior 89,9 ms (873 quadros); olhando para Empinador_Lívia 2; LOD: AndandoSemprePose=True, promovidos agora 8, avaliações manuais na janela 70270 (80.5 por quadro); NPC: 333 pelve, 0 abdução, 49 joelho, 681 tornozelo, 104 ombro

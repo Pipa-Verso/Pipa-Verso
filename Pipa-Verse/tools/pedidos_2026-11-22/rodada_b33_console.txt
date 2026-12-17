@@ -1,0 +1,54 @@
+[25/11 09:53:16 +0s] === RODADA_b33 (tudo): C coleta (teto 340 s) -> S simulador (teto 60 s) -> P patch b33 (teto 420 s)
+[25/11 09:53:17 +1s] === ETAPA C — coleta (jogo ORIGINAL + coleta b32 no teste)
+[25/11 09:53:18 +1s] == RODADA_b33 início (fita com a correção b33: lote "M teto=13000", teste b33c; teto 340s, Play 270s) | vigia: 25/11 09:53:13 livre=20,7GB commit=32% cpu=43% gpu(mem,temp,uso,W)=1249,49,24,31.72 top=[claude:1,3 claude:0,9 MsMpEng:0,7]
+[25/11 09:53:18 +1s] estimativa (tempos medidos em 24–25/11): aplicar 5 s + abrir/compilar 60 s + entrar no Play 99 s + play leve/Vila 25 s + teste dos 16 casos M ~75 s + sair/fechar/desfazer 20 s = ~285 s (4 min 45 s) de 480 s
+[25/11 09:53:18 +1s] md5 do COMEÇO: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5(original); PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs d35f157f31c65a0fb646fc325f1b2ffa;
+[25/11 09:53:18 +1s] ponto de partida: DIFERENTE dos originais (outra rodada deixou algo aplicado): aplico só o que falta e devolvo a ESTES md5
+[25/11 09:53:19 +2s] conferido: trava nossa, sem .PARAR_MEMORIA/.janela_blender, save 5e2f idêntico à cópia, livre 20.7 GB
+[25/11 09:53:19 +2s] cópia de segurança dos 4 arquivos do começo: D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/rodada_b33_resultados/inicio_095319
+[25/11 09:53:19 +2s] == APLICAR (fecha o Unity se estiver aberto; aplica só o que falta)
+[25/11 09:53:22 +5s]   aplicado b33 (b32_fita/coleta_aplicar.py ): 04a0b93b36377762f09a7291d2254589 f93e3085d8fc8dc0fdf36a1a0d1e83a5 37c93f2bf18241a9fbf57058715fc782 c3572bbb47eac1212b1cae196de0515a
+[25/11 09:53:23 +6s]   aplicado lote (b20/lote.py ): 04a0b93b36377762f09a7291d2254589 f93e3085d8fc8dc0fdf36a1a0d1e83a5 37c93f2bf18241a9fbf57058715fc782 54879f5dd25c333ce5f5e20a45045b98
+[25/11 09:53:23 +6s] tudo aplicado [b33 lote]: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5(original); PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs 54879f5dd25c333ce5f5e20a45045b98;
+[25/11 09:53:24 +7s] abrindo o Unity -force-d3d11
+[25/11 09:54:03 +46s] Unity pronto ("result":"play=False compilando=False"), 'error CS' no Editor.log: 0 | 25/11 09:53:57 livre=16,3GB commit=40% cpu=35% gpu(mem,temp,uso,W)=1289,49,40,19.81 top=[Unity:3,7 claude:1,3 claude:0,9]
+[25/11 09:54:04 +47s] editor aberto: 16.3 GB livres (>= 10): entro no Play
+[25/11 09:54:04 +47s] entrando no Play (sem gravar) | 25/11 09:54:04 livre=16GB commit=41% cpu=63% gpu(mem,temp,uso,W)=1460,49,2,16.61 top=[Unity:4,1 claude:1,3 claude:0,9]
+[25/11 09:56:12 +175s] no Play, cidade, modo livre ("result":"antes emPrologo=False EmMissao=True EmCena=False dialogo=True | depois livre=True caes=True fase=Livre") | 25/11 09:56:10 livre=9,2GB commit=58% cpu=59% gpu(mem,temp,uso,W)=4142,50,16,19.22 top=[Unity:10,6 Unity:1,5 Unity:1,5]
+[25/11 09:56:14 +177s] play leve: "result":"25/11/2026 09:56:13 PLAY LEVE: nível do streaming 0 -> 0; sem anel longe True; visão 50 m; médio 110 m; reservado pelo Unity 4516 MB |   desligado PipaVerse.TrafegoCidade em TrafegoCidade |   componentes desligados: 1 | "
+[25/11 09:57:26 +249s] teste b33c: 166 linhas no log; malhas de cauda coletadas (linhas "b32 COLETA:"): 96 (esperado >= 16); erros da coleta: 0
+[25/11 09:57:27 +250s] arquivo da coleta: 40079 linhas — 18737 vértices, 2880 ossos, 17820 amostras do apoio, 540 faces ao lado
+[25/11 09:57:27 +250s]   RESUMO b19 penetração: FITA (casos M: 16) máx no colisor 50 mm, na malha desenhada 1 mm; LAÇO (casos C e V: 0) no colisor 0 mm, na malha desenhada 0 mm; malhas puladas por forceRenderingOff: 94549
+[25/11 09:57:27 +250s]   fim: ok; casos 16, com malha dentro no fim: 4
+[25/11 09:57:27 +250s]   RESUMO b32 coleta: casos com cauda 16; ossos da corrente 2784, com superfície a <= 0,3 m embaixo 1980; faces ao lado 540; vértices da pele gravados 18737 em 6 malhas (0 malhas sem pesos legíveis); fórmula do simulador x BakeMesh: máx 0.0 mm
+[25/11 09:57:28 +251s]   VEREDITO b32 coleta: SERVE — rodar: python b32_fita/sim.py --coleta <este>_b32_coleta.txt
+[25/11 09:57:28 +251s] RESUMO b32 coleta: casos com cauda 16; ossos da corrente 2784, com superfície a <= 0,3 m embaixo 1980; faces ao lado 540; vértices da pele gravados 18737 em 6 malhas (0 malhas sem pesos legíveis); fórmula do simulador x BakeMesh: máx 0.0 mm
+[25/11 09:57:29 +252s] VEREDITO b32 coleta: SERVE — rodar: python b32_fita/sim.py --coleta <este>_b32_coleta.txt
+[25/11 09:57:29 +252s] jogo ORIGINAL nesta etapa — RESUMO b19 penetração: FITA (casos M: 16) máx no colisor 50 mm, na malha desenhada 1 mm; LAÇO (casos C e V: 0) no colisor 0 mm, na malha desenhada 0 mm; malhas puladas por forceRenderingOff: 94549
+[25/11 09:57:29 +252s] == FECHAR
+[25/11 09:57:35 +258s] saiu do Play: "result":"play=False compilando=False" | 25/11 09:57:32 livre=8,9GB commit=59% cpu=53% gpu(mem,temp,uso,W)=4141,50,10,36.19 top=[Unity:10,9 Unity:1,5 Unity:1,5]
+[25/11 09:57:35 +258s] Play somado: 209s de 270s
+[25/11 09:57:35 +258s] fechando o Unity pela janela
+[25/11 09:57:43 +266s] desfazendo o que esta chamada aplicou, na ordem inversa de [b33 lote], Unity fechado
+[25/11 09:57:44 +267s]   desfeito lote: desfeito D:\Pipa Verse\Pipa-Verse\tools\ue\rs\t26_teste.cs -> md5 c3572bbb47eac1212b1cae196de0515a (igual ao de antes)
+[25/11 09:57:44 +267s]   desfeito b33: desfeito D:\Pipa Verse\Pipa-Verse\tools\ue\rs\t26_teste.cs -> md5 d35f157f31c65a0fb646fc325f1b2ffa (igual ao de antes)
+[25/11 09:57:45 +268s] tools/.t26_lote.txt devolvido (0 bytes)
+warning: in the working copy of 'PipaVerse-Unity63/ProjectSettings/QualitySettings.asset', LF will be replaced by CRLF the next time Git touches it
+fatal: Unable to create 'D:/Pipa Verse/Pipa-Verse/.git/index.lock': File exists.
+
+Another git process seems to be running in this repository, or the lock file may be stale
+[25/11 09:57:46 +269s] save: idêntico à cópia 5e2f
+[25/11 09:57:47 +270s] md5 conferidos = os do COMEÇO desta chamada: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5(original); PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs d35f157f31c65a0fb646fc325f1b2ffa;
+[25/11 09:57:47 +271s] == RESUMO RODADA_b33: total 270s, Play 209s | mediu: sim (96 malhas de cauda coletadas) | pendência: não
+  - teste b33c: 166 linhas no log; malhas de cauda coletadas (linhas "b32 COLETA:"): 96 (esperado >= 16); erros da coleta: 0
+  - arquivo da coleta: 40079 linhas — 18737 vértices, 2880 ossos, 17820 amostras do apoio, 540 faces ao lado
+  - RESUMO b32 coleta: casos com cauda 16; ossos da corrente 2784, com superfície a <= 0,3 m embaixo 1980; faces ao lado 540; vértices da pele gravados 18737 em 6 malhas (0 malhas sem pesos legíveis); fórmula do simulador x BakeMesh: máx 0.0 mm
+  - VEREDITO b32 coleta: SERVE — rodar: python b32_fita/sim.py --coleta <este>_b32_coleta.txt
+  - jogo ORIGINAL nesta etapa — RESUMO b19 penetração: FITA (casos M: 16) máx no colisor 50 mm, na malha desenhada 1 mm; LAÇO (casos C e V: 0) no colisor 0 mm, na malha desenhada 0 mm; malhas puladas por forceRenderingOff: 94549
+[25/11 09:57:48 +271s] resultados em D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/rodada_b33_resultados (b33c_log.txt, b33c_casos.csv, inicio_*/ = os 4 arquivos do começo, vigia_durante.txt); fotos em production/qa/evidence/pedidos_2026-11-22/t26_pipa_parede/
+[25/11 09:57:48 +272s] === ETAPA S — simulador fora do Unity (teto 60 s)
+[25/11 09:57:56 +280s]   simulador: coleta: D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/rodada_b33_resultados/b33c_b32_coleta.txt — 6 malhas de pele (18737 vértices), 16 caudas em 16 casos
+[25/11 09:57:56 +280s]   simulador: ANTES  (pose gravada): 318 ossos com apoio embaixo, 0 a <= 8 mm = 0.0%; pior DENTRO 41.6 mm; 130 sem superfície embaixo (fora da conta)
+[25/11 09:57:56 +280s]   simulador: DEPOIS (regra do pouso): 315 ossos com apoio embaixo, 279 a <= 8 mm = 88.6%; pior DENTRO 53.6 mm; ossos mexidos pela regra 318; pior trecho esticado/encolhido 376.2%
+[25/11 09:57:56 +280s]   simulador: PREVISÃO DO SIMULADOR: NÃO PASSA (critério: >= 95% a <= 8 mm, 0 mm dentro dos planos gravados, trecho sem esticar mais de 5%)
+[25/11 09:57:56 +280s] === ETAPA S: o simulador NÃO deu PASSA (código 1; 1 = não passa, 2 = coleta vazia, 124 = não terminou em 60 s) — NÃO aplico o b33 e encerro. Saída inteira: rodada_b33_resultados/sim_saida.txt. Para medir o b33 mesmo assim: rodada_b33.sh --so-patch

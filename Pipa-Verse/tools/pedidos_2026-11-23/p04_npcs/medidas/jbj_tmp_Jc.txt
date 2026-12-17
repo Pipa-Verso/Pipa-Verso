@@ -1,0 +1,29 @@
+DESLIZE POR PONTO FIXO DA SOLA, SOLA×CHÃO E BIOMECANICA DOS NPCs — estado do jogo (limitador ligado), locais: Jc
+apoios medidos: 49; deslize mediana 3.773 m/s; pior 16.357 m/s; NPCs×clipe com mediana > 0,10 m/s: 4 de 4
+Biomecanica: quadros 8839; fora 0
+Deslize = deslocamento horizontal do MESMO vértice da sola enquanto ele fica a ≤ 15 mm do chão ÷ duração (jb_npcs.cs). O que vale é o do TRECHO CENTRAL (20–80 % da duração; apoios de 0,10 s ou mais): o começo pega a chegada do pé e o fim o despregue.
+PLATÔ = maior trecho seguido do apoio com o vértice a ≤ 8 mm do chão e |vy| < 0,05 m/s (3 amostras ou mais): é o critério que vale. Alvo ABSOLUTO ≤ 0,10 m/s.
+CALIBRAÇÃO: a linha JOGADOR é o jogador medido com o MESMO medidor (andar aprovado pelo dono). Alvo dos NPCs: igual ao jogador ± 0,05 m/s e ≤ 0,10 m/s.
+
+NPC | clipe real | apoios | deslize no PLATÔ mediana / pior (nº; duração; pé ÷ corpo: + = clipe lento para o corpo, − = rápido) — do trecho CENTRAL do apoio mediana / pior (nº) — do apoio inteiro mediana / pior (m/s) | apoio mediano (s; mm) | corpo (m/s) | sola×chão mín…máx (mm; <0 = dentro do chão) | Biomecanica quadros/fora
+Empinador_Ana | andar_jogador | 0 | — | — | — | — | 332/0
+Empinador_Bela | andar_jogador | 0 | — | — | — | — | 828/0
+Empinador_Gui | andar_jogador | 0 | — | — | — | — | 343/0
+Empinador_Malu | andar_jogador | 0 | — | — | — | — | 161/0
+Empinador_Pedro | andar_jogador | 0 | — | — | — | — | 139/0
+Empinador_Sofia | andar_jogador | 0 | — | — | — | — | 349/0
+Empinador_Théo | andar_jogador | 0 | — | — | — | — | 67/0
+JOGADOR | andar_jogador | 3 | PLATÔ nan / nan m/s (0 platôs de nan s; pé levado ÷ corpo +nan %) — CENTRAL 1.457 / 1.457 (2) — inteiro 0.825 / 0.884 | 0.17 s; 90 mm | 2.63 | -74…+155 | 222/0   <- sem platô: ver o central
+Morador da cidade 93 | andar_jogador | 0 | — | — | — | — | 828/0
+Moço com o cachorro (Praça do Vento) | andar_jogador | 0 | — | — | — | — | 828/0
+Senhor com o cachorro (Praça do Vento) | andar_jogador | 0 | — | — | — | — | 828/0
+Empinador_Caio | correr | 0 | — | — | — | +0…+325 | 828/0
+Empinador_Enzo | correr | 3 | PLATÔ 0.753 / 0.753 m/s (1 platôs de 0.03 s; pé levado ÷ corpo -7 %) — CENTRAL nan / nan (0) — inteiro 5.899 / 6.092 | 0.06 s; 127 mm | 5.00 | +0…+286 | 828/0   <- ACIMA DE 0,10 (platô)
+Empinador_Igor | correr | 0 | — | — | — | +1…+59 | 828/0
+Empinador_Lara | correr | 29 | PLATÔ nan / nan m/s (0 platôs de nan s; pé levado ÷ corpo +nan %) — CENTRAL 1.064 / 2.224 (5) — inteiro 3.600 / 16.357 | 0.05 s; 202 mm | 5.40 | -140…+220 | 828/0   <- sem platô: ver o central
+JOGADOR | correr | 14 | PLATÔ 1.303 / 1.303 m/s (1 platôs de 0.10 s; pé levado ÷ corpo +136 %) — CENTRAL 1.405 / 9.797 (3) — inteiro 7.516 / 8.891 | 0.07 s; 497 mm | 4.17 | -114…+225 | 597/0   <- ACIMA DE 0,10 (platô)
+
+apoios DESCARTADOS por terem a pose nova em menos de 95 % dos quadros (NPC fora do quadro ou no LOD manual): 0
+
+FPS e LOD por janela (do medidor):
+   Jc agora: : 49; fps médio 27,4, quadro mediano 34,0 ms, 1 % pior 70,6 ms (828 quadros); olhando para Empinador_Caio; LOD: AndandoSemprePose=True, promovidos agora 53, avaliações manuais na janela 66157 (79.9 por quadro); NPC: 525 pelve, 0 abdução, 115 joelho, 17 tornozelo, 0 ombro

@@ -1,0 +1,47 @@
+[25/11 08:42:45 +0s] == RODADA_b32 início (fita com a correção b32: lote "M teto=13000", teste b32; teto 420s, Play 340s, SECO: nada é executado) | vigia: 25/11 08:42:43 livre=19,3GB commit=31% cpu=42% gpu(mem,temp,uso,W)=1062,48,5,16.08 top=[claude:1,2 claude:0,9 dotnet:0,8]
+[25/11 08:42:45 +1s] estimativa (tempos medidos em 24–25/11): aplicar 5 s + abrir/compilar 60 s + entrar no Play 99 s + play leve/Vila 25 s + teste dos 16 casos M ~75 s + sair/fechar/desfazer 20 s = ~285 s (4 min 45 s) de 480 s
+[25/11 08:42:46 +1s] md5 do COMEÇO: Pipa.cs 04a0b93b36377762f09a7291d2254589; CaudaFisica.cs f93e3085d8fc8dc0fdf36a1a0d1e83a5(original); PipaParede.cs 37c93f2bf18241a9fbf57058715fc782; t26_teste.cs d35f157f31c65a0fb646fc325f1b2ffa;
+[25/11 08:42:46 +1s] ponto de partida: DIFERENTE dos originais (outra rodada deixou algo aplicado): aplico só o que falta e devolvo a ESTES md5
+[25/11 08:42:46 +1s] conferido: trava nossa, sem .PARAR_MEMORIA/.janela_blender, save 5e2f idêntico à cópia, livre 19.3 GB
+    + cp (os 4 arquivos do começo) rodada_b32_resultados/inicio_HHMMSS/   (cópia de segurança; só leitura do projeto)
+[25/11 08:42:46 +1s] == APLICAR (fecha o Unity se estiver aberto; aplica só o que falta)
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+    (b32 --conferir de AGORA: código 0 —    o jogo (CaudaFisica.cs, Pipa.cs, PipaParede.cs) NÃO é tocado por este patch)
+    + python b32_fita/coleta_aplicar.py --conferir && python b32_fita/coleta_aplicar.py --aplicar   (CaudaFisica.cs original + t26_teste.cs d35f157f -> b19 fita + b32, num passo)
+    + python b20/lote.py --conferir && python b20/lote.py --aplicar
+    (qualquer --conferir diferente de 0: para, desfaz o que entrou e NÃO abre o Unity)
+    + mv medidas/b32_log.txt medidas/b32_casos.csv -> rodada_b32_resultados/*_anterior_HHMMSS (se existirem)
+    + (guarda o conteúdo atual de tools/.t26_lote.txt) ; echo "M teto=13000" > tools/.t26_lote.txt
+[25/11 08:42:47 +2s] abrindo o Unity -force-d3d11
+    + "/c/Program Files/Unity/Hub/Editor/6000.3.25f1/Editor/Unity.exe" -projectPath "D:/Pipa Verse/Pipa-Verse/PipaVerse-Unity63" -force-d3d11 &
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[25/11 08:42:47 +2s] Unity pronto (SECO), 'error CS' no Editor.log: 0 | 25/11 08:42:43 livre=19,3GB commit=31% cpu=42% gpu(mem,temp,uso,W)=1062,48,5,16.08 top=[claude:1,2 claude:0,9 dotnet:0,8]
+[25/11 08:42:47 +2s] entrando no Play (sem gravar) | 25/11 08:42:43 livre=19,3GB commit=31% cpu=42% gpu(mem,temp,uso,W)=1062,48,5,16.08 top=[claude:1,2 claude:0,9 dotnet:0,8]
+    + timeout 70 bash tools/rs.sh "sem_gravar.cs" 30
+    + timeout 70 bash tools/rs.sh "play_on.cs" 30
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_entrar_cidade.cs" 40
+    + timeout 80 bash tools/rs.sh "continuar_sem_gravar.cs" 40
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+[25/11 08:42:47 +2s] no Play, cidade, modo livre (SECO) | 25/11 08:42:43 livre=19,3GB commit=31% cpu=42% gpu(mem,temp,uso,W)=1062,48,5,16.08 top=[claude:1,2 claude:0,9 dotnet:0,8]
+    + timeout 70 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/t26_play_leve.cs" 30
+[25/11 08:42:47 +3s] play leve: SECO
+    + bash t26_pipa_parede/rodar.sh "ir 4.84 52.04" 60
+    + timeout 100 bash t26_pipa_parede/rodar.sh b32 60 ; o teste espera os setores (3 a 30 s) e começa sozinho; espera RESUMO em medidas/b32_log.txt (até 300 s)
+    + cp medidas/b32_log.txt medidas/b32_casos.csv rodada_b32_resultados/ ; registra RESUMO b32, VEREDITO b32 e os casos w3_Mdesc e w1_M-45
+[25/11 08:42:48 +3s] == FECHAR
+    + timeout 80 bash tools/rs.sh "parar_play.cs" 40
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[25/11 08:42:48 +3s] saiu do Play: SECO | 25/11 08:42:43 livre=19,3GB commit=31% cpu=42% gpu(mem,temp,uso,W)=1062,48,5,16.08 top=[claude:1,2 claude:0,9 dotnet:0,8]
+[25/11 08:42:48 +3s] Play somado: 1s de 340s
+[25/11 08:42:48 +3s] fechando o Unity pela janela
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+[25/11 08:42:48 +3s] desfazendo o que esta chamada aplicou, na ordem inversa de [b32 lote], Unity fechado
+    + python b20/lote.py --desfazer
+    + python b32_fita/coleta_aplicar.py --desfazer
+    + (devolve tools/.t26_lote.txt ao conteúdo do começo; se não existia, esvazia)
+    + git -C "D:/Pipa Verse/Pipa-Verse" diff --quiet -- PipaVerse-Unity63/ProjectSettings/QualitySettings.asset || git -C "D:/Pipa Verse/Pipa-Verse" checkout -- PipaVerse-Unity63/ProjectSettings/QualitySettings.asset
+    + cmp save x save_b19/jogador_eduardo_5e2f.json ; md5sum dos 4 arquivos = os do COMEÇO desta chamada

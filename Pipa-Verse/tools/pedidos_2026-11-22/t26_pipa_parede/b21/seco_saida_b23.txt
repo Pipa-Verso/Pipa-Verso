@@ -1,0 +1,76 @@
+[24/11 21:18:28 +0s] == RODADA_b21 início (etapas ,D,E, teto 1380s, Play 900s, SECO: nada é executado) | vigia: 24/11 21:18:27 livre=12,3GB commit=50% cpu=8% gpu(mem,temp,uso,W)=4279,49,37,16.88 top=[Unity:14,2 claude:1,0 claude:0,8]
+  (seco) com o estado de AGORA a rodada pararia aqui: trava não é nossa (dono.txt: P07 — ângulo — 24/11 21:00); a etapa E precisa de T23 na trava (dono.txt = RODADA_b21 T23 T26);
+[24/11 21:18:29 +1s] sem etapas A/B/C: o Unity só abre depois de aplicar (etapas D/E)
+[24/11 21:18:30 +2s] == ETAPA D: rabiola em lote (fecha o Unity, aplica, reabre para compilar)
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b19/aplicar.py --aplicar --partes laco,fita
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b19_corpo/aplicar.py --aplicar
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/lote.py --aplicar
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b23_fotos/fotos.py --aplicar
+    + mv medidas/b21_log.txt medidas/b21_casos.csv -> rodada_b21_resultados/*_anterior_HHMMSS (se existirem)
+    + echo "w0_M45 w2_V0 w1_M0 w1_Mdesc w0_Mdesc w1_M-45 teto=9000" > tools/.t26_lote.txt
+[24/11 21:18:30 +2s] abrindo o Unity -force-d3d11
+    + "/c/Program Files/Unity/Hub/Editor/6000.3.25f1/Editor/Unity.exe" -projectPath "D:/Pipa Verse/Pipa-Verse/PipaVerse-Unity63" -force-d3d11 &
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[24/11 21:18:30 +2s] Unity pronto (SECO), 'error CS' no Editor.log: 0 | 24/11 21:18:27 livre=12,3GB commit=50% cpu=8% gpu(mem,temp,uso,W)=4279,49,37,16.88 top=[Unity:14,2 claude:1,0 claude:0,8]
+[24/11 21:18:30 +2s] entrando no Play (sem gravar) | 24/11 21:18:27 livre=12,3GB commit=50% cpu=8% gpu(mem,temp,uso,W)=4279,49,37,16.88 top=[Unity:14,2 claude:1,0 claude:0,8]
+    + timeout 70 bash tools/rs.sh "sem_gravar.cs" 30
+    + timeout 70 bash tools/rs.sh "play_on.cs" 30
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_entrar_cidade.cs" 40
+    + timeout 80 bash tools/rs.sh "continuar_sem_gravar.cs" 40
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+[24/11 21:18:30 +2s] no Play, cidade, modo livre (SECO) | 24/11 21:18:27 livre=12,3GB commit=50% cpu=8% gpu(mem,temp,uso,W)=4279,49,37,16.88 top=[Unity:14,2 claude:1,0 claude:0,8]
+    + timeout 70 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/t26_play_leve.cs" 30
+[24/11 21:18:31 +3s] play leve: SECO
+    + bash t26_pipa_parede/rodar.sh "ir 4.84 52.04" 60
+    + timeout 100 bash t26_pipa_parede/rodar.sh b21 60 ; o teste espera os setores (3 a 30 s) e começa sozinho; espera RESUMO em medidas/b21_log.txt (até 240 s)
+    + timeout 80 bash tools/rs.sh "parar_play.cs" 40
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[24/11 21:18:31 +3s] saiu do Play: SECO | 24/11 21:18:27 livre=12,3GB commit=50% cpu=8% gpu(mem,temp,uso,W)=4279,49,37,16.88 top=[Unity:14,2 claude:1,0 claude:0,8]
+[24/11 21:18:31 +3s] Play somado: 1s de 900s
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+[24/11 21:18:31 +3s] desfazendo a rabiola (ordem inversa), Unity fechado
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b23_fotos/fotos.py --desfazer
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/lote.py --desfazer
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b19_corpo/aplicar.py --desfazer
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b19/aplicar.py --desfazer --partes laco,fita
+    + : > tools/.t26_lote.txt (esvazia)
+[24/11 21:18:31 +3s] == ETAPA E: 1º golpe do T23 (fecha o Unity, aplica o novo5, reabre para compilar; teste r18, morador Adolescente no topo da escadaria)
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-19/t23_chao_unity/novo5/aplicar.py --aplicar
+    + mv t23_chao_unity/medidas/r18_log.txt -> rodada_b21_resultados/r18_log_anterior_HHMMSS.txt (se existir)
+    + sed "s#@ARG@#r18 Adolescente no topo da escadaria#g" tools/ue/rs/t23_chao_diag.cs > rodada_b21_resultados/_r_t23_chao_diag.cs
+[24/11 21:18:32 +4s] abrindo o Unity -force-d3d11
+    + "/c/Program Files/Unity/Hub/Editor/6000.3.25f1/Editor/Unity.exe" -projectPath "D:/Pipa Verse/Pipa-Verse/PipaVerse-Unity63" -force-d3d11 &
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[24/11 21:18:32 +4s] Unity pronto (SECO), 'error CS' no Editor.log: 0 | 24/11 21:18:27 livre=12,3GB commit=50% cpu=8% gpu(mem,temp,uso,W)=4279,49,37,16.88 top=[Unity:14,2 claude:1,0 claude:0,8]
+[24/11 21:18:32 +4s] entrando no Play (sem gravar) | 24/11 21:18:27 livre=12,3GB commit=50% cpu=8% gpu(mem,temp,uso,W)=4279,49,37,16.88 top=[Unity:14,2 claude:1,0 claude:0,8]
+    + timeout 70 bash tools/rs.sh "sem_gravar.cs" 30
+    + timeout 70 bash tools/rs.sh "play_on.cs" 30
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_entrar_cidade.cs" 40
+    + timeout 80 bash tools/rs.sh "continuar_sem_gravar.cs" 40
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+[24/11 21:18:32 +4s] no Play, cidade, modo livre (SECO) | 24/11 21:18:27 livre=12,3GB commit=50% cpu=8% gpu(mem,temp,uso,W)=4279,49,37,16.88 top=[Unity:14,2 claude:1,0 claude:0,8]
+    + timeout 100 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/rodada_b21_resultados/_r_t23_chao_diag.cs" 60
+[24/11 21:18:32 +5s] golpe r18: SECO
+    + (espera até 210 s por RESUMO em t23_chao_unity/medidas/r18_log.txt; copia para rodada_b21_resultados/)
+    + timeout 80 bash tools/rs.sh "parar_play.cs" 40
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[24/11 21:18:33 +5s] saiu do Play: SECO | 24/11 21:18:27 livre=12,3GB commit=50% cpu=8% gpu(mem,temp,uso,W)=4279,49,37,16.88 top=[Unity:14,2 claude:1,0 claude:0,8]
+[24/11 21:18:33 +5s] Play somado: 2s de 900s
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+[24/11 21:18:33 +5s] desfazendo o golpe (novo5), Unity fechado
+    + python D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-19/t23_chao_unity/novo5/aplicar.py --desfazer
+[24/11 21:18:33 +5s] == ETAPA F: fechar
+[24/11 21:18:33 +5s] fechando o Unity pela janela
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+    + git -C "D:/Pipa Verse/Pipa-Verse" diff --quiet -- PipaVerse-Unity63/ProjectSettings/QualitySettings.asset || git -C "D:/Pipa Verse/Pipa-Verse" checkout -- PipaVerse-Unity63/ProjectSettings/QualitySettings.asset
+    + cmp save x save_b19/jogador_eduardo_5e2f.json ; md5sum dos 7 arquivos (4 da rabiola + CorpoLuta.cs, ReacaoNpc.cs, t23_chao_diag.cs)

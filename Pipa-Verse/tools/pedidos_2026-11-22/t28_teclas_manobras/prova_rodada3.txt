@@ -1,0 +1,55 @@
+T28 prova das teclas de manobra 23/11/2026 00:34:38
+Entrada.TECLAS_MANOBRAS = Q E R T | inventário = Enter
+OK     as 4 vagas são Q E R T, nesta ordem
+
+== BIKE ==
+reta: (61.7, 0.2, 76.3) → (1.00, 0.00, 0.00), 45 m livres
+OK     a pé, E perto da bike: montou (pedalar.Ativo=True)
+OK     HUD da bike: círculos visíveis=True, letras = Q E R T
+  foto t28_hud_bike.png (+ _recorte)
+OK     bike: tecla Q (vaga 1) → manobra hop_180 (esperado hop_180), v=4,5 m/s, continua na bike=True
+  foto t28_bike_Q_hop_180.png (+ _recorte)
+OK     bike: tecla E (vaga 2) → manobra endo (esperado endo), v=4,5 m/s, continua na bike=True
+OK     bike: tecla R (vaga 3) → manobra one_hander (esperado one_hander), v=4,5 m/s, continua na bike=True
+OK     bike: tecla T (vaga 4, segurada) → manobra manual (esperado manual), v=4,5 m/s, continua na bike=True
+OK     bike: tecla antiga J → nada (esperado nada), continua na bike=True
+OK     bike: tecla antiga I → nada (esperado nada), continua na bike=True
+OK     bike: tecla antiga K → nada (esperado nada), continua na bike=True
+OK     bike: tecla antiga L → nada (esperado nada), continua na bike=True
+  antes do F: diálogo=False bag=False animando=False manobra=
+OK     bike: F → desceu (pedalar.Ativo=False); pipa continua Guardada (não soltou)
+OK     a pé: R e T sem efeito (andou 0,00 m, pipa Guardada, emote -)
+
+== SKATE ==
+reta: (77.4, 0.2, 76.6) → (1.00, 0.00, 0.00), 45 m livres
+OK     a pé, E perto do skate: subiu (skate.Ativo=True)
+OK     HUD do skate: círculos visíveis=True, letras = Q E R T
+  foto t28_hud_skate.png (+ _recorte)
+OK     skate: tecla Q → Skate.vaga pediu [0:kickflip] (esperado 0:kickflip); entrou em manobra=True (Pop); continua no skate=True
+  foto t28_skate_Q_kickflip.png (+ _recorte)
+OK     skate: tecla E → Skate.vaga pediu [1:pop_shove_it] (esperado 1:pop_shove_it); entrou em manobra=True (Pop); continua no skate=True
+OK     skate: tecla R → Skate.vaga pediu [2:heelflip] (esperado 2:heelflip); entrou em manobra=True (Pop); continua no skate=True
+OK     skate: tecla T → Skate.vaga pediu [3:manual] (esperado 3:manual); entrou em manobra=True (Manual); continua no skate=True
+OK     skate: teclas antigas J I K L → nenhum pedido de vaga []; continua no skate=True
+OK     skate: F → desceu (skate.Ativo=False); pipa continua Guardada
+
+== PIPA ==
+  tentativa 1: pipa Guardada, linha 6,4 m, altura 4,4 m
+  tentativa 2: pipa Guardada, linha 6,4 m, altura 4,4 m
+  tentativa 3: pipa Guardada, linha 6,4 m, altura 4,4 m
+pipa Guardada, linha 6,4 m, altura sobre a mão 4,4 m
+FALHA  HUD empinando: círculos visíveis=False, letras = Q E R T
+  foto t28_hud_pipa.png (+ _recorte)
+FALHA  pipa: tecla Q → manobra nenhuma (esperado dar_tapa); pipa Guardada
+  foto t28_pipa_Q_dar_tapa.png (+ _recorte)
+FALHA  pipa: tecla E → manobra nenhuma (esperado bracada); pipa Guardada
+FALHA  pipa: tecla R → manobra nenhuma (esperado retao); pipa Guardada
+FALHA  pipa: tecla T → manobra nenhuma (esperado cabecada); pipa Guardada
+OK     pipa: teclas antigas J I K L → nada (esperado nada)
+FALHA  pipa + ponto de interação perto: E fez a ação=False, manobra=nenhuma (esperado: ação sim, manobra não)
+FALHA  pipa sem ponto de interação: E → manobra nenhuma (esperado bracada)
+OK     empinando: EsporteTeclas.Manobras=True (VidaNpc não lê o Q falar)
+FALHA  a pé de novo: EsporteTeclas.Manobras=True (o Q falar volta)
+(diálogos da missão fechados pelo teste: 0)
+
+RESULTADO: 23 OK, 8 FALHA  (23/11 00:35:48)

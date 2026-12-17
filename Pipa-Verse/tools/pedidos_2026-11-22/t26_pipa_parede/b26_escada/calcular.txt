@@ -1,0 +1,68 @@
+CÁPSULA (Jogador.cs:46-48, :537-539): raio 0.320, altura 1.840, centro (0; 0.920; 0); eixo de pés+0.320 a pés+1.520
+pose subir          37 quadros | quadril x -0.018…+0.018 | y 0.894…1.394 | z(frente) +0.000…+0.000 -> eixo a 0.520…0.520 m da parede (afasta 0,18)
+pose subir_rapido   19 quadros | quadril x -0.026…+0.026 | y 0.884…1.385 | z(frente) +0.000…+0.000 -> eixo a 0.520…0.520 m da parede (afasta 0,18)
+pose sair_topo     127 quadros | quadril x -0.018…+0.018 | y 0.894…2.485 | z(frente) +0.000…+0.730 -> eixo a -0.210…0.520 m da parede (afasta 0,18)
+pose descer         37 quadros | quadril x -0.018…+0.018 | y 0.894…1.394 | z(frente) +0.000…+0.000 -> eixo a 0.520…0.520 m da parede (afasta 0,18)
+pose entrar_topo   127 quadros | quadril x -0.018…+0.018 | y 0.894…2.485 | z(frente) +0.000…+0.730 -> eixo a -0.210…0.520 m da parede (afasta 0,18)
+
+ESCADA 4027: chão 6.000, laje 14.580, degraus 33, ciclos até sair 13, origem0.y 6.330
+  caixa do b20 (fundo 0…0,155; chão+0,25 … laje-0,05), menor valor por fase:   [medida do b21 | medida certa]
+    teleporte ao pé (teste)            b21 +0.121 (x +0.000, parede +0.550, pés y 6.030) | certa +0.121
+    subindo                            b21 +0.086 (x -0.018, parede +0.520, pés y 6.658) | certa +0.086
+    subindo (Shift)                    b21 +0.082 (x -0.026, parede +0.520, pés y 6.660) | certa +0.082
+    descendo                           b21 +0.086 (x +0.018, parede +0.520, pés y 6.908) | certa +0.086
+    saindo no topo                     b21 -0.131 (x +0.007, parede +0.019, pés y 14.219) | certa -0.131
+    entrando pelo topo                 b21 -0.131 (x +0.007, parede +0.019, pés y 14.219) | certa -0.131
+    em pé na laje (Terminar)           b21 +0.164 (x +0.000, parede -0.210, pés y 14.600) | certa +0.164
+    teleporte ao vão do topo (teste)   b21 +0.272 (x +0.000, parede -0.400, pés y 14.600) | certa +0.272
+    solto no chão (Soltar)             b21 +0.325 (x +0.000, parede +0.770, pés y 6.020) | certa +0.325
+
+ESCADA 4086: chão -0.004, laje 2.980, degraus 11, ciclos até sair 2, origem0.y 0.230
+  caixa do b20 (fundo 0…0,155; chão+0,25 … laje-0,05), menor valor por fase:   [medida do b21 | medida certa]
+    teleporte ao pé (teste)            b21 +0.121 (x +0.000, parede +0.550, pés y 0.026) | certa +0.121
+    subindo                            b21 +0.086 (x -0.018, parede +0.520, pés y 0.558) | certa +0.086
+    subindo (Shift)                    b21 +0.082 (x -0.026, parede +0.520, pés y 0.560) | certa +0.082
+    descendo                           b21 +0.086 (x +0.018, parede +0.520, pés y 0.808) | certa +0.086
+    saindo no topo                     b21 -0.131 (x +0.007, parede +0.019, pés y 2.619) | certa -0.131
+    entrando pelo topo                 b21 -0.131 (x +0.007, parede +0.019, pés y 2.619) | certa -0.131
+    em pé na laje (Terminar)           b21 +0.164 (x +0.000, parede -0.210, pés y 3.000) | certa +0.164
+    teleporte ao vão do topo (teste)   b21 +0.272 (x +0.000, parede -0.400, pés y 3.000) | certa +0.272
+    solto no chão (Soltar)             b21 +0.325 (x +0.000, parede +0.770, pés y 0.016) | certa +0.325
+
+CANDIDATAS b26 (medida certa; quadril interpolado 10x entre quadros; pior caso nas 201 escadas do plano):
+  fundo 0…0.155, topo da caixa = laje-0.05: folga mínima -0.131 m (saindo no topo; escada 4086; x +0.007, parede +0.019, pés a laje-0.361) NÃO
+  fundo 0…0.155, topo da caixa = laje-0.30: folga mínima -0.091 m (saindo no topo; escada 4081; x -0.001, parede +0.273, pés a laje-0.589) NÃO
+  fundo 0…0.155, topo da caixa = laje-0.40: folga mínima -0.058 m (saindo no topo; escada 4001; x -0.001, parede +0.273, pés a laje-0.589) NÃO
+  fundo 0…0.155, topo da caixa = laje-0.45: folga mínima -0.030 m (saindo no topo; escada 4001; x -0.001, parede +0.273, pés a laje-0.589) NÃO
+  fundo 0…0.155, topo da caixa = laje-0.50: folga mínima +0.004 m (saindo no topo; escada 4001; x -0.001, parede +0.273, pés a laje-0.589) NÃO
+  fundo 0…0.155, topo da caixa = laje-0.55: folga mínima +0.041 m (saindo no topo; escada 4081; x -0.001, parede +0.273, pés a laje-0.589) OK >= 0,02
+  fundo 0…0.155, topo da caixa = laje-0.60: folga mínima +0.081 m (saindo no topo; escada 4081; x -0.001, parede +0.273, pés a laje-0.589) OK >= 0,02
+  fundo 0…0.155, topo da caixa = laje-0.70: folga mínima +0.082 m (subindo (Shift); escada 4001; x -0.026, parede +0.520, pés a laje-5.420) OK >= 0,02
+  fundo 0…0.100, topo da caixa = laje-0.05: folga mínima -0.131 m (saindo no topo; escada 4086; x +0.007, parede +0.019, pés a laje-0.361) NÃO
+  fundo 0…0.100, topo da caixa = laje-0.30: folga mínima -0.059 m (saindo no topo; escada 4081; x -0.001, parede +0.273, pés a laje-0.589) NÃO
+  fundo 0…0.100, topo da caixa = laje-0.40: folga mínima -0.029 m (saindo no topo; escada 4001; x -0.001, parede +0.273, pés a laje-0.589) NÃO
+  fundo 0…0.100, topo da caixa = laje-0.45: folga mínima -0.004 m (saindo no topo; escada 4001; x -0.001, parede +0.273, pés a laje-0.589) NÃO
+  fundo 0…0.100, topo da caixa = laje-0.50: folga mínima +0.027 m (saindo no topo; escada 4001; x -0.001, parede +0.273, pés a laje-0.589) OK >= 0,02
+  fundo 0…0.100, topo da caixa = laje-0.55: folga mínima +0.062 m (saindo no topo; escada 4081; x -0.001, parede +0.273, pés a laje-0.589) OK >= 0,02
+  fundo 0…0.100, topo da caixa = laje-0.60: folga mínima +0.101 m (saindo no topo; escada 4081; x -0.001, parede +0.273, pés a laje-0.589) OK >= 0,02
+  fundo 0…0.100, topo da caixa = laje-0.70: folga mínima +0.133 m (subindo (Shift); escada 4001; x -0.026, parede +0.520, pés a laje-5.420) OK >= 0,02
+  fundo 0…0.060, topo da caixa = laje-0.05: folga mínima -0.131 m (saindo no topo; escada 4086; x +0.007, parede +0.019, pés a laje-0.361) NÃO
+  fundo 0…0.060, topo da caixa = laje-0.30: folga mínima -0.033 m (saindo no topo; escada 4001; x +0.003, parede +0.202, pés a laje-0.462) NÃO
+  fundo 0…0.060, topo da caixa = laje-0.40: folga mínima -0.004 m (saindo no topo; escada 4001; x -0.001, parede +0.273, pés a laje-0.589) NÃO
+  fundo 0…0.060, topo da caixa = laje-0.45: folga mínima +0.020 m (saindo no topo; escada 4001; x -0.001, parede +0.273, pés a laje-0.589) NÃO
+  fundo 0…0.060, topo da caixa = laje-0.50: folga mínima +0.049 m (saindo no topo; escada 4001; x -0.001, parede +0.273, pés a laje-0.589) OK >= 0,02
+  fundo 0…0.060, topo da caixa = laje-0.55: folga mínima +0.082 m (saindo no topo; escada 4081; x -0.001, parede +0.273, pés a laje-0.589) OK >= 0,02
+  fundo 0…0.060, topo da caixa = laje-0.60: folga mínima +0.118 m (saindo no topo; escada 4081; x -0.001, parede +0.273, pés a laje-0.589) OK >= 0,02
+  fundo 0…0.060, topo da caixa = laje-0.70: folga mínima +0.170 m (subindo (Shift); escada 4001; x -0.026, parede +0.520, pés a laje-5.420) OK >= 0,02
+
+MENOR RECUO DO TOPO com folga >= 0,02 m (fundo 0…0,155), de 1 em 1 cm:
+  laje-0.53: folga +0.026 m (saindo no topo, escada 4086)
+ESCOLHIDO: topo da caixa = laje-0.60 (folga +0.081 m, saindo no topo) — 5 cm de sobra sobre o menor recuo que passa, porque a pose é conta e não medida no Play
+
+O QUE A CAIXA ESCOLHIDA COBRE (mãos-francesas do gerador, tools/escadas_mao_blender.py:80-83: chão+0,35 + k*1,5 e laje-0,12; chapa ±0,035):
+  201 escadas do plano: 1468 mãos-francesas por lateral, 1218 cobertas inteiras, 250 FORA (a de laje-0,12 em todas; pior escada 2 fora; escadas só com a do topo fora: 152)
+  caso medido (4027, rabiola a 4,8 cm da parede, 20,9 cm de lado, altura 6,34): caixa de 6.25 a 13.98 -> DENTRO
+
+O MESMO CORPO x CAIXAS "lateral" QUE JÁ EXISTEM HOJE (EscadasMaoImportar.cs:60-68: 0,05 x (laje-chão) x 0,05 em afasta, do chão à laje):
+  escada 4027: teleporte ao pé (teste) +0.076 | subindo +0.041 | subindo (Shift) +0.038 | descendo +0.041 | saindo no topo -0.128 | entrando pelo topo -0.128 | em pé na laje (Terminar) +0.216 | teleporte ao vão do topo (teste) +0.359 | solto no chão (Soltar) +0.278
+  escada 4086: teleporte ao pé (teste) +0.076 | subindo +0.041 | subindo (Shift) +0.038 | descendo +0.041 | saindo no topo -0.128 | entrando pelo topo -0.128 | em pé na laje (Terminar) +0.216 | teleporte ao vão do topo (teste) +0.359 | solto no chão (Soltar) +0.278

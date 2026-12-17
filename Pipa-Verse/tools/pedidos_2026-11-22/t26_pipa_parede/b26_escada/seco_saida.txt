@@ -1,0 +1,42 @@
+[25/11 00:31:43 +0s] == RODADA_b26 início (etapas B,C + F, teto 420s, Play 330s, SECO: nada é executado) | vigia: 25/11 00:31:37 livre=13,6GB commit=37% cpu=48% gpu(mem,temp,uso,W)=912,45,0,6.82 top=[Unity:4,1 Unity:1,6 Unity:1,6]
+  (seco) com o estado de AGORA a rodada pararia aqui: trava não é nossa (dono.txt: P04 — NPCs — 25/11 00:21 (rodada2.sh, teto 01:17));
+[25/11 00:32:23 +40s] abrindo o Unity -force-d3d11
+    + "/c/Program Files/Unity/Hub/Editor/6000.3.25f1/Editor/Unity.exe" -projectPath "D:/Pipa Verse/Pipa-Verse/PipaVerse-Unity63" -force-d3d11 &
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[25/11 00:32:23 +40s] Unity pronto (SECO), 'error CS' no Editor.log: 0 | 25/11 00:31:49 livre=14,7GB commit=37% cpu=4% gpu(mem,temp,uso,W)=912,45,0,6.73 top=[Unity:4,1 Unity:1,6 Unity:1,6]
+    + cp -n rodada_b21_resultados/escada_subida_antes.txt rodada_b26_resultados/escada_subida_antes.txt   (só se lá não houver)
+[25/11 00:32:23 +40s] == ETAPA B: aplicar os colisores das escadas (fora do Play)
+    + timeout 280 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b26_escada/t26_escada_colisor_aplicar.cs" 240
+[25/11 00:32:23 +40s]   SECO
+[25/11 00:32:23 +40s]   cenas com T26_ColisorEscada no disco: (seco)
+[25/11 00:32:23 +40s] == ETAPA C: subida DEPOIS (Play leve) e comparação
+[25/11 00:32:24 +41s] entrando no Play (sem gravar) | 25/11 00:31:49 livre=14,7GB commit=37% cpu=4% gpu(mem,temp,uso,W)=912,45,0,6.73 top=[Unity:4,1 Unity:1,6 Unity:1,6]
+    + timeout 70 bash tools/rs.sh "sem_gravar.cs" 30
+    + timeout 70 bash tools/rs.sh "play_on.cs" 30
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_entrar_cidade.cs" 40
+    + timeout 80 bash tools/rs.sh "continuar_sem_gravar.cs" 40
+    + timeout 70 bash tools/rs.sh "fundo_on.cs" 30
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+    + timeout 80 bash tools/rs.sh "db_modo_livre.cs" 40
+[25/11 00:32:24 +41s] no Play, cidade, modo livre (SECO) | 25/11 00:31:49 livre=14,7GB commit=37% cpu=4% gpu(mem,temp,uso,W)=912,45,0,6.73 top=[Unity:4,1 Unity:1,6 Unity:1,6]
+    + bash t26_pipa_parede/rodar.sh "ir 4.84 52.04" 60
+[25/11 00:32:24 +41s] jogador na Vila (ir 4.84 52.04)
+    + timeout 70 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/t26_play_leve.cs" 30
+[25/11 00:32:24 +41s] play leve: SECO
+    + sed "s#@ARG@#depois 4027,4086#" b26_escada/t26_escada_subida.cs > b26_escada/_r_escada_subida.cs
+    + timeout 100 bash tools/rs.sh "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b26_escada/_r_escada_subida.cs" 60
+[25/11 00:32:24 +41s] subida depois: SECO
+    + (espera até 150 s por FIM em b26_escada/escada_subida_estado.txt; copia b26_escada/escada_subida_depois.txt e escada_subida_depois_amostras.csv para rodada_b26_resultados/)
+    + python b26_escada/comparar.py rodada_b26_resultados/escada_subida_antes.txt rodada_b26_resultados/escada_subida_depois.txt
+    + timeout 80 bash tools/rs.sh "parar_play.cs" 40
+    + timeout 60 bash tools/rs.sh "so_play.cs" 20
+[25/11 00:32:24 +41s] saiu do Play: SECO | 25/11 00:31:49 livre=14,7GB commit=37% cpu=4% gpu(mem,temp,uso,W)=912,45,0,6.73 top=[Unity:4,1 Unity:1,6 Unity:1,6]
+[25/11 00:32:25 +42s] Play somado: 1s de 330s
+[25/11 00:32:25 +42s] ESCADAS: depois = antes e PASSOU (folga >= 2 cm em todo o trajeto) — colisores FICAM aplicados (decisão final do coordenador)
+[25/11 00:32:25 +42s] == ETAPA F: fechar
+[25/11 00:32:25 +42s] fechando o Unity pela janela (foi esta rodada que abriu)
+    + powershell -NoProfile -c $p=Get-Process Unity -EA SilentlyContinue | ?{ $_.MainWindowTitle -like '*PipaVerse-Unity63*' }; if($p){ $p.CloseMainWindow() | Out-Null; $p.WaitForExit(90000) | Out-Null }
+    + git -C "D:/Pipa Verse/Pipa-Verse" diff --quiet -- PipaVerse-Unity63/ProjectSettings/QualitySettings.asset || git -C "D:/Pipa Verse/Pipa-Verse" checkout -- PipaVerse-Unity63/ProjectSettings/QualitySettings.asset
+    + cmp save x save_b19/jogador_eduardo_5e2f.json

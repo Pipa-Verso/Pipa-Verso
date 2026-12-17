@@ -1,0 +1,53 @@
+  NADA aplicado no Assets (só leitura; tudo via --copia); Unity não foi aberto. ESTE BLOCO VALE SOBRE OS DE BAIXO: aplicar.py = REV8.
+  Guardadas: antes/aplicar_b18_rev7.py, antes/aplicar_b18_rev6.py, antes/aplicar_b18_rev5.py.
+  Uso: python b18/aplicar.py --conferir && python b18/aplicar.py --aplicar (exige a trava; ver o bloco BLINDAGEM logo abaixo).
+
+  1. BLINDAGEM DO aplicar.py: FEITA e testada (bloco abaixo, commit 6b7d29c96).
+
+  2. LISTA DE COLISORES PRÓXIMOS 1x POR QUADRO (rev8, em CaudaFisica.cs)
+     O QUE O C# FAZ: 1 OverlapSphereNonAlloc por cadeia por quadro (na raiz; raio = comprimento da cadeia + alcance dos vértices +
+     30 cm: contém a cadeia em qualquer pose e todos os raios osso->vértice; só quando o Solida diz que há cenário perto). Depois:
+       - raio osso->vértice: Collider.Raycast em cada colisor da lista (mesma conta do Linecast; vale para MeshCollider não convexo);
+       - esfera/cápsula livre: triagem pela caixa (bounds) dos colisores da lista; se nenhuma caixa toca, livre sem consulta de cena;
+         se alguma toca, CONSULTA DE CENA (CheckSphere/CheckCapsule). NÃO usei Collider.ClosestPoint: não vale para MeshCollider não
+         convexo (o que a cidade mais tem) e não existe "cápsula x colisor" exato por colisor sem Physics.ComputePenetration, que eu
+         não tenho como validar fora do Unity. Logo, com a fita encostada num MeshCollider grande, esferas/cápsulas continuam caras;
+       - lista cheia (48) ou CaudaFisica.usarLista = false: tudo por consulta de cena, como na rev7 (dá para comparar na cq12).
+     O teto passou a contar "consultas de cena equivalentes": cena = 1; teste por colisor = 0,16 (ESTIMATIVA: 0,3 µs / 1,9 µs; o 1,9 µs
+     é a medida do projeto no Profiler, o 0,3 µs NÃO é medido). O log da cq12 traz listas, consultas de cena e testes por colisor.
+     O QUE A SIMULAÇÃO MEDE (LISTA=1): o caso OTIMISTA — todo teste custa "0,16 x nº de colisores da lista" (na simulação os colisores
+     são caixas e a triagem por caixa é exata). O custo real do C# fica entre este e o da rev7; só a cq12 mede.
+     A penetração não depende da lista (mesma geometria): 0,00 mm em todos os quadros (linhas abaixo).
+     NÚMEROS (consultas = equivalentes), ver linhas de cada arquivo abaixo:
+       fita15_*_lista_final = configuração do aplicar.py (TETO 220 equivalentes, dobra até 8x);
+       fita13_*_t220m1 = teto 220 SEM dobrar (pior quadro <= ~260 garantido): com 1 colisor fecha (quedas no chão: 0% parados, pior
+         41 a 192); com 2–3 colisores (parede de frente, frestas) a cadeia fica PARADA 55% a 95% dos quadros, até 226 seguidos;
+       fita13_*_t130m2 = teto 130 dobrando até 2x.
+     CONCLUSÃO HONESTA: a lista baixa o custo onde há 1 colisor; com 2–3 colisores cada teste custa 2–3 vezes e o teto de 260
+     volta a estourar ou a parar a fita. O critério "pior quadro <= 260 E parados <= 2%" NÃO fecha em todos os casos.
+
+  3. OS CASOS COM FOLGA > 8 mm — MEDIDA POR TRECHO (sim/fita12_folga_por_osso*.txt, sim/fita14_folga_por_osso_rcfino30.txt)
+     RESULTADO: NÃO é pouso legítimo. Em "fita dobrada" NENHUM dos 28 trechos fica a <= 8 mm (folga 28 a 80 mm nos trechos deitados;
+     os 6 da ponta estão no ar, a 27–70 cm de altura, ainda andando ~9 cm em 0,5 s aos 4 s; aos 10 s a borda mais próxima segue a 26 mm).
+     CAUSA: o raio de colisão dos ossos da rev5 (MedirLarguras, de 23/11: meia-espessura do osso + 4 cm) vai de 41 a 180 mm, porque a
+     fita deste modelo é torcida em hélice e a "espessura" medida é igual à largura (140 mm). O osso fica a ~18 cm da superfície e os
+     vértices a 3–8 cm. A "folga no pouso" de 0,6–6,7 mm dos blocos REV7 era só o PONTO mais próximo da fita inteira (um osso de raio
+     pequeno); a maior parte do comprimento flutua 3–8 cm NA REV7 E NA REV5. Eu tinha relatado aquilo como contato: estava errado.
+     CORREÇÃO TESTADA (só na simulação, RCFINO=0,03: raio de colisão de no máximo 3 cm, a pele resolve o resto): no chão plano 24 de
+     28 trechos ficam a <= 8 mm (0 a 8 mm; os outros 4 a 30–52 mm), penetração 0,00 mm. MAS o custo estoura: 1 000 a 1 350 testes por
+     quadro; mesmo no caso otimista da lista, 58% a 97% dos quadros parados (sequência de até 231) com o teto de 220, e a fita em
+     repouso anda ~1,4 mm por quadro (tremor) porque a 4 mm da superfície nenhum osso recebe o certificado de 10 mm.
+     POR ISSO NÃO PUS O RAIO FINO NO aplicar.py: trocaria fita flutuando por fita parada/tremendo. O contato <= 8 mm em todo o
+     comprimento NÃO está entregue. O que falta para entregar: certificado de repouso (osso encostado e parado não é conferido de
+     novo) e saída de vários ossos por volta; não coube nesta retomada.
+
+  CRITÉRIOS — o que fechou e o que não fechou
+    penetração 0,00 mm em todos os quadros (quedas, frestas, paradas, quinas, quadro 0 incluído): FECHOU (cauda oculta 1 quadro nos teleportes).
+    contato <= 8 mm onde pousa: NÃO FECHOU (só o ponto mais próximo; o comprimento flutua 3–8 cm; causa e correção testada acima).
+    pior quadro <= 260 equivalentes e parados <= 2%, nunca > 2 seguidos: NÃO FECHOU em todos os casos (números nas linhas abaixo).
+    dotnet numa cópia: 0 erros (sim/compilacao_rev8.txt; a lista do Unity ainda não tinha 2 arquivos novos de outra sessão,
+      Mundo/ApoioNoChao.cs e Mundo/ChaoMundo.cs: o compilar_copia.py passou a acrescentá-los, senão dava 10 erros que não são do patch).
+    --conferir e md5 do --desfazer comparados linha a linha: sim/compilacao_rev8.txt.
+
+  O QUE SÓ O PLAY PROVA (cq12): ms real com usarLista ligada e desligada; Collider.Raycast/bounds contra as malhas de verdade;
+  quantos colisores entram na lista na cidade (se passar de 48 a lista se desliga sozinha naquele quadro).

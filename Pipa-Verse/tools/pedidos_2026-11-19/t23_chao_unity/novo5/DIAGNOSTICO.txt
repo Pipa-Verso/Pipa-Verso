@@ -1,0 +1,86 @@
+T23 novo5 — DIAGNÓSTICO da reprovação da r17 (24/11/2026, 2ª versão, depois do controle de qualidade).
+Só leitura de código e logs; nada rodou no Unity. Onde não há prova está escrito NÃO PROVADO.
+
+1) POR QUE O MORADOR LEVANTOU NO 1º CHUTE  ->  CAUSA NÃO PROVADA. Nem o teste (a) nem o patch (b/c) estão provados ou inocentados.
+
+ O que o código diz (provado por leitura):
+ - Só um lugar começa o levantar: ReacaoNpc.cs:113 (Update), quando 'espera' zera. A espera vale NO_CHAO = 1,0 s (linha 21) e só
+   começa quando o clipe reacao_cair acaba (linha 120); o clipe dura 1,5 s (reacao_cair.anim, m_StopTime 1.5000001).
+   => em tempo de JOGO, o morador levanta 2,5 s depois do soco que derruba, se nenhum golpe chegar antes.
+ - O golpe só renova a espera NO IMPACTO (Golpes.cs:252 -> ReacaoNpc.Atingir, linha 50) e só se 'clipe == CAIR && espera > 0'.
+   O impacto é ~q9 = 0,22–0,30 s de jogo depois do clique. Depois do 1º impacto o morador fica nocauteado
+   (ReacaoNpc.cs:113: 'Nocauteado -> espera = 0.25f') e não levanta mais.
+ - Outros chamadores de Atingir: Golpes.cs:274, PonteLuta.cs:120 (objeto arremessado), AtropelamentoTrafego.cs:382. O esbarrão do
+   jogador não chama mais (EsbarraoJogador.cs:41–47). Nenhum aparece nos logs, mas o log não registra chamadas de Atingir.
+
+ O que os logs dizem (relógio do EDITOR, do "ACERTOU ... reacao_cair" até o "clique 1"; timeScale 1 nesse trecho, teste linha 229):
+     r7 2,16 | r8 2,19 | r9 2,11 | r10 2,18 | r12 2,18 | r13 2,26 | r14 2,15 | r15 2,22   -> deitado nos 4 golpes
+     r16 2,57 (17,63 -> 20,20)                                                           -> deitado nos 4 golpes
+     r17 2,59 (11,39 -> 13,98)   -> levantar começou entre 14,08 (linha 23) e 14,78 (linha 25), antes do impacto (q9,2, linha 39)
+   "ao lado do tronco" -> clique: r17 1,01 s; r7–r16 0,60–0,66 s (a espera pelo mapa do teste novo4, linha 267, somou 0,38 s).
+
+ Hipótese (a) — clique tardio do teste: COMBINA com o código (2,59 s > 2,5 s) e com r7–r15, mas a r16 a DESMENTE como prova:
+   clicou aos 2,57 s e ficou deitada. Para a r16 caber em (a), o relógio do jogo teria de ter andado ≥ 0,3 s menos que o do editor
+   (Time.deltaTime é cortado em 0,333 s por quadro — TimeManager.asset; a r16 levou 0,94 s da queda ao "NO CHÃO" contra 0,63–0,80
+   das outras). O log não tem tempo por quadro nem a 'espera': NÃO PROVADO.
+
+ Hipótese (b)/(c) — o patch novo4: a única diferença de código entre a r16 e a r17. Comparado linha a linha
+ (Assets/…/ReacaoNpc.cs × novo4/trabalho/ReacaoNpc.cs: 2 trechos, nada mais):
+   (i)  [DefaultExecutionOrder(10)] na classe (trabalho linha 20). Efeito lido: ReacaoNpc.Update passa a rodar DEPOIS de
+        Golpes.Update (ordem 0) no mesmo quadro. Atingir chega pelo Golpes.Update; com a ordem 10 a renovação entra ANTES de a
+        espera ser descontada no quadro. Não achei caminho em que isso encurte a espera ou adiante o Comecar(LEVANTAR).
+        O que a ordem 10 muda em relação a OUTROS scripts (Morador, PesNoChaoNpc, LutadorGTA, CorpoAtivo) NÃO foi lido: não provado.
+   (ii) CorpoLuta.PrepararDeitado(...) chamado dentro do 'if (espera > 0f)', depois do 'espera -= dt' e antes do teste
+        'espera <= 0f' (trabalho linhas 116–120). O PrepararDeitado é estático no CorpoLuta e não recebe o ReacaoNpc; no CorpoLuta do
+        patch não há 'espera', 'Atingir', 'Comecar(', 'LEVANTAR', 'NO_CHAO', 'timeScale' nem 'deltaTime' (grep: só comentários nas
+        linhas 138, 269, 270, 330, 347, 374). Recomecar/Rebasear/Continuar só mexem em campos estáticos do mapa. graph.Evaluate é
+        o mesmo de antes. Não achei como o patch encurta a espera ou atrasa a renovação.
+   (iii) Custo: PrepararDeitado gasta ≤ 2,7 ms por quadro (r17 linha 19). Não consome 'quadros' da espera (a espera desconta
+        Time.deltaTime, não conta quadros).
+   Conclusão honesta: pela leitura NÃO encontrei mecanismo do patch; isso não é prova de inocência. O patch NÃO está derrubado.
+
+ Como a r18 separa as duas (ver item 4): o teste passa a clicar por tempo de JOGO lido do próprio ReacaoNpc (2,15 s desde o soco
+ que derruba, como r7–r15) e grava a 'espera' que resta no clique. Com o patch aplicado:
+   - morador deitado nos 4 golpes  -> a r17 foi o clique tardio do teste (a);
+   - levantar com clique aos 2,15 s e espera > 0,3 s no log -> é o patch (b/c): desfazer e investigar a ordem de execução.
+
+2) "[golpe DEPOIS da reação]" e PREPARO de 19–20 ms
+ - O "preparo ... maior 19,8 ms/quadro" dos golpes 2–4 NÃO é o preparo por quadro: é o próprio caminho 2. MontarNoGolpe chama
+   Recomecar (zera PreparoQuadros/PreparoMsMax) e Continuar(∞) duas vezes; Continuar soma PreparoQuadros++ e PreparoMsMax
+   (novo4/trabalho/CorpoLuta.cs, MontarNoGolpe/Continuar). "2 quadros, 19,8 ms" = as 2 chamadas dentro do golpe. O preparo por
+   quadro do 1º golpe foi 12 quadros, maior 2,7 ms (0,7 acima do teto: uma malha assada não é interrompida no meio).
+ - Mapa refeito nos golpes 2–4: o morador estava em reacao_levantar. O ReacaoNpc só chama PrepararDeitado com clipe == CAIR e a
+   pose em relação ao quadril muda a cada quadro -> MapaDeitado falso -> caminho 2. Além disso o teste apaga o dono do mapa
+   depois de cada golpe ("caminho 2 forçado": prepDe = null, teste linha 258).
+ - "teve de medir de novo: sim" nos 4: erro do TESTE novo4 — 'mediu' passou a ser calculado depois da chamada forçada (linha 258),
+   que sempre mede. Na r16 era calculado logo depois da 1ª chamada.
+ - "[golpe DEPOIS da reação no mesmo quadro]" (Conferido: confQuadro == Time.frameCount): o teste chama g.Chutar() de
+   EditorApplication.update (fora do laço do jogo; Time.frameCount ainda é o do quadro que acabou) -> no golpe 1 o PrepararDeitado
+   desse quadro já tinha rodado. Golpes 3 e 4 (morador levantando, sem PrepararDeitado): caminho exato NÃO PROVADO.
+
+3) FOLGAS RUINS: vêm do corpo se mexendo (morador levantando); erro próprio do patch não aparece no log, mas NÃO está descartado.
+ - Golpe 1: passo calculado no clique com o morador ainda deitado, caminho 1, folga prevista 3,3 mm (r17 linha 25) × 3,4 mm na r16.
+   Depois o corpo se mexe: morador×chão 8,9 -> 14,8 -> -5,8 -> -4,9 -> +1,8 mm (linhas 25–48); os 13,5 mm dentro aparecem no
+   q10,2, no quadro em que o corpo sobe 6,7 mm (linha 47 -> 48).
+ - Golpes 2–4: morador levantando o tempo todo ("passo parou: recuou_20mm/recuou_10mm", "folga malha×chão NaN", linhas 82 e 109).
+ - Nenhuma linha "golpe REAL" traz ", pé levado ao referencial do mapa" (linhas 21, 56, 81, 108): esse trecho do patch não rodou
+   na r17 — nem acusado nem inocentado. Só o Play com o morador deitado prova as folgas.
+
+4) O GANHO DO 1º GOLPE COM O CLIQUE CEDO NÃO ESTÁ GARANTIDO
+ - Na r17 o mapa NÃO estava pronto dos 2,18 s (13,57, fim do assentar) até os 2,59 s (13,98): o teste conferia a cada passo e só
+   clicou quando ficou pronto. No clique o mapa tinha 13 quadros de vida ("tremedeira até aqui ... em 13 quadros", linha 21) e
+   12 de preparo (linha 19). O preparo só pode começar quando a queda acaba (1,5 s): a pose final não existe antes disso.
+ - Por que demorou até 2,59 s: NÃO PROVADO. Duas leituras: (A) o editor rodava a ~12 quadros/s e 13 quadros levaram ~1,1 s
+   (o teto era por QUADRO, não por tempo); (B) o preparo recomeçou tarde (pose mudou > 1 mm em relação ao quadril).
+ - O que o novo5 faz: teto do preparo proporcional ao tempo do quadro — max(2 ms, 12 % do quadro), nunca mais que 8 ms
+   (CorpoLuta.PREPARO_FRACAO = 0,12 e PREPARO_MS_TETO = 8). A 60 quadros/s é IGUAL ao novo4 (2 ms); em quadro longo o mapa
+   fica pronto em menos quadros. Isto MUDA o "teto de 2 ms por quadro" combinado: PREPARO_FRACAO = 0 devolve o teto fixo.
+   Resolve a leitura (A); não resolve a (B).
+ - O teste do novo5 grava no clique: s de jogo desde a queda, espera que resta, quadros/s, se o mapa estava pronto, quadros de
+   preparo e maior ms. Se o 1º golpe sair pelo caminho 2, esses números dizem qual das duas leituras vale.
+ - Começar o preparo DURANTE a queda não dá: o corpo ainda está mudando de pose e a correção do deitado (PesNoChaoNpc) só entra
+   no fim. Alternativa para um novo6, se a r18 mostrar que não deu tempo: guardar o mapa por modelo de morador na pose final do
+   clipe (a pose relativa ao quadril é a mesma em toda queda) — mudança maior, só com ordem.
+
+ Regra de hoje do jogo, fora da T23: o morador fica só 1,0 s deitado; quem clica depois de ~2,25 s da queda chuta um morador
+ que pode levantar no meio do golpe. Mudar NO_CHAO é decisão de design.

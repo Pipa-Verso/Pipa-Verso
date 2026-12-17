@@ -1,0 +1,41 @@
+T26 b30 — O QUE A MEDIDA DE 25/11 06:42 (b25_fita/t26_molduras_custo.cs) PROVA E NÃO PROVA — 25/11/2026
+Fonte: rodada_b25_resultados/molduras_custo_quadros.csv (459 quadros). Números completos: analise_numeros.txt (python analise.py).
+
+CONCLUSÃO EM 3 LINHAS
+1. PROVADO: as consultas custam mais com moldura — +0,060 ms/quadro para 400 consultas todas miradas em moldura (IC 95 % 0,045 a
+   0,072; mesmo sinal nos 3 pares: +0,055, +0,091, +0,064) = 0,00015 ms por consulta. Sozinho isso é 5 vezes menor que o limite 0,3.
+2. NÃO PROVADO: o custo de SIMULAÇÃO. O "−0,097" do relatório não é efeito das molduras: é a fase B2 (SEM), que ficou 0,37 ms mais
+   pesada que a B1 (SEM) por outro motivo. No único par com as mesmas cenas (A1−B1, 30 x 30) a simulação deu +0,039 ms/quadro
+   (IC −0,047 a +0,093) e o total +0,095 (IC −0,006 a +0,153): abaixo de 0,3, mas é UM par só, sem repetição.
+3. LOGO: a medida de hoje não reprova as molduras (nenhum número chega perto de +0,3) e também não as aprova (o resultado troca de
+   sinal conforme o par: +0,095, +0,198, −0,202). O "DENTRO do limite" de hoje vale como indício, não como prova.
+
+DE ONDE VEM O RUÍDO (0,408 no relatório)
+a) NÃO vem de picos isolados na física. Há 5 quadros longos (440 ms no 1º quadro de A1, 445 ms no 1º de A2, 375 + 131 ms no meio de
+   A2, 177 ms em B1): eles estragam a MÉDIA do quadro inteiro (A2 49,7 -> 42,0 ms sem eles), mas mexem só 0,004 a 0,017 ms na física.
+   Os dois de 440 ms caem no 1º quadro medido das duas fases COM: o assentamento de 0,4 s não bastou para tirá-los.
+b) NÃO vem de fase "quente": os 20 primeiros quadros de cada fase são só um pouco mais caros que o resto (física +0,07 a +0,18 ms em
+   A1, igual nas 4 fases); 1ª metade e 2ª metade de cada fase batem (diferença <= 0,05 ms).
+c) VEM de um DEGRAU entre A2 e B2, junto com a troca de cenas (30, 30, 32, 33): em B2 o quadro mediano sobe de 37–38 ms para
+   47,5 ms e a física por quadro de 0,80–0,88 para 1,18 ms (mediana). Mesma condição, repetição 2 − repetição 1: COM (A2−A1)
+   +0,068 ms; SEM (B2−B1) +0,373 ms. O ruído 0,372 da simulação É essa diferença B2−B1. Como B2 é a fase SEM, o degrau entra
+   inteiro contra as molduras e inverte o sinal da conta.
+d) AMPLIFICADOR: no editor o quadro dura ~40 ms, ou seja 2,4 a 2,9 passos de física por quadro, e a física por quadro acompanha o
+   tamanho do quadro (correlação 0,45 a 0,65). Quando o quadro alonga (B2), entram mais passos no quadro e a física "por quadro"
+   sobe mesmo sem custar mais por passo. Por PASSO: A1 0,352, B1 0,357, A2 0,331, B2 0,421 ms — as 3 primeiras fases batem em
+   0,03 ms; só a B2 destoa (ou seja, em B2 cada passo também ficou mais caro: é cena nova, não é só o tamanho do quadro).
+e) A conta COM − SEM de fases juntas (A1+A2) − (B1+B2) não cancela deriva: com ordem A,B,A,B toda piora ao longo do tempo cai mais
+   do lado SEM. O bootstrap dos quadros dá um intervalo estreito e ENGANOSO para essa conta (simulação −0,097, IC −0,188 a −0,034):
+   ele mede o ruído entre quadros, não o degrau entre fases. Mediana no lugar de média não resolve (−0,091): o problema é de
+   desenho da medida (2 repetições, fases longas, streaming solto), não de estatística dos quadros.
+
+O QUE DÁ PARA AFIRMAR COM HONESTIDADE
+- Consultas: +0,06 ms por 400 consultas miradas em moldura (provado, repetido).
+- Simulação: desconhecido dentro de ± 0,3 ms; melhor estimativa (par limpo A1−B1) +0,04 ms/quadro, por passo −0,005 ms.
+- Total: melhor estimativa +0,10 ms/quadro (IC −0,01 a +0,15), de um par só. Não é conclusivo.
+
+O QUE A MEDIDA NOVA (t26_molduras_custo2.cs) FAZ PARA FECHAR
+- trava o streaming (espera 3 s parado, desliga o StreamingSetores durante a medida, descarta e repete o par se alguma cena mudar);
+- 8 pares curtos ABBA (a deriva entra com sinal trocado em pares vizinhos) e uma diferença por par; mediana e intervalo dos 8;
+- simulação por PASSO fixo (tira o efeito do tamanho do quadro) convertida para ms/quadro na taxa medida e a 60 qps;
+- só diz CONCLUSIVO com >= 6 pares válidos e meia-largura do intervalo < 0,1 ms.

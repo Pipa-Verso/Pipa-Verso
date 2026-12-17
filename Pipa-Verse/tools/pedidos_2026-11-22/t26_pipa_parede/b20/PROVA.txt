@@ -1,0 +1,104 @@
+T26 b20 — PROVA (24/11/2026, fora do Unity; Unity NÃO aberto por nós; nada gravado em Assets, nas cenas, em tools/ue nem na trava)
+Detalhe automático: b20/compilacao.txt (compilar.py, 16:37). Contagem no disco: b20/guarnicoes_contagem_disco.txt (16:33).
+
+======================================================================
+0. O QUE FOI PROVADO E O QUE NÃO FOI
+----------------------------------------------------------------------
+  PROVADO (fora do Unity):
+   - no disco há HOJE 454 MeshCollider nossos em 454 Guarnicao_*_janela, 16 cenas Perto_* (todas YAML de texto, nenhuma binária);
+     todos no filho LOD2, malha = a do MeshFilter do mesmo objeto; 0 outros colisores dentro das guarnições; nenhuma guarnição fora
+     das 16 cenas da lista (863 cenas Perto_* lidas); a cópia cenas_D_depois_2026-11-24 dá os mesmos 454 e os mesmos md5;
+   - camada: os 454 LOD2 estão na camada 0, igual ao LOD0 e à guarnição -> desfazer NÃO precisa mexer em camada;
+   - os 7 scripts C# compilam com 0 erros (csc do editor 6000.3.25f1, lista do Unity em Library/Bee), 16:37:26 a 16:37:33;
+   - lote.py: aplicar -> desfazer devolve md5 igual (sobre o teste atual f41e98c6 e sobre o teste com b19 76239a08); recusa sem modo,
+     com 2 modos, com erro de digitação, 2ª aplicação e com trava de outro dono.
+  NÃO PROVADO (precisa do Unity, na nossa vez):
+   - NENHUM script b20 rodou no Unity: o desfazer nunca removeu nada; memoria_play e play_leve nunca rodaram; o lote nunca rodou em Play;
+   - que o rs.sh (run_script, com lista de referências própria) aceita o DllImport de kernel32 usado para ler a memória do processo
+     (compilou no csc; se o run_script recusar, sobra o Profiler: trocar B20MemMb/Processo);
+   - quanto o Play da Vila ocupa parado, e se o "play leve" baixa a memória (item 4): só medindo.
+  ATENÇÃO: outra sessão (P05) estava com o Unity aberto às 16:3x e pode gravar cenas Perto_*: rodar contar_disco.py de novo antes do desfazer.
+
+======================================================================
+1. DESFAZER O COLISOR DAS GUARNIÇÕES (D)
+----------------------------------------------------------------------
+  Revisão dos dois do b19 (t26_guarnicoes_colisor_desfazer.cs = só conta; _desfazer_aplicar.cs = remove): COMPILAM (0 erros, 16:37:32
+  e 16:37:33) e a regra de "nosso" está certa. Defeitos para esta máquina: abrem as 863 cenas Perto_* do projeto uma a uma (o
+  _aplicar viu 864) sem soltar memória entre elas; não dão ANTES/DEPOIS por cena; salvariam uma cena que outra sessão deixou aberta
+  com alteração; mexem na camada sem necessidade (é 0 = 0 nas 454). Por isso a versão final é a do b20:
+    b20/t26_guarnicoes_colisor_contar.cs     só conta (não exige trava, nada gravado)  -> b20/guarnicoes_contar_saida.txt
+    b20/t26_guarnicoes_colisor_desfazer.cs   remove e salva (exige trava T26/RODADA)   -> b20/guarnicoes_desfazer_saida.txt
+  Só as 16 cenas da lista, uma por vez (Additive -> conta -> remove -> reconta -> salva -> fecha -> UnloadUnusedAssetsImmediate + GC).
+  O _aplicar não marcou os objetos (sem tag/nome/componente): a identificação é MeshCollider no objeto do MeshFilter LOD2 (sem LOD2,
+  LOD0) da própria Guarnicao_*_janela, com sharedMesh = a malha desse MeshFilter. Qualquer outro colisor fica e é listado.
+  ORDEM (fora do Play, Unity aberto, trava em nosso nome):
+    a) python tools/pedidos_2026-11-22/t26_pipa_parede/b20/contar_disco.py                      (esperado TOTAL ... NOSSOS 454)
+    b) bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/t26_guarnicoes_colisor_contar.cs" 600      (ANTES 454)
+    c) bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/t26_guarnicoes_colisor_desfazer.cs" 600    (454 -> 0, 16 cenas salvas, "OK")
+    d) python .../b20/contar_disco.py --saida "D:\Pipa Verse\Pipa-Verse\tools\pedidos_2026-11-22\t26_pipa_parede\b20\guarnicoes_contagem_disco_depois.txt"   (NOSSOS 0: prova independente)
+  Se parar no meio: rodar c) de novo (cena já limpa conta 0 e não é salva). Refazer o D = b19/t26_guarnicoes_colisor_aplicar.cs.
+  Não é volta byte a byte: o Unity regrava a cena ao salvar (não há cópia de ANTES do D); o que se prova é 0 colisores nossos.
+
+======================================================================
+2. CONTAGEM FORA DO UNITY (contar_disco.py, só leitura)
+----------------------------------------------------------------------
+  Dá: as cenas .unity são YAML de texto. 16:33:15: 863 cenas Perto_* lidas; 16 com guarnição; 454 guarnições; 454 MeshCollider nossos
+  (41+32+63+7+40+18+27+4+51+24+35+4+41+26+38+3, igual à saída do _aplicar); 0 outros. Cópia cenas_D_depois: idem (guarnicoes_contagem_copia.txt).
+
+======================================================================
+3. MEMÓRIA DO PLAY PARADO (t26_memoria_play.cs): só lê
+----------------------------------------------------------------------
+  Em Play, cidade carregada, jogador parado, ANTES de qualquer teste:
+    bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-22/t26_pipa_parede/b20/t26_memoria_play.cs" 30
+  Volta na hora; 31 linhas (a cada 2 s, 60 s) em b20/memoria_play.txt, gravadas uma a uma: processo (working set/privado), nativo
+  alocado/reservado, gerenciado usado/heap, vídeo, nº e nomes das cenas (Perto/Medio/Longe), posição do jogador; RESUMO com o
+  quanto cresceu parado. Compilado 16:37:30, 0 erros.
+
+======================================================================
+4. TESTE EM LOTES E DE ONDE VEM A MEMÓRIA
+----------------------------------------------------------------------
+  4.1 Como os casos são escolhidos (t26_teste.cs com b19 laco,fita, md5 76239a08; linhas dessa versão):
+    - ARG só dá o nome da rodada, "ir x z" e "tijolo" (:56, :67, :74). NÃO existe argumento de subconjunto.
+    - AcharParedes(posição do jogador) escolhe até 4 paredes (:151); por parede 3 tipos (C, M, V) x 4 ângulos (0, 45, -45, desc) =
+      até 48; cai o caso com algo no caminho (:106) -> 47. TODAS as pipas são criadas de uma vez (:109 Criar) e simuladas juntas (:305).
+  4.2 Patch do lote: b20/lote.py (5 trechos; --conferir/--aplicar com trava/--desfazer/--copia; sem modo não grava). Arquivo
+    tools/.t26_lote.txt: "w0_M45 w2_V0 w1_M0 w1_Mdesc teto=6500" | "M teto=6500" | "w1" | "*". Ids iguais aos da rodada completa
+    (a posição de cada caso não muda). Acima do teto: não começa (e sai do Play) ou, no meio, grava log/csv do que mediu e sai do Play.
+    ORDEM: b19/aplicar.py --aplicar --partes laco,fita ; b20/lote.py --aplicar ; ... ; b20/lote.py --desfazer ; b19 --desfazer.
+    Compilado sobre b19 laco,fita + corpo: 0 erros 16:37:28 (md5 do teste com lote 6cca37c4).
+  4.3 A memória é da CIDADE, não dos casos. Evidência:
+    - RODADA_b19_andamento.txt (última linha, 16:30): o Unity passou de 6,5 GB às 16:19:19 e às 16:26:43; o teste só foi iniciado
+      às 16:20 e às 16:27 (linhas das 16:20 e 16:27). Coordenador: 4,2 GB fora do Play -> 6,6 a 6,8 GB em <1 min -> 10,5 a 10,9 GB em 2 min.
+    - b18 (RODADA_b18_andamento.txt 13:53 a 14:17): as mesmas 47 pipas rodaram 2 passadas inteiras sem alerta.
+    O que o teste cria por caso (pequeno, e é destruído): 1 Pipa (:156; Destruir em :364 e :424 -> Pipa.cs:1482 Object.Destroy);
+    1 malha por laço medido, destruída na hora (:278/:286). O que pesa DENTRO do teste, sem crescer com o nº de casos de forma
+    garantida: Medir() monta MeshCollider temporário em toda malha desenhada a 7 m da pipa (:400 -> :199 a :213, até 300 mil vértices
+    cada, inclusive a malha juntada do static batching) e destrói (:225); a lista de todos os MeshRenderer da cidade fica guardada
+    (:201). Se o cozimento desses colisores devolve a memória NÃO foi medido: o lote + memoria_play medem (rodar 1 caso e 12 casos).
+    "ir x z" (:67 a :72) teleporta: o streaming carrega as cenas do lugar novo e solta as antigas depois de 4 s (StreamingSetores.cs:51).
+  4.4 O que entra na cidade (Scripts/Mundo/StreamingSetores.cs) e o que dá para reduzir SEM mudar o jogo:
+    - célula do jogador + 8 vizinhas no PERTO (:75 Anel = 50 m) e MÉDIO em volta de 80 m (:47 MEDIO_VOLTA): constantes, não reduz;
+    - PERTO no campo de visão 50/60/75 m (:35), MÉDIO 110/150/170 m (:37) por nível Baixa/Média/Alta; nível padrão 1 (:66);
+    - anel LONGE até o corte da câmera (:78 Alcance): NÃO existe no nível 0 (:43 SemLonge; :45 NivelEf);
+    - Nivel é público (:56) e o JogoDemo.Qualidade o repõe (JogoDemo.cs:293); precedente de teste: tools/ue/rs/nevoa_prova.cs:40;
+    - trânsito: TrafegoCidade.Quantidade 28 / alvoPerto 14 (TrafegoCidade.cs:53, :75); máquina fraca 20/10 (:607), perfil mínimo 12/8 (:609);
+    - perfil mínimo = RAM <= 6144 MB ou vídeo <= 1024 MB (OrcamentoVideo.cs:24, :33), com "-ram N"/"-vram N" de teste (:28 a :31):
+      abrir o editor com "-ram 6000" poria streaming no nível 0 e trânsito 12/8 desde a entrada. NÃO conferi se o Decidir() lê a
+      linha de comando também no editor: conferir antes de contar com isso.
+    MODO LEVE PROPOSTO (b20/t26_play_leve.cs, 0 erros 16:37:31, NUNCA RODOU): em Play, depois de entrar na cidade:
+      Nivel = 0 (sem longe, visão 50, médio 110) e desliga MultidaoCidade, MultidaoGenies e TrafegoCidade (não destrói o que já criaram).
+    SE CABE EM 6,5 GB: NÃO SEI. O pico é na ENTRADA (antes de o play_leve poder agir); o play_leve só reduz o que vem depois.
+    Medir nesta ordem, com vigia pronto para parar o Play: entrar -> t26_memoria_play (60 s) -> t26_play_leve -> t26_memoria_play.
+    Se parado já passa de 6,5 GB mesmo leve, o teste da rabiola não cabe na cidade: precisa de cena de teste só com o quarteirão
+    (decisão do coordenador/Eduardo; não preparado aqui).
+
+======================================================================
+5. ORDEM DE USO NA PRÓXIMA VEZ
+----------------------------------------------------------------------
+  1. python b20/contar_disco.py                              (fora do Unity; confirma 454 hoje)
+  2. decidir: manter o D para o teste, ou desfazer já (item 1 a-d)
+  3. Play + db_entrar_cidade + db_modo_livre; b20/t26_memoria_play.cs; b20/t26_play_leve.cs; b20/t26_memoria_play.cs de novo
+  4. só se couber: b19 aplicar laco,fita; b20/lote.py --aplicar; gravar "w0_M45 w2_V0 w1_M0 w1_Mdesc teto=6500" em tools/.t26_lote.txt;
+     bash tools/pedidos_2026-11-22/t26_pipa_parede/rodar.sh "ir 4.84 52.04"; rodar.sh b20_lote1 180; depois "M teto=6500" etc.
+  5. no fim: apagar tools/.t26_lote.txt; b20/lote.py --desfazer; b19 --desfazer; desfazer o D se não for aprovado.
+  Compilar de novo: [ ! -e "D:/Pipa Verse/Pipa-Verse/tools/.PARAR_MEMORIA" ] && python b20/compilar.py

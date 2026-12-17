@@ -1,0 +1,30 @@
+T26 b32 — compilação e prova do aplicador da COLETA (compilar.py) em 25/11/2026 08:41:40
+projeto: CaudaFisica.cs md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5
+projeto: Pipa.cs md5 04a0b93b36377762f09a7291d2254589
+projeto: PipaParede.cs md5 37c93f2bf18241a9fbf57058715fc782
+projeto: t26_teste.cs md5 d35f157f31c65a0fb646fc325f1b2ffa
+
+1. coleta_aplicar.py em cópia
+  OK    coleta_aplicar.py (sem argumento) -> código 2, só mostra o uso
+  OK    coleta_aplicar.py --aplcar -> código 2, só mostra o uso
+  OK    coleta_aplicar.py --aplicar --conferir -> código 2, só mostra o uso
+  OK    dono.txt de outro dono: --aplicar RECUSADO (código 3), arquivo intacto
+  OK    cópia C:\Users\USURIO~2\AppData\Local\Temp\t26_b19_iqegxs74, dono.txt "RODADA_b32 T26": --conferir 0; --aplicar 0 -> teste md5 c3572bbb47eac1212b1cae196de0515a (era d35f157f31c65a0fb646fc325f1b2ffa)
+  OK    CaudaFisica.cs da cópia continua o ORIGINAL (md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5): a coleta não mexe no jogo
+  OK    2º --aplicar RECUSADO (código 3), arquivo intacto
+
+2. coleta -> lote + COMPILAÇÃO fora do Unity (csc do editor 6000.3.25f1)
+  OK    por cima da coleta: b20/lote.py --aplicar (0), sem fotos; teste md5 54879f5dd25c333ce5f5e20a45045b98
+  Assembly-CSharp: 527 arquivos .cs
+  OK     Assembly-CSharp [jogo ORIGINAL: Pipa, PipaParede e CaudaFisica do projeto]: 0 erros (código de saída 0) às 08:41:44
+  OK     t26_teste.cs [coleta b32 + lote]: 0 erros (código de saída 0) às 08:41:45
+
+3. desfazer
+  OK    desfazer lote (0): teste com o md5 da coleta
+  OK    desfazer coleta (0)
+  OK    CaudaFisica.cs de volta: md5 f93e3085d8fc8dc0fdf36a1a0d1e83a5 = o do começo da cópia
+  OK    Pipa.cs de volta: md5 04a0b93b36377762f09a7291d2254589 = o do começo da cópia
+  OK    PipaParede.cs de volta: md5 37c93f2bf18241a9fbf57058715fc782 = o do começo da cópia
+  OK    t26_teste.cs de volta: md5 d35f157f31c65a0fb646fc325f1b2ffa = o do começo da cópia
+
+RESULTADO: TUDO OK

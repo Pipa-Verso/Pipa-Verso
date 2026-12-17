@@ -1,0 +1,14 @@
+  NADA aplicado no Assets; Unity não foi aberto. Estes são os números da 1ª variante da rev6 ("rev6b": cápsula por osso + pose de
+  partida refeita SEMPRE que alguma cápsula encosta + cauda oculta sem prova). FOI SUBSTITUÍDA pela rev6c (bloco acima, quando sair).
+  ms = consultas × 1,9 µs. O 1,9 µs é a medida do projeto (Profiler: 133 ms / 70 812 Physics.Raycast); fora do Unity não dá para
+  medir o custo por consulta. O ms real por quadro sai no log da cq12 (Stopwatch em volta da conferência).
+  O QUE FICOU BOM: nas quedas, 0,00 mm em todos os quadros (0 incluído), média 35–95 consultas, pior quadro depois do 0: 48–112
+  (rev5: média 195, pior 522), 0 quadros parados.
+  O QUE FICOU FORA DO ALVO (dito às claras):
+   - quadro 0 das quedas: até 382 consultas (0,73 ms) > 260.
+   - frestas, teleporte para dentro (10 e 15 cm) E "fresta 10 cm entre 2 muros, cai nela": pior 364–405 consultas (0,69–0,77 ms) > 260;
+     119 voltas à pose limpa em 240 quadros (49,6% parados, 1 quadro sim 1 não) > 2%; 120 quadros no teto.
+   - DEFEITO da variante: a pose de partida era refeita mesmo quando estava limpa (bastava a cápsula da raiz estar a < 18 cm de algo),
+     por isso casos diferentes saíram com números iguais (as quedas perderam a pose inicial de cada caso). Corrigido na rev6c: a pose
+     de partida só é refeita se a conferência de todo quadro acha vértice dentro.
+  As 3 rodadas não terminaram com linha de TOTAL quando este bloco foi gravado (casos listados = os que já tinham saído).

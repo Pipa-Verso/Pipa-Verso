@@ -1,0 +1,66 @@
+T26 b25 — CUSTO DE FÍSICA DAS MOLDURAS DE JANELA (MeshCollider LOD2) — 25/11/2026 06:42:23 — medição completa
+jogador (4.840,-0.080,52.040); cenas carregadas no fim 33; Physics.simulationMode FixedUpdate; fixedDeltaTime 0.017 s; timeScale 1.000; fases de 5.000 s (+0.400 s de assentamento fora da medida)
+MOLDURAS: guarnições de janela carregadas 313; com MeshCollider nosso 313 (malha igual à do filtro em 313); ligados no início 313; DESLIGADAS na fase B1 313, na B2 313; religadas no fim 313; ligados depois de restaurar 313 (destruídos por descarga de setor 0); outros colisores dentro das guarnições (não tocados) 0; religados de uma chamada anterior 0
+RESTAURADO: sim (ligados 313 + destruídos 0 x 313 no início)
+CONSULTAS por quadro: 200 Physics.Raycast (2.500 m, de 2.000 m de fora para o centro) + 200 Physics.CheckSphere (raio 0.050 m), máscara Tri.MascaraCenario, pontos fixos em volta de: Guarnicao_G107_janela [Perto_0_0] a 13.354 m, 48 triângulos; Guarnicao_G107_janela [Perto_0_0] a 14.625 m, 48 triângulos; Guarnicao_G107_janela [Perto_0_0] a 15.573 m, 48 triângulos
+
+fase; estado; quadros; colisores ligados; destruídos; cenas; raios que acertam (de 200); raios cujo 1º acerto é moldura; esferas que tocam (de 200)
+A1; COM; 123; 313; 0; 30; 198; 14; 139
+B1; SEM; 126; 0; 0; 30; 186; 0; 77
+A2; COM; 107; 313; 0; 32; 198; 14; 139
+B2; SEM; 103; 0; 0; 33; 186; 0; 77
+
+medida (ms por quadro); fase; média; p95; pior
+quadro; A1 COM; 43.106; 53.415; 440.435
+quadro; B1 SEM; 39.832; 52.123; 177.236
+quadro; A2 COM; 49.728; 66.213; 445.292
+quadro; B2 SEM; 48.512; 60.596; 87.204
+quadro; COM (A1+A2); 46.187; 62.707; 445.292
+quadro; SEM (B1+B2); 43.736; 58.180; 177.236
+Physics.Simulate; A1 COM; 0.551; 0.769; 1.923
+Physics.Simulate; B1 SEM; 0.516; 0.731; 0.975
+Physics.Simulate; A2 COM; 0.596; 0.990; 1.314
+Physics.Simulate; B2 SEM; 0.758; 1.075; 1.274
+Physics.Simulate; COM (A1+A2); 0.572; 0.909; 1.923
+Physics.Simulate; SEM (B1+B2); 0.625; 0.975; 1.274
+Physics.Processing; MARCADOR INVÁLIDO neste editor (sem medida)
+Physics.FetchResults; A1 COM; 0.000; 0.000; 0.000
+Physics.FetchResults; B1 SEM; 0.000; 0.000; 0.000
+Physics.FetchResults; A2 COM; 0.000; 0.000; 0.000
+Physics.FetchResults; B2 SEM; 0.000; 0.000; 0.000
+Physics.FetchResults; COM (A1+A2); 0.000; 0.000; 0.000
+Physics.FetchResults; SEM (B1+B2); 0.000; 0.000; 0.000
+Physics.FetchResults; ATENÇÃO: sempre 0 — o marcador não teve amostra (nome diferente nesta versão, ou a física não rodou)
+FixedUpdate.PhysicsFixedUpdate; A1 COM; 0.892; 1.161; 2.464
+FixedUpdate.PhysicsFixedUpdate; B1 SEM; 0.852; 1.143; 1.419
+FixedUpdate.PhysicsFixedUpdate; A2 COM; 0.960; 1.548; 1.987
+FixedUpdate.PhysicsFixedUpdate; B2 SEM; 1.225; 1.694; 1.995
+FixedUpdate.PhysicsFixedUpdate; COM (A1+A2); 0.923; 1.444; 2.464
+FixedUpdate.PhysicsFixedUpdate; SEM (B1+B2); 1.020; 1.598; 1.995
+200 Raycast; A1 COM; 0.376; 0.476; 0.609
+200 Raycast; B1 SEM; 0.338; 0.369; 0.464
+200 Raycast; A2 COM; 0.400; 0.556; 0.620
+200 Raycast; B2 SEM; 0.361; 0.505; 0.548
+200 Raycast; COM (A1+A2); 0.387; 0.529; 0.620
+200 Raycast; SEM (B1+B2); 0.348; 0.462; 0.548
+200 CheckSphere; A1 COM; 0.174; 0.197; 0.309
+200 CheckSphere; B1 SEM; 0.157; 0.162; 0.239
+200 CheckSphere; A2 COM; 0.186; 0.275; 0.308
+200 CheckSphere; B2 SEM; 0.161; 0.238; 0.257
+200 CheckSphere; COM (A1+A2); 0.180; 0.257; 0.309
+200 CheckSphere; SEM (B1+B2); 0.159; 0.217; 0.257
+consultas (400); A1 COM; 0.551; 0.644; 0.918
+consultas (400); B1 SEM; 0.495; 0.525; 0.700
+consultas (400); A2 COM; 0.586; 0.839; 0.905
+consultas (400); B2 SEM; 0.522; 0.713; 0.804
+consultas (400); COM (A1+A2); 0.567; 0.778; 0.918
+consultas (400); SEM (B1+B2); 0.508; 0.673; 0.804
+
+DIFERENÇA (com − sem) quadro: média 2.451 ms/quadro; p95 4.527; ruído entre repetições (A1−A2, B1−B2) 8.680 — DENTRO DO RUÍDO
+DIFERENÇA (com − sem) Physics.Simulate: média -0.053 ms/quadro; p95 -0.065; ruído entre repetições (A1−A2, B1−B2) 0.242 — DENTRO DO RUÍDO
+DIFERENÇA (com − sem) Physics.FetchResults: média 0.000 ms/quadro; p95 0.000; ruído entre repetições (A1−A2, B1−B2) 0.000 — DENTRO DO RUÍDO
+DIFERENÇA (com − sem) FixedUpdate.PhysicsFixedUpdate: média -0.097 ms/quadro; p95 -0.153; ruído entre repetições (A1−A2, B1−B2) 0.372 — DENTRO DO RUÍDO
+DIFERENÇA (com − sem) 200 Raycast: média 0.039 ms/quadro; p95 0.067; ruído entre repetições (A1−A2, B1−B2) 0.024
+DIFERENÇA (com − sem) 200 CheckSphere: média 0.021 ms/quadro; p95 0.041; ruído entre repetições (A1−A2, B1−B2) 0.011
+DIFERENÇA (com − sem) consultas (400): média 0.060 ms/quadro; p95 0.105; ruído entre repetições (A1−A2, B1−B2) 0.035
+CUSTO DAS MOLDURAS: -0.037 ms/quadro (limite 0,3) — DENTRO do limite = simulação (FixedUpdate.PhysicsFixedUpdate) -0.097 + consultas (400 por quadro, todas miradas em moldura) 0.060; ruído 0.408; 313 molduras ligadas na Vila, 313 desligadas na fase SEM | o número de cenas mudou entre as fases (streaming): comparar com cuidado

@@ -1,0 +1,112 @@
+T26 b27_escada_topo — PROVA (25/11/2026 00:55, fora do Unity; Unity NÃO aberto por mim; nada gravado em Assets, cenas, ProjectSettings
+nem tools/ue/rs; trava não tocada (é da P04); b21/, b25_fita/ e b26_escada/ intactas — só LIDAS; nenhum processo parado.
+NENHUM script desta pasta rodou no Unity: só compilação em cópia, bash -n, --seco e o critério rodado em logs antigos.)
+
+1. PROVA DA RABIOLA NA ESCADA 4027 (o que o b26 não mede)
+   bash tools/pedidos_2026-11-22/t26_pipa_parede/b27_escada_topo/rodada_b27.sh            [--seco] [--lote "..."] [--sem-mirado]
+   Trava: tools/.trava_unity/dono.txt contendo RODADA_b27. TETO_TOTAL 300 s, TETO_PLAY 240 s. Etapas R + F.
+   Exige (senão para sem abrir nada): colisores das escadas JÁ no disco (>= 1 cena com T26_ColisorEscada: do b26 ou da variante);
+   tools/ue/rs/t26_teste.cs = d35f157f… (o com o laço); save 5e2f; sem .PARAR_MEMORIA/.janela_blender; livre > 6,5 GB.
+   O que faz: lote.py (b20) -> fotos.py (b23) -> mirado.py (b27) por cima do teste ATUAL (só tools/ue/rs/t26_teste.cs, pelos
+   aplicadores; não precisa fechar o Unity: nada vai a Assets) ; tools/.t26_lote.txt = "w1 teto=13000" ; tools/.t26_mirado.txt = "4027" ;
+   abre o Unity (ou usa o aberto), Play sem gravar, Vila (ir 4.84 52.04), play leve, teste "b27" ; sai do Play ; criterio.py ;
+   F: desfaz mirado -> fotos -> lote, esvazia os dois .txt, confere md5 do teste = d35f157f…, QualitySettings, save; fecha o Unity
+   só se foi ela que abriu. Saídas: rodada_b27_resultados/b27_log.txt, b27_casos.csv, criterio.txt ; RODADA_b27_andamento.txt ;
+   fotos b21_b27_rabiola_<caso>_geral/_perto.png em production/qa/evidence/pedidos_2026-11-22/t26_pipa_parede/.
+
+   QUAL PAREDE: w1 = Perto_-1_0/Casa_G88_Laje (rodada_b21_resultados/b21_log.txt linhas 6 e 9). O caso que entrou na
+   Casa_G36_EscadaMao_4027 foi o w1_V-45 da rodada cq12 (rabiola laço 19, 11 mm na MALHA DESENHADA, ponto (-13.20, 6.34, 4.96)):
+   a pipa sai da G88 (z 26) e voa 21 m até a escada (z 5,17). ATENÇÃO, medido: na rodada b21 de 24/11 (laço aplicado, SEM caixas) o
+   mesmo w1_V-45 deu 0 mm — a pipa caiu noutro lugar. Ou seja: a parede w1 sozinha NÃO distingue "com caixa" de "sem caixa".
+   Por isso o caso MIRADO (foi possível, sem mudar o jogo: mirado.py, patch de 4 trechos do script de teste, mesma blindagem do lote):
+     e4027_Ctopo / e4027_Vtopo   mão-francesa de CIMA (laje - 0,12 = 14,46)      e4027_Cmeio / e4027_Vmeio   a do MEIO (chão + 4,85 = 10,85)
+     C = pipa cortada descendo a 45° para a parede, de 1,3 m; V = voando na horizontal a 45° (direção do w1_V-45), de 3,5 m, 7 m/s.
+     Alvo = meio da mão-francesa do lado em que a rabiola entrou. O log diz a que distância a PIPA chegou do alvo e onde parou.
+   LIMITE do mirado: eu miro a PIPA; onde a RABIOLA cai é a física do jogo. Um mirado que não chega a 0,5 m do alvo não prova nada
+   sozinho (o critério avisa). Com as caixas do b26 a mão-francesa de CIMA não tem colisor: é esperado que e4027_*topo possa dar
+   mm > 0 na malha desenhada — é exatamente a medida que decide se a variante do topo é necessária.
+
+   CRITÉRIO (criterio.py, escrito no andamento): teste chegou ao RESUMO, mediu o w1_V-45 (e os 4 mirados) e NENHUMA linha de
+   penetração cita a escada 4027, nem no colisor do jogo nem na malha desenhada -> PASSA. Senão: NÃO PASSA com caso, mm, colisor ou
+   malha, e o ponto. Teste cortado/não iniciado -> SEM PROVA (nunca PASSA por falta de medida).
+   Validado em logs reais (criterio_validacao.txt): cq12 -> NÃO PASSA, w1_V-45 11 mm na malha, ponto (-13.20,6.34,4.96);
+   b21 de 24/11 -> PASSA (12 casos da w1); com --mirado num log sem mirados -> SEM PROVA.
+
+2. VARIANTE DO TOPO ("topo inteiro") — PRONTA, SEPARADA, NÃO APLICADA
+   bash .../b27_escada_topo/rodada_b27.sh --topo-inteiro [--seco]        TETO_TOTAL 600 s, TETO_PLAY 330 s. Etapas T + F. Unity FECHADO.
+   O que muda:
+     a) 1 arquivo NOVO do jogo: Assets/PipaVerse/Scripts/Mundo/IgnorarJogador.cs (+ .meta de guid fixo 70ef49fc…), posto/tirado por
+        aplicar_ignorar.py (--conferir | --aplicar | --desfazer, --copia; sem modo não grava; trava T26/RODADA; Unity fechado;
+        --desfazer recusa se alguma cena de Setores ainda usa o guid). NENHUM arquivo existente do jogo muda.
+        Componente (MonoBehaviour em arquivo próprio, namespace PipaVerse.Mundo): OnEnable e LateUpdate chamam
+        Physics.IgnoreCollision(Jogador.Atual.cc, colisores deste objeto) quando o jogador é outro ou o controlador acabou de ligar.
+        Cobre: setor carregado depois (OnEnable), jogador recriado (cc diferente), controlador religado ao sair da escada.
+     b) caixas "T26_ColisorEscada" até LAJE - 0,05 (b26: laje - 0,60) com o componente: t26_escada_topo_aplicar.cs
+        (= o do b26 com 3 trocas, gerado por montar_topo.py; _desfazer tira qualquer T26_ColisorEscada, do b26 ou desta).
+   Por que o componente e não uma chamada no Jogador/StreamingSetores: não toca em código existente; o par tem de ser refeito por
+   setor carregado E por religar do controlador — o componente faz os dois no lugar onde a caixa vive.
+   ACHADO que pesa na decisão: com o CharacterController DESLIGADO não há colisão nenhuma (o corpo é movido pelo transform). A folga
+   de -0,131 m é sobreposição de VOLUME, não bloqueio — por isso o Play do b20 (caixas até laje - 0,05, sem ignorar nada) mediu
+   tempos iguais. O IgnoreCollision só protege o instante em que o controlador é religado dentro da sobreposição (escada
+   interrompida no meio da saída: NÃO verifiquei se isso pode acontecer); no fim normal (EscadasMao.cs:227-231) a folga já é +0,164.
+   Teste de subida desta pasta (t26_escada_subida.cs, gerado do b26): se as caixas têm IgnorarJogador, PASSA com folga negativa SÓ
+   com o controlador desligado e SÓ se Physics.GetIgnoreCollision(jogador, caixa) é verdadeiro nas amostras com o controlador
+   ligado (3 amostras seguidas sem o par, ou nenhum par conferido, reprova); com o controlador LIGADO continua exigindo >= 2 cm.
+   comparar_topo.py = comparar.py do b26 (alturas ± 2 cm, tempos ± 10 %) + posição na laje com o controlador ligado ("a X m do
+   vão") ± 5 cm entre antes e depois. Sem o componente nas caixas o critério é o do b26, igual.
+   SEM prova a etapa F desfaz tudo: tira as caixas da variante, REPÕE as do b26 se havia, fecha o Unity, apaga o .cs e o .meta.
+
+   SETORES E BUILD (lido): o componente fica serializado nas cenas Perto_*. Não achei nada que remova MonoBehaviour dessas cenas
+   (procurei GetComponents<MonoBehaviour>, DestroyImmediate de MonoBehaviour e RemoveMonoBehavioursWithMissingScript em Assets/PipaVerse:
+   só VitrinePrevia.cs:707/722, que é a prévia da vitrine). O gerador (CidadeSetores.cs:208, CidadeSetoresCenas.cs:437 e :515) olha
+   script nos PAIS de um objeto: a caixa é FILHA da escada, não muda o tratamento da malha da escada. CidadeSetoresCenas.cs:1267
+   lê referências serializadas: o componente não tem nenhuma. Regerar os setores apaga as caixas (nas duas variantes).
+   Se o .cs sair de Assets com cenas usando o guid = "script faltando" em Perto_* (o --desfazer recusa nesse caso).
+
+   RISCOS
+   - a cápsula do jogador ocupa o volume de um colisor ao passar pelo topo (LEI "nada entra em nada"): continua verdade, só deixa de
+     reprovar no teste. Já é assim hoje com as caixas "lateral" (EscadasMaoImportar.cs:60-68, -0,128 m). A malha do corpo x malha
+     da escada NÃO muda em nenhuma variante (as caixas são invisíveis) e eu NÃO a medi.
+   - Unity: não sei se o par ignorado sobrevive a cc.enabled = false/true — por isso o componente refaz ao religar e o teste confere
+     com GetIgnoreCollision. Só o Play prova. Há 1 quadro possível entre religar e o LateUpdate (folga nesse ponto: +0,164).
+   - outros personagens: EscadaMaoControle só existe no jogador (Jogo.cs:103) — NPC não sobe escada de mão. NPCs, bike/skate
+     tombados, carros e objetos da briga continuam batendo nas caixas (5 x 15,5 cm coladas à parede, atrás da lateral; o trecho
+     novo fica de laje - 0,60 a laje - 0,05, fora do alcance de quem está no chão). O jogador montado (bike/skate) usa o mesmo cc?
+     Não verifiquei.
+   - custo: 2 componentes por escada (85 escadas = 170), só os dos setores carregados rodam; cada LateUpdate lê Jogador.Atual e
+     compara 2 referências. Não medi; deve ser desprezível, mas são 170 objetos a mais com script nas cenas.
+   - é código novo do jogo: entra no build, precisa ir junto em toda cópia do projeto.
+   RECOMENDAÇÃO: NÃO aplicar agora. Rodar primeiro a prova padrão com as caixas do b26. Só se e4027_*topo mostrar rabiola na
+   mão-francesa de cima E isso for considerado defeito a corrigir, aplicar a variante (ela é o jeito certo de fechar o topo: a
+   exceção fica explícita e conferida) — decisão do coordenador/Eduardo.
+
+3. COMPILAÇÃO (compilar.py -> compilacao.txt, 25/11 00:47, sem .PARAR_MEMORIA, csc do editor 6000.3.25f1, tudo em cópia)
+   teste d35f157f… -> lote 6ef5f1d8… -> fotos d6c43f3f… -> mirado c1850dae… ; desfazer na ordem inversa volta a d35f157f….
+   aplicar_ignorar.py em cópia: aplica, recusa desfazer com cena usando o guid, desfaz sem; sem modo não grava.
+   Assembly-CSharp (527 .cs do projeto + IgnorarJogador.cs): 0 erros. Contra ele: teste com os 3 patches, t26_escada_topo.cs,
+   _aplicar, _desfazer e t26_escada_subida.cs: 0 erros cada.   bash -n: OK.   --seco (as duas formas): rc 0 (seco_saida.txt).
+
+4. ORDEM COM AS RODADAS b25 E b26, E TEMPOS (estimados com os medidos hoje; b27 nunca rodou)
+   1º b25 (fita) e b26 (escadas) como já previsto (~02:45). O b27 padrão SÓ depois de o b26 terminar COM prova (caixas ficam);
+      se o b26 desfizer as caixas, o b27 padrão para na conferência ("não há colisores de escada no disco").
+   2º b27 padrão: abrir Unity 35–60 s (0 se já aberto) + Play 100–125 s + vila/play leve ~20 s + teste (16 casos: 12 da w1 +
+      4 mirados; espera dos setores 3–30 s, caso mais longo 25 s, fotos) ~45–75 s + fechar ~15–30 s = 3,5 a 5 min.
+      Com o Unity fechado pode encostar no teto de 300 s: aí sai SEM PROVA (nunca PASSA) e desfaz; repetir com o Unity aberto.
+   3º (só se decidido) b27 --topo-inteiro: abrir 35–60 s + tirar caixas do b26 e pôr as novas (2 gravações de cenas; não medido:
+      ~60–100 s cada pelo que a rodada b21 gastou) + Play 100–125 s + subida das 2 escadas ~150 s + fechar = 8 a 10 min (teto 600 s).
+      Depois, b27 padrão de novo (item 2) para a rabiola com a variante.
+   Nenhuma das três mexe nos mesmos arquivos ao mesmo tempo, mas todas usam b20/antes e b23_fotos/antes (registro do lote e das
+   fotos): UMA rodada por vez, cada uma com a trava no seu nome.
+
+5. ARQUIVOS
+   rodada_b27.sh (funções e guardas copiadas do b26/b21) · criterio.py · mirado.py · criterio_validacao.txt · seco_saida.txt
+   IgnorarJogador.cs · aplicar_ignorar.py · montar_topo.py -> t26_escada_topo.cs / _aplicar.cs / _desfazer.cs, t26_escada_subida.cs,
+   comparar.py (cópia igual do b26) · comparar_topo.py · compilar.py · compilacao.txt
+   copia_teste_1/ = cópia de conferência (fora do git; pode apagar).
+
+6. SÓ O UNITY PROVA
+   - que a rabiola fica a 0 mm na 4027 com as caixas (e quanto entra na mão-francesa de cima sem caixa);
+   - que os casos mirados encostam mesmo na mão-francesa (distância no log + fotos);
+   - que os scripts rodam pelo rs.sh; que o teste cabe em 300 s;
+   - na variante: que o IgnoreCollision vale para CharacterController e sobrevive/é refeito ao religar; que subida e descida ficam
+     iguais; a folga de verdade; que o Unity compila o .cs novo sem "error CS" e as cenas salvam com o componente.

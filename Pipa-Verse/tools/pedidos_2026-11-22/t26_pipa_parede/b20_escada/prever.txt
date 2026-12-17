@@ -1,0 +1,17 @@
+1. Critério novo sobre as medidas do Unity das 16:14 (frente = afasta + 0,05; lado = meia_largura + 0,05; topo = laje; folga 1 cm):
+   escadas lidas 89; PASSAM 85; RECUSADAS 4:
+      Casa_G2_EscadaMao_4002 (avanço 0.230, lado 1.518)
+      Casa_G15_EscadaMao_4011 (avanço 0.230, lado 1.994)
+      Casa_G1_EscadaMao_4001 (avanço 0.230, lado 1.231)
+      Casa_G16_EscadaMao_4012 (avanço 0.230, lado 1.542)
+   (são as MESMAS 3 medidas que decidem no script novo; o recuo até a parede e o outro lado só saem impressos)
+2. Ponto onde o laço entrou 11 mm (cq12_modo1_log.txt:50, pt=(-13,20; 6,34; 4,96)) x caixa nova da 4027:
+   avanço da parede 0.048 m (caixa 0,000…0.155) | de lado 0.209 m (caixa 0.195…0.245) | altura 6.34 (caixa 6.25…14.53) -> DENTRO da caixa
+3. Mãos-francesas do gerador (escadas_mao_blender.py:80-83) x altura da caixa, nas 89 escadas:
+   menor sobra embaixo da chapa mais baixa 0.065 m; menor sobra acima da chapa mais alta 0.035 m (>= 0 = todas cobertas na altura)
+   de lado: tubo da mão-francesa ±0,012 m dentro de ±0,025 da caixa; a chapa da parede (±0,035, 8 mm de espessura) sobra 1 cm de cada lado
+4. A cápsula do jogador alcança a caixa? (Jogador.cs:46 RAIO 0,32; :543 skinWidth 0,02; caixas "lateral" 0,05 em afasta 0,18, meia_largura 0,22)
+   raio 0.32: encostada nas duas laterais o centro fica a 0.459 m da parede e a frente dela a 0.139 m; distância do centro à quina da caixa nova 0.361 m (> raio: folga 4.1 cm)
+             uma caixa ÚNICA na largura da escada até 0.155 m seria tocada (1.6 cm para dentro dela); os degraus (frente em 0,195) 5.6 cm
+   raio 0.34: encostada nas duas laterais o centro fica a 0.484 m da parede e a frente dela a 0.144 m; distância do centro à quina da caixa nova 0.382 m (> raio: folga 4.2 cm)
+             uma caixa ÚNICA na largura da escada até 0.155 m seria tocada (1.1 cm para dentro dela); os degraus (frente em 0,195) 5.1 cm

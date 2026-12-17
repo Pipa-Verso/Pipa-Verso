@@ -1,0 +1,20 @@
+[25/11 08:23:10 +0s] == RODADA_b30 início (só o custo das molduras, 2ª medida; teto 300s, Play 220s) | vigia: 25/11 08:23:04 livre=17,6GB commit=34% cpu=41% gpu(mem,temp,uso,W)=696,45,25,13.89 top=[claude:1,2 dotnet:0,8 claude:0,8]
+[25/11 08:23:10 +0s] estimativa (tempos medidos em 24 e 25/11): abrir/compilar 60 s + entrar no Play 99 s + play leve/Vila 25 s + custo2 ~52 s (chamada 3 s + setores 3 a 8 s + 8 pares de 5,5 s) + sair/fechar 20 s = ~256 s de 300 s; Play ~185 s de 220 s
+[25/11 08:23:10 +0s] conferido: trava nossa, sem .PARAR_MEMORIA/.janela_blender, save 5e2f idêntico à cópia, livre 17.6 GB
+[25/11 08:23:11 +1s] abrindo o Unity -force-d3d11
+[25/11 08:24:38 +88s] Unity pronto ("result":"play=False compilando=False"), 'error CS' no Editor.log: 0 | 25/11 08:24:34 livre=16GB commit=36% cpu=62% gpu(mem,temp,uso,W)=879,41,3,23.36 top=[Unity:4,0 dotnet:1,2 claude:1,2]
+[25/11 08:24:38 +88s] entrando no Play (sem gravar) | 25/11 08:24:34 livre=16GB commit=36% cpu=62% gpu(mem,temp,uso,W)=879,41,3,23.36 top=[Unity:4,0 dotnet:1,2 claude:1,2]
+[25/11 08:27:16 +246s] no Play, cidade, modo livre ("result":"antes emPrologo=False EmMissao=False EmCena=False dialogo=False | depois livre=True caes=True fase=Livre") | 25/11 08:27:10 livre=10GB commit=51% cpu=30% gpu(mem,temp,uso,W)=2880,41,7,9.69 top=[Unity:9,3 Unity:1,5 Unity:1,5]
+[25/11 08:27:17 +247s] play leve: "result":"25/11/2026 08:27:16 PLAY LEVE: nível do streaming 0 -> 0; sem anel longe True; visão 50 m; médio 110 m; reservado pelo Unity 4275 MB |   desligado PipaVerse.TrafegoCidade em TrafegoCidade |   componentes desligados: 1 | "
+[25/11 08:27:38 +268s] == CUSTO DAS MOLDURAS, 2ª medida (8 pares ABBA de 2 x 2,5 s, streaming travado; jogador parado na Vila)
+[25/11 08:27:38 +269s] NOTA: CUSTO DAS MOLDURAS: NÃO MEDIDO (sobram 43 s de Play e 32 s de total; preciso de 70)
+[25/11 08:27:39 +269s] == FECHAR
+[25/11 08:27:43 +273s] saiu do Play: "result":"play=False compilando=False" | 25/11 08:27:41 livre=9,6GB commit=53% cpu=70% gpu(mem,temp,uso,W)=3459,42,5,10.82 top=[Unity:10,7 Unity:1,5 Unity:1,5]
+[25/11 08:27:43 +273s] Play somado: 182s de 220s
+[25/11 08:27:43 +273s] fechando o Unity pela janela
+warning: in the working copy of 'PipaVerse-Unity63/ProjectSettings/QualitySettings.asset', LF will be replaced by CRLF the next time Git touches it
+[25/11 08:27:49 +280s] NOTA: QualitySettings.asset mudou durante a rodada (play leve): restaurado com git checkout
+[25/11 08:27:50 +280s] save: idêntico à cópia 5e2f
+[25/11 08:27:50 +280s] == RESUMO RODADA_b30: total 280s, Play 182s | custo das molduras: NÃO MEDIDO | pendência: não | menor livre: 9.6 GB às 08:27:47: 25/11 08:27:41 livre=9,6GB commit=53% cpu=70% gpu(mem,temp,uso,W)=3459,42,5,10.82 top=[Unity:10,7 Unity:1,5 Unity:1,5] | estouro: não
+  - CUSTO DAS MOLDURAS: NÃO MEDIDO (sobram 43 s de Play e 32 s de total; preciso de 70)
+  - QualitySettings.asset mudou durante a rodada (play leve): restaurado com git checkout
