@@ -1,0 +1,40 @@
+import bpy, collections, math, os
+from mathutils import Vector
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+# caixas d'agua: objetos com material 0dbff2ed (haste dos postes ja saiu)
+cx = []
+for o in bpy.data.objects:
+    if o.type != 'MESH' or not any(m and "0dbff2ed" in m.name for m in o.data.materials) or len(o.data.polygons) == 0: continue
+    pts = [o.matrix_world @ Vector(v) for v in o.bound_box]
+    x0, x1 = min(p.x for p in pts), max(p.x for p in pts); y0, y1 = min(p.y for p in pts), max(p.y for p in pts); z0, z1 = min(p.z for p in pts), max(p.z for p in pts)
+    cx.append((o.name, (x0 + x1) / 2, (y0 + y1) / 2, z0, z1, max(x1 - x0, y1 - y0), len(o.data.polygons)))
+print("objetos com material de caixa:", len(cx))
+# agrupa por XY (1 m) -> caixas
+grupos = []
+for c in cx:
+    for g in grupos:
+        if math.hypot(g["x"] - c[1], g["y"] - c[2]) < 1.0: g["o"].append(c); break
+    else: grupos.append({"x": c[1], "y": c[2], "o": [c]})
+dims = collections.Counter(); alts = collections.Counter()
+for g in grupos:
+    d = max(c[5] for c in g["o"]); h = max(c[4] for c in g["o"]) - min(c[3] for c in g["o"]); dims[round(d, 1)] += 1; alts[round(h, 1)] += 1
+print("caixas d'agua (grupos):", len(grupos), "| diametros:", dims.most_common(6), "| alturas:", alts.most_common(6), "| objetos por caixa:", collections.Counter(len(g["o"]) for g in grupos).most_common(4))
+print("ex:", [(c[0], round(c[5], 2), round(c[4] - c[3], 2)) for c in grupos[0]["o"]])
+# vasos
+vz = [o for o in bpy.data.objects if o.name.startswith("Vaso_") and o.type == 'EMPTY']
+tipos = collections.Counter(o.name.split("_", 2)[2] if o.name.count("_") >= 2 else "?" for o in vz)
+print("vasos:", len(vz), "tipos:", tipos.most_common(8))
+tam = collections.Counter()
+for o in vz[:300]:
+    pts = [c.matrix_world @ Vector(v) for c in o.children for v in c.bound_box]
+    if pts: tam[(round(max(p.z for p in pts) - min(p.z for p in pts), 1), round(max(max(p.x for p in pts) - min(p.x for p in pts), max(p.y for p in pts) - min(p.y for p in pts)), 1))] += 1
+print("tamanhos (altura, largura) de 300 vasos:", tam.most_common(8))
+w = bpy.context.window_manager.windows[0]; a_ = [xx for xx in w.screen.areas if xx.type == 'VIEW_3D'][0]; r_ = [xx for xx in a_.regions if xx.type == 'WINDOW'][0]
+sp = a_.spaces.active; rv = sp.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a_, region=r_): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+g = grupos[3]; foto("z_caixa.png", (g["x"], g["y"], min(c[3] for c in g["o"]) + 0.6), 6, (0.7, -0.6, 0.4))
+v = vz[10]; p = v.matrix_world.translation; foto("z_vaso.png", (p.x, p.y, p.z + 0.5), 4, (0.7, -0.6, 0.4))
+print("ok")

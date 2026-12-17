@@ -1,0 +1,19 @@
+# Janelas que ficaram so com aro + vidro escuro (sem folhas): quais sao? Candidatas: as da foto do Eduardo = aro cinza ~1.3 x 1.0.
+# Teste: janela trocada cujo modelo e AbGLB_janela_predio -> todas tem folhas. Entao o que ele mostra deve ser um vao com vidro que
+# NAO foi trocado (sem objeto Janela_nn) -> lista vaos de vidro sem objeto novo a <0.3 m.
+import bpy, json, os, collections, numpy as np
+RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"; AB = json.load(open(os.path.join(RAIZ, "tools", "aberturas.json"), encoding="utf-8"))
+novos = np.array([list(o.matrix_world.translation) for o in bpy.data.objects if o.type == 'MESH' and o.data.name.startswith("AbGLB_") and o.parent])
+sem = []
+for a in AB:
+    if a["tipo"] != "janela": continue
+    c = np.array([a["cx"], a["cy"], a["cz"]]); d = np.hypot(np.hypot(novos[:, 0] - c[0], novos[:, 1] - c[1]), (novos[:, 2] - c[2]) * 0.5)
+    if d.min() > 0.8: sem.append(a)
+print("vaos de vidro sem modelo novo:", len(sem), collections.Counter((a["classe"], round(a["largura"], 1), round(a["altura"], 1)) for a in sem).most_common(10))
+# vidros da cena que NAO estao em aberturas.json (vidro em objeto sem 'Vidros' no nome? ou casas puladas)
+tot = 0; casas = collections.Counter()
+for o in bpy.data.objects:
+    if o.type == 'MESH' and any(m and "vidro" in m.name for m in o.data.materials) and o.parent and o.parent.name.startswith("Casa_"):
+        casas[o.parent.name] += 1
+print("objetos com vidro por casa (amostra):", casas.most_common(5), "| casas no json:", len({a['casa'] for a in AB}), "| casas com vidro:", len(casas))
+faltam = [c for c in casas if c not in {a["casa"] for a in AB}]; print("casas com vidro fora do json:", faltam[:20])

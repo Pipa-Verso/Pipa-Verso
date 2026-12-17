@@ -1,0 +1,19 @@
+# Axila (dobra cotovelo–peito, por baixo): pele segue mais o tórax.
+import bpy
+from mathutils import Vector
+g = bpy.data.objects["Onca"]; vg = {x.name: x for x in g.vertex_groups}
+def ss(a, b, x): x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x)
+F = globals().get("F_AX", 0.5); R = globals().get("R_AX", 0.05); n = 0
+for l, s in (("E", 1), ("D", -1)):
+    c = Vector((0.0095 + 0.06 * s, -0.315, 0.355))
+    for v in g.data.vertices:
+        f = F * ss(R, R * 0.3, (v.co - c).length)
+        if f < 0.02: continue
+        ws = {g.vertex_groups[x.group].name: x.weight for x in v.groups}
+        tira = sum(w for k, w in ws.items() if k in (f"braco.{l}", f"antebraco.{l}")) * f
+        for k in (f"braco.{l}", f"antebraco.{l}"):
+            if k in ws: ws[k] *= (1 - f)
+        ws["torax"] = ws.get("torax", 0) + tira; s0 = sum(ws.values())
+        for k, w in ws.items(): vg[k].add([v.index], w / s0, 'REPLACE')
+        n += 1
+print("axila ajustada:", n); bpy.ops.wm.save_mainfile()

@@ -1,0 +1,60 @@
+# Postes que foram parar em outro patamar (|dz| > 1 m): procura de novo um lugar livre no MESMO patamar, a partir da posicao original
+import bpy, json, math, os, collections, numpy as np
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"; PASTA = os.path.join(T, "fila_blender")
+BL = [b for b in json.load(open(os.path.join(T, "blocos_colisao.json"), encoding="utf-8-sig")) if b["n"] != "Cuboid_0" and max(b["sx"], b["sz"]) < 15 and b["sy"] < 30]
+POSTES = json.load(open(os.path.join(PASTA, "postes.json")))
+def dentro(x, y, margem=0.0):
+    for b in BL:
+        a = math.radians(b["yaw"]); dx, dz = x - b["x"], y - b["z"]
+        lx = dx * math.cos(a) - dz * math.sin(a); lz = dx * math.sin(a) + dz * math.cos(a)
+        if abs(lx) <= b["sx"] / 2 + margem and abs(lz) <= b["sz"] / 2 + margem: return b
+    return None
+dg = bpy.context.evaluated_depsgraph_get()
+arv = {n: BVHTree.FromObject(bpy.data.objects[n], dg) for n in ("Morro_miolo", "Morro_anel", "inst24_1_tri_pedra_fff4e0_1_1_n")}
+def chao(x, y):
+    melhor = None
+    for n, t in arv.items():
+        h = t.ray_cast(Vector((x, y, 600)), Vector((0, 0, -1)))
+        if h[0] is not None and (melhor is None or h[0].z > melhor): melhor = h[0].z
+    return melhor
+postes = [(bpy.data.objects.get(f"PosteLuz_{i + 1:02d}"), p) for i, p in enumerate(POSTES)]
+postes = [(o, p) for o, p in postes if o]
+ocupados = {o.name: tuple(o["poste_xy"]) for o, p in postes}
+faces = {o.name: len(o.data.polygons) for o, p in postes}
+print("faces por poste:", collections.Counter(faces.values()).most_common(5), "| fora do padrao:", {k: v for k, v in faces.items() if abs(v - 112) > 30})
+refeitos = []
+for o, p in postes:
+    x, y, z0 = p["x"], p["y"], p["z0"]; cx, cy = o["poste_xy"]
+    zc = chao(cx, cy)
+    if zc is None or abs(zc - z0) <= 1.0: continue
+    melhor = None
+    for rr in np.arange(1.0, 20.01, 0.5):
+        for ang in np.arange(0, 360, 10):
+            nx = x + rr * math.cos(math.radians(ang)); ny = y + rr * math.sin(math.radians(ang))
+            if dentro(nx, ny, 0.9): continue
+            if any(math.hypot(nx - ox, ny - oy) < 3.0 for k, (ox, oy) in ocupados.items() if k != o.name): continue
+            zn = chao(nx, ny)
+            if zn is None or abs(zn - z0) > 0.6: continue           # mesmo patamar
+            custo = rr + 1.5 * abs(ny - y)
+            if melhor is None or custo < melhor[0]: melhor = (custo, nx, ny, zn)
+        if melhor is not None and melhor[0] <= rr: break
+    if melhor is None: print("  sem lugar no mesmo patamar:", o.name, round(x, 1), round(y, 1)); continue
+    _, nx, ny, zn = melhor
+    o.matrix_world = Matrix.Translation((nx - x, ny - y, zn - z0)); o["poste_xy"] = [nx, ny]; ocupados[o.name] = (nx, ny)
+    refeitos.append((o.name, round(cx, 1), round(cy, 1), "->", round(nx, 1), round(ny, 1), "dz", round(zn - z0, 2)))
+print("refeitos no mesmo patamar:", len(refeitos)); [print("  ", r) for r in refeitos]
+rest = [o.name for o, p in postes if dentro(o["poste_xy"][0], o["poste_xy"][1], 0.3)]
+print("postes dentro de predio:", len(rest))
+bpy.ops.wm.save_mainfile()
+w = bpy.context.window_manager.windows[0]; a = [xx for xx in w.screen.areas if xx.type == 'VIEW_3D'][0]; r = [xx for xx in a.regions if xx.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+if refeitos:
+    nx, ny = refeitos[0][4], refeitos[0][5]; foto("v_refeito.png", (nx, ny, chao(nx, ny) + 4), 20, (0.6, -0.7, 0.45))
+foto("v_geral.png", (0, -30, 8), 130, (0.3, 0.8, 0.7))
+print("ok")

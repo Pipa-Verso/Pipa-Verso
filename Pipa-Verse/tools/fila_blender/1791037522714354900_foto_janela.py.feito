@@ -1,0 +1,13 @@
+import bpy, os, json, random
+from mathutils import Vector
+random.seed(7); RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"; PASTA = os.path.join(RAIZ, "tools", "fila_blender")
+AB = json.load(open(os.path.join(RAIZ, "tools", "aberturas.json"), encoding="utf-8"))
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]; rv = a.spaces.active.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+pj = [x for x in AB if x["classe"] == "predio" and x["tipo"] == "janela" and x["eixo"] == "y" and x["fora"] > 0 and x["largura"] < 2.5]
+random.shuffle(pj); x = pj[0]; foto("ab4_janela.png", (x["cx"], x["cy"], x["cz"]), 3.5, (0.15, 0.9, 0.25)); foto("ab4_janela_fachada.png", (x["cx"], x["cy"], x["cz"] + 1), 12, (0.1, 0.9, 0.3))
+rv.view_location = Vector((x["cx"], x["cy"], x["cz"] + 1)); rv.view_distance = 12
+print("ok")

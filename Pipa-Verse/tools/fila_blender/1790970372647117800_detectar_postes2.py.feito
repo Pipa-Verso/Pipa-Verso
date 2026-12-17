@@ -1,0 +1,47 @@
+# Postes = grupos de faces verticais altas e finas de metal pintado 2a2d31 (haste redonda), altura >= 5,5 m
+import bpy, json, math, os, collections, numpy as np
+from mathutils import Vector
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"; PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+BL = [b for b in json.load(open(T + r"\blocos_colisao.json", encoding="utf-8-sig")) if b["n"] != "Cuboid_0" and max(b["sx"], b["sz"]) < 15 and b["sy"] < 30]
+def dentro(x, y, margem=0.0):
+    for b in BL:
+        a = math.radians(b["yaw"]); dx, dz = x - b["x"], y - b["z"]
+        lx = dx * math.cos(a) - dz * math.sin(a); lz = dx * math.sin(a) + dz * math.cos(a)
+        if abs(lx) <= b["sx"] / 2 + margem and abs(lz) <= b["sz"] / 2 + margem: return b
+    return None
+hastes = []
+for o in bpy.data.objects:
+    if o.type != 'MESH' or not any(m and "2a2d31" in m.name for m in o.data.materials): continue
+    if o.get("caminho_unity", "").startswith("EscadasMao/"): continue
+    me = o.data; nf = len(me.polygons)
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    M = np.array(o.matrix_world); co = co @ M[:3, :3].T + M[:3, 3]
+    lv = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", lv)
+    lt = np.empty(nf, np.int32); me.polygons.foreach_get("loop_total", lt); fl = np.repeat(np.arange(nf), lt); P = co[lv]
+    mn = np.full((nf, 3), 9e9); mx = np.full((nf, 3), -9e9)
+    for k in range(3): np.minimum.at(mn[:, k], fl, P[:, k]); np.maximum.at(mx[:, k], fl, P[:, k])
+    dz = mx[:, 2] - mn[:, 2]; dxy = np.maximum(mx[:, 0] - mn[:, 0], mx[:, 1] - mn[:, 1])
+    for f in np.nonzero((dz >= 3.0) & (dxy <= 0.5))[0]:
+        hastes.append(((mn[f, 0] + mx[f, 0]) / 2, (mn[f, 1] + mx[f, 1]) / 2, mn[f, 2], mx[f, 2], o.name))
+grupos = []
+for h in hastes:
+    for g in grupos:
+        if math.hypot(g["x"] - h[0], g["y"] - h[1]) < 0.6: g["h"].append(h); break
+    else: grupos.append({"x": h[0], "y": h[1], "h": [h]})
+postes = []
+for g in grupos:
+    z0 = min(h[2] for h in g["h"]); z1 = max(h[3] for h in g["h"])
+    if z1 - z0 >= 5.5 and len(g["h"]) >= 6: postes.append((g["x"], g["y"], z0, z1, len(g["h"]), collections.Counter(h[4] for h in g["h"]).most_common(1)[0][0]))
+print("postes:", len(postes), "alturas:", collections.Counter(round(p[3] - p[2]) for p in postes), "faces por poste:", collections.Counter(p[4] for p in postes).most_common(4))
+dentro_p = [p for p in postes if dentro(p[0], p[1], 0.25)]
+print("dentro de predio:", len(dentro_p), "| onde estao (objeto):", collections.Counter(p[5].split("_")[0] for p in postes))
+for p in dentro_p[:10]: print("   ", [round(v, 1) for v in p[:4]], p[5], dentro(p[0], p[1], 0.25)["n"])
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+for k, p in enumerate(dentro_p[:3]): foto(f"q_dentro{k}.png", (p[0], p[1], p[2] + 4), 16, (0.6, -0.7, 0.45))
+json.dump([list(map(float, p[:4])) + [p[4], p[5]] for p in postes], open(os.path.join(PASTA, "postes.json"), "w"))
+print("ok")

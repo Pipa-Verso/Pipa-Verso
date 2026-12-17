@@ -1,0 +1,50 @@
+import bpy, os, math, collections
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"; PASTA = os.path.join(T, "fila_blender")
+exec(open(os.path.join(T, "predio_api.py"), encoding="utf-8").read())
+P = predios(); PAT = {13.0: (-40, 40, -110, -79.4), 9.0: (-85, 85, -79.5, -46), 6.0: (-85, 85, -46, 8), 3.0: (-85, 85, -14, 43)}
+# 1) margem das beiras
+ruim = []
+for p in P:
+    pat = PAT.get(round(p["piso"], 1))
+    if not pat: continue
+    X0, X1, Y0, Y1 = pat; m = min(Y1 - p["y1"], p["x0"] - X0, X1 - p["x1"])
+    if m < 2.5 - 1e-3: ruim.append((p["nome"], round(m, 2)))
+print("prédios a menos de 2,5 m da beira:", ruim)
+# 2) sobreposição entre prédios do mesmo piso
+sob = []
+for i, a in enumerate(P):
+    for b in P[i + 1:]:
+        if abs(a["piso"] - b["piso"]) > 0.3: continue
+        if a["x0"] < b["x1"] - 0.05 and a["x1"] > b["x0"] + 0.05 and a["y0"] < b["y1"] - 0.05 and a["y1"] > b["y0"] + 0.05: sob.append((a["nome"], b["nome"]))
+print("prédios sobrepostos:", sob)
+# 3) vasos: dentro de prédio? flutuando?
+dg = bpy.context.evaluated_depsgraph_get()
+arv = {n: BVHTree.FromObject(bpy.data.objects[n], dg) for n in ("Morro_miolo", "Morro_anel", "inst24_1_tri_pedra_fff4e0_1_1_n")}
+def chao(x, y):
+    m = None
+    for t in arv.values():
+        h = t.ray_cast(Vector((x, y, 600)), Vector((0, 0, -1)))
+        if h[0] is not None and (m is None or h[0].z > m): m = h[0].z
+    return m
+vs = [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith("Vaso_")]
+dentro = 0; flut = 0; ok = 0
+for v in vs:
+    q = v.matrix_world.translation; b = dentro_de_predio(q.x, q.y, -0.15, q.z + 0.3)
+    if b: dentro += 1; continue
+    z = chao(q.x, q.y); emp = v.parent
+    if emp and emp.get("topo") is not None and abs(q.z - emp["topo"]) < 0.3: ok += 1; continue
+    if z is not None and abs(q.z - z) > 0.4: flut += 1
+    else: ok += 1
+print(f"vasos: {len(vs)} | dentro de prédio: {dentro} | flutuando/enterrados: {flut} | ok: {ok}")
+# 4) estrutura
+casas = bpy.data.collections["Casas"]; soltos = [o.name for o in bpy.data.objects if o.parent is None and o.type == 'MESH' and not o.name.startswith(("Morro", "inst24", "terreno", "grama", "encosta"))][:10]
+print("coleções de prédio:", len(casas.children), "| objetos de topo soltos (amostra):", soltos)
+w = bpy.context.window_manager.windows[0]; a_ = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r_ = [x for x in a_.regions if x.type == 'WINDOW'][0]; rv = a_.spaces.active.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a_, region=r_): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+foto("vf_vasos.png", (-20, 50, 2), 30, (0.2, 0.9, 0.35)); foto("vf_vila.png", (-20, -20, 7), 40, (0.4, -0.7, 0.55))
+print("ok")

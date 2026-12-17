@@ -1,0 +1,21 @@
+import bpy, json, collections, numpy as np
+from mathutils import Vector
+m = json.load(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\PipaVerse-Unity63\Assets\PipaVerse\Mundo\reelo_city.json", encoding="utf-8"))
+cil = [c for c in m["colisores"] if c["tipo"] != "Cuboid" and c["meiaAltura"] * 2 > 3.5]
+print("cilindros altos:", len(cil))
+# cache de geometria em mundo por objeto de malha (centroides de faces)
+cache = []
+for o in bpy.data.objects:
+    if o.type != 'MESH' or o.name.startswith(("Morro", "inst24", "Mata")) or o.get("caminho_unity", "").startswith("MataEncosta/"): continue
+    me = o.data; nf = len(me.polygons)
+    if nf == 0: continue
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    M = np.array(o.matrix_world); co = co @ M[:3, :3].T + M[:3, 3]
+    ce = np.empty(nf * 3, np.float32); me.polygons.foreach_get("center", ce); ce = ce.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    cache.append((o, ce, co))
+for c in cil[:4]:
+    x, y, z0 = c["pos"][0], c["pos"][2], c["pos"][1] - c["meiaAltura"]
+    print(f"cilindro em x={x:.1f} y={y:.1f} base={z0:.1f} h={c['meiaAltura']*2:.1f} r={c['raio']:.2f}")
+    for o, ce, co in cache:
+        d = np.hypot(ce[:, 0] - x, ce[:, 1] - y); sel = d < 0.6
+        if sel.any(): print(f"   {o.name:40s} faces perto={int(sel.sum())} z[{ce[sel,2].min():.1f},{ce[sel,2].max():.1f}] mats={[mm.name[:28] for mm in o.data.materials][:2]}")

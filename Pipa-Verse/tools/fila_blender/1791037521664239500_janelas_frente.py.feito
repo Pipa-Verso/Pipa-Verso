@@ -1,0 +1,35 @@
+import bpy, json, os, time, numpy as np
+from mathutils import Vector, Matrix
+t0 = time.time(); RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"
+AB = json.load(open(os.path.join(RAIZ, "tools", "aberturas.json"), encoding="utf-8"))
+MOD = json.load(open(os.path.join(RAIZ, "tools", "aberturas_modelos.json"), encoding="utf-8"))
+# indice das aberturas por casa na mesma ordem usada no trocar (janelas <=2.5 m e <=1.7 m, depois portas) -> nome _Janela_nn / _Porta_nn
+import collections
+por_casa = collections.defaultdict(list)
+for a in AB:
+    if a["tipo"] == "janela" and (a["largura"] > 2.5 or a["altura"] > 1.7): continue
+    por_casa[a["casa"]].append(a)
+n = 0; sem = 0
+for casa, abs_ in por_casa.items():
+    col = bpy.data.collections.get(casa)
+    if not col: continue
+    vid = [o for o in col.objects if o.type == 'MESH' and "Vidros" in o.name and len(o.data.polygons)]
+    cache = []
+    for o in vid:
+        me = o.data; nf = len(me.polygons); M = np.array(o.matrix_world)
+        ce = np.empty(nf * 3, np.float32); me.polygons.foreach_get("center", ce); cache.append(ce.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3])
+    ce = np.concatenate(cache) if cache else np.zeros((0, 3))
+    for i, a in enumerate(abs_):
+        if a["tipo"] != "janela": continue
+        ob = bpy.data.objects.get(f"{casa}_Janela_{i + 1:02d}")
+        if ob is None or not ob.data.name.startswith("AbGLB_janela"): continue
+        k = "janela_casa" if a["classe"] == "casa" else "janela_predio"; m = MOD[k]
+        fino = 0 if a["eixo"] == "x" else 1; largo = 1 - fino; fora = a["fora"]; c = np.array([a["cx"], a["cy"], a["cz"]])
+        sel = (np.abs(ce[:, largo] - c[largo]) < a["largura"] / 2 + 0.2) & (np.abs(ce[:, 2] - c[2]) < a["altura"] / 2 + 0.2) & (np.abs(ce[:, fino] - c[fino]) < 0.4) if len(ce) else np.zeros(0, bool)
+        if sel.any(): vidro = ce[sel, fino].max() if fora > 0 else ce[sel, fino].min()
+        else: vidro = c[fino] + fora * a["espessura"] / 2; sem += 1
+        sy = ob.matrix_world.to_scale().y
+        loc = ob.matrix_world.translation.copy(); loc[fino] = vidro + fora * 0.01 + fora * m["y_max"] * sy
+        mw = ob.matrix_world.copy(); mw.translation = loc; ob.matrix_world = mw; n += 1
+print(f"janelas reposicionadas na frente do vidro: {n} (sem vidro de referência: {sem}) ({time.time()-t0:.0f}s)")
+bpy.ops.wm.save_mainfile(); print("salvo")

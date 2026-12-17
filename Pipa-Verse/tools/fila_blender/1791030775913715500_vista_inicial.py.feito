@@ -1,0 +1,12 @@
+import bpy
+from mathutils import Vector
+for w in bpy.context.window_manager.windows:
+    for a in w.screen.areas:
+        if a.type == 'VIEW_3D':
+            sp = a.spaces.active; sp.overlay.show_relationship_lines = False; sp.shading.type = 'SOLID'; sp.shading.color_type = 'MATERIAL'
+            sp.shading.show_shadows = False; sp.shading.show_cavity = False; sp.clip_end = 3000
+            rv = sp.region_3d; rv.view_location = Vector((0, 50, 3)); rv.view_distance = 60; rv.view_perspective = 'PERSP'
+            rv.view_rotation = Vector((0.1, 0.9, 0.35)).normalized().to_track_quat('Z', 'Y')
+for lc in bpy.context.view_layer.layer_collection.children:
+    if lc.name == "Mapa_MataEncosta": lc.exclude = True
+print("objetos", len(bpy.data.objects), "| toldos", sum(1 for o in bpy.data.objects if o.name.startswith("Toldo_")), "| postes", sum(1 for o in bpy.data.objects if o.name.startswith("Poste_")), "| caixas", sum(1 for o in bpy.data.objects if o.type == 'MESH' and o.data.name == "CaixaGLB"))

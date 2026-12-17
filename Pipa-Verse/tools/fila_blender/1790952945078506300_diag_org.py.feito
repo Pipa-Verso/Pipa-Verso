@@ -1,0 +1,18 @@
+import bpy, collections, numpy as np
+from mathutils import Vector
+rua = bpy.data.collections["Rua"]
+c = collections.Counter(); tam = collections.defaultdict(list)
+for o in rua.objects:
+    if o.type != 'MESH': continue
+    t = o.name.split("_")[-1] if o.parent else o.name
+    bb = [o.matrix_world @ Vector(v) for v in o.bound_box]
+    sp = max(max(v.x for v in bb) - min(v.x for v in bb), max(v.y for v in bb) - min(v.y for v in bb))
+    mat = o.data.materials[0].name[:26] if o.data.materials else "-"
+    c[(t, mat)] += 1; tam[(t, mat)].append(round(sp, 1))
+print("partes soltas por tipo/material:")
+for k, v in c.most_common(14): print("  ", k, v, "span mediano", np.median(tam[k]))
+ints = [o for o in bpy.data.objects if o.get("caminho_unity", "").startswith("Interiores")]
+print("interiores:", len(ints), [o.name for o in ints[:3]], [o["caminho_unity"] for o in ints[:2]])
+if ints:
+    o = ints[0]; bb = [o.matrix_world @ Vector(v) for v in o.bound_box]
+    print("  bbox", [round(min(v.x for v in bb), 1), round(max(v.x for v in bb), 1)], [round(min(v.y for v in bb), 1), round(max(v.y for v in bb), 1)], [round(min(v.z for v in bb), 1), round(max(v.z for v in bb), 1)], "parent", o.parent)

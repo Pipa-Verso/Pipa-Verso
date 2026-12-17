@@ -1,0 +1,5 @@
+import bpy
+print(len(bpy.data.objects), "objetos;", len(bpy.data.meshes), "malhas")
+for ob in bpy.data.objects:
+    if "grama" in ob.name or "anel" in ob.name or "encosta" in ob.name: print(repr(ob.name), repr(ob.data.name), len(ob.data.polygons), [c.name for c in ob.users_collection])
+print("arquivo", bpy.data.filepath)

@@ -1,0 +1,31 @@
+import bpy, json, os, math
+from mathutils import Vector
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"; PASTA = os.path.join(T, "fila_blender")
+B = json.load(open(os.path.join(T, "blocos_colisao.json"), encoding="utf-8-sig")); BD = {b["n"]: b for b in B}
+Y1 = -79.4; movidas = {}
+for col in bpy.data.collections["Casas"].children:
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    if not e or not e.get("blocos"): continue
+    bls = [BD[b] for b in e["blocos"].split(",") if b in BD]
+    if not bls or abs(min(b["y"] - b["sy"] / 2 for b in bls) - 13.0) > 0.3 or max(max(b["sx"], b["sz"]) for b in bls) < 2.5: continue
+    x0 = min(b["x"] - b["sx"] / 2 for b in bls); x1 = max(b["x"] + b["sx"] / 2 for b in bls); y0 = min(b["z"] - b["sz"] / 2 for b in bls); y1 = max(b["z"] + b["sz"] / 2 for b in bls)
+    if y1 <= Y1: continue
+    dy = -(y1 - Y1 + 0.4)
+    mw = e.matrix_world.copy(); mw.translation.y += dy; e.matrix_world = mw
+    for b in bls: b["z"] += dy                      # blocos de colisao acompanham (json)
+    movidas[col.name] = (x0, x1, y0, y1, dy)
+    # vasos no telhado desta casa
+    nv = 0
+    for v in [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith("Vaso_")]:
+        p = v.matrix_world.translation
+        if x0 - 0.3 <= p.x <= x1 + 0.3 and y0 - 0.3 <= p.y <= y1 + 0.3 and p.z > 14.5:
+            m2 = v.matrix_world.copy(); m2.translation.y += dy; v.matrix_world = m2; nv += 1
+    print(f"  {col.name}: recuada {-dy:.2f} m (y {y0:.1f}..{y1:.1f} -> {y0 + dy:.1f}..{y1 + dy:.1f}); vasos no telhado movidos: {nv}")
+# arvores atras das casas movidas (ate 8 m atras) recuam o mesmo
+for ob in [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith("arvore_arvore")]:
+    p = ob.matrix_world.translation
+    for nome, (x0, x1, y0, y1, dy) in movidas.items():
+        if x0 - 3 <= p.x <= x1 + 3 and y0 - 8 <= p.y <= y0 + 0.5:
+            m2 = ob.matrix_world.copy(); m2.translation.y += dy; ob.matrix_world = m2; print(f"  {ob.name}: recuada junto com {nome} ({-dy:.2f} m)"); break
+json.dump(B, open(os.path.join(T, "blocos_colisao.json"), "w", encoding="utf-8"), indent=0)
+bpy.context.view_layer.update(); bpy.ops.wm.save_mainfile(); print("salvo")

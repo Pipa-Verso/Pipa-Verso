@@ -1,0 +1,22 @@
+# Peito/garganta da onça: tira peso de escápula/braço/antebraço perto da linha do meio e à frente do ombro → tórax/pescoço.
+import bpy, bmesh
+g = bpy.data.objects["Onca"]; vg = {x.name: x for x in g.vertex_groups}; C = 0.0095
+PERNA_F = [f"{b}.{l}" for b in ("escapula", "braco", "antebraco") for l in "ED"]
+def ss(a, b, x): x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x)
+n = 0
+for v in g.data.vertices:
+    p = v.co
+    if p.y > -0.20 or p.z < 0.30: continue
+    f = (1 - ss(0.045, 0.095, abs(p.x - C))) * ss(-0.24, -0.34, p.y)   # 1 no meio do peito/garganta, 0 na perna
+    if f <= 0.01: continue
+    ws = {g.vertex_groups[x.group].name: x.weight for x in v.groups}
+    tira = sum(w for k, w in ws.items() if k in PERNA_F) * f
+    if tira <= 1e-4: continue
+    for k in PERNA_F:
+        if k in ws: ws[k] *= (1 - f)
+    alvo = "pescoco" if p.y < -0.44 else "torax"; ws[alvo] = ws.get(alvo, 0) + tira; s = sum(ws.values())
+    for k, w in ws.items():
+        if w / s > 1e-4: vg[k].add([v.index], w / s, 'REPLACE')
+        else: vg[k].remove([v.index])
+    n += 1
+print("peito/garganta ajustados:", n); bpy.ops.wm.save_mainfile()

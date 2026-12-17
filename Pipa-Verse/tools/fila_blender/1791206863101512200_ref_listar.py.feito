@@ -1,0 +1,9 @@
+import bpy, re, collections
+REF = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\novo_mapa\02_correcoes_0310.blend"
+with bpy.data.libraries.load(REF, link=False, assets_only=False) as (de, para):
+    nomes = list(de.objects); cols = list(de.collections)
+print("objetos:", len(nomes), "coleções:", len(cols))
+print("coleções:", cols[:80])
+pref = collections.Counter(re.sub(r"[\d_.]+$", "", n.split(".")[0]) for n in nomes)
+print(pref.most_common(80))
+print([n for n in nomes if re.search(r"(?i)degrau|escada|calcada|calçada|asfalto|meio|guia|porta|banco|poste", n)][:120])

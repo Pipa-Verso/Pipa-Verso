@@ -1,0 +1,12 @@
+import bpy, os
+from mathutils import Vector
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]; rv = a.spaces.active.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+foto("borda13.png", (0, -82, 14), 60, (0.2, 0.85, 0.5)); foto("borda13_lado.png", (40, -92, 14), 30, (0.9, 0.2, 0.45))
+foto("borda9.png", (0, -48, 10), 70, (0.2, 0.85, 0.5)); foto("borda6.png", (0, 6, 7), 70, (0.2, 0.85, 0.5)); foto("borda3.png", (0, 41, 4), 70, (0.2, 0.85, 0.5))
+foto("borda_geral.png", (0, -30, 8), 150, (0.3, 0.8, 0.7))
+print("ok")

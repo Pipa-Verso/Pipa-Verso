@@ -1,0 +1,10 @@
+import bpy, collections
+cid = bpy.data.objects["Cidade_original"]
+c = collections.Counter(); grandes = []
+for ob in cid.children:
+    raiz = ob.get("caminho_unity", "").split("/")[0] if ob.get("caminho_unity") else ("Casa" if ob.name.startswith("Casa_") else ob.name.split("_")[0])
+    c[(raiz, ob.type)] += 1
+    if len(ob.children) > 20: grandes.append((ob.name, len(ob.children), tuple(round(v, 1) for v in ob.matrix_world.translation)))
+print(dict(c)); print("filhos com >20 descendentes diretos:", grandes[:15])
+v = [o for o in bpy.data.objects if o.get("caminho_unity", "").startswith("Vasos/")][:3]
+for o in v: print(o.name, o["caminho_unity"], "pai:", o.parent.name if o.parent else None, "avo:", o.parent.parent.name if o.parent and o.parent.parent else None)

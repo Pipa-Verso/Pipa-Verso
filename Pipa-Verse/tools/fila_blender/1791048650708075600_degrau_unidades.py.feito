@@ -1,0 +1,18 @@
+import bpy, os, json, collections
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"; exec(open(os.path.join(T, "predio_api.py"), encoding="utf-8").read())
+PAT = {13.0: (-40, 40, -110, -79.4), 9.0: (-85, 85, -79.5, -46), 6.0: (-85, 85, -46, 8), 3.0: (-85, 85, -14, 43), 0.0: (-85, 85, 43, 58)}
+niveis = [0.0, 3.0, 6.0, 9.0, 13.0]
+def nivel(z): return min(niveis, key=lambda n: abs(n - z))
+res = []
+for p in predios():
+    bases = collections.defaultdict(list)
+    for b in p["blocos"]:
+        base = b["y"] - b["sy"] / 2
+        if abs(base - nivel(base)) < 0.35 and max(b["sx"], b["sz"]) > 1.5: bases[nivel(base)].append(b)
+    if len(bases) > 1:
+        info = {}
+        for n, bl in bases.items():
+            X0, X1, Y0, Y1 = PAT[n]; y1 = max(b["z"] + b["sz"] / 2 for b in bl); info[n] = (len(bl), round(Y1 - y1, 1))
+        res.append((p["nome"], info))
+print("unidades com blocos apoiados em DOIS patamares:", len(res))
+for r in res: print("  ", r[0], "| por nível: {nível: (blocos, folga até a beira da frente)}", r[1])

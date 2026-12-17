@@ -1,0 +1,31 @@
+import bpy, os
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+dg = bpy.context.evaluated_depsgraph_get()
+arv = {n: BVHTree.FromObject(bpy.data.objects[n], dg) for n in ("Morro_miolo", "Morro_anel", "inst24_1_tri_pedra_fff4e0_1_1_n")}
+def chao(x, y):
+    m = None
+    for t in arv.values():
+        h = t.ray_cast(Vector((x, y, 600)), Vector((0, 0, -1)))
+        if h[0] is not None and (m is None or h[0].z > m): m = h[0].z
+    return m
+res = []
+for nome in ("arvore_arvore_media", "arvore_palmeira"):
+    ob = bpy.data.objects[nome]; filhos = [c for c in ob.children_recursive if c.type == 'MESH']
+    pts = [c.matrix_world @ Vector(v) for c in filhos for v in c.bound_box]
+    zmin = min(p.z for p in pts); zmax = max(p.z for p in pts); p = ob.matrix_world.translation
+    # base do tronco: menor z dos vertices perto do eixo
+    z = chao(p.x, p.y); dz = z - zmin
+    mw = ob.matrix_world.copy(); mw.translation.z += dz; ob.matrix_world = mw
+    res.append((nome, round(p.x, 1), round(p.y, 1), round(z, 2), round(zmax - zmin, 1), round(dz, 2)))
+    print(f"  {nome}: base da copa/tronco estava em z={zmin:.2f}, chão {z:.2f}, subiu {dz:.2f} m; altura total {zmax - zmin:.1f} m; largura {max(q.x for q in pts) - min(q.x for q in pts):.1f} m")
+bpy.ops.wm.save_mainfile(); print("salvo")
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]; rv = a.spaces.active.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+for k, (n, x, y, z, h, dz) in enumerate(res):
+    foto(f"arv{k}_a.png", (x, y, z + h / 2), h * 2.2 + 8, (0.5, -0.75, 0.4)); foto(f"arv{k}_b.png", (x, y, z + h / 2), h * 2.2 + 8, (0.5, 0.75, 0.4))
+print("ok")

@@ -1,0 +1,11 @@
+import bpy, collections
+from mathutils import Vector
+res = collections.Counter(); ex = []
+for o in bpy.data.objects:
+    if o.type != 'MESH' or o.name.startswith(("Morro", "inst24")) or o.get("caminho_unity", "").startswith("MataEncosta/"): continue
+    pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    h = max(p.z for p in pts) - min(p.z for p in pts); w = max(max(p.x for p in pts) - min(p.x for p in pts), max(p.y for p in pts) - min(p.y for p in pts))
+    if h >= 4.5 and w <= 3.0:
+        k = (o.name.split(".")[0][:22], o.data.materials[0].name[:22] if o.data.materials else "-"); res[k] += 1
+        if len(ex) < 6: ex.append((o.name, o.get("caminho_unity", "")[:60], o.parent.name if o.parent else None, round(h, 1), round(w, 1)))
+print("objetos altos e finos:", sum(res.values())); print(res.most_common(12)); print(ex)

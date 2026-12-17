@@ -1,0 +1,19 @@
+import bpy, collections
+from mathutils import Vector
+PAT = {13.0: (-40, 40, -110, -79.4), 9.0: (-85, 85, -79.5, -46), 6.0: (-85, 85, -46, 8), 3.0: (-85, 85, -14, 43)}
+cid = bpy.data.objects["Cidade_original"]; achados = []
+for e in cid.children:
+    if e.type != 'EMPTY': continue
+    ms = [c for c in e.children_recursive if c.type == 'MESH' and not c.name.startswith(("Ramal", "Fios"))]
+    if not ms: continue
+    pts = [c.matrix_world @ Vector(v) for c in ms for v in c.bound_box]
+    x0, x1 = min(p.x for p in pts), max(p.x for p in pts); y0, y1 = min(p.y for p in pts), max(p.y for p in pts); z0, z1 = min(p.z for p in pts), max(p.z for p in pts)
+    if z1 - z0 < 2.2 or max(x1 - x0, y1 - y0) < 2.5: continue
+    piso = round(z0, 1)
+    for pz, (X0, X1, Y0, Y1) in PAT.items():
+        if abs(piso - pz) > 0.4: continue
+        f = min(Y1 - y1, x0 - X0, X1 - x1)
+        if f < 4.9: achados.append((e.name, piso, round(f, 1), "frente" if Y1 - y1 < 4.9 else "lado", round(x0, 1), round(x1, 1), round(y0, 1), round(y1, 1)))
+print("grupos altos a menos de 5 m de uma beira:", len(achados))
+for a in sorted(achados, key=lambda a: (a[1], a[2])): print("  ", a)
+print("classes:", collections.Counter(a[0].split("_")[0] for a in achados))

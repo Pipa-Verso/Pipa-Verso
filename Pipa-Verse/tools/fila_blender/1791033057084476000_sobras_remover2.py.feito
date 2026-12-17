@@ -1,0 +1,34 @@
+import bpy, math, collections, numpy as np
+src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\toldos_blender.py", encoding="utf-8").read()
+exec(src[src.index("def dados(me):"):src.index("# ---------------------------------------------------------------- 1) faces dos toldos antigos")])
+faces = []; sup = []
+for ob in bpy.data.objects:
+    if ob.type != 'MESH' or not ob.data.materials or ob.name.startswith(("Toldo_", "Poste", "Morro")) or ob.data.name.startswith(("PlantaGLB", "CaixaGLB", "PosteGLB")): continue
+    mats = [m.name if m else "" for m in ob.data.materials]
+    e_t = [("e9e4da" in m or "3a9de3" in m) for m in mats]; e_s = ["efe2c6" in m for m in mats]
+    if not any(e_t) and not any(e_s): continue
+    lv, ls, lt, mi, co, uv = dados(ob.data); nf = len(ob.data.polygons); M = np.array(ob.matrix_world); cow = co @ M[:3, :3].T + M[:3, 3]
+    fl = np.repeat(np.arange(nf), lt); P = cow[lv]; mn = np.full((nf, 3), 9e9); mx = np.full((nf, 3), -9e9)
+    for k in range(3): np.minimum.at(mn[:, k], fl, P[:, k]); np.maximum.at(mx[:, k], fl, P[:, k])
+    for f in range(nf):
+        c = ((mn[f, 0] + mx[f, 0]) / 2, (mn[f, 1] + mx[f, 1]) / 2, mn[f, 2], mx[f, 2])
+        if e_t[mi[f]]: faces.append((ob, f) + c + (mats[mi[f]][-14:-8],))
+        elif e_s[mi[f]]: sup.append((ob, f) + c)
+grupos = []
+for fc in faces:
+    for g in grupos:
+        if abs(g["z"] - fc[4]) < 0.6 and math.hypot(g["x"] - fc[2], g["y"] - fc[3]) < 2.5: g["f"].append(fc); break
+    else: grupos.append({"x": fc[2], "y": fc[3], "z": fc[4], "f": [fc]})
+retirar = collections.defaultdict(set); rem = []
+for g in grupos:
+    if len({f[6] for f in g["f"]}) < 2: continue          # toldo = branco E azul juntos
+    xs = [f[2] for f in g["f"]]; ys = [f[3] for f in g["f"]]; x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys); z0 = min(f[4] for f in g["f"]); z1 = max(f[5] for f in g["f"])
+    for f in g["f"]: retirar[f[0].name].add(f[1])
+    for s in sup:
+        if x0 - 0.5 <= s[2] <= x1 + 0.5 and y0 - 0.5 <= s[3] <= y1 + 0.5 and z0 - 1.2 <= s[5] <= z1 + 0.1: retirar[s[0].name].add(s[1])
+    rem.append((round(x0, 1), round(x1, 1), round(y0, 1), round(y1, 1), round(z0, 2), len(g["f"])))
+for nome, fs in retirar.items():
+    ob = bpy.data.objects[nome]; manter_faces(ob, set(range(len(ob.data.polygons))) - fs)
+    if len(ob.data.polygons) == 0: bpy.data.objects.remove(ob)
+print("toldos removidos:", rem)
+bpy.ops.wm.save_mainfile(); print("salvo")

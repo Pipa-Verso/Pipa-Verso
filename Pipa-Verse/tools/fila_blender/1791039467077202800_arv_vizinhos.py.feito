@@ -1,0 +1,18 @@
+import bpy, os, numpy as np
+from mathutils import Vector
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+for nome in ("arvore_arvore_media", "arvore_arvore_media2"):
+    ob = bpy.data.objects[nome]; p = ob.matrix_world.translation; print(nome, tuple(round(v, 1) for v in p))
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or o.name.startswith(("Morro", "inst24")) or nome in (o.parent.name if o.parent else "") or o.get("caminho_unity", "").startswith("MataEncosta/") or len(o.data.polygons) == 0: continue
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        x0, x1, y0, y1, z0, z1 = min(q.x for q in pts), max(q.x for q in pts), min(q.y for q in pts), max(q.y for q in pts), min(q.z for q in pts), max(q.z for q in pts)
+        if x0 - 3 < p.x < x1 + 3 and y0 - 3 < p.y < y1 + 3 and z1 > p.z - 2 and z0 < p.z + 6 and (x1 - x0) * (y1 - y0) > 4:
+            print(f"   {o.name[:34]:34s} x[{x0:.1f},{x1:.1f}] y[{y0:.1f},{y1:.1f}] z[{z0:.1f},{z1:.1f}] pai={o.parent.name if o.parent else None}")
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]; rv = a.spaces.active.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+foto("arv_regiao.png", (3, 26, 5), 40, (0.3, -0.6, 0.75)); foto("arv_regiao2.png", (3, 26, 5), 40, (-0.3, 0.6, 0.75))
+print("ok")

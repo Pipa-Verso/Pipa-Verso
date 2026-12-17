@@ -1,0 +1,14 @@
+import bpy, collections
+vs = [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith("Vaso_")]
+grupos = collections.defaultdict(list)
+for o in vs:
+    p = o.matrix_world.translation; grupos[(round(p.x, 1), round(p.y, 1), round(p.z, 1))].append(o)
+rem = 0; pilhas = 0
+for k, lst in grupos.items():
+    if len(lst) < 2: continue
+    pilhas += 1
+    for o in lst[1:]:
+        for c in list(o.children_recursive): bpy.data.objects.remove(c)
+        bpy.data.objects.remove(o); rem += 1
+print(f"pilhas de vasos no mesmo ponto: {pilhas}; vasos duplicados removidos: {rem}; restam {sum(1 for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith('Vaso_'))}")
+bpy.ops.wm.save_mainfile(); print("salvo")

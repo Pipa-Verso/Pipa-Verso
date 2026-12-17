@@ -1,0 +1,3 @@
+import bpy
+src = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\novo_mapa\01_chao_bairro_antes_recuo.blend"; dst = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\novo_mapa\01_chao_bairro.blend"
+bpy.ops.wm.open_mainfile(filepath=src); bpy.ops.wm.save_as_mainfile(filepath=dst); print("revertido para antes do recuo; objetos", len(bpy.data.objects))

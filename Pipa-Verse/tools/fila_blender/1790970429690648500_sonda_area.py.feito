@@ -1,0 +1,12 @@
+import bpy, numpy as np
+X0, X1, Y0, Y1 = -72, -52, 24, 46
+for o in bpy.data.objects:
+    if o.type != 'MESH' or o.name.startswith(("Morro", "inst24")) or o.get("caminho_unity", "").startswith(("MataEncosta/", "ChaoIrregular/")): continue
+    me = o.data; nf = len(me.polygons)
+    if nf == 0: continue
+    M = np.array(o.matrix_world); ce = np.empty(nf * 3, np.float32); me.polygons.foreach_get("center", ce); ce = ce.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    sel = (ce[:, 0] > X0) & (ce[:, 0] < X1) & (ce[:, 1] > Y0) & (ce[:, 1] < Y1)
+    if not sel.any(): continue
+    c = ce[sel]; zr = c[:, 2].max() - c[:, 2].min(); xr = max(c[:, 0].max() - c[:, 0].min(), c[:, 1].max() - c[:, 1].min())
+    if zr >= 4.0 and xr <= 3.0:
+        print(f"{o.name:40s} faces={int(sel.sum()):5d} z[{c[:,2].min():.1f},{c[:,2].max():.1f}] xy~{xr:.1f} centro=({c[:,0].mean():.1f},{c[:,1].mean():.1f}) mat={[m.name[:24] for m in me.materials if m][:2]} pai={o.parent.name if o.parent else None}")

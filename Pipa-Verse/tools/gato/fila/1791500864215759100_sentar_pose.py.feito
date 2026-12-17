@@ -1,0 +1,68 @@
+# Pose sentada (s=1) calculada: pelve inclinada ANG_P para cima + lombar/tórax curvando; altura/recuo da pelve buscados para:
+# (a) ombro a DIST_OMBRO do punho (pata da frente plantada, quase reta) e (b) traseiro da malha encostando no chão (0..4 mm).
+import bpy, math
+from mathutils import Vector, Matrix, Quaternion
+arm = bpy.data.objects["Gato_rig"]; g = bpy.data.objects["Gato"]; sc = bpy.context.scene
+X = Vector((1, 0, 0)); Z = Vector((0, 0, 1))
+REST = {b.name: b.matrix_local.copy() for b in arm.data.bones}; COMP = {b.name: b.length for b in arm.data.bones}
+ANG_P, ANG_L, ANG_T = globals().get("ANGS", (48, -12, -14))
+DIST_OMBRO = 0.150
+def ss(t): t = max(0, min(1, t)); return t * t * (3 - 2 * t)
+def apontar(nome, cab, alvo):
+    R0 = REST[nome].to_3x3(); d0 = (R0 @ Vector((0, 1, 0))).normalized(); q = d0.rotation_difference((alvo - cab).normalized())
+    M = (q.to_matrix() @ R0).to_4x4(); M.translation = cab; return M
+def dois_ossos(a0, alvo, a, b, dobra):
+    d = alvo - a0; dist = min(d.length, a + b - 1e-4); dn = d.normalized()
+    x = (a * a - b * b + dist * dist) / (2 * dist); h = math.sqrt(max(0, a * a - x * x))
+    perp = (dobra - dn * dobra.dot(dn)).normalized(); return a0 + dn * x + perp * h, d.length
+arm.animation_data.action = None
+RABO_IDX = [v.index for v in g.data.vertices for x in v.groups if g.vertex_groups[x.group].name.startswith("rabo") and x.weight > 0.5]
+TRAS_IDX = [v.index for v in g.data.vertices if v.co.y > 0.09 and v.co.z > 0.06 and v.index not in set(RABO_IDX)]
+def pose(s, dy, dz, rabo=1.0):
+    for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'; pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0)
+    bpy.context.view_layer.update()
+    piv = REST["pelve"].translation
+    Mp = Matrix.Translation(Vector((0, dy * s, dz * s))) @ Matrix.Translation(piv) @ Quaternion(X, math.radians(-ANG_P * s)).to_matrix().to_4x4() @ Matrix.Translation(-piv) @ REST["pelve"]
+    P = arm.pose.bones; P["pelve"].matrix = Mp; bpy.context.view_layer.update()
+    P["lombar"].rotation_quaternion = Quaternion(X, math.radians(-ANG_L * s)); P["torax"].rotation_quaternion = Quaternion(X, math.radians(-ANG_T * s)); bpy.context.view_layer.update()
+    info = {}
+    for l in "ED":
+        ombro = P[f"escapula.{l}"].tail.copy(); bola = REST[f"dedosf.{l}"].translation.copy(); punho = REST[f"mao.{l}"].translation.copy()
+        cot, d = dois_ossos(ombro, punho, COMP[f"braco.{l}"], COMP[f"antebraco.{l}"], Vector((0, 1, 0))); info["ombro" + l] = d
+        for nm, a, b in ((f"braco.{l}", ombro, cot), (f"antebraco.{l}", cot, punho), (f"mao.{l}", punho, bola)):
+            P[nm].matrix = apontar(nm, a, b); bpy.context.view_layer.update()
+        P[f"dedosf.{l}"].matrix = REST[f"dedosf.{l}"].copy(); bpy.context.view_layer.update()
+        # traseira: almofada no lugar; canela deita no chão (jarrete atrás) conforme s
+        quad = P[f"coxa.{l}"].head.copy(); bolaT = REST[f"dedost.{l}"].translation.copy()
+        dmt0 = (REST[f"canela.{l}"].to_3x3() @ Vector((0, 1, 0))).normalized()              # jarrete -> almofada
+        deitada = Vector((0, -1, -0.12)).normalized()
+        dmt = dmt0.lerp(deitada, ss(s)).normalized(); jar = bolaT - dmt * COMP[f"canela.{l}"]
+        joe, dq = dois_ossos(quad, jar, COMP[f"coxa.{l}"], COMP[f"perna.{l}"], Vector((0, -1, 0.25)).normalized()); info["quad" + l] = dq
+        for nm, a, b in ((f"coxa.{l}", quad, joe), (f"perna.{l}", joe, jar), (f"canela.{l}", jar, bolaT)):
+            P[nm].matrix = apontar(nm, a, b); bpy.context.view_layer.update()
+        P[f"dedost.{l}"].matrix = REST[f"dedost.{l}"].copy(); bpy.context.view_layer.update()
+    # cabeça nivelada olhando para frente
+    pc = P["pescoco"]; pc.matrix = apontar("pescoco", pc.head.copy(), pc.head + (REST["pescoco"].to_3x3() @ Vector((0, 1, 0)))); bpy.context.view_layer.update()
+    hc = P["cabeca"].head.copy(); Mh = REST["cabeca"].copy(); Mh.translation = hc; P["cabeca"].matrix = Mh; bpy.context.view_layer.update()
+    # rabo deitado no chão enrolando para a direita do gato (−x)
+    for i in range(1, 7):
+        P[f"rabo{i}"].rotation_quaternion = Quaternion(Z, math.radians(-26 * rabo * s if i > 1 else 0)) @ Quaternion(X, math.radians((-55 if i == 1 else 6) * rabo * s))
+    bpy.context.view_layer.update()
+    return info
+def malha_min(ids):
+    dg = bpy.context.evaluated_depsgraph_get(); me = g.evaluated_get(dg).to_mesh(); z = min(me.vertices[i].co.z for i in ids); g.evaluated_get(dg).to_mesh_clear(); return z
+# busca: dz pelo traseiro no chão, dy pelo ombro a DIST_OMBRO do punho
+dy, dz = 0.0, -0.10
+for it in range(14):
+    info = pose(1.0, dy, dz); zt = malha_min(TRAS_IDX); om = (info["ombroE"] + info["ombroD"]) / 2
+    dz -= (zt - 0.002) * 0.9; dy += (om - DIST_OMBRO) * 1.2
+info = pose(1.0, dy, dz)
+print(f"ângulos pelve/lombar/tórax {ANG_P}/{ANG_L}/{ANG_T}; pelve dy {dy:+.3f} dz {dz:+.3f}")
+print("ombro→punho", round(info["ombroE"], 4), round(info["ombroD"], 4), "(alcance", round(COMP["braco.E"] + COMP["antebraco.E"], 4), ")  quadril→jarrete", round(info["quadE"], 4), round(info["quadD"], 4), "(alcance", round(COMP["coxa.E"] + COMP["perna.E"], 4), ")")
+print("traseiro mais baixo", round(malha_min(TRAS_IDX) * 1000, 1), "mm | rabo mais baixo", round(malha_min(RABO_IDX) * 1000, 1), "mm | malha inteira", round(malha_min(range(len(g.data.vertices))) * 1000, 1), "mm")
+g["sentar_dy"] = dy; g["sentar_dz"] = dz
+from mathutils import Vector as V
+OVERLAYS = False; SHADING = 'MATERIAL'
+for v in ("lado", "rosto34", "tres4"):
+    COL="Gato"; VISTA=v; NOME="sentado_" + v; OBJS=["Gato"]; FIXO=(V((-0.12, -0.3, 0.0)), V((0.12, 0.35, 0.38)))
+    exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\gato\foto.py", encoding="utf-8").read())

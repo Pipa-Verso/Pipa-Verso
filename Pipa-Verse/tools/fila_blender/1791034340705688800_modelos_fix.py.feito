@@ -1,0 +1,44 @@
+import bpy, os, json, math, numpy as np
+from mathutils import Vector, Matrix
+RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"; PASTA = os.path.join(RAIZ, "tools", "fila_blender")
+col = bpy.data.collections["Modelos_aberturas"]
+def dims(me):
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); return co
+def normalizar(me):
+    co = dims(me); d = co.max(0) - co.min(0)
+    if d[0] < d[1]: me.transform(Matrix.Rotation(math.pi / 2, 4, 'Z')); co = dims(me)
+    me.transform(Matrix.Translation((-(co[:, 0].min() + co[:, 0].max()) / 2, -(co[:, 1].min() + co[:, 1].max()) / 2, -co[:, 2].min())))
+# janela_predio: tira o fundo (material 19_-_Default), escala cm->m
+me = bpy.data.meshes["AbGLB_janela_predio"]
+import bmesh
+bm = bmesh.new(); bm.from_mesh(me)
+idx_fundo = [i for i, m in enumerate(me.materials) if m and m.name.startswith("19_-_Default")]
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in idx_fundo], context='FACES'); bm.to_mesh(me); bm.free()
+me.transform(Matrix.Scale(0.01, 4)); normalizar(me)
+# porta_casa: 467 unidades de altura -> 2,15 m
+me = bpy.data.meshes["AbGLB_porta_casa"]; me.transform(Matrix.Scale(2.15 / 467.34, 4)); normalizar(me)
+# porta_predio: cm -> m
+me = bpy.data.meshes["AbGLB_porta_predio"]; me.transform(Matrix.Scale(0.01, 4)); normalizar(me)
+for k in ("janela_casa", "porta_loja"): normalizar(bpy.data.meshes["AbGLB_" + k])
+info = {}
+for i, ob in enumerate(sorted(col.objects, key=lambda o: o.name)):
+    co = dims(ob.data); d = co.max(0) - co.min(0); k = ob.name[7:]
+    info[k] = {"largura": float(d[0]), "espessura": float(d[1]), "altura": float(d[2]), "tris": len(ob.data.polygons)}
+    ob.location = (-200 + 4 * i, 150, 0)
+    print(f"  {k:14s} largura {d[0]:.2f}  espessura {d[1]:.2f}  altura {d[2]:.2f}  tris {len(ob.data.polygons)}")
+json.dump(info, open(os.path.join(RAIZ, "tools", "aberturas_modelos.json"), "w"), indent=1)
+bpy.ops.wm.save_mainfile()
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+rv = a.spaces.active.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+objs = list(col.objects)
+for ob in objs:
+    for o in objs: o.hide_viewport = (o is not ob)
+    d = dims(ob.data).max(0) - dims(ob.data).min(0); p = ob.location
+    foto("mod_" + ob.name[7:] + ".png", (p.x, p.y, p.z + d[2] / 2), max(d) * 1.3 + 0.3, (0.35, -0.85, 0.3))
+    foto("mod_" + ob.name[7:] + "_lado.png", (p.x, p.y, p.z + d[2] / 2), max(d) * 1.3 + 0.3, (0.95, -0.2, 0.2))
+for o in objs: o.hide_viewport = False
+print("ok")

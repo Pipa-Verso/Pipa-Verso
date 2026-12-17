@@ -1,0 +1,31 @@
+import bpy, os, numpy as np
+from mathutils import Vector
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+print("arquivo", bpy.data.filepath, "salvo?", not bpy.data.is_dirty)
+for ob in sorted(bpy.data.objects, key=lambda o: o.name):
+    me = ob.data; co = np.empty(len(me.vertices)*3); me.vertices.foreach_get("co", co); co = co.reshape(-1,3)
+    co = co @ np.array(ob.matrix_world.to_3x3()).T + np.array(ob.matrix_world.translation)
+    print(f"{ob.name:36s} col={[c.name for c in ob.users_collection]} v={len(me.vertices):6d} f={len(me.polygons):6d} X[{co[:,0].min():7.1f},{co[:,0].max():7.1f}] Y[{co[:,1].min():7.1f},{co[:,1].max():7.1f}] Z[{co[:,2].min():6.2f},{co[:,2].max():6.2f}] vis={not ob.hide_get()} loc={tuple(round(c,2) for c in ob.location)} esc={tuple(round(c,2) for c in ob.scale)}")
+dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene
+def topo(x, y):
+    hit, loc, nrm, idx, ob, mat = sc.ray_cast(dg, Vector((x, y, 500)), Vector((0, 0, -1)))
+    return (ob.name, round(loc.z, 2)) if hit else None
+print("== perfil X=0.3")
+ant=None
+for y in range(140, -251, -2):
+    t = topo(0.3, y); k = t[0] if t else None
+    if k != ant: print(f"  Y={y:5d} -> {t}"); ant = k
+print("== perfil Y=-150.3")
+ant=None
+for x in range(-170, 171, 2):
+    t = topo(x+0.3, -150.3); k = t[0] if t else None
+    if k != ant: print(f"  X={x:5d} -> {t}"); ant = k
+print("== alturas ao longo de X=0.3 (Y -40 .. -240 passo 10)")
+print([ (y, topo(0.3, y)[1] if topo(0.3,y) else None) for y in range(-40, -241, -10)])
+print("== alturas ao longo de X=-120.3")
+print([ (y, topo(-120.3, y)[1] if topo(-120.3,y) else None) for y in range(60, -241, -20)])
+w = bpy.context.window_manager.windows[0]
+a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+bpy.data.images["Render Result"].save_render(os.path.join(PASTA, "estado_atual.png"))
+print("ok")

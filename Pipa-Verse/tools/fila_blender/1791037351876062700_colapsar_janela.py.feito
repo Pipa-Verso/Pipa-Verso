@@ -1,0 +1,18 @@
+import bpy, bmesh, time
+t0 = time.time(); sc = bpy.context.scene
+for nome, alvo in (("AbGLB_janela_predio", 8000), ("AbGLB_porta_loja", 4000)):
+    me = next((m for m in bpy.data.meshes if m.name.startswith(nome) and m.users > 0), None)
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    n0 = len(me.polygons)
+    if n0 > alvo:
+        tmp = bpy.data.objects.new("tmp_dec", me); sc.collection.objects.link(tmp)
+        mod = tmp.modifiers.new("dec", 'DECIMATE'); mod.ratio = alvo / n0
+        dg = bpy.context.evaluated_depsgraph_get(); novo = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+        for m in me.materials: novo.materials.append(m)
+        novo.polygons.foreach_set("use_smooth", [True] * len(novo.polygons))
+        bpy.data.objects.remove(tmp)
+        for o in [o for o in bpy.data.objects if o.data is me]: o.data = novo
+        bpy.data.meshes.remove(me); novo.name = nome; me = novo
+    print(f"  {nome}: {n0} tris -> {len(me.polygons)}")
+print("tris totais:", sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH' and not o.get("caminho_unity", "").startswith("MataEncosta/")), f"({time.time()-t0:.0f}s)")
+bpy.ops.wm.save_mainfile(); print("salvo")

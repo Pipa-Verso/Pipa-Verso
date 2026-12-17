@@ -1,0 +1,61 @@
+import bpy, os, time, collections, numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+t0 = time.time(); PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+sc = bpy.context.scene; vl = bpy.context.view_layer
+# 1) sem linhas de parentesco tracejadas no viewport
+for w in bpy.context.window_manager.windows:
+    for a in w.screen.areas:
+        if a.type == 'VIEW_3D': a.spaces.active.overlay.show_relationship_lines = False
+# 2) mata: decimar as 5 malhas-fonte (instancias continuam ligadas), para o viewport nao travar
+dg = bpy.context.evaluated_depsgraph_get()
+antes = depois = 0
+for me in [m for m in bpy.data.meshes if m.name.startswith("Mata_") and not m.name.endswith("_lite")]:
+    usuarios = [o for o in bpy.data.objects if o.data is me]
+    if not usuarios: continue
+    tmp = bpy.data.objects.new("tmp_dec", me.copy()); sc.collection.objects.link(tmp)
+    mod = tmp.modifiers.new("dec", 'DECIMATE'); mod.ratio = 0.12
+    dg = bpy.context.evaluated_depsgraph_get(); ev = tmp.evaluated_get(dg)
+    novo = bpy.data.meshes.new_from_object(ev); novo.name = me.name + "_lite"
+    for m in me.materials: novo.materials.append(m)
+    antes += len(me.polygons) * len(usuarios); depois += len(novo.polygons) * len(usuarios)
+    for o in usuarios: o.data = novo
+    bpy.data.objects.remove(tmp)
+print(f"mata: {antes} -> {depois} tris no viewport ({time.time()-t0:.1f}s)")
+# 3) casas x morro: pe da casa (Empty) vs superficie do morro (BVH so do morro)
+arv = []
+for n in ("Morro_miolo", "Morro_anel"):
+    o = bpy.data.objects[n]; arv.append(BVHTree.FromObject(o, dg))
+def chao(x, y):
+    melhor = None
+    for t in arv:
+        h = t.ray_cast(Vector((x, y, 600)), Vector((0, 0, -1)))
+        if h[0] is not None and (melhor is None or h[0].z > melhor): melhor = h[0].z
+    return melhor
+casas = bpy.data.collections.get("Casas"); cont = collections.Counter(); exemplos = {}
+for col in casas.children:
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    if e is None: continue
+    p = e.matrix_world.translation; z = chao(p.x, p.y)
+    if z is None: cont["sem chao"] += 1; continue
+    d = p.z - z
+    k = "no chao (±0,5 m)" if abs(d) <= 0.5 else ("flutuando" if d > 0 else "enterrada")
+    cont[k] += 1
+    if k != "no chao (±0,5 m)" and (k not in exemplos or abs(d) > abs(exemplos[k][1])): exemplos[k] = (col.name, round(d, 1))
+print("casas vs morro novo:", dict(cont), "piores:", exemplos)
+bl = bpy.data.objects["inst24_1_tri_pedra_fff4e0_1_1_n"]; print("bloco loc", tuple(round(c, 2) for c in bl.location), "| Cidade_original loc", tuple(round(c, 2) for c in bpy.data.objects["Cidade_original"].location))
+bpy.ops.wm.save_mainfile()
+# 4) foto com a mata (decimada) ligada, medindo o tempo
+for lc in vl.layer_collection.children:
+    if lc.name == "Mapa_MataEncosta": lc.exclude = False
+w = bpy.context.window_manager.windows[0]
+a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d
+def foto(nome, loc, dist, dirv):
+    t = time.time(); rv.view_location = Vector(loc); rv.view_distance = dist
+    rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome)); print(nome, round(time.time() - t, 1), "s")
+foto("c_geral_mata.png", (0, -60, 15), 300, (0.25, 0.75, 0.6))
+foto("c_mata.png", (-90, -170, 40), 90, (0.3, 0.9, 0.4))
+print("total", round(time.time() - t0, 1), "s")

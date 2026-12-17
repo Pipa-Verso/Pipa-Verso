@@ -1,0 +1,35 @@
+import bpy, json, os, collections
+from mathutils import Vector
+RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"; PASTA = os.path.join(RAIZ, "tools", "fila_blender")
+AB = json.load(open(os.path.join(RAIZ, "tools", "aberturas.json"), encoding="utf-8"))
+por_casa = collections.defaultdict(list)
+for a in AB:
+    if a["tipo"] == "janela" and (a["largura"] > 2.5 or a["altura"] > 1.7): continue
+    por_casa[a["casa"]].append(a)
+for lc in bpy.context.view_layer.layer_collection.children:
+    if lc.name in ("Mapa_MataEncosta", "Modelos_aberturas"): lc.exclude = True
+dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene; ruins = []; ok = 0; nada = 0
+for casa, abs_ in por_casa.items():
+    for i, a in enumerate(abs_):
+        if a["tipo"] != "janela": continue
+        ob = bpy.data.objects.get(f"{casa}_Janela_{i + 1:02d}")
+        if not ob: continue
+        d = Vector((a["fora"], 0, 0)) if a["eixo"] == "x" else Vector((0, a["fora"], 0))
+        c = Vector((a["cx"], a["cy"], a["cz"] + 0.1)); hit, loc, nrm, idx, hob, M = sc.ray_cast(dg, c + d * 1.2, -d, distance=2.5)
+        if not hit: nada += 1; ruins.append((casa, i + 1, "nada", a["eixo"], a["fora"], round(a["cx"], 1), round(a["cy"], 1), round(a["cz"], 1)))
+        elif hob.name == ob.name: ok += 1
+        else: ruins.append((casa, i + 1, hob.name[-28:], a["eixo"], a["fora"], round(a["cx"], 1), round(a["cy"], 1), round(a["cz"], 1)))
+print("visiveis de fora:", ok, "| escondidas:", len(ruins) - nada, "| raio nao acertou nada:", nada)
+print("o que esta na frente:", collections.Counter(r[2].split("_")[-1] if r[2] != "nada" else "nada" for r in ruins).most_common(8))
+print("por casa:", collections.Counter(r[0] for r in ruins).most_common(10))
+json.dump(ruins, open(os.path.join(RAIZ, "tools", "janelas_escondidas.json"), "w"))
+w = bpy.context.window_manager.windows[0]; a_ = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r_ = [x for x in a_.regions if x.type == 'WINDOW'][0]; rv = a_.spaces.active.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a_, region=r_): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+esc = [r for r in ruins if r[2] != "nada"]
+if esc:
+    r = esc[0]; d = Vector((r[4], 0, 0)) if r[3] == "x" else Vector((0, r[4], 0))
+    foto("esc_fora.png", (r[5], r[6], r[7]), 5, d * 0.9 + Vector((0, 0, 0.3))); foto("esc_dentro.png", (r[5], r[6], r[7]), 5, -d * 0.9 + Vector((0, 0, 0.3)))
+print("ok")

@@ -1,0 +1,11 @@
+import bpy, json, os, random
+from mathutils import Vector
+random.seed(4); T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+AB = [a for a in json.load(open(os.path.join(T, "aberturas.json"), encoding="utf-8")) if a["tipo"] == "porta" and a["classe"] == "casa"]; random.shuffle(AB)
+w = bpy.context.window_manager.windows[0]; ar = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in ar.regions if x.type == 'WINDOW'][0]; rv = ar.spaces.active.region_3d
+for k, a in enumerate(AB[:3]):
+    d = Vector((a["fora"], 0, 0)) if a["eixo"] == "x" else Vector((0, a["fora"], 0))
+    rv.view_location = Vector((a["cx"], a["cy"], a["cz"])); rv.view_distance = 6.5; rv.view_rotation = (d * 0.9 + Vector((0.2 if a["eixo"] == "y" else 0, 0.2 if a["eixo"] == "x" else 0, 0.3))).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=ar, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(T, "fila_blender", f"pc_{k}.png"))
+print("ok")

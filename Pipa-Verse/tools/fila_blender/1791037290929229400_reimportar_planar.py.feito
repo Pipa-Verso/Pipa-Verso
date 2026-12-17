@@ -1,0 +1,52 @@
+import bpy, bmesh, os, math, json, time, numpy as np
+from mathutils import Matrix
+t0 = time.time(); RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"; sc = bpy.context.scene; vl = bpy.context.view_layer
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+MOD = json.load(open(os.path.join(RAIZ, "tools", "aberturas_modelos.json")))
+def dims(me):
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); return co.reshape(-1, 3)
+def normalizar(me):
+    co = dims(me); d = co.max(0) - co.min(0)
+    if d[0] < d[1]: me.transform(Matrix.Rotation(math.pi / 2, 4, 'Z')); co = dims(me)
+    me.transform(Matrix.Translation((-(co[:, 0].min() + co[:, 0].max()) / 2, -(co[:, 1].min() + co[:, 1].max()) / 2, -co[:, 2].min())))
+for k, rel, escala, tira in (("janela_predio", r"Elementos Cenario\Janelas\janela_correr_central_4_folhas_moveis_grade.glb", 0.01, "19_-_Default"), ("porta_loja", r"Elementos Cenario\Portas\wooden_door.glb", 1.0, None)):
+    antes = set(bpy.data.objects)
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.import_scene.gltf(filepath=os.path.join(RAIZ, rel))
+    vl.update(); novos = [o for o in bpy.data.objects if o not in antes]
+    bm = bmesh.new(); mats = []
+    for o in novos:
+        if o.type != 'MESH': continue
+        tmp = o.data.copy(); tmp.transform(o.matrix_world); base = len(mats)
+        for m in o.data.materials: mats.append(m)
+        for p in tmp.polygons: p.material_index += base
+        bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
+    if tira:
+        idx = [i for i, m in enumerate(mats) if m and m.name.startswith(tira)]
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in idx], context='FACES')
+    me = bpy.data.meshes.new("tmp_" + k); bm.to_mesh(me); bm.free()
+    for m in mats: me.materials.append(m)
+    for o in novos: bpy.data.objects.remove(o)
+    me.transform(Matrix.Scale(escala, 4)); normalizar(me)
+    n0 = len(me.polygons)
+    tmp = bpy.data.objects.new("tmp_dec", me); sc.collection.objects.link(tmp)
+    mod = tmp.modifiers.new("dec", 'DECIMATE'); mod.decimate_type = 'DISSOLVE'; mod.angle_limit = math.radians(8); mod.delimit = {'MATERIAL', 'SHARP'}
+    dg = bpy.context.evaluated_depsgraph_get(); novo = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    for m in me.materials: novo.materials.append(m)
+    bpy.data.objects.remove(tmp); bpy.data.meshes.remove(me)
+    # cor media para o modo solido
+    for m in novo.materials:
+        if m and m.use_nodes:
+            img = next((n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.size[0] > 0), None)
+            if img:
+                px = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4); ok = px[:, 3] > 0.5
+                if ok.any(): c = px[ok, :3].mean(axis=0); m.diffuse_color = (float(c[0]), float(c[1]), float(c[2]), 1.0)
+    velho = next((m for m in bpy.data.meshes if m.name.startswith("AbGLB_" + k) and m.users > 0), None)
+    usuarios = [o for o in bpy.data.objects if velho and o.data is velho]
+    for o in usuarios: o.data = novo
+    if velho: bpy.data.meshes.remove(velho)
+    novo.name = "AbGLB_" + k; d = dims(novo).max(0) - dims(novo).min(0)
+    print(f"  {k}: {n0} -> {len(novo.polygons)} tris (planar), {len(usuarios)} objetos religados, dims {d[0]:.2f} x {d[1]:.2f} x {d[2]:.2f} (antes {MOD[k]['largura']:.2f} x {MOD[k]['espessura']:.2f} x {MOD[k]['altura']:.2f})")
+for me in list(bpy.data.meshes):
+    if me.users == 0 and not me.name.startswith("AbGLB_"): bpy.data.meshes.remove(me)
+print("tris totais:", sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH' and not o.get("caminho_unity", "").startswith("MataEncosta/")), f"({time.time()-t0:.0f}s)")
+bpy.ops.wm.save_mainfile(); print("salvo")

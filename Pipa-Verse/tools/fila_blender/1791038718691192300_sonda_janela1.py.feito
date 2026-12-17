@@ -1,0 +1,16 @@
+import bpy, json, os, numpy as np
+from mathutils import Vector
+RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"
+esc = json.load(open(os.path.join(RAIZ, "tools", "janelas_escondidas.json")))
+AB = json.load(open(os.path.join(RAIZ, "tools", "aberturas.json"), encoding="utf-8"))
+r = esc[0]; casa, idx = r[0], r[1]
+ob = bpy.data.objects[f"{casa}_Janela_{idx:02d}"]; pts = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+print("janela", ob.name, "fora", r[3], r[4], "| bbox x", round(min(p.x for p in pts), 2), round(max(p.x for p in pts), 2), "y", round(min(p.y for p in pts), 2), round(max(p.y for p in pts), 2), "z", round(min(p.z for p in pts), 2), round(max(p.z for p in pts), 2))
+print("matriz:", [tuple(round(v, 2) for v in row) for row in ob.matrix_world])
+col = bpy.data.collections[casa]
+for o in col.objects:
+    if o.type != 'MESH' or len(o.data.polygons) == 0 or o.data.name.startswith("AbGLB_"): continue
+    me = o.data; M = np.array(o.matrix_world); ce = np.empty(len(me.polygons) * 3, np.float32); me.polygons.foreach_get("center", ce); ce = ce.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    sel = (np.abs(ce[:, 0] - r[5]) < 1.0) & (np.abs(ce[:, 1] - r[6]) < 1.0) & (np.abs(ce[:, 2] - r[7]) < 0.8)
+    if sel.any(): print(f"   {o.name[-26:]:26s} faces={int(sel.sum()):4d} x[{ce[sel,0].min():.2f},{ce[sel,0].max():.2f}] y[{ce[sel,1].min():.2f},{ce[sel,1].max():.2f}] z[{ce[sel,2].min():.2f},{ce[sel,2].max():.2f}]")
+e = next(o for o in col.objects if o.type == 'EMPTY'); print("centro casa (empty):", tuple(round(v, 1) for v in e.matrix_world.translation))

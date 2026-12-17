@@ -1,0 +1,8 @@
+import bpy, numpy as np
+o = bpy.data.objects["Casa_G121_Liso_ffe9a8"]
+co = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+M = np.array(o.matrix_world); co = co @ M[:3, :3].T + M[:3, 3]
+print("verts", len(co), "matriz identidade?", np.allclose(M, np.eye(4)))
+sel = np.abs(co[:, 2] - 2.39) < 0.15
+print("perto de z=2.39:", int(sel.sum()), "x", co[sel, 0].min() if sel.any() else None, co[sel, 0].max() if sel.any() else None, "y", co[sel, 1].min() if sel.any() else None, co[sel, 1].max() if sel.any() else None)
+zs = np.unique(np.round(co[:, 2], 2)); print("z unicos:", zs[:20])

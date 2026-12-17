@@ -1,0 +1,28 @@
+# Mesmo bug do carregador, agora no organizar: ao pendurar as partes nas casas, a matriz do Empty recem-criado ainda era
+# identidade, e cada parte ficou deslocada pela posicao da casa (~2x). As partes recortadas tem vertices em espaco de MUNDO:
+# a matriz de mundo delas tem que ser identidade. Empties das casas voltam ao pe original (blocos de colisao).
+import bpy, json, time, numpy as np
+from mathutils import Matrix
+t0 = time.time(); T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+B = {b["n"]: b for b in json.load(open(T + r"\blocos_colisao.json", encoding="utf-8-sig"))}
+vl = bpy.context.view_layer; vl.update()
+n_e = 0
+for col in bpy.data.collections["Casas"].children:
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    if not e or not e.get("blocos"): continue
+    bl = [B[b] for b in e["blocos"].split(",") if b in B]
+    if not bl: continue
+    e.matrix_world = Matrix.Translation((float(np.mean([b["x"] for b in bl])), float(np.mean([b["z"] for b in bl])), min(b["y"] - b["sy"] / 2 for b in bl))); n_e += 1
+vl.update()
+PREF = ("Casa_", "Objeto_", "Poste_", "Placa_")
+n = 0; maior = 0.0
+for ob in bpy.data.objects:
+    if ob.type != 'MESH' or ob.parent is None or not ob.parent.name.startswith(PREF) or "caminho_unity" in ob: continue
+    d = ob.matrix_world.translation.length
+    if d > 1e-4: maior = max(maior, d)
+    ob.matrix_world = Matrix.Identity(4); n += 1
+f = bpy.data.objects.get("Fios")
+if f: f.matrix_world = Matrix.Identity(4)
+vl.update()
+print(f"empties de casa no pe original: {n_e}; partes recolocadas em espaco de mundo: {n}; maior deslocamento corrigido: {maior:.1f} m ({time.time()-t0:.1f}s)")
+bpy.ops.wm.save_mainfile(); print("ok")

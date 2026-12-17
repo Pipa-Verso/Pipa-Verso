@@ -1,0 +1,65 @@
+import bpy, bmesh, glob, os, math, random, collections, numpy as np
+from mathutils import Vector, Matrix
+RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"; FOTOS = os.path.join(RAIZ, "tools", "fila_blender")
+random.seed(7); sc = bpy.context.scene; vl = bpy.context.view_layer
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+def importar(chave):
+    arq = glob.glob(os.path.join(RAIZ, "Elementos Cenario", "Vasos de plantas", f"i_kea_{chave}_*.glb"))[0]
+    antes = set(bpy.data.objects)
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.import_scene.gltf(filepath=arq)
+    vl.update(); novos = [o for o in bpy.data.objects if o not in antes]
+    bm = bmesh.new(); mats = []
+    for o in novos:
+        if o.type != 'MESH': continue
+        tmp = o.data.copy(); tmp.transform(o.matrix_world); base = len(mats)
+        for m in o.data.materials: mats.append(m)
+        for p in tmp.polygons: p.material_index += base
+        bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
+    me = bpy.data.meshes.new("PlantaGLB_" + chave); bm.to_mesh(me); bm.free()
+    for m in mats: me.materials.append(m)
+    for o in novos: bpy.data.objects.remove(o)
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    me.transform(Matrix.Translation((-(co[:, 0].min() + co[:, 0].max()) / 2, -(co[:, 1].min() + co[:, 1].max()) / 2, -co[:, 2].min())))
+    if len(me.polygons) > 7000:
+        tmp = bpy.data.objects.new("tmp_dec", me); sc.collection.objects.link(tmp)
+        mod = tmp.modifiers.new("dec", 'DECIMATE'); mod.ratio = 7000.0 / len(me.polygons)
+        dg = bpy.context.evaluated_depsgraph_get(); novo = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg)); novo.name = me.name + "_lite"
+        for m in me.materials: novo.materials.append(m)
+        bpy.data.objects.remove(tmp); bpy.data.meshes.remove(me); me = novo
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    for m in me.materials:
+        img = next((n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image), None) if m.use_nodes else None
+        if img and img.size[0] > 0:
+            px = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4); ok = px[:, 3] > 0.5
+            if ok.any(): c = px[ok, :3].mean(axis=0); m.diffuse_color = (float(c[0]), float(c[1]), float(c[2]), 1.0)
+    return me
+modelos = {m.name.replace("PlantaGLB_", "").replace("_lite", ""): m for m in bpy.data.meshes if m.name.startswith("PlantaGLB_")}
+for chave in ("dypsis", "strelitzia"):
+    if chave not in modelos: modelos[chave] = importar(chave)
+for me in list(bpy.data.meshes):
+    if me.users == 0 and not me.name.startswith("PlantaGLB_"): bpy.data.meshes.remove(me)
+def largura(me):
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); return max(co[:, 0].max() - co[:, 0].min(), co[:, 1].max() - co[:, 1].min())
+larg = {k: largura(m) for k, m in modelos.items()}
+plantas = [o for o in bpy.data.objects if o.type == 'MESH' and o.data.name.startswith("PlantaGLB_")]
+random.shuffle(plantas); n_d = int(len(plantas) * 0.18); n_s = int(len(plantas) * 0.05); trocas = collections.Counter()
+for i, ob in enumerate(plantas[:n_d + n_s]):
+    novo = "dypsis" if i < n_d else "strelitzia"
+    velho = ob.data.name.replace("PlantaGLB_", "").replace("_lite", "")
+    l_atual = larg[velho] * ob.matrix_world.to_scale().x
+    s = max(0.6, min(1.6, l_atual / larg[novo]))
+    loc = ob.matrix_world.translation.copy(); rot = ob.matrix_world.to_euler().z
+    ob.data = modelos[novo]; ob.name = ob.parent.name + "_" + novo
+    ob.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(rot, 4, 'Z') @ Matrix.Scale(s, 4); trocas[novo] += 1
+print("variedade:", dict(trocas), "| por modelo:", collections.Counter(o.data.name for o in bpy.data.objects if o.type == 'MESH' and o.data.name.startswith("PlantaGLB_")))
+print("traves:", [o.name for o in bpy.data.objects if o.name.startswith("Trave_")])
+bpy.ops.wm.save_mainfile()
+sp = a.spaces.active; rv = sp.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(FOTOS, nome))
+foto("fim_campinho.png", (37, 8, 4), 40, (0.5, -0.7, 0.5))
+foto("fim_bairro.png", (0, -30, 8), 120, (0.3, 0.8, 0.7))
+foto("fim_rua.png", (-30, 50, 3), 40, (0.2, 0.9, 0.3))
+print("ok")

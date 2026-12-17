@@ -1,0 +1,13 @@
+13:53:15 | INFO: Data are loaded, start creating Blender stuff
+13:53:15 | INFO: Blender create Mesh node eye2_SHD_eye_0
+13:53:15 | INFO: Blender create Mesh node high_poly_SHD_frip_0
+13:53:15 | INFO: Blender create Mesh node eye2.001_whiskers_0
+13:53:15 | INFO: glTF import finished in 0.05s
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\gato\fila_gato.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\gato\fila\1791478394638369000_abrir3.py", line 16, in <module>
+    vs = [o.matrix_world @ v.co for v in o.data.vertices]; print(o.name, o.data.materials[0].name, "min", [round(min(v[i] for v in vs),2) for i in range(3)], "max", [round(max(v[i] for v in vs),2) for i in range(3)])
+                                         ^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'vertices'

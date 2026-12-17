@@ -1,0 +1,39 @@
+import bpy, json, os, math, collections
+from mathutils import Vector
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"; PASTA = os.path.join(T, "fila_blender")
+BL = [b for b in json.load(open(os.path.join(T, "blocos_colisao.json"), encoding="utf-8-sig")) if b["n"] != "Cuboid_0" and max(b["sx"], b["sz"]) < 15 and b["sy"] < 30]
+casa_do = {}
+for col in bpy.data.collections["Casas"].children:
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    if e and e.get("blocos"):
+        for b in e["blocos"].split(","): casa_do[b] = col.name
+def dentro(x, y, z):
+    for b in BL:
+        if z < b["y"] - b["sy"] / 2 - 0.2 or z > b["y"] + b["sy"] / 2: continue
+        a = math.radians(b["yaw"]); dx, dz = x - b["x"], y - b["z"]
+        lx = dx * math.cos(a) - dz * math.sin(a); lz = dx * math.sin(a) + dz * math.cos(a)
+        if abs(lx) <= b["sx"] / 2 and abs(lz) <= b["sz"] / 2: return b
+    return None
+cid = bpy.data.objects["Cidade_original"]; achados = []
+for ob in cid.children:
+    if ob.type != 'EMPTY' or ob.name.startswith(("Casa_", "Objeto_", "Poste_", "Placa_", "Vasos", "EscadaLaje", "EscadaFerro")): continue
+    p = ob.matrix_world.translation; b = dentro(p.x, p.y, p.z + 0.3)
+    filhos = [c for c in ob.children_recursive if c.type == 'MESH']
+    pts = [c.matrix_world @ Vector(v) for c in filhos for v in c.bound_box]
+    alt = (max(q.z for q in pts) - min(q.z for q in pts)) if pts else 0
+    if b: achados.append((ob.name, casa_do.get(b["n"], b["n"]), tuple(round(v, 1) for v in p), round(alt, 1), len(filhos)))
+# postes de luz e objetos da Rua dentro de bloco (tronco)
+for ob in bpy.data.objects:
+    if ob.name.startswith("Poste_") and ob.get("topo") is not None:
+        x, y = ob["poste_xy"]; b = dentro(x, y, ob["topo"] - 4)
+        if b: achados.append((ob.name, casa_do.get(b["n"], b["n"]), (round(x, 1), round(y, 1)), 9.0, 1))
+print("dentro de prédio:", len(achados))
+for a_ in achados: print("  ", a_)
+print("arvores no mapa:", [(o.name, tuple(round(v, 1) for v in o.matrix_world.translation)) for o in cid.children if o.type == 'EMPTY' and o.name.startswith("arvore")])
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]; rv = a.spaces.active.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+for k, a_ in enumerate(achados[:4]): foto(f"dp_{k}.png", (a_[2][0], a_[2][1], (a_[2][2] if len(a_[2]) > 2 else 8) + 3), 18, (0.5, -0.7, 0.5))
+print("ok")

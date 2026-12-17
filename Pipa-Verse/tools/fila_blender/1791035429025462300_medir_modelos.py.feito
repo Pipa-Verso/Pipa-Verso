@@ -1,0 +1,16 @@
+import bpy, json, os, numpy as np
+RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"
+info = json.load(open(os.path.join(RAIZ, "tools", "aberturas_modelos.json")))
+for ob in bpy.data.collections["Modelos_aberturas"].objects:
+    me = ob.data; nf = len(me.polygons); k = ob.name[7:]
+    ce = np.empty(nf * 3, np.float32); me.polygons.foreach_get("center", ce); ce = ce.reshape(-1, 3)
+    nm = np.empty(nf * 3, np.float32); me.polygons.foreach_get("normal", nm); nm = nm.reshape(-1, 3)
+    ar = np.empty(nf, np.float32); me.polygons.foreach_get("area", ar)
+    sel = np.abs(nm[:, 1]) > 0.9
+    ys = np.round(ce[sel, 1], 2); hist = {}
+    for y, a_ in zip(ys, ar[sel]): hist[float(y)] = hist.get(float(y), 0) + float(a_)
+    top = sorted(hist.items(), key=lambda kv: -kv[1])[:5]
+    frente = min(y for y, a_ in hist.items() if a_ > 0.05 * max(hist.values())) if hist else 0.0
+    print(f"{k:14s} y min {ce[:,1].min():.3f} max {ce[:,1].max():.3f} | maiores faces ±Y (y, area): {[(y, round(a_, 3)) for y, a_ in top]} | frente do painel y={frente:.3f}")
+    info[k]["y_frente"] = float(frente); info[k]["y_min"] = float(ce[:, 1].min()); info[k]["y_max"] = float(ce[:, 1].max())
+json.dump(info, open(os.path.join(RAIZ, "tools", "aberturas_modelos.json"), "w"), indent=1); print("ok")

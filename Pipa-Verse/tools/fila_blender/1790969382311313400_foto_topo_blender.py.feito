@@ -1,0 +1,19 @@
+import bpy, os
+from mathutils import Vector
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+sc = bpy.context.scene
+cam_d = bpy.data.cameras.new("CamTopoTmp"); cam_d.type = 'ORTHO'; cam_d.ortho_scale = 390.0; cam_d.clip_end = 1000
+cam = bpy.data.objects.new("CamTopoTmp", cam_d); sc.collection.objects.link(cam)
+cam.location = (0, -55, 400); cam.rotation_euler = (0, 0, 0)   # olhando para -Z, +Y para cima na imagem (= Unity +z para cima)
+old = (sc.camera, sc.render.resolution_x, sc.render.resolution_y)
+sc.camera = cam; sc.render.resolution_x = 1360; sc.render.resolution_y = 1560
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=False)
+bpy.data.images["Render Result"].save_render(os.path.join(PASTA, "blender_topo.png"))
+sc.camera, sc.render.resolution_x, sc.render.resolution_y = old
+bpy.data.objects.remove(cam); bpy.data.cameras.remove(cam_d)
+bl = bpy.data.objects["inst24_1_tri_pedra_fff4e0_1_1_n"]; bb = [bl.matrix_world @ Vector(v) for v in bl.bound_box]
+print("bloco X", round(min(v.x for v in bb),1), round(max(v.x for v in bb),1), "Y", round(min(v.y for v in bb),1), round(max(v.y for v in bb),1), "Z", round(min(v.z for v in bb),1), round(max(v.z for v in bb),1))
+mc = [o for o in bpy.data.objects if o.get("caminho_unity", "").startswith("ModelosCenario/")][:6]
+for o in mc: p = o.matrix_world.translation; print("MC", o["caminho_unity"], "pos(unity x,y,z)=", round(p.x, 2), round(p.z, 2), round(p.y, 2))
+print("ok")

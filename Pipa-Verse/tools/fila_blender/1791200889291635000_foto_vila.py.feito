@@ -1,0 +1,14 @@
+import bpy, os
+from mathutils import Vector
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d; sc = bpy.context.scene
+antes = (rv.view_location.copy(), rv.view_rotation.copy(), rv.view_distance, rv.view_perspective, sp.shading.type, sc.render.resolution_x, sc.render.resolution_y, sp.overlay.show_relationship_lines, sp.clip_end)
+sc.render.resolution_x = 1400; sc.render.resolution_y = 900; sp.shading.type = 'SOLID'; sp.shading.color_type = 'MATERIAL'; sp.overlay.show_relationship_lines = False; sp.clip_end = 5000
+vistas = {"vila_topo": ((-520, -66, 900), (-520, -66, 0), 'ORTHO', 500), "vila_persp": ((-200, -600, 400), (-520, -60, 20), 'PERSP', None), "completo_topo": ((0, 0, 3000), (0, 0, 0), 'ORTHO', 1500)}
+for nome, (pos, alvo, modo, dist) in vistas.items():
+    pos = Vector(pos); alvo = Vector(alvo); d = alvo - pos
+    rv.view_perspective = modo; rv.view_rotation = d.to_track_quat('-Z', 'Y'); rv.view_distance = dist if dist else d.length; rv.view_location = alvo
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender", f"{nome}.png"))
+rv.view_location, rv.view_rotation, rv.view_distance, rv.view_perspective = antes[0], antes[1], antes[2], antes[3]; sp.shading.type = antes[4]; sc.render.resolution_x, sc.render.resolution_y = antes[5], antes[6]; sp.overlay.show_relationship_lines = antes[7]; sp.clip_end = antes[8]
+print("ok")

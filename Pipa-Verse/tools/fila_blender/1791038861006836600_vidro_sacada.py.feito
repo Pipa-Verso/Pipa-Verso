@@ -1,0 +1,16 @@
+import bpy
+me = bpy.data.objects["Modelo_porta_sacada"].data
+for m in me.materials:
+    if not m: continue
+    n = m.name.lower()
+    if n.startswith("glass"):
+        m.diffuse_color = (0.62, 0.74, 0.82, 0.45)
+        try: m.surface_render_method = 'BLENDED'
+        except Exception: m.blend_method = 'BLEND'
+        if m.use_nodes:
+            b = next((x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'), None)
+            if b: b.inputs["Base Color"].default_value = (0.62, 0.74, 0.82, 1); b.inputs["Alpha"].default_value = 0.35; b.inputs["Roughness"].default_value = 0.05
+    elif "white" in n: m.diffuse_color = (0.92, 0.92, 0.90, 1.0)
+    elif "metal" in n: m.diffuse_color = (0.55, 0.55, 0.57, 1.0)
+print([(m.name, tuple(round(c, 2) for c in m.diffuse_color)) for m in me.materials if m])
+bpy.ops.wm.save_mainfile(); print("salvo")

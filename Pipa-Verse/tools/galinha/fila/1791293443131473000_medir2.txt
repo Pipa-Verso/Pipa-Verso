@@ -1,0 +1,46 @@
+_rootJoint           cab (4.7, 19.4, 149.4) ponta (4.7, 140.1, 149.4) escala (1.0, 1.0, 1.0)
+spine_00             cab (5.1, 14.8, 128.2) ponta (4.8, 15.3, 195.4) escala (1.0, 1.0, 1.0)
+head_01              cab (4.9, 1.1, 194.0) ponta (5.2, 28.6, 202.3) escala (1.0, 1.0, 1.0)
+bone_02              cab (5.2, 28.6, 202.3) ponta (5.6, 94.7, 376.3) escala (1.08, 0.86, 1.08)
+bone_end_013         cab (5.4, 62.7, 292.0) ponta (5.9, 128.8, 466.0) escala (1.0, 1.0, 1.0)
+left-thigh_03        cab (-40.7, -5.6, 102.3) ponta (-41.9, -3.9, 49.4) escala (1.0, 1.0, 1.0)
+left-thigh.001_04    cab (-41.9, -3.9, 49.4) ponta (-41.6, -4.8, 32.7) escala (1.0, 1.0, 1.0)
+left-shin_05         cab (-41.6, -4.8, 32.7) ponta (-42.0, -4.5, 16.8) escala (1.0, 1.0, 1.0)
+left-foot_06         cab (-42.0, -4.5, 16.8) ponta (-40.7, -16.1, -32.5) escala (1.0, 1.0, 1.0)
+left-foot_end_015    cab (-41.6, -7.7, 3.4) ponta (-40.3, -19.3, -45.9) escala (1.0, 1.0, 1.0)
+right-thigh_07       cab (52.8, -5.6, 102.3) ponta (52.4, -3.9, 49.4) escala (1.0, 1.0, 1.0)
+right-thigh.001_08   cab (52.4, -3.9, 49.4) ponta (51.9, -4.8, 32.7) escala (1.0, 1.0, 1.0)
+right-shin_09        cab (51.9, -4.8, 32.7) ponta (51.5, -4.5, 16.8) escala (1.0, 1.0, 1.0)
+right-foot_010       cab (51.5, -4.5, 16.8) ponta (52.9, -17.6, -40.5) escala (1.0, 1.0, 1.0)
+right-foot_end_012   cab (51.8, -7.7, 3.0) ponta (53.3, -20.8, -54.3) escala (1.0, 1.0, 1.0)
+tail_011             cab (5.5, 68.0, 306.1) ponta (9.4, 342.0, 480.2) escala (1.0, 1.0, 1.0)
+tail_end_014         cab (5.7, 86.3, 317.7) ponta (9.7, 360.2, 491.8) escala (1.0, 1.0, 1.0)
+Object_30 min [-68.6, -35.1, -1.1] max [79.1, 38.5, 59.3]
+Object_24.001 min [-101.9, -59.7, 88.8] max [112.5, 104.0, 338.6]
+Object_25 min [-3.5, 77.6, 280.1] max [17.3, 108.8, 347.9]
+Object_22 z0.00 n 2791 x 0.002 0.341 y -0.444 0.071
+Object_22 z0.03 n 2115 x 0.011 0.333 y -0.418 0.071
+Object_22 z0.06 n 1266 x 0.101 0.23 y -0.24 0.056
+Object_22 z0.10 n 626 x 0.114 0.205 y -0.163 -0.024
+Object_22 z0.15 n 243 x 0.128 0.192 y -0.139 -0.045
+Object_22 z0.20 n 423 x 0.129 0.192 y -0.116 -0.025
+Object_22 z0.25 n 344 x 0.124 0.199 y -0.092 0.009
+Object_22 z0.28 n 310 x 0.125 0.198 y -0.075 0.019
+Object_22 z0.30 n 54 x 0.138 0.176 y -0.022 0.019
+Object_24 z0.00 n 2816 x -0.355 -0.026 y -0.372 0.102
+Object_24 z0.03 n 2028 x -0.342 -0.031 y -0.342 0.105
+Object_24 z0.06 n 1134 x -0.227 -0.088 y -0.165 0.098
+Object_24 z0.10 n 386 x -0.199 -0.112 y -0.09 0.029
+Object_24 z0.15 n 221 x -0.188 -0.126 y -0.071 0.015
+Object_24 z0.20 n 305 x -0.186 -0.126 y -0.053 0.027
+Object_24 z0.25 n 391 x -0.194 -0.121 y -0.042 0.044
+Object_24 z0.28 n 484 x -0.196 -0.119 y -0.033 0.059
+Object_24 z0.30 n 402 x -0.195 -0.119 y -0.023 0.059
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\galinha\fila_galinha.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\galinha\fila\1791293443131473000_medir2.py", line 25, in <module>
+    vs = [o.matrix_world @ v.co for o in corpo for v in o.data.vertices[::7]]
+                                                        ~~~~~~~~~~~~~~~^^^^^
+TypeError: bpy_prop_collection[slice]: slice steps not supported

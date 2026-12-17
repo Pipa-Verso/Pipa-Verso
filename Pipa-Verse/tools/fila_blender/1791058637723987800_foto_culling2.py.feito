@@ -1,0 +1,30 @@
+import bpy, os, collections
+from mathutils import Vector
+print("arquivo:", bpy.data.filepath)
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d; sc = bpy.context.scene
+antes = (rv.view_location.copy(), rv.view_rotation.copy(), rv.view_distance, rv.view_perspective, sp.shading.type, sp.shading.show_backface_culling, sc.render.resolution_x, sc.render.resolution_y)
+sc.render.resolution_x = 1400; sc.render.resolution_y = 900; sp.shading.type = 'SOLID'; sp.shading.color_type = 'MATERIAL'; sp.shading.show_backface_culling = True
+def bb(o):
+    pts = [o.matrix_world @ Vector(c) for c in o.bound_box]; return Vector((sum(p.x for p in pts) / 8, sum(p.y for p in pts) / 8, sum(p.z for p in pts) / 8))
+g = bpy.data.objects["Casa_G72_Metal_2a2d31"]; c = bb(g); casa = g.parent; cc = Vector(((casa["planta_x0"] + casa["planta_x1"]) / 2, (casa["planta_y0"] + casa["planta_y1"]) / 2, c.z))
+fora = (c - cc); fora.z = 0; fora.normalize()
+vistas = {"patamar13_terracos": ((28, -70, 24), (28, -84, 15)), "lojas_terraco": ((-6, 44, 10), (-6, 52, 3.0)), "grade_G72": (tuple(c + fora * 5 + Vector((0, 0, 1))), tuple(c)), "muretas_G1": ((27, -72, 21), (27.4, -86, 19))}
+for nome, (pos, alvo) in vistas.items():
+    pos = Vector(pos); alvo = Vector(alvo); d = alvo - pos
+    rv.view_perspective = 'PERSP'; rv.view_rotation = d.to_track_quat('-Z', 'Y'); rv.view_distance = d.length; rv.view_location = alvo
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender", f"cull2_{nome}.png"))
+rv.view_location, rv.view_rotation, rv.view_distance, rv.view_perspective = antes[0], antes[1], antes[2], antes[3]; sp.shading.type = antes[4]; sp.shading.show_backface_culling = antes[5]; sc.render.resolution_x, sc.render.resolution_y = antes[6], antes[7]
+# faces no topo viradas para baixo (restantes)
+import numpy as np
+rest = collections.Counter()
+for o in bpy.data.objects:
+    if o.type != 'MESH' or not o.name.startswith("Casa_") or "Escada" in o.name or o.data.name.startswith("AbGLB"): continue
+    me = o.data; n = len(me.polygons)
+    if not n: continue
+    cen = np.empty(n * 3); me.polygons.foreach_get("center", cen); cen = cen.reshape(-1, 3); nr = np.empty(n * 3); me.polygons.foreach_get("normal", nr); nr = nr.reshape(-1, 3)
+    M = np.array(o.matrix_world); cw = cen @ M[:3, :3].T + M[:3, 3]; nw = nr @ M[:3, :3].T
+    top = cw[:, 2] > cw[:, 2].max() - 0.01; ruim = top & (nw[:, 2] < -0.9)
+    if ruim.any(): rest[o.name.split("_", 2)[2].split("_")[0]] += int(ruim.sum())
+print("faces no topo viradas para baixo restantes:", rest.most_common(10))

@@ -1,0 +1,12 @@
+import bpy
+bpy.data.collections["Galinha_rig_ref"].hide_viewport = False
+bpy.data.collections["Galinha_modelo"].hide_viewport = True
+arm = bpy.data.objects["Object_5.001"]
+print("acao atual", arm.animation_data.action.name if arm.animation_data and arm.animation_data.action else None)
+for a in bpy.data.actions: print(a.name, a.frame_range[:], "fcurves", len(a.fcurves) if hasattr(a,'fcurves') else '?', "slots", [s.name_display for s in a.slots] if hasattr(a,'slots') else '')
+sc = bpy.context.scene; print("fps", sc.render.fps)
+arm.animation_data.action = bpy.data.actions["chicken-rig|walking"]
+for q in (0, 5, 10, 15):
+    sc.frame_set(q)
+    COL="Galinha_rig_ref"; VISTA="lado"; NOME=f"ref_andar_{q:02d}"
+    exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\galinha\foto.py", encoding="utf-8").read())

@@ -1,0 +1,36 @@
+import bpy, os
+from mathutils import Vector
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene
+def topo(x, y):
+    hit, loc, nrm, idx, ob, mat = sc.ray_cast(dg, Vector((x, y, 500)), Vector((0, 0, -1)))
+    return (ob.name, round(loc.z, 2), round(nrm.z, 2)) if hit else None
+print("== perfil X=0, Y de +140 (frente/rua) ate -250 (fundo/morro)")
+ant = None
+for y in range(140, -251, -2):
+    t = topo(0.0, y)
+    key = (t[0] if t else None)
+    if key != ant: print(f"  Y={y:5d} -> {t}"); ant = key
+print("== perfil Y=-100 (patamar 13m), X de -160 a 160")
+ant = None
+for x in range(-160, 161, 2):
+    t = topo(x, -100.0); key = (t[0] if t else None)
+    if key != ant: print(f"  X={x:5d} -> {t}"); ant = key
+print("== perfil Y=-108, X de -100 a 100 (faixa escura?)")
+ant = None
+for x in range(-100, 101, 2):
+    t = topo(x, -108.0); key = (t[0] if t else None)
+    if key != ant: print(f"  X={x:5d} -> {t}"); ant = key
+# buracos: grade 2 m sobre o bairro
+bur = []
+for x in range(-160, 161, 2):
+    for y in range(-240, 136, 2):
+        if topo(x, y) is None: bur.append((x, y))
+print("buracos(sem chão) na grade 2m:", len(bur), bur[:20])
+# normais para baixo nos patamares
+ob = bpy.data.objects["inst24_1_tri_pedra_fff4e0_1_1_n"]
+for p in ob.data.polygons:
+    if p.normal.z < -0.2: print("  face p/ baixo", p.index, [tuple(round(c,1) for c in ob.data.vertices[v].co) for v in p.vertices][:4])
+# cursor na rua para a foto de orientacao
+sc.cursor.location = (0, 65, 0)
+print("ok")

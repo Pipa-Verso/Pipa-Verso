@@ -1,0 +1,17 @@
+import bpy, json, os, math, numpy as np
+from mathutils import Vector
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+cub = json.load(open(os.path.join(T, "cuboides_unity.json"), encoding="utf-8")); nomes = {c["n"]: i for i, c in enumerate(cub)}
+for o in bpy.data.objects:
+    bj = o.get("blocos_json")
+    if bj:
+        for b in json.loads(bj):
+            if b["n"] in nomes: cub[nomes[b["n"]]] = b
+for n in ("Poste_03", "Poste_09"):
+    p = bpy.data.objects[n]; x, y = p["poste_xy"]; print(n, "xy", round(x, 2), round(y, 2), "topo", p["topo"], "yaw", p.get("yaw"), "braco", p.get("braco"), "filhos", [c.name for c in p.children])
+    for c in cub:
+        if c["sx"] > 60: continue
+        if abs(x - c["x"]) <= c["sx"] / 2 + 1.0 and abs(y - c["z"]) <= c["sz"] / 2 + 1.0 and c["y"] + c["sy"] / 2 > p["topo"] - 9 + 0.5:
+            print("   bloco", c["n"], "x", round(c["x"] - c["sx"] / 2, 2), round(c["x"] + c["sx"] / 2, 2), "y", round(c["z"] - c["sz"] / 2, 2), round(c["z"] + c["sz"] / 2, 2), "z", round(c["y"] - c["sy"] / 2, 2), round(c["y"] + c["sy"] / 2, 2))
+    fios = [o.name for o in bpy.data.objects if o.name.startswith("Fios_") and n[-2:] in o.name.split("_")[1:]]; ram = [o.name for o in bpy.data.objects if o.name.startswith("Ramal_") and o.name.endswith("_" + n[-2:])]
+    print("   fios:", fios, "ramais:", ram)

@@ -1,0 +1,27 @@
+import bpy
+sc = bpy.context.scene; vl = bpy.context.view_layer
+for lc in vl.layer_collection.children:
+    if lc.name == "Mapa_MataEncosta": lc.exclude = True
+for w in bpy.context.window_manager.windows:
+    for a in w.screen.areas:
+        if a.type == 'VIEW_3D':
+            sp = a.spaces.active; sp.overlay.show_relationship_lines = False; sp.shading.show_shadows = False; sp.shading.show_cavity = False
+bl = bpy.data.objects["inst24_1_tri_pedra_fff4e0_1_1_n"]; bl.location = (0, 0, 0); bl.rotation_euler = (0, 0, 0); bl.scale = (1, 1, 1)
+# conferencia de escala: casa x bloco de colisao do Unity (pe da casa vs base do bloco) e tamanho do bloco de pedra
+import json, numpy as np
+from mathutils import Vector
+B = {b["n"]: b for b in json.load(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\blocos_colisao.json", encoding="utf-8-sig"))}
+difs = []
+for col in bpy.data.collections["Casas"].children[:60]:
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    if not e or not e.get("blocos"): continue
+    b = B[e["blocos"].split(",")[0]]
+    xs = []; 
+    for o in col.objects:
+        if o.type == 'MESH' and "Paredes" in o.name:
+            bb = [o.matrix_world @ Vector(c) for c in o.bound_box]; xs.append((max(v.x for v in bb) - min(v.x for v in bb), max(v.y for v in bb) - min(v.y for v in bb)))
+    if xs: difs.append((col.name, round(max(x[0] for x in xs), 1), round(max(b["sx"], b["sz"]), 1)))
+print("largura das paredes da casa vs bloco de colisao do Unity (m):", difs[:8])
+bb = [bl.matrix_world @ Vector(c) for c in bl.bound_box]
+print("bloco de pedra: X", round(min(v.x for v in bb), 1), round(max(v.x for v in bb), 1), "Y", round(min(v.y for v in bb), 1), round(max(v.y for v in bb), 1), "Z", round(min(v.z for v in bb), 2), round(max(v.z for v in bb), 2))
+bpy.ops.wm.save_mainfile(); print("ok")

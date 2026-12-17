@@ -1,0 +1,32 @@
+import bpy, collections
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+dg = bpy.context.evaluated_depsgraph_get()
+arv = {n: BVHTree.FromObject(bpy.data.objects[n], dg) for n in ("Morro_miolo", "Morro_anel", "inst24_1_tri_pedra_fff4e0_1_1_n")}
+def topo(x, y):
+    melhor = None
+    for n, t in arv.items():
+        h = t.ray_cast(Vector((x, y, 600)), Vector((0, 0, -1)))
+        if h[0] is not None and (melhor is None or h[0].z > melhor[1]): melhor = (n, h[0].z)
+    return melhor
+bur = 0; fura = 0
+for x in range(-449, 450, 2):
+    for y in range(-449, 450, 2):
+        t = topo(x + 0.37, y + 0.41)
+        if t is None: bur += 1
+for x in range(-85, 86):
+    for y in range(-110, 44):
+        t = topo(x + 0.3, y + 0.3)
+        if t and t[0].startswith("Morro"):
+            h = arv["inst24_1_tri_pedra_fff4e0_1_1_n"].ray_cast(Vector((x + 0.3, y + 0.3, t[1] - 0.01)), Vector((0, 0, -1)))
+            if h[0] is not None: fura += 1
+# casas: pe vs superficie
+c = collections.Counter()
+for col in bpy.data.collections["Casas"].children:
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    if not e: continue
+    p = e.matrix_world.translation; t = topo(p.x, p.y)
+    if not t: c["sem chao"] += 1; continue
+    d = p.z - t[1]; c["ok" if abs(d) <= 0.5 else ("flutua" if d > 0 else "enterrada")] += 1
+print("buracos (grade 2 m, mapa todo):", bur, "| grama atravessando o bloco:", fura, "| casas:", dict(c))
+bl = bpy.data.objects["inst24_1_tri_pedra_fff4e0_1_1_n"]; print("bloco", tuple(round(v, 2) for v in bl.location), tuple(round(v, 2) for v in bl.scale))

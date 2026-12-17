@@ -1,0 +1,13 @@
+import bpy, json
+from mathutils import Matrix, Vector
+P = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+cid = bpy.data.objects["Cidade_original"]; out = {}
+for e in cid.children:
+    if e.type != 'EMPTY': continue
+    ms = [d for d in e.children_recursive if d.type == 'MESH' and (d.get("caminho_unity") or "").startswith("ModelosCenario")]
+    if not ms: continue
+    pts = [P @ (o.matrix_world @ Matrix.Translation(c)).translation for o in ms for c in o.bound_box]
+    rot = (P @ e.matrix_world @ P).to_euler(); pos = P @ e.matrix_world.translation
+    out[e.name] = {"min": [min(p[i] for p in pts) for i in range(3)], "max": [max(p[i] for p in pts) for i in range(3)], "pos": list(pos), "rot_graus": [round(v * 57.2958, 2) for v in rot], "malhas": len(ms), "giros": [(g.name, list(P @ g.matrix_world.translation)) for g in e.children]}
+json.dump(out, open(r"C:\Users\USURIO~2\AppData\Local\Temp\claude\C--Users-Usu-rio-Documents-Pipa-Verse\1209818a-bfbb-45d1-b649-fc9ab537aba9\scratchpad\sync_blender.json", "w"), indent=1)
+for k, v in out.items(): print(k, "min", [round(x, 2) for x in v["min"]], "max", [round(x, 2) for x in v["max"]], "pos", [round(x, 2) for x in v["pos"]], "rot", v["rot_graus"], "malhas", v["malhas"])

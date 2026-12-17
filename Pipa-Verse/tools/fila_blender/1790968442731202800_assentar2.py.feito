@@ -1,0 +1,84 @@
+# Assentamento correto: cada UNIDADE (casa com escadas, objeto de rua, vaso = pote+planta, carro, arvore) desce/sobe ate o morro;
+# o que esta em cima do bloco de pedra fica. Grupos de prefab (6 Empties "vaso_*") NAO sao movidos como bloco.
+import bpy, os, json, time, collections
+from mathutils import Vector, kdtree
+from mathutils.bvhtree import BVHTree
+t0 = time.time(); PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"; T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+dg = bpy.context.evaluated_depsgraph_get()
+arv = {n: BVHTree.FromObject(bpy.data.objects[n], dg) for n in ("Morro_miolo", "Morro_anel", "inst24_1_tri_pedra_fff4e0_1_1_n")}
+def topo(x, y):
+    melhor = None
+    for n, t in arv.items():
+        h = t.ray_cast(Vector((x, y, 600)), Vector((0, 0, -1)))
+        if h[0] is not None and (melhor is None or h[0].z > melhor[1]): melhor = (n, h[0].z)
+    return melhor
+def mover_z(ob, z):
+    mw = ob.matrix_world.copy(); mw.translation.z = z; ob.matrix_world = mw
+cid = bpy.data.objects["Cidade_original"]; cont = collections.Counter()
+# 1) escadas de laje/ferro penduradas na casa do predio delas
+casa_do_bloco = {}
+for col in bpy.data.collections["Casas"].children:
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    if e and e.get("blocos"):
+        for b in e["blocos"].split(","): casa_do_bloco[b] = (col.name, e)
+planos = {}
+for arq, pref in (("escadas_laje_plano.json", "EscadaLaje_"), ("escadas_ferro_plano.json", "EscadaFerro_")):
+    for e in json.load(open(os.path.join(T, arq), encoding="utf-8-sig"))["escadas"]: planos[pref + str(e["id"])] = e["predio"]
+for ob in list(cid.children):
+    if ob.name.split(".")[0] in planos and planos[ob.name.split(".")[0]] in casa_do_bloco:
+        nome, e = casa_do_bloco[planos[ob.name.split(".")[0]]]
+        for cc in list(ob.users_collection): cc.objects.unlink(ob)
+        bpy.data.collections[nome].objects.link(ob); mw = ob.matrix_world.copy(); ob.parent = e; ob.matrix_world = mw; cont["escadas penduradas"] += 1
+# 2) unidades diretas: casas, rua, carros, arvores, objetos
+def snap(ob, rotulo):
+    p = ob.matrix_world.translation; t = topo(p.x, p.y)
+    if t is None: cont[rotulo + ": sem superficie"] += 1; return 0.0
+    if t[0].startswith("inst24"): cont[rotulo + ": sobre o bloco"] += 1; return 0.0
+    dz = t[1] - p.z
+    if abs(dz) <= 0.15: cont[rotulo + ": ja no morro"] += 1; return 0.0
+    mover_z(ob, t[1]); cont[rotulo + ": assentado"] += 1; return dz
+grupos_vaso = []
+for ob in list(cid.children):
+    n = ob.name
+    if n.startswith("vaso_") and ob.type == 'EMPTY': grupos_vaso.append(ob); continue
+    if ob.type == 'MESH' and (ob.get("caminho_unity", "").startswith(("ChaoIrregular/", "ReeloCity/", "EscadasBlender/")) or n == "Fios"): cont["piso/rua/fios: fica"] += 1; continue
+    if n.startswith("Casa_"): snap(ob, "casas")
+    elif n.startswith(("Objeto_", "Poste_", "Placa_")): snap(ob, "rua")
+    else: snap(ob, "outros(" + n.split("_")[0].split(".")[0] + ")")
+# 3) vasos: pote assenta; planta segue o pote mais proximo (XY)
+potes = []; plantas = []
+for g in grupos_vaso:
+    for ob in g.children: (plantas if ob.name.startswith("planta") else potes).append(ob)
+kd = kdtree.KDTree(len(potes)); dzp = {}
+for i, ob in enumerate(potes):
+    p = ob.matrix_world.translation; kd.insert(Vector((p.x, p.y, 0)), i)
+kd.balance()
+for i, ob in enumerate(potes): dzp[i] = snap(ob, "vasos(pote)")
+for ob in plantas:
+    p = ob.matrix_world.translation; co, i, d = kd.find(Vector((p.x, p.y, 0)))
+    if i is not None and d < 0.6:
+        if abs(dzp[i]) > 0: mover_z(ob, p.z + dzp[i]); cont["vasos(planta): seguiu o pote"] += 1
+        else: cont["vasos(planta): ficou com o pote"] += 1
+    else: snap(ob, "vasos(planta solta)")
+# 4) mata
+mata = bpy.data.objects.get("Mata"); n = 0
+if mata:
+    for ob in mata.children:
+        p = ob.matrix_world.translation; t = topo(p.x, p.y)
+        if t and not t[0].startswith("inst24") and abs(t[1] - p.z) > 0.05: mover_z(ob, t[1]); n += 1
+cont["mata reassentada"] = n
+for k in sorted(cont): print(f"  {k}: {cont[k]}")
+bpy.ops.wm.save_mainfile()
+w = bpy.context.window_manager.windows[0]
+a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d; sp.overlay.show_relationship_lines = False; sp.shading.show_shadows = False; sp.shading.show_cavity = False
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+foto("f_geral.png", (0, -60, 15), 300, (0.25, 0.75, 0.6))
+foto("f_frente.png", (0, -40, 10), 230, (0.0, 0.95, 0.3))
+foto("f_lado.png", (-120, -60, 8), 120, (0.9, 0.3, 0.4))
+foto("f_rua.png", (0, 40, 2), 80, (0.2, 0.9, 0.45))
+foto("f_fundo.png", (0, -100, 15), 140, (0.3, -0.8, 0.5))
+print("ok", round(time.time() - t0, 1), "s")

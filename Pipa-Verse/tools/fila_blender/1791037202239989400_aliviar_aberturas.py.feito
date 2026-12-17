@@ -1,0 +1,17 @@
+import bpy, time
+t0 = time.time(); sc = bpy.context.scene
+for nome, alvo in (("AbGLB_janela_predio", 3000), ("AbGLB_porta_loja", 2500), ("AbGLB_janela_casa", 2500)):
+    me = bpy.data.meshes.get(nome)
+    if me is None or len(me.polygons) <= alvo: continue
+    tmp = bpy.data.objects.new("tmp_dec", me); sc.collection.objects.link(tmp)
+    mod = tmp.modifiers.new("dec", 'DECIMATE'); mod.ratio = alvo / len(me.polygons)
+    dg = bpy.context.evaluated_depsgraph_get(); novo = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    for m in me.materials: novo.materials.append(m)
+    novo.polygons.foreach_set("use_smooth", [True] * len(novo.polygons))
+    bpy.data.objects.remove(tmp)
+    usuarios = [o for o in bpy.data.objects if o.data is me]
+    for o in usuarios: o.data = novo
+    antes = len(me.polygons); bpy.data.meshes.remove(me); novo.name = nome
+    print(f"  {nome}: {antes} -> {len(novo.polygons)} tris x {len(usuarios)} objetos")
+print("tris totais da cena:", sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH' and not o.get("caminho_unity", "").startswith("MataEncosta/")), f"({time.time()-t0:.0f}s)")
+bpy.ops.wm.save_mainfile(); print("salvo")

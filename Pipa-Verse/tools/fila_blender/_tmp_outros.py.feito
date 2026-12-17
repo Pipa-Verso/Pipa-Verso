@@ -1,0 +1,7 @@
+import bpy
+c = bpy.data.collections.get("Outros"); g = bpy.data.collections["Grama"]
+nomes = [o.name for o in c.objects] if c else []
+for o in list(c.objects): c.objects.unlink(o); g.objects.link(o)
+if c: bpy.data.collections.remove(c)
+bpy.ops.wm.save_mainfile()
+print("movidos", nomes)

@@ -1,0 +1,29 @@
+import bpy, math
+from mathutils import Vector
+arm = bpy.data.objects["Object_5.001"]; rig = bpy.data.objects["chicken-rig"]
+def usar(nome):
+    ac = bpy.data.actions[nome]
+    for ob in (arm, rig): ob.animation_data.action = ac; ob.animation_data.action_slot = [s for s in ac.slots if s.name_display == ob.name][0]
+usar("chicken-rig|rest"); bpy.context.scene.frame_set(0)
+soma = {}; 
+for n in ("Object_24.001","Object_25","Object_26","Object_27","Object_28","Object_29","Object_30"):
+    o = bpy.data.objects[n]
+    for v in o.data.vertices:
+        w = o.matrix_world @ v.co
+        for g in v.groups:
+            nm = o.vertex_groups[g.group].name; s = soma.setdefault(nm, [Vector(), 0.0, n])
+            s[0] += w * g.weight; s[1] += g.weight
+for nm, (s, p, n) in sorted(soma.items()): print(f"peso {nm:20s} centro {tuple(round(x,1) for x in s/p)} soma {p:.0f}")
+# amplitude de rotação de cada osso em cada ação (graus)
+for an in ("chicken-rig|idle","chicken-rig|pecking","chicken-rig|walking","chicken-rig|sitting-idle"):
+    usar(an); ac = bpy.data.actions[an]; f0, f1 = map(int, ac.frame_range)
+    base = {}; amp = {}; raiz = []
+    for f in range(f0, f1 + 1):
+        bpy.context.scene.frame_set(f)
+        raiz.append((rig.matrix_world.translation.copy(), (arm.matrix_world @ arm.pose.bones["_rootJoint"].head).copy()))
+        for pb in arm.pose.bones:
+            q = pb.matrix.to_quaternion()
+            if pb.name not in base: base[pb.name] = q
+            amp[pb.name] = max(amp.get(pb.name, 0), math.degrees(base[pb.name].rotation_difference(q).angle))
+    print(an, f"{f0}-{f1}", "amplitudes:", {k: round(v) for k, v in amp.items() if v > 1})
+    print("   rig obj inicio", tuple(round(x,1) for x in raiz[0][0]), "fim", tuple(round(x,1) for x in raiz[-1][0]), " rootJoint inicio", tuple(round(x,1) for x in raiz[0][1]), "fim", tuple(round(x,1) for x in raiz[-1][1]))

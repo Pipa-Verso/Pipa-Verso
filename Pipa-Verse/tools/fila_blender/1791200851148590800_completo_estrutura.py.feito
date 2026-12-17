@@ -1,0 +1,17 @@
+import bpy, collections
+from mathutils import Vector
+print("arquivo:", bpy.data.filepath, "objetos:", len(bpy.data.objects), "malhas:", len(bpy.data.meshes), "tris:", sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'))
+def dump(col, prof=0):
+    objs = [o for o in col.objects]; tipos = collections.Counter(o.type for o in objs)
+    pts = [o.matrix_world @ Vector(c) for o in col.all_objects if o.type == 'MESH' for c in o.bound_box]
+    bb = ([round(min(p[i] for p in pts), 1) for i in range(3)], [round(max(p[i] for p in pts), 1) for i in range(3)]) if pts else None
+    print("  " * prof + f"[{col.name}] objs={len(objs)} total={len(col.all_objects)} {dict(tipos)} bb={bb}")
+    if prof < 2:
+        for c in col.children: dump(c, prof + 1)
+dump(bpy.context.scene.collection)
+raizes = [o for o in bpy.data.objects if o.parent is None]
+print("raizes:", len(raizes))
+for o in sorted(raizes, key=lambda o: -len(o.children_recursive))[:25]:
+    pts = [c.matrix_world @ Vector(b) for c in ([o] + o.children_recursive) if c.type == 'MESH' for b in c.bound_box]
+    bb = ([round(min(p[i] for p in pts), 1) for i in range(3)], [round(max(p[i] for p in pts), 1) for i in range(3)]) if pts else None
+    print("  ", o.name, o.type, "filhos", len(o.children_recursive), "loc", [round(v, 2) for v in o.location], "rot", [round(v, 2) for v in o.rotation_euler], "esc", [round(v, 2) for v in o.scale], "bb", bb)

@@ -1,0 +1,29 @@
+import bpy, json, os, math
+import numpy as np
+from mathutils import Vector, Matrix
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+MOD = json.load(open(os.path.join(T, "aberturas_modelos.json"), encoding="utf-8")); AB = json.load(open(os.path.join(T, "aberturas.json"), encoding="utf-8"))
+velho = next(m for m in bpy.data.meshes if m.name.startswith("AbGLB_porta_casa") and m.users > 0)
+novo = next(m for m in bpy.data.meshes if m.name.startswith("AbGLB_porta_predio") and m.users > 0)
+mo, mn = MOD["porta_casa"], MOD["porta_predio"]
+portas = [a for a in AB if a["tipo"] == "porta"]
+n = 0
+for ob in [o for o in bpy.data.objects if o.type == 'MESH' and o.data is velho]:
+    p = ob.matrix_world.translation; sc = ob.matrix_world.to_scale(); rot = ob.matrix_world.to_euler().z
+    a = min(portas, key=lambda a: math.hypot(a["cx"] - p.x, a["cy"] - p.y) + abs(a["cz"] - a["altura"] / 2 - p.z) * 0.5)
+    fino = 0 if a["eixo"] == "x" else 1; f = a["fora"]
+    sx = sc.x * mo["largura"] / mn["largura"]; sz = sc.z * mo["altura"] / mn["altura"]; sy = min(sx, sz)
+    parede = p[fino] - (f * 0.02 + f * mo["y_frente"] * sc.y)
+    pos = Vector(p); pos[fino] = parede + f * 0.02 + f * mn["y_frente"] * sy
+    ob.data = novo; ob.matrix_world = Matrix.Translation(pos) @ Matrix.Rotation(rot, 4, 'Z') @ Matrix.Diagonal((sx, sy, sz, 1.0)); n += 1
+print("portas de casa trocadas pela porta com fechadura:", n)
+bpy.ops.wm.save_mainfile(); print("salvo")
+w = bpy.context.window_manager.windows[0]; ar = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in ar.regions if x.type == 'WINDOW'][0]; rv = ar.spaces.active.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=ar, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(T, "fila_blender", nome))
+obs = [o for o in bpy.data.objects if o.type == 'MESH' and o.data is novo and "Porta" in o.name and o.parent and o.parent.name.startswith("Casa_G1")]
+for k, ob in enumerate(obs[:2]):
+    p = ob.matrix_world.translation; foto(f"porta_casa_{k}.png", (p.x, p.y, p.z + 1.1), 5, (0.35, 0.85, 0.25))
+print("ok")

@@ -1,0 +1,40 @@
+import bpy, os
+from mathutils import Vector
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene
+def topo(x, y):
+    hit, loc, nrm, idx, ob, mat = sc.ray_cast(dg, Vector((x, y, 500)), Vector((0, 0, -1)))
+    return (ob.name, loc.z) if hit else None
+bur = set()
+for x in range(-159, 160, 2):
+    for y in range(-239, 136, 2):
+        if topo(x + 0.37, y + 0.41) is None: bur.add((x, y))
+# agrupar em clusters (vizinhança 2 m)
+restam = set(bur); grupos = []
+while restam:
+    s = restam.pop(); pilha = [s]; g = [s]
+    while pilha:
+        cx, cy = pilha.pop()
+        for d in ((2,0),(-2,0),(0,2),(0,-2)):
+            v = (cx+d[0], cy+d[1])
+            if v in restam: restam.remove(v); pilha.append(v); g.append(v)
+    grupos.append(g)
+grupos.sort(key=len, reverse=True)
+print("buracos total", len(bur), "clusters", len(grupos))
+for g in grupos[:25]:
+    xs = [p[0] for p in g]; ys = [p[1] for p in g]
+    print(f"  n={len(g):5d}  X[{min(xs)},{max(xs)}]  Y[{min(ys)},{max(ys)}]")
+w = bpy.context.window_manager.windows[0]
+a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]
+r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d; sp.shading.show_shadows = False; sp.shading.show_cavity = False
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist
+    rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r):
+        bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+foto("b_fundo_perto.png", (0, -108, 13), 40, (0.2, -0.8, 0.6))
+foto("b_frente_perto.png", (0, 50, 1), 30, (0.2, 0.8, 0.6))
+foto("b_geral.png", (0, -30, 5), 150, (0.3, -0.9, 0.9))
+print("ok")

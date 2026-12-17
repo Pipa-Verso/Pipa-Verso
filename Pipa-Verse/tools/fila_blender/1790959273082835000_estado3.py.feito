@@ -1,0 +1,10 @@
+import bpy
+sc = bpy.context.scene
+print("objetos", len(bpy.data.objects), "malhas", len(bpy.data.meshes))
+for c in sc.collection.children: print(f"  {c.name}: objs={len(c.objects)} filhas={len(c.children)}")
+casas = bpy.data.collections.get("Casas")
+if casas: print("casas:", len(casas.children), [ch.name for ch in casas.children[:6]], "ex objs:", [o.name for o in casas.children[0].objects[:8]] if casas.children else None)
+rua = bpy.data.collections.get("Rua")
+if rua: print("rua objs:", len(rua.objects), [o.name for o in rua.objects[:10]])
+rc = [o for o in bpy.data.objects if o.get("caminho_unity","").startswith("ReeloCity/") and o.type=='MESH']
+print("objetos ReeloCity ainda inteiros:", len(rc), [o.name for o in rc[:8]])

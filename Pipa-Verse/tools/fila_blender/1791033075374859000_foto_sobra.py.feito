@@ -1,0 +1,10 @@
+import bpy, os
+from mathutils import Vector
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+for lc in bpy.context.view_layer.layer_collection.children:
+    if lc.name == "Mapa_MataEncosta": lc.exclude = True
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; sp.overlay.show_relationship_lines = False; sp.shading.show_shadows = False; rv = sp.region_3d
+rv.view_location = Vector((1.5, -18.5, 8.5)); rv.view_distance = 16; rv.view_rotation = Vector((0.5, 0.7, 0.5)).normalized().to_track_quat('Z', 'Y')
+with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+bpy.data.images["Render Result"].save_render(os.path.join(PASTA, "sobra_final.png")); print("ok")

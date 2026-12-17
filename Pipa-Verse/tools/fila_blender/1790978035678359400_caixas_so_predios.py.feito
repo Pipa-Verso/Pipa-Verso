@@ -1,0 +1,17 @@
+import bpy, json, os
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+B = {b["n"]: b for b in json.load(open(os.path.join(T, "blocos_colisao.json"), encoding="utf-8-sig"))}
+rem = []; resta = []
+for col in bpy.data.collections["Casas"].children:
+    cx = [o for o in col.objects if o.type == 'MESH' and o.data.name == "CaixaGLB"]
+    if not cx: continue
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    bl = [B[b] for b in e["blocos"].split(",") if b in B] if e and e.get("blocos") else []
+    grandes = [b for b in bl if max(b["sx"], b["sz"]) > 3.5]
+    paredes = [o for o in col.objects if o.type == 'MESH' and ("Paredes" in o.name or "Tijolo" in o.name)]
+    if not grandes or not paredes:        # degraus, muretas, unidades sem parede: nao sao predios
+        for o in cx: bpy.data.objects.remove(o)
+        rem.append(col.name)
+    else: resta.append(col.name)
+print("caixas removidas de unidades que nao sao predios:", len(rem), rem[:12]); print("predios com caixa:", len(resta))
+bpy.ops.wm.save_mainfile(); print("ok")

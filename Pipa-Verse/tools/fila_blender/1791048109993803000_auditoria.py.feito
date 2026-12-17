@@ -1,0 +1,22 @@
+import bpy, os, collections
+from mathutils import Vector
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+exec(open(os.path.join(T, "predio_api.py"), encoding="utf-8").read())
+print("arquivo:", bpy.data.filepath)
+P = predios(); print("prédios com planta gravada:", len(P))
+# hierarquia de um prédio
+p = next(x for x in P if x["nome"] == "Casa_G15"); e = p["e"]
+tipos = collections.Counter()
+for c in e.children_recursive:
+    n = c.name.replace(p["nome"] + "_", ""); tipos[n.split("_")[0] if not n.startswith("Vaso") else "Vaso"] += 1
+print(p["nome"], "pivô", tuple(round(v, 1) for v in e.matrix_world.translation), "planta x", round(p["x0"], 1), round(p["x1"], 1), "y", round(p["y0"], 1), round(p["y1"], 1), "piso", p["piso"])
+print("  filhos:", dict(tipos))
+# objetos de topo da cidade que NAO estao em prédio (o que ainda está solto)
+cid = bpy.data.objects["Cidade_original"]; soltos = collections.Counter()
+for c in cid.children: soltos[c.name.split("_")[0]] += 1
+print("filhos diretos de Cidade_original:", dict(soltos))
+# beiras: patamar 13 frente y=-79.4 ; 9: -46 ; 6: 8 ; 3: 43
+PAT = {13.0: -79.4, 9.0: -46.0, 6.0: 8.0, 3.0: 43.0}
+for piso, Y1 in PAT.items():
+    ds = sorted((round(Y1 - x["y1"], 2), x["nome"]) for x in P if round(x["piso"], 1) == piso)
+    print(f"patamar {piso:4.1f}: menor folga até a beira da frente = {ds[0]} | 5 mais perto: {ds[:5]}")

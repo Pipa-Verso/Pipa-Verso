@@ -1,0 +1,21 @@
+# Pele sobre a escápula segue a escápula (onça gira a escápula até 30° no andar). Região: perto do osso da escápula, lado de fora do tórax.
+import bpy, bmesh
+g = bpy.data.objects["Onca"]; arm = bpy.data.objects["Onca_rig"]; B = arm.data.bones; vg = {x.name: x for x in g.vertex_groups}
+R = globals().get("R_ESC", 0.10); FORCA = globals().get("F_ESC", 0.7)
+def ss(a, b, x): x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x)
+def dseg(p, a, b): ab = b - a; t = max(0, min(1, (p - a).dot(ab) / ab.length_squared)); return (a + ab * t - p).length, t
+n = 0
+for l, s in (("E", 1), ("D", -1)):
+    b = B[f"escapula.{l}"]
+    for v in g.data.vertices:
+        if (v.co.x - 0.0095) * s < 0.03: continue                       # só o lado de fora
+        d, t = dseg(v.co, b.head_local, b.tail_local)
+        f = FORCA * ss(R, R * 0.4, d) * (1 - ss(0.75, 1.05, t))          # some perto da ponta (ombro→braço)
+        if f < 0.02: continue
+        ws = {g.vertex_groups[x.group].name: x.weight for x in v.groups}; s0 = sum(ws.values()) or 1
+        ws = {k: w / s0 * (1 - f) for k, w in ws.items()}; ws[f"escapula.{l}"] = ws.get(f"escapula.{l}", 0) + f
+        for k, w in ws.items(): vg[k].add([v.index], w, 'REPLACE')
+        n += 1
+# suaviza a região (3 passadas)
+exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fauna_br\suavizar_regiao.py", encoding="utf-8").read().replace("bpy.ops.wm.save_mainfile()", ""), {**globals(), "OBJ": "Onca", "N": 3, "CENTROS": [("escapula.E", "head", 0.16), ("escapula.D", "head", 0.16)]})
+print("pele da escápula:", n); bpy.ops.wm.save_mainfile()

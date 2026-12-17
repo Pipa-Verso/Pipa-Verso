@@ -1,0 +1,41 @@
+# Corrige o erro do carregador: cada objeto carregado volta EXATAMENTE para a posicao do Unity (origem em resto.json),
+# Empties de hierarquia tambem (posicao do primeiro descendente). Depois reassenta so o que esta fora do bloco.
+import bpy, json, os, collections, time
+from mathutils import Vector, Matrix
+t0 = time.time(); RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"
+IDX = json.load(open(os.path.join(RAIZ, "tools", "mapa_blender", "resto.json"), encoding="utf-8-sig"))
+origem = {}
+for o in IDX["objetos"]:
+    ox, oy, oz = o["origem"]; origem[o["raiz"] + "/" + o["nome"]] = Vector((ox, oz, oy))
+vl = bpy.context.view_layer; vl.update()
+NAO = ("Cidade_original", "Vasos")
+folhas = [ob for ob in bpy.data.objects if ob.get("caminho_unity", "") in origem and not ob["caminho_unity"].startswith(("ChaoIrregular/", "ReeloCity/", "MataEncosta/"))]
+emp = {}   # empty -> origem do primeiro descendente
+for ob in folhas:
+    p = ob.parent
+    while p is not None and p.name not in NAO and not p.name.startswith(("Casa_", "Objeto_", "Poste_", "Placa_", "Vaso_")):
+        if p not in emp: emp[p] = origem[ob["caminho_unity"]]
+        p = p.parent
+def prof(o):
+    d = 0
+    while o.parent is not None: o = o.parent; d += 1
+    return d
+por_prof = collections.defaultdict(list)
+for e, org in emp.items(): por_prof[prof(e)].append((e, org))
+n_e = 0
+for d in sorted(por_prof):
+    for e, org in por_prof[d]:
+        e.matrix_world = Matrix.Translation(org); n_e += 1
+    vl.update()
+maior = 0.0; n_f = 0
+for ob in folhas:
+    org = origem[ob["caminho_unity"]]; d = (ob.matrix_world.translation - org).length
+    if d > 0.001:
+        ob.matrix_world = Matrix.Translation(org); n_f += 1; maior = max(maior, d)
+vl.update()
+print(f"empties recolocados: {n_e}; objetos recolocados: {n_f} de {len(folhas)}; maior deslocamento corrigido: {maior:.1f} m ({time.time()-t0:.1f}s)")
+# conferencia: carros
+for ob in folhas:
+    if "carro_chevette" in ob["caminho_unity"]:
+        p = ob.matrix_world.translation; print("  chevette agora (unity x,y,z) =", round(p.x, 2), round(p.z, 2), round(p.y, 2)); break
+bpy.ops.wm.save_mainfile(); print("ok")

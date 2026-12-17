@@ -1,0 +1,24 @@
+import bpy, collections
+print("arquivo:", bpy.data.filepath)
+sc = bpy.context.scene
+def dump(col, prof=0):
+    n_ob = len(col.all_objects); print("  " * prof + f"[{col.name}] objs={len(col.objects)} total={n_ob} excl={bpy.context.view_layer.layer_collection}" if False else "  " * prof + f"[{col.name}] objs={len(col.objects)} total={n_ob}")
+    if prof < 1:
+        for c in col.children: dump(c, prof + 1)
+dump(sc.collection)
+lc = {}
+def walk(l):
+    lc[l.name] = l.exclude
+    for c in l.children: walk(c)
+walk(bpy.context.view_layer.layer_collection)
+print("excluidas:", [k for k, v in lc.items() if v])
+raiz = [o for o in bpy.data.objects if o.parent is None]
+print("raizes:", len(raiz), collections.Counter(o.type for o in raiz))
+for o in raiz[:40]: print("  ", o.name, o.type, len(o.children), tuple(round(v,2) for v in o.location))
+cid = bpy.data.objects.get("Cidade_original")
+if cid:
+    print("filhos Cidade_original:", len(cid.children), collections.Counter(c.name.split("_")[0] for c in cid.children).most_common(20))
+print("meshes:", len(bpy.data.meshes), "objetos:", len(bpy.data.objects), "materiais:", len(bpy.data.materials), "imagens:", len(bpy.data.images))
+print("tris total:", sum(len(o.data.polygons) for o in bpy.data.objects if o.type=='MESH'))
+props = collections.Counter(k for o in bpy.data.objects for k in o.keys() if not k.startswith("_"))
+print("props:", props.most_common(30))

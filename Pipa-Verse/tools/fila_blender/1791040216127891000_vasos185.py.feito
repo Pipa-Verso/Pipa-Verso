@@ -1,0 +1,6 @@
+import bpy, collections
+from mathutils import Vector
+vs = [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith("Vaso_")]
+c2 = [o for o in vs if -33 <= o.matrix_world.translation.x <= -16 and -88 <= o.matrix_world.translation.y <= -79 and o.matrix_world.translation.z > 15]
+print("vasos sobre a Casa_G2:", len(c2), "| z:", collections.Counter(round(o.matrix_world.translation.z, 1) for o in c2).most_common(5), "| posicoes distintas:", len({(round(o.matrix_world.translation.x, 1), round(o.matrix_world.translation.y, 1)) for o in c2}))
+print("filhos por vaso (amostra):", [(o.name, [c.name for c in o.children]) for o in c2[:3]])

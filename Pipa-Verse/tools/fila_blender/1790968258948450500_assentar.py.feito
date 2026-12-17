@@ -1,0 +1,47 @@
+# Assenta cada casa/objeto da cidade (pivo) na superficie: se o que esta embaixo e o bloco de pedra, fica; se e o morro, desce/sobe ate ele.
+import bpy, os, time, collections
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+t0 = time.time(); PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+dg = bpy.context.evaluated_depsgraph_get()
+arv = {n: BVHTree.FromObject(bpy.data.objects[n], dg) for n in ("Morro_miolo", "Morro_anel", "inst24_1_tri_pedra_fff4e0_1_1_n")}
+def topo(x, y):
+    melhor = None
+    for n, t in arv.items():
+        h = t.ray_cast(Vector((x, y, 600)), Vector((0, 0, -1)))
+        if h[0] is not None and (melhor is None or h[0].z > melhor[1]): melhor = (n, h[0].z)
+    return melhor
+cid = bpy.data.objects["Cidade_original"]
+cont = collections.Counter(); maior = 0.0
+for ob in list(cid.children):
+    if ob.name == "Fios" or ob.type not in ('EMPTY', 'MESH'): cont["pulado"] += 1; continue
+    if ob.type == 'MESH' and ob.get("caminho_unity", "").startswith(("ChaoIrregular/", "ReeloCity/")): cont["piso original (fica)"] += 1; continue
+    p = ob.matrix_world.translation; t = topo(p.x, p.y)
+    if t is None: cont["sem superficie"] += 1; continue
+    if t[0].startswith("inst24"): cont["sobre o bloco (fica)"] += 1; continue
+    dz = t[1] - p.z
+    if abs(dz) <= 0.15: cont["ja no morro"] += 1; continue
+    mw = ob.matrix_world.copy(); mw.translation.z = t[1]; ob.matrix_world = mw
+    cont["assentado no morro"] += 1; maior = max(maior, abs(dz))
+print("cidade:", dict(cont), "maior ajuste", round(maior, 1), "m")
+# mata: reassenta no morro regerado
+mata = bpy.data.objects.get("Mata"); n = 0
+if mata:
+    for ob in mata.children:
+        p = ob.matrix_world.translation; t = topo(p.x, p.y)
+        if t and not t[0].startswith("inst24") and abs(t[1] - p.z) > 0.05:
+            mw = ob.matrix_world.copy(); mw.translation.z = t[1]; ob.matrix_world = mw; n += 1
+print("mata reassentada:", n, f"({time.time()-t0:.0f}s)")
+bpy.ops.wm.save_mainfile()
+w = bpy.context.window_manager.windows[0]
+a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+foto("e_geral.png", (0, -60, 15), 300, (0.25, 0.75, 0.6))
+foto("e_frente.png", (0, -40, 10), 230, (0.0, 0.95, 0.3))
+foto("e_rua.png", (0, 40, 2), 80, (0.2, 0.9, 0.45))
+foto("e_lado.png", (-120, -60, 8), 120, (0.9, 0.3, 0.4))
+print("ok", round(time.time() - t0, 1), "s")

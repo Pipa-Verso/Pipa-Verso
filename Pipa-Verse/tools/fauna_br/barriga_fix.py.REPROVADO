@@ -1,0 +1,22 @@
+exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fauna_br\barriga_lib.py", encoding="utf-8").read())
+grp = lambda v: g.vertex_groups[max(v.groups, key=lambda e: e.weight).group].name
+print("pele da barriga (longe das pernas):", len(BAR), "pontos | dominante antes:", dict(collections.Counter(grp(g.data.vertices[i]) for i in BAR).most_common(6)))
+print("ANTES:", medir("tt_andar"))
+def ss(a, b, x): x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x)
+vg = {x.name: x for x in g.vertex_groups}; n = 0
+for v in g.data.vertices:
+    if not (abs(v.co.x) < 0.08 and -0.31 < v.co.y < -0.02 and v.co.z < 0.11): continue
+    d = dperna(v.co); f = ss(0.012, 0.030, d)          # 0 colado na perna, 1 a 3 cm dela
+    if f <= 0: continue
+    ws = {g.vertex_groups[x.group].name: x.weight for x in v.groups}
+    tira = sum(w for k, w in ws.items() if k in PERNAS) * f
+    if tira <= 0: continue
+    alvo = "lombar" if v.co.y < -0.10 else "pelve"
+    if v.co.y < -0.20: alvo = "torax"
+    for k in list(ws):
+        if k in PERNAS: ws[k] *= (1 - f)
+    ws[alvo] = ws.get(alvo, 0) + tira; s = sum(ws.values())
+    for k, w in ws.items(): vg[k].add([v.index], w / s, 'REPLACE')
+    n += 1
+print("pontos ajustados", n); print("DEPOIS:", medir("tt_andar"))
+bpy.ops.wm.save_mainfile()

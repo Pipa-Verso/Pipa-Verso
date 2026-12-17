@@ -1,0 +1,14 @@
+import bpy
+from mathutils import Vector
+bl = bpy.data.objects["inst24_1_tri_pedra_fff4e0_1_1_n"]
+bb = [bl.matrix_world @ Vector(v) for v in bl.bound_box]
+print("bloco loc", tuple(round(c,2) for c in bl.location), "rot", tuple(round(c,3) for c in bl.rotation_euler), "esc", tuple(round(c,3) for c in bl.scale))
+print("bloco bbox X", round(min(v.x for v in bb),1), round(max(v.x for v in bb),1), "Y", round(min(v.y for v in bb),1), round(max(v.y for v in bb),1), "Z", round(min(v.z for v in bb),2), round(max(v.z for v in bb),2))
+cid = bpy.data.objects["Cidade_original"]; print("Cidade_original", tuple(round(c,2) for c in cid.location), tuple(round(c,3) for c in cid.rotation_euler), tuple(round(c,3) for c in cid.scale))
+for n in ("Morro_miolo", "Morro_anel", "Mata", "Vasos"):
+    o = bpy.data.objects.get(n)
+    if o: print(n, tuple(round(c,2) for c in o.location), tuple(round(c,3) for c in o.scale))
+# objetos de topo com transformacao fora do padrao (possiveis ajustes manuais)
+est = [o.name for o in bpy.data.objects if o.parent is None and o.type != 'EMPTY' and (any(abs(c) > 1e-4 for c in o.location) or any(abs(c - 1) > 1e-4 for c in o.scale) or any(abs(c) > 1e-4 for c in o.rotation_euler))]
+print("objetos de topo com transformacao:", est[:20])
+print("selecionados:", [o.name for o in bpy.context.selected_objects][:10], "ativo:", bpy.context.view_layer.objects.active.name if bpy.context.view_layer.objects.active else None)

@@ -1,0 +1,11 @@
+import bpy, collections
+from mathutils import Vector
+def bb(objs):
+    pts = [o.matrix_world @ Vector(c) for o in objs if o.type == 'MESH' for c in o.bound_box]
+    return ([round(min(p[i] for p in pts), 1) for i in range(3)], [round(max(p[i] for p in pts), 1) for i in range(3)]) if pts else None
+raiz = bpy.data.objects["00 Vila do Alto | arquitetura da demo"]
+for c in sorted(raiz.children, key=lambda o: o.name):
+    sub = c.children_recursive; ms = [o for o in [c] + sub if o.type == 'MESH']
+    print(f"{c.name:40s} {c.type:6s} filhos={len(sub):5d} malhas={len(ms):5d} tris={sum(len(o.data.polygons) for o in ms):8d} loc={[round(v,1) for v in c.location]} bb={bb([c]+sub)} ex={[o.name for o in sub[:4]]}")
+print("colecoes do arquivo:", [c.name for c in bpy.data.collections][:30])
+print("hide_viewport ex:", collections.Counter((o.hide_viewport, o.hide_get()) for o in raiz.children_recursive))

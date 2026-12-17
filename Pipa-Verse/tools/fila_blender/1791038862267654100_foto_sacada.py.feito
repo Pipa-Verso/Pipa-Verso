@@ -1,0 +1,15 @@
+import bpy, os, json
+from mathutils import Vector
+RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"; PASTA = os.path.join(RAIZ, "tools", "fila_blender")
+AB = json.load(open(os.path.join(RAIZ, "tools", "aberturas.json"), encoding="utf-8"))
+sac = [a for a in AB if a["tipo"] == "janela" and a["altura"] > 1.7 and a["largura"] <= 2.5]
+w = bpy.context.window_manager.windows[0]; a_ = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r_ = [x for x in a_.regions if x.type == 'WINDOW'][0]; rv = a_.spaces.active.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a_, region=r_): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+for k, x in enumerate(sac[:3]):
+    d = Vector((x["fora"], 0, 0)) if x["eixo"] == "x" else Vector((0, x["fora"], 0))
+    foto(f"sac_{k}.png", (x["cx"], x["cy"], x["cz"]), 6, d * 0.9 + Vector((0, 0, 0.25)) + (Vector((0.2, 0, 0)) if x["eixo"] == "y" else Vector((0, 0.2, 0))))
+x = sac[0]; rv.view_location = Vector((x["cx"], x["cy"], x["cz"])); rv.view_distance = 6
+print("ok")

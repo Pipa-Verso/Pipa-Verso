@@ -1,0 +1,6 @@
+import bpy
+c = bpy.data.collections.get("Outros"); g = bpy.data.collections["Grama"]
+if c:
+    for o in list(c.objects): c.objects.unlink(o); g.objects.link(o)
+    bpy.data.collections.remove(c)
+bpy.ops.wm.save_mainfile(); print("ok")

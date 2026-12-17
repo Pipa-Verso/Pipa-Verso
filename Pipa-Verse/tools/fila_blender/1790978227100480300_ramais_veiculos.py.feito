@@ -1,0 +1,11 @@
+import bpy
+casas = {c.name: c for c in bpy.data.collections["Casas"].children}
+rem = []
+for o in list(bpy.data.collections["Fiacao"].objects):
+    if not o.name.startswith("Ramal_"): continue
+    nome = "_".join(o.name.split("_")[1:3]); col = casas.get(nome)
+    if col is None or not any(x.type == 'MESH' and ("Paredes" in x.name or "Tijolo" in x.name) for x in col.objects):
+        rem.append((o.name, nome)); bpy.data.objects.remove(o)
+print("ramais removidos (unidades sem parede = veiculos/muretas):", len(rem), rem)
+print("ramais restantes:", sum(1 for o in bpy.data.collections["Fiacao"].objects if o.name.startswith("Ramal_")))
+bpy.ops.wm.save_mainfile(); print("ok")

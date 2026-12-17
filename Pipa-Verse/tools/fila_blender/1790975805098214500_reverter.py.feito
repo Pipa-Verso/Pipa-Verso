@@ -1,0 +1,6 @@
+import bpy, os
+src = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\novo_mapa\01_chao_bairro_antes_cubos.blend"
+dst = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\novo_mapa\01_chao_bairro.blend"
+bpy.ops.wm.open_mainfile(filepath=src)
+bpy.ops.wm.save_as_mainfile(filepath=dst)
+print("revertido; objetos:", len(bpy.data.objects), "caixas:", sum(1 for o in bpy.data.objects if o.type == 'MESH' and o.data.name == "CaixaGLB"), "postes:", sum(1 for o in bpy.data.objects if o.name.startswith("Poste_")))

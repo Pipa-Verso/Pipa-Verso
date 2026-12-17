@@ -1,0 +1,48 @@
+# Substitui a Vila do Alto (export antigo da cena Unity) no ReeloCity_Completo.blend pelo mapa novo 02_correcoes_0310.blend (05/10/2026).
+# Apaga ReeloCity/ChaoIrregular/EscadasBlender e os visuais de EscadasLaje; mantem Colisao, Interiores e os colisores das escadas.
+# Anexa as colecoes do mapa novo (sem Grama_antiga, Mata, Modelos_aberturas, objetos de runtime, Morro_anel) e pendura tudo
+# no Empty raiz da Vila (-520, 0, 0). Salva como ReeloCity_Completo_vila_nova.blend. Roda via tools/bl.sh.
+import bpy, os, time, collections
+from mathutils import Matrix
+T0 = time.time()
+ORIGEM = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\novo_mapa\02_correcoes_0310.blend"
+SAIDA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\ReeloCity_Completo_vila_nova.blend"
+raiz = bpy.data.objects["00 Vila do Alto | arquitetura da demo"]; col_vila = bpy.data.collections["00 Vila do Alto | arquitetura da demo"]
+# 1. apaga o visual antigo
+apagar = []
+for c in raiz.children:
+    if c.name in ("ReeloCity", "ChaoIrregular", "EscadasBlender"): apagar += [c] + c.children_recursive
+    elif c.name == "EscadasLaje": apagar += [o for o in c.children_recursive if o.type == 'MESH']
+n_ap = len(apagar)
+for o in apagar: bpy.data.objects.remove(o)
+for me in list(bpy.data.meshes):
+    if me.users == 0: bpy.data.meshes.remove(me)
+print("apagados:", n_ap, "| restam na Vila:", len(raiz.children_recursive), [c.name for c in raiz.children])
+# 2. anexa as colecoes do mapa novo
+QUERO = ["Patamares_pedra", "Morro", "Mapa_ChaoIrregular", "Mapa_EscadasBlender", "Mapa_EscadasLaje", "Mapa_EscadasFerro", "Mapa_Vasos", "Mapa_ModelosCenario", "Casas", "Rua", "Fiacao"]
+antes = set(bpy.data.objects.keys())
+with bpy.data.libraries.load(ORIGEM, link=False) as (de, para):
+    para.collections = [n for n in de.collections if n in QUERO]
+novas = [c for c in para.collections if c is not None]
+for c in novas: col_vila.children.link(c)
+novos = [o for o in bpy.data.objects if o.name not in antes]
+print("colecoes anexadas:", [c.name for c in novas], "objetos novos:", len(novos), f"({time.time()-T0:.0f}s)")
+# objetos anexados que nao ficaram em colecao nenhuma da cena (filhos de outras colecoes nao anexadas) nao existem; morro anel fora
+anel = bpy.data.objects.get("Morro_anel")
+if anel: bpy.data.objects.remove(anel); print("Morro_anel removido")
+# 3. pendura as raizes do mapa novo no Empty da Vila (deslocamento -520 em X)
+n_par = 0
+for o in novos:
+    if o.name not in bpy.data.objects: continue
+    if o.parent is None:
+        o.parent = raiz; o.matrix_parent_inverse = Matrix.Identity(4); n_par += 1
+bpy.context.view_layer.update()
+print("raizes penduradas:", n_par, [o.name for o in novos if o.name in bpy.data.objects and o.parent is raiz][:12])
+# 4. conferencia: bloco dos patamares no lugar do antigo (x -605..-435, y -110..43)
+from mathutils import Vector
+b = bpy.data.objects.get("inst24_1_tri_pedra_fff4e0_1_1_n")
+if b:
+    pts = [b.matrix_world @ Vector(c) for c in b.bound_box]; print("bloco novo bb:", [round(min(p[i] for p in pts), 1) for i in range(3)], [round(max(p[i] for p in pts), 1) for i in range(3)])
+print("tris na Vila:", sum(len(o.data.polygons) for o in raiz.children_recursive if o.type == 'MESH'), "objetos:", len(raiz.children_recursive))
+bpy.ops.wm.save_as_mainfile(filepath=SAIDA, copy=False)
+print("salvo", bpy.data.filepath, f"({time.time()-T0:.0f}s)")

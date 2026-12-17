@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\energia\cidade\fila_rede.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\energia\cidade\fila\1792446551715799500_fila_e4.py", line 3, in <module>
+    exec(compile(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\energia\cidade\gerar_rede_blender.py", encoding="utf-8").read(), "gerar_rede_blender.py", "exec"))
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "gerar_rede_blender.py", line 350, in <module>
+    globals()["etapa_" + e]()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "gerar_rede_blender.py", line 329, in etapa_conferir
+    me = ob.data; vs = [ob.matrix_world @ v.co for v in me.vertices[::7]]
+                                                        ~~~~~~~~~~~^^^^^
+TypeError: bpy_prop_collection[slice]: slice steps not supported

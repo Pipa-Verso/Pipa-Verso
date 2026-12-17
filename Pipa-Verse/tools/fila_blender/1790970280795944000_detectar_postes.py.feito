@@ -1,0 +1,53 @@
+# Detecta postes pela geometria: faces verticais altas (>=3 m) e finas (<=0.5 m), agrupadas por XY
+import bpy, json, math, os, collections, numpy as np
+from mathutils import Vector
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"; PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+BL = [b for b in json.load(open(T + r"\blocos_colisao.json", encoding="utf-8-sig")) if b["n"] != "Cuboid_0" and max(b["sx"], b["sz"]) < 15 and b["sy"] < 30]
+def dentro(x, y, margem=0.0):
+    for b in BL:
+        a = math.radians(b["yaw"]); dx, dz = x - b["x"], y - b["z"]
+        lx = dx * math.cos(a) - dz * math.sin(a); lz = dx * math.sin(a) + dz * math.cos(a)
+        if abs(lx) <= b["sx"] / 2 + margem and abs(lz) <= b["sz"] / 2 + margem: return b
+    return None
+hastes = []   # (x, y, z0, z1, obj, face_idx, mat)
+for o in bpy.data.objects:
+    if o.type != 'MESH' or o.name.startswith(("Morro", "inst24", "Vaso_")) or o.get("caminho_unity", "").startswith(("MataEncosta/", "ChaoIrregular/", "ModelosCenario/", "Vasos/")): continue
+    me = o.data; nf = len(me.polygons)
+    if nf == 0: continue
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    M = np.array(o.matrix_world); co = co @ M[:3, :3].T + M[:3, 3]
+    lv = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", lv)
+    ls = np.empty(nf, np.int32); me.polygons.foreach_get("loop_start", ls); lt = np.empty(nf, np.int32); me.polygons.foreach_get("loop_total", lt)
+    mi = np.empty(nf, np.int32); me.polygons.foreach_get("material_index", mi)
+    fl = np.repeat(np.arange(nf), lt); P = co[lv]
+    mn = np.full((nf, 3), 9e9); mx = np.full((nf, 3), -9e9)
+    for k in range(3): np.minimum.at(mn[:, k], fl, P[:, k]); np.maximum.at(mx[:, k], fl, P[:, k])
+    dz = mx[:, 2] - mn[:, 2]; dxy = np.maximum(mx[:, 0] - mn[:, 0], mx[:, 1] - mn[:, 1])
+    sel = np.nonzero((dz >= 3.0) & (dxy <= 0.5))[0]
+    for f in sel:
+        hastes.append(((mn[f, 0] + mx[f, 0]) / 2, (mn[f, 1] + mx[f, 1]) / 2, mn[f, 2], mx[f, 2], o, int(f), me.materials[mi[f]].name if me.materials else "-"))
+print("faces de haste:", len(hastes))
+# agrupa por XY (0.6 m)
+grupos = []
+for h in hastes:
+    for g in grupos:
+        if math.hypot(g["x"] - h[0], g["y"] - h[1]) < 0.6: g["h"].append(h); break
+    else: grupos.append({"x": h[0], "y": h[1], "h": [h]})
+print("postes (grupos):", len(grupos))
+mats = collections.Counter(h[6][:24] for g in grupos for h in g["h"]); print("materiais:", mats.most_common(6))
+objs = collections.Counter(h[4].name.split("_")[0] for g in grupos for h in g["h"]); print("onde estao:", objs.most_common(6))
+alt = collections.Counter(round(max(h[3] for h in g["h"]) - min(h[2] for h in g["h"]), 0) for g in grupos); print("alturas:", sorted(alt.items()))
+dentro_g = [g for g in grupos if dentro(g["x"], g["y"], 0.2)]
+print("postes dentro de predio (margem 0,2):", len(dentro_g))
+for g in dentro_g[:12]: print("   ", round(g["x"], 1), round(g["y"], 1), "z", round(min(h[2] for h in g["h"]), 1), round(max(h[3] for h in g["h"]), 1), "obj", g["h"][0][4].name, "bloco", dentro(g["x"], g["y"], 0.2)["n"])
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+for k, g in enumerate(dentro_g[:2]):
+    z = min(h[2] for h in g["h"]); foto(f"p_dentro{k}.png", (g["x"], g["y"], z + 3), 14, (0.6, -0.7, 0.4))
+if grupos:
+    g = grupos[0]; z = min(h[2] for h in g["h"]); foto("p_livre.png", (g["x"], g["y"], z + 3), 14, (0.6, -0.7, 0.4))
+print("ok")

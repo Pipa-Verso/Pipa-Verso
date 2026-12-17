@@ -1,0 +1,5 @@
+exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fauna_br\barriga_lib.py", encoding="utf-8").read())
+print("S=0 barriga:", medir("tt_andar"))
+arm.animation_data.action = bpy.data.actions["tt_andar"]; sc.frame_set(0); bpy.context.view_layer.update()
+for n in ("pelve","lombar","torax","escapula.E","braco.E","antebraco.E","mao.E","coxa.E","perna.E","canela.E","dedost.E"):
+    pb = arm.pose.bones[n]; b = Bn[n]; print(n, "cabeça repouso", tuple(round(x,3) for x in b.head_local), "pose", tuple(round(x,3) for x in pb.head), "ângulo", round(__import__("math").degrees(b.matrix_local.to_quaternion().rotation_difference(pb.matrix.to_quaternion()).angle),1))

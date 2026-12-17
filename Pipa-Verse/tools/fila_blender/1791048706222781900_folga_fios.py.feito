@@ -1,0 +1,22 @@
+import bpy, numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+dg = bpy.context.evaluated_depsgraph_get()
+arv = {n: BVHTree.FromObject(bpy.data.objects[n], dg) for n in ("Morro_miolo", "Morro_anel", "inst24_1_tri_pedra_fff4e0_1_1_n")}
+def chao(x, y):
+    melhor = None
+    for n, t in arv.items():
+        h = t.ray_cast(Vector((x, y, 600)), Vector((0, 0, -1)))
+        if h[0] is not None and (melhor is None or h[0].z > melhor): melhor = h[0].z
+    return melhor if melhor is not None else 0.0
+col = bpy.data.collections["Fiacao"]; piores = []
+for ob in list(col.objects):
+    me = ob.data; co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    M = np.array(ob.matrix_world); co = co @ M[:3, :3].T + M[:3, 3]
+    am = co[::6]; m = min(p[2] - chao(p[0], p[1]) for p in am)
+    piores.append((round(m, 2), ob.name))
+piores.sort(); print("menores folgas:", piores[:8])
+rem = [n for m, n in piores if m < 2.5]
+for n in rem: bpy.data.objects.remove(bpy.data.objects[n])
+print("removidos por folga < 2,5 m:", rem)
+bpy.ops.wm.save_mainfile(); print("ok")

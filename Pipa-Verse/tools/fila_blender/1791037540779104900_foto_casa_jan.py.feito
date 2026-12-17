@@ -1,0 +1,15 @@
+import bpy, os, json, random
+from mathutils import Vector
+random.seed(3); RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"; PASTA = os.path.join(RAIZ, "tools", "fila_blender")
+AB = json.load(open(os.path.join(RAIZ, "tools", "aberturas.json"), encoding="utf-8"))
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]; rv = a.spaces.active.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+cj = [x for x in AB if x["classe"] == "casa" and x["tipo"] == "janela" and x["largura"] < 2.5]
+random.shuffle(cj); x = cj[0]
+d = Vector((x["fora"], 0, 0)) if x["eixo"] == "x" else Vector((0, x["fora"], 0))
+foto("ab4_casa_janela.png", (x["cx"], x["cy"], x["cz"]), 4.0, d * 0.9 + Vector((0, 0, 0.25)) + (Vector((0.15, 0, 0)) if x["eixo"] == "y" else Vector((0, 0.15, 0))))
+foto("ab4_rua.png", (0, 50, 3), 45, (0.1, 0.9, 0.3))
+print("ok")

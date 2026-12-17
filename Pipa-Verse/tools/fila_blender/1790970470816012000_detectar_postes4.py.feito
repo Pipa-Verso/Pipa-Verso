@@ -1,0 +1,41 @@
+import bpy, json, math, os, collections, numpy as np
+from mathutils import Vector
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"; PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+BL = [b for b in json.load(open(T + r"\blocos_colisao.json", encoding="utf-8-sig")) if b["n"] != "Cuboid_0" and max(b["sx"], b["sz"]) < 15 and b["sy"] < 30]
+def dentro(x, y, margem=0.0):
+    for b in BL:
+        a = math.radians(b["yaw"]); dx, dz = x - b["x"], y - b["z"]
+        lx = dx * math.cos(a) - dz * math.sin(a); lz = dx * math.sin(a) + dz * math.cos(a)
+        if abs(lx) <= b["sx"] / 2 + margem and abs(lz) <= b["sz"] / 2 + margem: return b
+    return None
+p39 = bpy.data.objects.get("Poste_39")
+if p39:
+    for c in p39.children:
+        pts = [c.matrix_world @ Vector(v) for v in c.bound_box]
+        print("Poste_39 filho:", c.name, "z", round(min(p.z for p in pts), 1), round(max(p.z for p in pts), 1), "xy", round(max(max(p.x for p in pts) - min(p.x for p in pts), max(p.y for p in pts) - min(p.y for p in pts)), 2), [m.name[:26] for m in c.data.materials if m])
+# segmentos de poste: objetos com material 0dbff2ed, altos e finos
+seg = []
+for o in bpy.data.objects:
+    if o.type != 'MESH' or not any(m and "0dbff2ed" in m.name for m in o.data.materials): continue
+    pts = [o.matrix_world @ Vector(v) for v in o.bound_box]
+    z0, z1 = min(p.z for p in pts), max(p.z for p in pts); xy = max(max(p.x for p in pts) - min(p.x for p in pts), max(p.y for p in pts) - min(p.y for p in pts))
+    if z1 - z0 >= 2.5 and xy <= 1.2: seg.append(((min(p.x for p in pts) + max(p.x for p in pts)) / 2, (min(p.y for p in pts) + max(p.y for p in pts)) / 2, z0, z1, o))
+print("segmentos altos e finos (0dbff2ed):", len(seg))
+grupos = []
+for s in seg:
+    for g in grupos:
+        if math.hypot(g["x"] - s[0], g["y"] - s[1]) < 0.7: g["s"].append(s); break
+    else: grupos.append({"x": s[0], "y": s[1], "s": [s]})
+print("postes (grupos):", len(grupos), "alturas:", collections.Counter(round(max(s[3] for s in g["s"]) - min(s[2] for s in g["s"])) for g in grupos).most_common(6))
+print("pais:", collections.Counter((s[4].parent.name.split("_")[0] if s[4].parent else "-") for g in grupos for s in g["s"]))
+dentro_g = [g for g in grupos if dentro(g["x"], g["y"], 0.3)]
+print("dentro de predio (margem 0,3):", len(dentro_g))
+for g in dentro_g[:8]: print("   ", round(g["x"], 1), round(g["y"], 1), "z", round(min(s[2] for s in g["s"]), 1), round(max(s[3] for s in g["s"]), 1), [s[4].name for s in g["s"]], dentro(g["x"], g["y"], 0.3)["n"])
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+for k, g in enumerate(dentro_g[:2]): foto(f"s_dentro{k}.png", (g["x"], g["y"], min(s[2] for s in g["s"]) + 4), 16, (0.6, -0.7, 0.45))
+print("ok")

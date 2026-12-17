@@ -1,0 +1,7 @@
+import bpy, json, collections
+pl = [o for o in bpy.data.objects if o.type == 'MESH' and o.data.name.startswith("PlantaGLB_")]
+pts = collections.Counter((round(o.matrix_world.translation.x, 1), round(o.matrix_world.translation.y, 1), round(o.matrix_world.translation.z, 1)) for o in pl)
+print("plantas:", len(pl), "| posicoes distintas:", len(pts), "| maiores pilhas:", pts.most_common(6))
+m = json.load(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\PipaVerse-Unity63\Assets\PipaVerse\Mundo\reelo_city.json", encoding="utf-8"))
+vj = collections.Counter((round(v["x"], 1), round(v["z"], 1), round(v["y"], 1)) for v in m["vasos"])
+print("manifesto: vasos", len(m["vasos"]), "| posicoes distintas:", len(vj), "| maiores pilhas:", vj.most_common(4))

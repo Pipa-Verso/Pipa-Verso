@@ -1,0 +1,42 @@
+import bpy, json, collections, os
+S = r"C:\Users\USURIO~2\AppData\Local\Temp\claude\C--Users-Usu-rio-Documents-Pipa-Verse\1209818a-bfbb-45d1-b649-fc9ab537aba9\scratchpad"
+vl = bpy.context.view_layer; vl.update()
+excl = set()
+def walk(l):
+    if l.exclude: excl.add(l.collection.name)
+    for c in l.children: walk(c)
+walk(vl.layer_collection)
+def col_de(o):
+    cs = [c.name for c in o.users_collection]; return cs[0] if cs else None
+objs = []
+for o in bpy.data.objects:
+    d = {"n": o.name, "t": o.type, "p": o.parent.name if o.parent else None, "c": col_de(o), "hv": o.hide_viewport or o.hide_get(), "hr": o.hide_render,
+         "mw": [list(r) for r in o.matrix_world], "props": {k: (o[k] if isinstance(o[k], (int, float, str)) else str(o[k])) for k in o.keys() if not k.startswith("_")}}
+    if o.type == 'MESH': d["me"] = o.data.name; d["nf"] = len(o.data.polygons); d["mats"] = [m.name if m else None for m in o.data.materials]
+    if o.instance_type != 'NONE': d["inst"] = o.instance_type
+    objs.append(d)
+mats = {}
+for m in bpy.data.materials:
+    info = {"users": m.users, "dc": list(m.diffuse_color), "blend": m.blend_method if hasattr(m, "blend_method") else None, "nodes": m.use_nodes}
+    if m.use_nodes and m.node_tree:
+        b = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if b:
+            info["base"] = list(b.inputs["Base Color"].default_value); info["rough"] = b.inputs["Roughness"].default_value; info["metal"] = b.inputs["Metallic"].default_value; info["alpha"] = b.inputs["Alpha"].default_value
+            lk = b.inputs["Base Color"].links
+            if lk:
+                n = lk[0].from_node; info["base_link"] = n.type
+                if n.type == 'TEX_IMAGE' and n.image: info["img"] = n.image.name; info["proj"] = n.projection
+                elif n.type == 'MIX':
+                    for l2 in m.node_tree.links:
+                        if l2.to_node is n and l2.from_node.type == 'TEX_IMAGE' and l2.from_node.image: info["img"] = l2.from_node.image.name; info["proj"] = l2.from_node.projection; info["mix_cor"] = list(n.inputs[7].default_value)
+            la = b.inputs["Alpha"].links
+            if la: info["alpha_link"] = la[0].from_node.type
+            imgs = [n.image.name for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image]; info["imgs"] = imgs
+    mats[m.name] = info
+imgs = {i.name: {"fp": i.filepath, "packed": i.packed_file is not None, "size": list(i.size), "users": i.users, "cs": i.colorspace_settings.name} for i in bpy.data.images}
+json.dump({"excl": sorted(excl), "objs": objs, "mats": mats, "imgs": imgs}, open(os.path.join(S, "inventario.json"), "w", encoding="utf-8"))
+print("objs", len(objs), "mats", len(mats), "imgs", len(imgs))
+print("tipos:", collections.Counter(o["t"] for o in objs))
+print("instanciamento:", collections.Counter(o.get("inst") for o in objs if o.get("inst")))
+print("ocultos:", sum(1 for o in objs if o["hv"]))
+print("imgs sem arquivo:", [(k, v["fp"]) for k, v in imgs.items() if not v["packed"] and not os.path.exists(bpy.path.abspath(v["fp"]))][:20])

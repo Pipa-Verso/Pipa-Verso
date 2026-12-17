@@ -1,0 +1,16 @@
+from mathutils import kdtree
+exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fauna_br\jg_deitar.py", encoding="utf-8").read())
+PE = grupo("Wrist_L", "Finger"); PL = [i for i in grupo("Wrist_L", "Elbow_L") + [i for k, ids in GR.items() if "Finger" in k and "_L_" in k for i in ids]]
+PR = [i for i in grupo("Wrist_R", "Elbow_R") + [i for k, ids in GR.items() if "Finger" in k and "_R_" in k for i in ids]]
+def vao():
+    me = g.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); A = [g.matrix_world @ me.vertices[i].co for i in PL]; B = [g.matrix_world @ me.vertices[i].co for i in PR]
+    g.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh_clear()
+    kd = kdtree.KDTree(len(B))
+    for i, p in enumerate(B): kd.insert(p, i)
+    kd.balance(); return min(kd.find(p)[2] for p in A)
+for cin, pin in ((-0.01, -0.02), (-0.015, -0.03), (-0.02, -0.04)):
+    PRM.update(CIN=cin, PIN=pin)
+    for _ in range(10):
+        pose(1, 1, (1, 1), (0, 0), CAB_DEIT, 0, 1); PRM["EH"] += (0.002 - malha_min(ANTE)) * 0.8
+    pose(1, 1, (1, 1), (0, 0), CAB_DEIT, 0, 1)
+    print("CIN %.3f PIN %.3f EH %.4f → vão %.1f mm | antebraço mín %.1f mm" % (cin, pin, PRM["EH"], vao() * 1000, malha_min(ANTE) * 1000))

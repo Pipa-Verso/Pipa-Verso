@@ -1,0 +1,45 @@
+import bpy, json, math, os, collections
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"; T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+B = {b["n"]: b for b in json.load(open(T + r"\blocos_colisao.json", encoding="utf-8-sig"))}
+dg = bpy.context.evaluated_depsgraph_get()
+arv = {n: BVHTree.FromObject(bpy.data.objects[n], dg) for n in ("Morro_miolo", "Morro_anel", "inst24_1_tri_pedra_fff4e0_1_1_n")}
+def topo(x, y):
+    melhor = None
+    for n, t in arv.items():
+        h = t.ray_cast(Vector((x, y, 600)), Vector((0, 0, -1)))
+        if h[0] is not None and (melhor is None or h[0].z > melhor[1]): melhor = (n, h[0].z)
+    return melhor
+pior = []; c = collections.Counter()
+for col in bpy.data.collections["Casas"].children:
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    if not e or not e.get("blocos"): continue
+    bl = [B[b] for b in e["blocos"].split(",") if b in B]; piso = min(b["y"] - b["sy"] / 2 for b in bl)
+    pe = [b for b in bl if b["y"] - b["sy"] / 2 < piso + 0.3]
+    acima = -9; abaixo = 9
+    for b in pe:
+        a = math.radians(b["yaw"])
+        for u in (-1, -0.5, 0, 0.5, 1):
+            for v in (-1, 1):
+                for lx, lz in ((u * b["sx"] / 2 + 0.6 * (1 if u > 0 else -1 if u < 0 else 0), v * (b["sz"] / 2 + 0.6)), (v * (b["sx"] / 2 + 0.6), u * b["sz"] / 2)):
+                    x = b["x"] + lx * math.cos(a) + lz * math.sin(a); z = b["z"] - lx * math.sin(a) + lz * math.cos(a)
+                    t = topo(x, z)
+                    if t is None or t[0].startswith("inst24"): continue
+                    d = t[1] - piso; acima = max(acima, d); abaixo = min(abaixo, d)
+    if acima == -9: c["toda sobre o bloco"] += 1; continue
+    k = "ok" if acima <= 0.12 and abaixo >= -0.12 else ("chao sobe na parede" if acima > 0.12 else "chao abaixo do pe")
+    c[k] += 1
+    if k != "ok": pior.append((col.name, round(acima, 2), round(abaixo, 2)))
+print("casas:", dict(c), "| piores:", sorted(pior, key=lambda p: -max(abs(p[1]), abs(p[2])))[:8])
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d; sc = bpy.context.scene; sc.render.resolution_x = 1600; sc.render.resolution_y = 900
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+foto("i_lojas.png", (0, 50, 2), 60, (0.0, 0.92, 0.18))
+foto("i_lojas2.png", (-50, 50, 2), 45, (0.1, 0.9, 0.25))
+foto("i_fundo_casas.png", (0, -118, 14), 70, (0.1, -0.9, 0.3))
+foto("i_lado_casas.png", (-100, -20, 4), 70, (0.9, 0.2, 0.3))
+print("ok")

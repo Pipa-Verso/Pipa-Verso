@@ -1,0 +1,12 @@
+import bpy, numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+dg = bpy.context.evaluated_depsgraph_get()
+col = bpy.data.collections["Casa_G121"]
+partes = [o for o in col.objects if o.type == 'MESH' and not o.name.startswith("Toldo_") and not o.data.name.startswith(("PlantaGLB", "CaixaGLB"))]
+print("partes:", len(partes), "com faces:", sum(1 for o in partes if len(o.data.polygons)))
+arv = [BVHTree.FromObject(o, dg) for o in partes if len(o.data.polygons)]
+cx, parede, zw = 25.1, 55.0, 3.52
+for o_, a_ in zip([o for o in partes if len(o.data.polygons)], arv):
+    h = a_.ray_cast(Vector((cx, parede + 0.8, zw + 1.2)), Vector((0, 0, -1)), 3.0)
+    if h[0] is not None: print("  hit", o_.name, round(h[0].z, 2), round(h[1].z, 2))

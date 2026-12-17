@@ -1,0 +1,14 @@
+import bpy, os
+from mathutils import Vector
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d; sc = bpy.context.scene
+antes = (rv.view_location.copy(), rv.view_rotation.copy(), rv.view_distance, rv.view_perspective, sp.shading.type, sp.shading.show_backface_culling, sc.render.resolution_x, sc.render.resolution_y)
+sc.render.resolution_x = 1400; sc.render.resolution_y = 900; sp.shading.type = 'SOLID'; sp.shading.color_type = 'MATERIAL'; sp.shading.show_backface_culling = True
+vistas = {"lojas_terraco": ((-6, 44, 10), (-6, 52, 3.0)), "patamar13_terracos": ((28, -70, 24), (28, -84, 15)), "vila_terracos": ((-30, -20, 22), (-38, -35, 10))}
+for nome, (pos, alvo) in vistas.items():
+    pos = Vector(pos); alvo = Vector(alvo); d = alvo - pos
+    rv.view_perspective = 'PERSP'; rv.view_rotation = d.to_track_quat('-Z', 'Y'); rv.view_distance = d.length; rv.view_location = alvo
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender", f"cull_{nome}.png"))
+rv.view_location, rv.view_rotation, rv.view_distance, rv.view_perspective = antes[0], antes[1], antes[2], antes[3]; sp.shading.type = antes[4]; sp.shading.show_backface_culling = antes[5]; sc.render.resolution_x, sc.render.resolution_y = antes[6], antes[7]
+print("fotos com culling; sujo:", bpy.data.is_dirty)

@@ -1,0 +1,65 @@
+import bpy, os, numpy as np
+from mathutils import Vector
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender"
+dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene
+def topo(x, y):
+    hit, loc, nrm, idx, ob, mat = sc.ray_cast(dg, Vector((x, y, 600)), Vector((0, 0, -1)))
+    return (ob.name, loc.z) if hit else None
+# 1) buracos (grade 2 m deslocada) em todo o terreno
+bur = []
+for x in range(-449, 450, 2):
+    for y in range(-449, 450, 2):
+        if topo(x + 0.37, y + 0.41) is None: bur.append((x, y))
+print("buracos grade 2m:", len(bur), bur[:10])
+# 2) bloco: dentro da pegada o topo tem que ser o bloco (grama nao atravessa); em volta, altura da grama vs patamar
+fura = []; borda = []
+for x in range(-86, 87):
+    for y in range(-111, 44):
+        t = topo(x + 0.25, y + 0.25)
+        if t and t[0].startswith("Morro"):
+            pass
+for x in range(-85, 86, 1):
+    for y in range(-110, 44, 1):
+        t = topo(x + 0.3, y + 0.3)
+        if t is None: continue
+        if t[0].startswith("Morro"):
+            # fora da pegada? testa se o bloco esta logo abaixo
+            hit, loc, nrm, idx, ob, mat = sc.ray_cast(dg, Vector((x + 0.3, y + 0.3, t[1] - 0.01)), Vector((0, 0, -1)))
+            if hit and ob.name.startswith("inst24"): fura.append((x, y, round(t[1], 2), round(loc.z, 2)))
+print("grama atravessando o topo do bloco:", len(fura), fura[:10])
+# 3) seams miolo/anel: altura dos dois lados da borda X=-160 e Y=-240
+dif = []
+for y in range(-239, 136, 3):
+    a = topo(-160.3, y + 0.37); b = topo(-159.7, y + 0.37)
+    if a and b: dif.append(abs(a[1] - b[1]))
+for x in range(-159, 160, 3):
+    a = topo(x + 0.37, -240.3); b = topo(x + 0.37, -239.7)
+    if a and b: dif.append(abs(a[1] - b[1]))
+print("emenda miolo/anel: max dif", round(max(dif), 3), "media", round(sum(dif)/len(dif), 3))
+# 4) inclinacoes na encosta
+H2 = np.load(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\novo_mapa\morro_altura.npy")
+gy, gx = np.gradient(H2, 0.5); sl = np.degrees(np.arctan(np.hypot(gx, gy)))
+L = 450; j = lambda y: int((y + L) / 0.5); i = lambda x: int((x + L) / 0.5)
+enc = sl[j(-240):j(-110), i(-160):i(160)]; bai = sl[j(-110):j(43), i(-160):i(160)]
+print(f"encosta: inclinacao media {enc.mean():.1f}°, p95 {np.percentile(enc,95):.1f}°, max {enc.max():.1f}°, >45°: {(enc>45).mean()*100:.1f}%")
+print(f"bairro (Y -110..43): media {bai.mean():.1f}°, p95 {np.percentile(bai,95):.1f}°, max {bai.max():.1f}°")
+print("perfil X=0:", [(y, round(float(H2[j(y), i(0)]), 1)) for y in range(60, -451, -30)])
+print("perfil Y=-180:", [(x, round(float(H2[j(-180), i(x)]), 1)) for x in range(-440, 441, 40)])
+# 5) fotos
+w = bpy.context.window_manager.windows[0]
+a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d; sp.shading.show_shadows = True; sp.shading.show_cavity = True
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist
+    rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+foto("m_geral.png", (0, -80, 25), 330, (0.25, 0.75, 0.6))      # da frente (rua) olhando o morro
+foto("m_geral2.png", (0, -60, 20), 330, (0.25, -0.75, 0.6))
+foto("m_frente_baixo.png", (0, -60, 15), 220, (0.0, 0.95, 0.25)) # quase ao nivel, da rua
+foto("m_bloco.png", (0, -90, 12), 90, (0.4, 0.8, 0.5))
+foto("m_grota.png", (-110, -170, 40), 90, (0.3, 0.9, 0.4))
+foto("m_lado.png", (-200, -150, 30), 260, (0.95, 0.2, 0.3))
+foto("m_topo.png", (0, -120, 30), 420, (0.0, 0.001, 1.0))
+rv.view_location = Vector((0, -80, 25)); rv.view_distance = 330; rv.view_rotation = Vector((0.25, 0.75, 0.6)).normalized().to_track_quat('Z', 'Y')
+print("ok")

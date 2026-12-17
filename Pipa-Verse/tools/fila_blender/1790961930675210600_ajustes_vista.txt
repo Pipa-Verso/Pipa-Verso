@@ -1,0 +1,10 @@
+mata: 17540808 -> 2103058 tris no viewport (4.1s)
+casas vs morro novo: {'enterrada': 29, 'flutuando': 64, 'no chao (±0,5 m)': 104} piores: {'enterrada': ('Casa_G48', -5.1), 'flutuando': ('Casa_G63', 2.8)}
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fila_blender\1790961930675210600_ajustes_vista.py", line 46, in <module>
+    bl = bpy.data.objects["inst24_1_tri_pedra_fff4e0_1_1_n"]; print("bloco loc", tuple(round(c, 2) for c in bl.location), "| Cidade_original loc", tuple(round(c, 2) for c in bpy.data.objects["Cidade_original"].location))
+         ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'bpy_prop_collection[key]: key "inst24_1_tri_pedra_fff4e0_1_1_n" not found'

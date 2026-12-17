@@ -1,0 +1,17 @@
+# As "casas" C1461..C1470/C234 sao os degraus da escadaria de rua (colisores Cuboid_146x): voltam ao piso original (z=0)
+import bpy, json
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+B = {b["n"]: b for b in json.load(open(T + r"\blocos_colisao.json", encoding="utf-8-sig"))}
+n = 0
+for col in bpy.data.collections["Casas"].children:
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    if not e or not e.get("blocos"): continue
+    p = e.matrix_world.translation
+    if -85 <= p.x <= 85 and -110 <= p.y <= 43: continue
+    d = min(abs(p.x + 85), abs(p.x - 85), abs(p.y + 110), abs(p.y - 43))
+    if d >= 6: continue
+    piso = min(B[b]["y"] - B[b]["sy"] / 2 for b in e["blocos"].split(",") if b in B)
+    if abs(p.z - piso) > 0.02:
+        mw = e.matrix_world.copy(); mw.translation.z = piso; e.matrix_world = mw; n += 1
+print("unidades na beira do bloco devolvidas ao piso original:", n)
+bpy.ops.wm.save_mainfile(); print("ok")

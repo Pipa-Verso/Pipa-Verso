@@ -1,0 +1,40 @@
+# Janelas cujo modelo novo nao e visto de fora (raio de 1,5 m "fora" ate a parede acerta parede/vidro antes do modelo)
+import bpy, json, os, collections, numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"; PASTA = os.path.join(RAIZ, "tools", "fila_blender")
+AB = json.load(open(os.path.join(RAIZ, "tools", "aberturas.json"), encoding="utf-8"))
+por_casa = collections.defaultdict(list)
+for a in AB:
+    if a["tipo"] == "janela" and (a["largura"] > 2.5 or a["altura"] > 1.7): continue
+    por_casa[a["casa"]].append(a)
+dg = bpy.context.evaluated_depsgraph_get(); ruins = []; ok = 0
+for casa, abs_ in por_casa.items():
+    col = bpy.data.collections.get(casa)
+    if not col: continue
+    partes = [o for o in col.objects if o.type == 'MESH' and len(o.data.polygons) and not o.data.name.startswith("AbGLB_") and "Escada" not in o.name]
+    arv = [BVHTree.FromObject(o, dg) for o in partes]
+    for i, a in enumerate(abs_):
+        if a["tipo"] != "janela": continue
+        ob = bpy.data.objects.get(f"{casa}_Janela_{i + 1:02d}")
+        if not ob: continue
+        tj = BVHTree.FromObject(ob, dg)
+        d = Vector((a["fora"], 0, 0)) if a["eixo"] == "x" else Vector((0, a["fora"], 0))
+        c = Vector((a["cx"], a["cy"], a["cz"])); origem = c + d * 1.5
+        hj = tj.ray_cast(origem, -d, 3.0); dj = (hj[0] - origem).length if hj[0] else 9
+        dp = min([(h[0] - origem).length for h in (t.ray_cast(origem, -d, 3.0) for t in arv) if h[0]] + [9])
+        if dj < dp: ok += 1
+        else: ruins.append((casa, i + 1, round(dj, 2), round(dp, 2), a["eixo"], a["fora"], round(a["cx"], 1), round(a["cy"], 1), round(a["cz"], 1)))
+print("janelas visiveis de fora:", ok, "| escondidas/atras da parede:", len(ruins))
+print("por casa:", collections.Counter(r[0] for r in ruins).most_common(12))
+print("exemplos:", ruins[:8])
+json.dump(ruins, open(os.path.join(RAIZ, "tools", "janelas_escondidas.json"), "w"))
+w = bpy.context.window_manager.windows[0]; a_ = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r_ = [x for x in a_.regions if x.type == 'WINDOW'][0]; rv = a_.spaces.active.region_3d
+def foto(nome, loc, dist, dirv):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(dirv).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a_, region=r_): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(os.path.join(PASTA, nome))
+if ruins:
+    r = ruins[0]; d = Vector((r[5], 0, 0)) if r[4] == "x" else Vector((0, r[5], 0))
+    foto("esc_fora.png", (r[6], r[7], r[8]), 5, d * 0.9 + Vector((0, 0, 0.3))); foto("esc_dentro.png", (r[6], r[7], r[8]), 5, -d * 0.9 + Vector((0, 0, 0.3)))
+print("ok")

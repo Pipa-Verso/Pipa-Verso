@@ -1,0 +1,40 @@
+# Depois dos pesos de calor: perna só na perna. Casco (z > borda) e barriga longe da perna passam o peso da perna para a coluna.
+import bpy, bmesh
+from mathutils import Vector
+g = bpy.data.objects["Tatu"]; arm = bpy.data.objects["Tatu_rig"]; B = arm.data.bones
+PERNA = ("coxa", "perna", "canela", "dedost", "escapula", "braco", "antebraco", "mao", "dedosf")
+def ss(a, b, x): x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x)
+def dseg(p, a, b): ab = b - a; t = max(0, min(1, (p - a).dot(ab) / ab.length_squared)); return (a + ab * t - p).length
+COLUNA_PARA = {"coxa": "pelve", "perna": "pelve", "canela": "pelve", "dedost": "pelve", "escapula": "torax", "braco": "torax", "antebraco": "torax", "mao": "torax", "dedosf": "torax"}
+vg = {x.name: x for x in g.vertex_groups}; mudou = 0
+for v in g.data.vertices:
+    ws = {g.vertex_groups[x.group].name: x.weight for x in v.groups}; novo = dict(ws)
+    for n, w in ws.items():
+        base = n.split(".")[0]
+        if base not in PERNA: continue
+        lado = n.split(".")[1]
+        # distância até a cadeia dessa perna (abaixo da escápula) ; fator 1 perto, 0 longe
+        cad = ("coxa", "perna", "canela", "dedost") if base in ("coxa", "perna", "canela", "dedost") else ("braco", "antebraco", "mao", "dedosf")
+        d = min(dseg(v.co, B[f"{c}.{lado}"].head_local, B[f"{c}.{lado}"].tail_local) for c in cad)
+        f = ss(0.040, 0.022, d) * (1.0 if v.co.z < 0.065 else ss(0.095, 0.065, v.co.z))
+        if base == "escapula": f = ss(0.08, 0.05, v.co.z) if v.co.z > 0.05 else 1.0
+        if f < 1.0:
+            tira = w * (1 - f); novo[n] = w - tira; dst = COLUNA_PARA[base]; novo[dst] = novo.get(dst, 0) + tira; mudou += 1
+    s = sum(novo.values())
+    for n, w in novo.items():
+        if w / s > 1e-4: vg[n].add([v.index], w / s, 'REPLACE')
+        elif n in ws: vg[n].remove([v.index])
+# suaviza 3 vezes os pesos das pernas (média com vizinhos)
+bm = bmesh.new(); bm.from_mesh(g.data); viz = [[e.other_vert(x).index for e in x.link_edges] for x in bm.verts]; bm.free()
+for _ in range(3):
+    W = [{g.vertex_groups[x.group].name: x.weight for x in v.groups} for v in g.data.vertices]
+    for i, w in enumerate(W):
+        acc = {k: x * 2 for k, x in w.items()}; n = 2
+        for j in viz[i]:
+            for k, x in W[j].items(): acc[k] = acc.get(k, 0) + x
+            n += 1
+        s = sum(acc.values())
+        for k, x in acc.items():
+            if x / s > 1e-3: vg[k].add([i], x / s, 'REPLACE')
+            elif k in w: vg[k].remove([i])
+print("vértices ajustados", mudou); bpy.ops.wm.save_mainfile()

@@ -1,0 +1,13 @@
+import bpy, numpy as np
+from mathutils import Vector
+def bb(o):
+    pts = [o.matrix_world @ Vector(c) for c in o.bound_box]; return [round(min(p[i] for p in pts), 2) for i in range(3)], [round(max(p[i] for p in pts), 2) for i in range(3)]
+def cor(o): return [(m.name, [round(c, 2) for c in m.diffuse_color[:3]]) for m in o.data.materials]
+for n in ("Casa_G131_Telhado", "Casa_G131_Laje", "Casa_G126_Telhado", "Casa_G126_Telhado.001", "Casa_G129_Placa", "Casa_G129_Placa.001", "Casa_G129_Laje", "Casa_G129_Metal_8a8f94", "Casa_G64_Laje", "Casa_G64_Paredes_f48989", "Casa_G64_Telhado"):
+    o = bpy.data.objects.get(n)
+    if o: print(n, "faces", len(o.data.polygons), "bb", bb(o), "mats", cor(o))
+print("== Telhados: cobertura da laje (xy) e cor")
+for o in bpy.data.objects:
+    if o.type == 'MESH' and "_Telhado" in o.name and o.parent:
+        laje = bpy.data.objects.get(o.parent.name + "_Laje")
+        a, b = bb(o); print(" ", o.name, "faces", len(o.data.polygons), "z", a[2], b[2], "xy", a[:2], b[:2], "laje z", (bb(laje)[0][2], bb(laje)[1][2]) if laje else None, "mats", [m[0] for m in cor(o)][:2])

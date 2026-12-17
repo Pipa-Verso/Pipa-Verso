@@ -1,0 +1,43 @@
+import bpy, bmesh, os, math, json, numpy as np
+from mathutils import Matrix, Vector
+RAIZ = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse"; PASTA = os.path.join(RAIZ, "tools", "fila_blender"); sc = bpy.context.scene; vl = bpy.context.view_layer
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+col = bpy.data.collections["Modelos_aberturas"]; info = json.load(open(os.path.join(RAIZ, "tools", "aberturas_modelos.json")))
+def dims(me):
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); return co.reshape(-1, 3)
+for k, rel, escala in (("porta_sacada", r"Elementos Cenario\Portas\glass_door_372.glb", 0.01), ("janela2", r"Elementos Cenario\Janelas\window2.glb", 0.01)):
+    for o in [o for o in col.objects if o.name == "Modelo_" + k]: bpy.data.objects.remove(o)
+    antes = set(bpy.data.objects)
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.import_scene.gltf(filepath=os.path.join(RAIZ, rel))
+    vl.update(); novos = [o for o in bpy.data.objects if o not in antes]
+    bm = bmesh.new(); mats = []
+    for o in novos:
+        if o.type != 'MESH': continue
+        tmp = o.data.copy(); tmp.transform(o.matrix_world); base = len(mats)
+        for m in o.data.materials: mats.append(m)
+        for p in tmp.polygons: p.material_index += base
+        bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
+    me = bpy.data.meshes.new("AbGLB_" + k); bm.to_mesh(me); bm.free()
+    for m in mats: me.materials.append(m)
+    for o in novos: bpy.data.objects.remove(o)
+    me.transform(Matrix.Scale(escala, 4)); co = dims(me); d = co.max(0) - co.min(0)
+    if d[0] < d[1]: me.transform(Matrix.Rotation(math.pi / 2, 4, 'Z')); co = dims(me)
+    me.transform(Matrix.Translation((-(co[:, 0].min() + co[:, 0].max()) / 2, -(co[:, 1].min() + co[:, 1].max()) / 2, -co[:, 2].min())))
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    for m in me.materials:
+        if m and m.use_nodes:
+            b = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            if b: c = b.inputs["Base Color"].default_value; m.diffuse_color = (c[0], c[1], c[2], 1.0)
+    co = dims(me); d = co.max(0) - co.min(0)
+    nf = len(me.polygons); ce = np.empty(nf * 3, np.float32); me.polygons.foreach_get("center", ce); ce = ce.reshape(-1, 3)
+    nm = np.empty(nf * 3, np.float32); me.polygons.foreach_get("normal", nm); nm = nm.reshape(-1, 3); ar = np.empty(nf, np.float32); me.polygons.foreach_get("area", ar)
+    sel = np.abs(nm[:, 1]) > 0.9; hist = {}
+    for y, a_ in zip(np.round(ce[sel, 1], 2), ar[sel]): hist[float(y)] = hist.get(float(y), 0) + float(a_)
+    frente = min(y for y, a_ in hist.items() if a_ > 0.05 * max(hist.values())) if hist else 0.0
+    info[k] = {"largura": float(d[0]), "espessura": float(d[1]), "altura": float(d[2]), "tris": nf, "y_frente": float(frente), "y_min": float(co[:, 1].min()), "y_max": float(co[:, 1].max())}
+    ob = bpy.data.objects.new("Modelo_" + k, me); col.objects.link(ob); ob.location = (-200 + 4 * len(info), 150, 0)
+    print(f"  {k}: largura {d[0]:.2f} espessura {d[1]:.2f} altura {d[2]:.2f} tris {nf} y_frente {frente:.3f} | mats {[m.name for m in me.materials]}")
+json.dump(info, open(os.path.join(RAIZ, "tools", "aberturas_modelos.json"), "w"), indent=1)
+for m in list(bpy.data.meshes):
+    if m.users == 0 and not m.name.startswith("AbGLB_"): bpy.data.meshes.remove(m)
+bpy.ops.wm.save_mainfile(); print("salvo")

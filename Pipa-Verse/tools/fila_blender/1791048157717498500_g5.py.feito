@@ -1,0 +1,8 @@
+import bpy, os, json
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"; exec(open(os.path.join(T, "predio_api.py"), encoding="utf-8").read())
+for p in predios():
+    if p["nome"] in ("Casa_G5", "Casa_G4"):
+        print(p["nome"], "piso", p["piso"], "topo", p["topo"], "planta x", round(p["x0"],1), round(p["x1"],1), "y", round(p["y0"],1), round(p["y1"],1))
+        for b in p["blocos"]: print("   bloco", b["n"], "x", round(b["x"],1), "z(y)", round(b["z"],1), "sx", round(b["sx"],1), "sz", round(b["sz"],1), "base", round(b["y"]-b["sy"]/2,1), "topo", round(b["y"]+b["sy"]/2,1))
+    if p["nome"] in ("Casa_G6", "Casa_G7", "Casa_G18"):
+        print(p["nome"], "piso", p["piso"], "planta x", round(p["x0"],1), round(p["x1"],1), "y", round(p["y0"],1), round(p["y1"],1))

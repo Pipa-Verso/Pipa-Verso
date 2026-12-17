@@ -1,0 +1,16 @@
+import bpy, json, os, math
+from mathutils import Vector
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+cub = json.load(open(os.path.join(T, "cuboides_unity.json"), encoding="utf-8")); nomes = {c["n"]: i for i, c in enumerate(cub)}
+for o in bpy.data.objects:
+    bj = o.get("blocos_json")
+    if bj:
+        for b in json.loads(bj):
+            if b["n"] in nomes: cub[nomes[b["n"]]] = b
+for n in ("Poste_03", "Poste_09"):
+    p = bpy.data.objects[n]; x, y = p["poste_xy"]; pts = [p.matrix_world @ Vector(c) for c in p.bound_box]
+    print(n, "xy", round(x, 2), round(y, 2), "bbox x", round(min(q.x for q in pts), 2), round(max(q.x for q in pts), 2), "y", round(min(q.y for q in pts), 2), round(max(q.y for q in pts), 2), "z", round(min(q.z for q in pts), 2), round(max(q.z for q in pts), 2))
+    for c in cub:
+        if c["sx"] > 60: continue
+        if abs(x - c["x"]) <= c["sx"] / 2 + 3 and abs(y - c["z"]) <= c["sz"] / 2 + 3:
+            print("   bloco", c["n"], "x", round(c["x"] - c["sx"] / 2, 2), round(c["x"] + c["sx"] / 2, 2), "y", round(c["z"] - c["sz"] / 2, 2), round(c["z"] + c["sz"] / 2, 2), "z", round(c["y"] - c["sy"] / 2, 2), round(c["y"] + c["sy"] / 2, 2))

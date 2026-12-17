@@ -1,0 +1,16 @@
+import bpy, numpy as np
+from mathutils import Vector
+dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene
+for n in ("grama_obj2_85fddd_200_400", "grama_obj2_85fddd_200_200", "grama_obj2_85fddd_0_400"):
+    ob = bpy.data.objects[n]; me = ob.data
+    ar = np.empty(len(me.polygons)); me.polygons.foreach_get("area", ar)
+    co = np.empty(len(me.vertices)*3); me.vertices.foreach_get("co", co); co = co.reshape(-1,3)
+    print(n, "polys", len(me.polygons), "area_total", round(ar.sum(),1), "degeneradas", (ar < 1e-6).sum(),
+          "x", co[:,0].min(), co[:,0].max(), "y", co[:,1].min(), co[:,1].max(), "hide", ob.hide_viewport, ob.hide_get(), ob.hide_render,
+          "col", [c.name for c in ob.users_collection], "mats", [m.name for m in me.materials])
+    # primeiros tris
+    print("   tri0", [tuple(round(c,2) for c in me.vertices[v].co) for v in me.polygons[0].vertices])
+    print("   tri40000", [tuple(round(c,2) for c in me.vertices[v].co) for v in me.polygons[40000].vertices])
+for p in ((10,30),(10,-30),(-100,20),(100,20),(0,54)):
+    hit, loc, nrm, idx, ob, mat = sc.ray_cast(dg, Vector((p[0], p[1], 500)), Vector((0,0,-1)))
+    print(p, hit, ob.name if hit else None, round(loc.z,2) if hit else None)

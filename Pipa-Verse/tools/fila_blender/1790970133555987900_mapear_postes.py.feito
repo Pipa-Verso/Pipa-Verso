@@ -1,0 +1,33 @@
+import bpy, json, math, collections
+from mathutils import Vector
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+BL = [b for b in json.load(open(T + r"\blocos_colisao.json", encoding="utf-8-sig")) if b["n"] != "Cuboid_0" and max(b["sx"], b["sz"]) < 15 and b["sy"] < 30]
+def dentro(x, y, margem=0.0):
+    for b in BL:
+        a = math.radians(b["yaw"]); dx, dz = x - b["x"], y - b["z"]
+        lx = dx * math.cos(a) - dz * math.sin(a); lz = dx * math.sin(a) + dz * math.cos(a)
+        if abs(lx) <= b["sx"] / 2 + margem and abs(lz) <= b["sz"] / 2 + margem: return b
+    return None
+def bbox(objs):
+    pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+    return Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))), Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+cands = []
+rua = bpy.data.collections.get("Rua")
+for e in [o for o in rua.objects if o.type == 'EMPTY']:
+    ms = [c for c in e.children if c.type == 'MESH']
+    if not ms: continue
+    mn, mx = bbox(ms); alt = mx.z - mn.z; larg = max(mx.x - mn.x, mx.y - mn.y)
+    if alt >= 4.0 and larg <= 2.5: cands.append(("Rua", e, mn, mx))
+for o in bpy.data.objects:
+    cu = o.get("caminho_unity", "")
+    if cu.startswith("ModelosCenario/") and "poste" in cu.lower() and o.type == 'MESH':
+        mn, mx = bbox([o]); cands.append(("MC", o, mn, mx))
+print("postes candidatos:", len(cands), collections.Counter(c[0] for c in cands))
+n_in = 0; lista = []
+for src, ob, mn, mx in cands:
+    cx, cy = (mn.x + mx.x) / 2, (mn.y + mx.y) / 2
+    b = dentro(cx, cy, 0.3)
+    if b: n_in += 1; lista.append((ob.name, round(cx, 1), round(cy, 1), round(mn.z, 1), round(mx.z - mn.z, 1), b["n"]))
+print("dentro de predio (margem 0,3 m):", n_in)
+for l in lista[:40]: print("  ", l)
+print("nomes exemplo:", [c[1].name for c in cands[:12]])

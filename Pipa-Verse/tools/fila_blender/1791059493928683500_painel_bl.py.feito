@@ -1,0 +1,8 @@
+import bpy
+from mathutils import Vector
+P = Vector((7.7, -47.3, 9.6))
+for o in bpy.data.objects:
+    if o.type != 'MESH' or not o.data.polygons: continue
+    pts = [o.matrix_world @ Vector(c) for c in o.bound_box]; mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))); mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    if all(mn[i] - 0.6 <= P[i] <= mx[i] + 0.6 for i in range(3)) and (mx - mn).length < 12:
+        print(o.name, "faces", len(o.data.polygons), "bb", [round(v, 2) for v in mn], [round(v, 2) for v in mx], "mats", [m.name for m in o.data.materials][:3], "pai", o.parent.name if o.parent else None)

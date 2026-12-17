@@ -1,0 +1,18 @@
+import bpy, json
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+dg = bpy.context.evaluated_depsgraph_get()
+lojas = json.load(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\toldos_lojas.json", encoding="utf-8"))
+for L in [l for l in lojas if l["largura"] >= 5.9]:
+    col = bpy.data.collections[L["casa"]]; partes = [o for o in col.objects if o.type == 'MESH' and not o.name.startswith("Toldo_") and not o.data.name.startswith(("PlantaGLB", "CaixaGLB")) and len(o.data.polygons)]
+    zw = L["z"] + 0.15; hits = []
+    for o in partes:
+        t = BVHTree.FromObject(o, dg); h = t.ray_cast(Vector((L["cx"], L["parede"] + 0.8, zw + 1.2)), Vector((0, 0, -1)), 3.0)
+        if h[0] is not None: hits.append((round(h[0].z, 2), round(h[1].z, 2), o.name))
+    print(L["casa"], "cx", round(L["cx"], 1), "parede", L["parede"], "zw", round(zw, 2), "faixa", round(zw - 1.4, 2), round(zw + 0.8, 2), "| hits para baixo:", sorted(hits, reverse=True)[:6])
+    for o in partes:
+        t = BVHTree.FromObject(o, dg); h = t.ray_cast(Vector((L["cx"], L["parede"] + 4.0, 2.31)), Vector((0, -1, 0)), 4.0)
+        if h[0] is not None: print("   frente:", round(h[0].y, 2), o.name)
+    tl = [o for o in col.objects if o.name.startswith("Toldo_") and "lona" in o.name]
+    for o in tl:
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]; print("   toldo atual:", o.name, "y", round(min(p.y for p in pts), 2), round(max(p.y for p in pts), 2), "z", round(min(p.z for p in pts), 2), round(max(p.z for p in pts), 2))

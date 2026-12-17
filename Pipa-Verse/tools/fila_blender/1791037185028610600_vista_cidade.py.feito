@@ -1,0 +1,10 @@
+import bpy
+from mathutils import Vector
+for lc in bpy.context.view_layer.layer_collection.children:
+    if lc.name in ("Mapa_MataEncosta", "Modelos_aberturas"): lc.exclude = True
+for w in bpy.context.window_manager.windows:
+    for a in w.screen.areas:
+        if a.type == 'VIEW_3D':
+            sp = a.spaces.active; sp.overlay.show_relationship_lines = False; sp.shading.show_shadows = False; sp.shading.show_cavity = False
+            rv = sp.region_3d; rv.view_location = Vector((0, 50, 3)); rv.view_distance = 45; rv.view_rotation = Vector((0.1, 0.9, 0.3)).normalized().to_track_quat('Z', 'Y')
+print("janelas/portas novas:", sum(1 for o in bpy.data.objects if o.type == 'MESH' and o.data.name.startswith("AbGLB_") and o.parent), "| objetos", len(bpy.data.objects))

@@ -1,0 +1,32 @@
+import bpy, json, math, collections, numpy as np
+from mathutils import Vector
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+m = json.load(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\PipaVerse-Unity63\Assets\PipaVerse\Mundo\reelo_city.json", encoding="utf-8"))
+BL = [b for b in json.load(open(T + r"\blocos_colisao.json", encoding="utf-8-sig")) if b["n"] != "Cuboid_0" and max(b["sx"], b["sz"]) < 15 and b["sy"] < 30]
+def dentro(x, y, margem=0.0):
+    for b in BL:
+        a = math.radians(b["yaw"]); dx, dz = x - b["x"], y - b["z"]
+        lx = dx * math.cos(a) - dz * math.sin(a); lz = dx * math.sin(a) + dz * math.cos(a)
+        if abs(lx) <= b["sx"] / 2 + margem and abs(lz) <= b["sz"] / 2 + margem: return b
+    return None
+postes = [c for c in m["colisores"] if c["tipo"] != "Cuboid" and abs(c["meiaAltura"] * 2 - 3.0) < 0.1 and c["raio"] < 0.3]
+print("postes (cilindros r<0.3 h=3):", len(postes))
+dentro_n = [c for c in postes if dentro(c["pos"][0], c["pos"][2], 0.25)]
+print("dentro de predio (margem 0,25):", len(dentro_n))
+cache = []
+for o in bpy.data.objects:
+    if o.type != 'MESH' or o.name.startswith(("Morro", "inst24")) or o.get("caminho_unity", "").startswith(("MataEncosta/", "ChaoIrregular/")): continue
+    me = o.data; nf = len(me.polygons)
+    if nf == 0: continue
+    M = np.array(o.matrix_world)
+    ce = np.empty(nf * 3, np.float32); me.polygons.foreach_get("center", ce); ce = ce.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    cache.append((o, ce))
+for c in postes[:3] + dentro_n[:3]:
+    x, y, z0 = c["pos"][0], c["pos"][2], c["pos"][1] - c["meiaAltura"]
+    b = dentro(x, y, 0.25)
+    print(f"poste x={x:.1f} y={y:.1f} base={z0:.1f} {'DENTRO de ' + b['n'] if b else 'livre'}")
+    for o, ce in cache:
+        d = np.hypot(ce[:, 0] - x, ce[:, 1] - y); sel = d < 2.0
+        if sel.any() and (ce[sel, 2].max() - z0) > 0.5:
+            perto = d < 0.5
+            print(f"   {o.name:38s} faces<0.5m={int(perto.sum()):4d} faces<2m={int(sel.sum()):4d} z[{ce[sel,2].min():.1f},{ce[sel,2].max():.1f}] mat={o.data.materials[0].name[:30] if o.data.materials else '-'}")

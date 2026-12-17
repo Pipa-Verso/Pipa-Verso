@@ -1,0 +1,42 @@
+import bpy, json, collections
+from mathutils import Vector, kdtree
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+B = {b["n"]: b for b in json.load(open(T + r"\blocos_colisao.json", encoding="utf-8-sig"))}
+# casas cujo pe esta fora do bloco de pedra em XY (X -85..85, Y -110..43) mas perto da beira (< 6 m)
+beira = []
+for col in bpy.data.collections["Casas"].children:
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    if not e: continue
+    p = e.matrix_world.translation; fora = not (-85 <= p.x <= 85 and -110 <= p.y <= 43)
+    d = min(abs(p.x + 85), abs(p.x - 85), abs(p.y + 110), abs(p.y - 43))
+    if fora and d < 6: beira.append((col.name, tuple(round(c, 1) for c in p), round(d, 1)))
+print("casas fora do bloco mas a menos de 6 m da beira:", beira)
+# vasos: um Empty por vaso (pote + planta mais proxima)
+cid = bpy.data.objects["Cidade_original"]
+grupos = [o for o in cid.children if o.type == 'EMPTY' and o.name.startswith("vaso_")]
+col_v = bpy.data.collections.get("Mapa_Vasos")
+raiz = bpy.data.objects.get("Vasos") or bpy.data.objects.new("Vasos", None)
+if raiz.name not in col_v.objects: col_v.objects.link(raiz)
+raiz.parent = cid
+potes = []; plantas = []
+for g in grupos:
+    for ob in list(g.children): (plantas if ob.name.startswith("planta") else potes).append(ob)
+kd = kdtree.KDTree(len(potes))
+for i, ob in enumerate(potes): kd.insert(Vector((ob.matrix_world.translation.x, ob.matrix_world.translation.y, 0)), i)
+kd.balance()
+emp = {}
+for i, ob in enumerate(potes):
+    tipo = ob.name.split(".")[0]
+    e = bpy.data.objects.new(f"Vaso_{i + 1:04d}_{tipo}", None); e.empty_display_type = 'PLAIN_AXES'; e.empty_display_size = 0.3
+    col_v.objects.link(e); e.parent = raiz; e.matrix_world = ob.matrix_world.copy()
+    mw = ob.matrix_world.copy(); ob.parent = e; ob.matrix_world = mw; ob.name = f"Vaso_{i + 1:04d}_pote"; emp[i] = e
+sem = 0
+for ob in plantas:
+    p = ob.matrix_world.translation; co, i, d = kd.find(Vector((p.x, p.y, 0)))
+    if i is not None and d < 0.6:
+        mw = ob.matrix_world.copy(); ob.parent = emp[i]; ob.matrix_world = mw; ob.name = emp[i].name.replace(f"_{potes[i].name.split('_')[-1]}", "") + "_planta"
+    else: sem += 1
+for g in grupos:
+    if not g.children: bpy.data.objects.remove(g)
+print(f"vasos: {len(potes)} potes, {len(plantas)} plantas ({sem} sem pote)")
+bpy.ops.wm.save_mainfile(); print("ok")

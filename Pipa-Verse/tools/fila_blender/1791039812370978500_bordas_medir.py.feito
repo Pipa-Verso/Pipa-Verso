@@ -1,0 +1,35 @@
+import bpy, json, os, math, collections
+from mathutils import Vector
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"
+B = json.load(open(os.path.join(T, "blocos_colisao.json"), encoding="utf-8-sig")); BD = {b["n"]: b for b in B}
+MARGEM = 2.5
+# patamares (topo z): x0 x1 y0 y1 ; beiras que descem: Y+ (frente) e X- X+ (lados). Y- e muro do patamar de cima.
+PAT = {13.0: (-40, 40, -110, -79.4), 9.0: (-85, 85, -79.5, -46), 6.0: (-85, 85, -46, 8), 3.0: (-85, 85, -14, 43), 0.0: (-85, 85, 43, 56)}
+casas = {}
+for col in bpy.data.collections["Casas"].children:
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    if not e or not e.get("blocos"): continue
+    bls = [BD[b] for b in e["blocos"].split(",") if b in BD]
+    if not bls or max(max(b["sx"], b["sz"]) for b in bls) < 2.5: continue
+    piso = round(min(b["y"] - b["sy"] / 2 for b in bls), 1)
+    if max(b["y"] + b["sy"] / 2 for b in bls) - piso < 2.2: continue
+    x0 = min(b["x"] - b["sx"] / 2 for b in bls); x1 = max(b["x"] + b["sx"] / 2 for b in bls); y0 = min(b["z"] - b["sz"] / 2 for b in bls); y1 = max(b["z"] + b["sz"] / 2 for b in bls)
+    casas[col.name] = dict(piso=piso, x0=x0, x1=x1, y0=y0, y1=y1, e=e)
+print("casas por piso:", collections.Counter(c["piso"] for c in casas.values()))
+esc = [o for o in bpy.data.objects if o.get("caminho_unity", "").startswith("EscadasBlender/") and o.type == 'MESH']
+escb = []
+for o in esc:
+    pts = [o.matrix_world @ Vector(c) for c in o.bound_box]; escb.append((min(p.x for p in pts), max(p.x for p in pts), min(p.y for p in pts), max(p.y for p in pts), o.name))
+print("escadarias de rua:", [(round(a, 1), round(b, 1), round(c, 1), round(d, 1)) for a, b, c, d, n in escb])
+prob = []
+for nome, c in casas.items():
+    P = PAT.get(c["piso"])
+    if not P: prob.append((nome, c["piso"], "piso sem patamar conhecido")); continue
+    X0, X1, Y0, Y1 = P; f = {}
+    if Y1 - c["y1"] < MARGEM: f["frente(Y+)"] = round(Y1 - c["y1"], 1)
+    if c["x0"] - X0 < MARGEM and c["piso"] > 0: f["lado X-"] = round(c["x0"] - X0, 1)
+    if X1 - c["x1"] < MARGEM and c["piso"] > 0: f["lado X+"] = round(X1 - c["x1"], 1)
+    if f: prob.append((nome, c["piso"], f))
+print("casas a menos de", MARGEM, "m de uma beira:", len(prob))
+by = collections.Counter((p[1], k) for p in prob if isinstance(p[2], dict) for k in p[2]); print(" por patamar/beira:", dict(by))
+for p in prob[:60]: print("  ", p)

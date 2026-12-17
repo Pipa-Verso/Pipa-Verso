@@ -1,0 +1,31 @@
+import bpy, json, os, math
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+T = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools"; PASTA = os.path.join(T, "fila_blender")
+BL = [b for b in json.load(open(os.path.join(T, "blocos_colisao.json"), encoding="utf-8-sig")) if b["n"] != "Cuboid_0" and max(b["sx"], b["sz"]) < 15 and b["sy"] < 30]
+B = {b["n"]: b for b in BL}; AB = json.load(open(os.path.join(T, "aberturas.json"), encoding="utf-8"))
+casa_do = {}
+for col in bpy.data.collections["Casas"].children:
+    e = next((o for o in col.objects if o.type == 'EMPTY'), None)
+    if e and e.get("blocos"):
+        for b in e["blocos"].split(","): casa_do[b] = col.name
+dg = bpy.context.evaluated_depsgraph_get()
+arv = {n: BVHTree.FromObject(bpy.data.objects[n], dg) for n in ("Morro_miolo", "Morro_anel", "inst24_1_tri_pedra_fff4e0_1_1_n")}
+def chao(x, y):
+    m = None
+    for t in arv.values():
+        h = t.ray_cast(Vector((x, y, 600)), Vector((0, 0, -1)))
+        if h[0] is not None and (m is None or h[0].z > m): m = h[0].z
+    return m
+def dentro(x, y, margem=0.0):
+    for b in BL:
+        a = math.radians(b["yaw"]); dx, dz = x - b["x"], y - b["z"]
+        lx = dx * math.cos(a) - dz * math.sin(a); lz = dx * math.sin(a) + dz * math.cos(a)
+        if abs(lx) <= b["sx"] / 2 + margem and abs(lz) <= b["sz"] / 2 + margem: return b
+    return None
+# todas as arvores: tronco (menor z da malha, no pivo XY) dentro de bloco?
+for ob in [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith("arvore")]:
+    filhos = [c for c in ob.children_recursive if c.type == 'MESH']; pts = [c.matrix_world @ Vector(v) for c in filhos for v in c.bound_box]
+    p = ob.matrix_world.translation; zmin = min(q.z for q in pts); zmax = max(q.z for q in pts)
+    b = dentro(p.x, p.y, 0.5); ch = chao(p.x, p.y)
+    print(f"  {ob.name:24s} pivo ({p.x:.1f},{p.y:.1f},{p.z:.1f}) malha z[{zmin:.1f},{zmax:.1f}] chao {ch:.2f} | bloco: {casa_do.get(b['n'], b['n']) if b else '-'} (topo {b['y'] + b['sy'] / 2:.1f})" if b else f"  {ob.name:24s} pivo ({p.x:.1f},{p.y:.1f},{p.z:.1f}) malha z[{zmin:.1f},{zmax:.1f}] chao {ch:.2f} | livre")

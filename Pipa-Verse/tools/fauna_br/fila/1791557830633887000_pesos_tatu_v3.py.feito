@@ -1,0 +1,44 @@
+exec(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\fauna_br\barriga_lib.py", encoding="utf-8").read())
+import bmesh
+def ss(a, b, x): x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x)
+def alvo_coluna(y): return "torax" if y < -0.20 else ("lombar" if y < -0.10 else "pelve")
+vg = {x.name: x for x in g.vertex_groups}
+FATOR = []
+for v in g.data.vertices:
+    p = v.co
+    if p.y > -0.02 or p.y < -0.33: FATOR.append(None); continue        # rabo/cabeça: como estão
+    d = dperna(p)
+    f_perna = ss(0.022, 0.010, d)                       # 1 = é perna (colado no osso), 0 = longe
+    if abs(p.x) > 0.075 or p.z > 0.105: f_perna = 0.0   # casco: rígido
+    FATOR.append(f_perna)
+for it in range(3):                                     # suaviza o fator (sem emenda)
+    bm = bmesh.new(); bm.from_mesh(g.data); viz = [[e.other_vert(x).index for e in x.link_edges] for x in bm.verts]; bm.free()
+    novo = list(FATOR)
+    for i, f in enumerate(FATOR):
+        if f is None: continue
+        vs = [FATOR[j] for j in viz[i] if FATOR[j] is not None]
+        if vs: novo[i] = (2 * f + sum(vs)) / (2 + len(vs))
+    FATOR = novo
+n = 0
+for v, f in zip(g.data.vertices, FATOR):
+    if f is None: continue
+    ws = {g.vertex_groups[x.group].name: x.weight for x in v.groups}
+    perna = {k: w for k, w in ws.items() if k in PERNAS}; sp = sum(perna.values())
+    if sp <= 0 and f <= 0: continue
+    corpo = {k: w for k, w in ws.items() if k not in PERNAS}; sc_ = sum(corpo.values())
+    novo = {}
+    if sp > 0:
+        for k, w in perna.items(): novo[k] = w / sp * f
+    else: f = 0.0
+    resto = 1 - f
+    if sc_ > 0:
+        for k, w in corpo.items(): novo[k] = novo.get(k, 0) + w / sc_ * resto
+    else: novo[alvo_coluna(v.co.y)] = novo.get(alvo_coluna(v.co.y), 0) + resto
+    for k in ws:
+        if k not in novo: vg[k].remove([v.index])
+    for k, w in novo.items():
+        if w > 1e-4: vg[k].add([v.index], w, 'REPLACE')
+        elif k in ws: vg[k].remove([v.index])
+    n += 1
+print("ajustados", n); print("barriga:", medir("tt_andar"))
+bpy.ops.wm.save_mainfile()

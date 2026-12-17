@@ -1,0 +1,26 @@
+# Malha do gato em repouso (sem o esqueleto bagunçado do Sketchfab): copia corpo+olhos+bigodes sem o modificador Armature,
+# aplica transformações, junta em "Gato", põe no chão, frente -Y e altura real. Original fica oculto na coleção Gato_modelo.
+import bpy, bmesh
+from mathutils import Vector, Matrix
+COMPRIMENTO = 0.46   # focinho até a base do rabo (gato doméstico adulto ~ 46 cm)
+src = bpy.data.collections["Gato_modelo"]
+col = bpy.data.collections.get("Gato") or bpy.data.collections.new("Gato")
+if col.name not in bpy.context.scene.collection.children: bpy.context.scene.collection.children.link(col)
+for o in list(col.objects): bpy.data.objects.remove(o, do_unlink=True)
+copias = []
+for n in ("Object_9", "Object_7", "Object_44"):
+    o = bpy.data.objects[n]; c = o.copy(); c.data = o.data.copy()
+    for m in list(c.modifiers): c.modifiers.remove(m)
+    c.vertex_groups.clear(); c.parent = None; c.matrix_world = o.matrix_world.copy(); col.objects.link(c); copias.append(c)
+    vs = [c.matrix_world @ v.co for v in c.data.vertices]
+    print(n, "repouso min", [round(min(v[i] for v in vs), 3) for i in range(3)], "max", [round(max(v[i] for v in vs), 3) for i in range(3)])
+bpy.ops.object.select_all(action='DESELECT')
+for c in copias: c.select_set(True)
+bpy.context.view_layer.objects.active = copias[0]
+bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+bpy.ops.object.join(); g = bpy.context.active_object; g.name = "Gato"; g.data.name = "Gato"
+vs = [v.co for v in g.data.vertices]
+mn = Vector([min(v[i] for v in vs) for i in range(3)]); mx = Vector([max(v[i] for v in vs) for i in range(3)])
+print("junto: min", [round(x, 3) for x in mn], "max", [round(x, 3) for x in mx], "tam", [round(x, 3) for x in mx - mn])
+src.hide_viewport = True
+bpy.ops.wm.save_mainfile()

@@ -1,0 +1,7 @@
+import bpy, json
+idx = json.load(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\mapa_blender\chao.json", encoding="utf-8-sig"))
+esperados = [o["nome"].split("/")[-1] for o in idx["objetos"]]
+tem = set(o.name for o in bpy.data.objects)
+print("faltam:", [n for n in esperados if n not in tem])
+print("extras:", [n for n in tem if n not in esperados])
+print("malhas orfas:", [m.name for m in bpy.data.meshes if m.users == 0][:30])
