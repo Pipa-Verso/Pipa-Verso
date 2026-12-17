@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16.15-alpine
+    pull_policy: never
+    cpus: 0.5
+    mem_limit: 384m
+    environment:
+      POSTGRES_USER: qa
+      POSTGRES_DB: nakama
+      POSTGRES_PASSWORD: ${DBQA}
+    tmpfs:
+      - /var/lib/postgresql/data:size=192m
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U qa -d nakama"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  qa:
+    image: heroiclabs/nakama:3.41.0
+    pull_policy: never
+    cpus: 1
+    mem_limit: 768m
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./modules:/nakama/data/modules:ro
+      - ./teste.yml:/nakama/data/teste.yml:ro
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - |
+        /nakama/nakama migrate up --database.address "qa:${DBQA}@db:5432/nakama?sslmode=disable"
+        exec /nakama/nakama --config /nakama/data/teste.yml --database.address "qa:${DBQA}@db:5432/nakama?sslmode=disable"
+    ports:
+      - "127.0.0.1:18350:7350"
+networks:
+  default:
+    internal: true

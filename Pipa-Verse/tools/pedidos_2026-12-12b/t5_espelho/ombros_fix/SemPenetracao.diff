@@ -1,0 +1,26 @@
+--- antes/SemPenetracao.cs	2026-12-02 09:50:07.918169200 -0300
++++ novo/SemPenetracao.cs	2026-12-13 01:08:33.676274100 -0300
+@@ -47,6 +47,14 @@
+         /// </summary>
+         public void Remedir() { pronto = false; tentativas = 0; medirApos = Time.time + 0.3f; }
+ 
++        bool corpoMudou;
++        /// <summary>
++        /// 13/12/2026 (T5, Ombros no espelho): o corpo mudou de forma (AvatarMontado.CorpoAplicado). O perfil é medido de novo no
++        /// próximo LateUpdate, ANTES do ajuste do braço daquele quadro — sem quadro nenhum com o braço sem ajuste (o Remedir deixa 0,3 s
++        /// sem ajuste) nem com o perfil velho (corpo menor: braço aberto contra um tronco que não existe; corpo maior: braço dentro).
++        /// </summary>
++        public void CorpoMudou() { corpoMudou = true; }
++
+         /// <summary>O Personagem que anima este corpo: NPC antigo pelo espelho; jogador e NPC Genies, o do pai (o avatar é filho dele).</summary>
+         Personagem Fonte()
+         {
+@@ -214,6 +222,8 @@
+             if (quadril == null || mao[0] == null || mao[1] == null) { pronto = false; tentativas = 0; return; } // esqueleto trocado
+             if (Mathf.Abs(transform.lossyScale.y - escalaMedida) > 0.01f) { pronto = false; tentativas = 0; return; }
+             if (locomovendo) return;
++            // 13/12/2026 (T5): corpo novo = perfil novo neste mesmo quadro (se a medida falhar, o perfil anterior continua valendo)
++            if (corpoMudou) { corpoMudou = false; tentativas = 0; Medir(); if (!pronto) return; }
+             if (!Referencial(out var o, out var ex, out var ey, out var ez)) return;
+             for (int lado = 0; lado < 2; lado++)
+             {

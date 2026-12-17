@@ -1,0 +1,142 @@
+{
+  "_nota": "18/10/2026 (APROVADO pelo Eduardo): marcadores de missão estilo GTA (JogoMarcadores.cs). Do Cap. 3 em diante cada missão começa no seu marcador; aparecem quando 'requer' está feito (missão ou capítulo) e somem quando a missão é concluída. 3.1–3.3 juntos (recrutamento livre); 3.4 depois dos três; 3.5, 3.6, 3.7 um por vez. Secundárias (Missões Diárias, Dona Cida) depois do Cap. 2. Posições: ponto do pontos.json ou 'pos' [x, z] (altura do chão) / [x, y, z]. 19/10/2026: Cap. 1 (quem escolheu explorar no fim do Prólogo) e Cap. 2 também começam no marcador; 'inicia': true = pisar no círculo começa a missão (MotorHistoria.Continuar).",
+  "marcadores": [
+    {
+      "id": "m1.1",
+      "missao": "1.1",
+      "titulo": "Cola aí",
+      "letra": "D",
+      "tipo": "historia",
+      "ponto": "calcada_digo",
+      "requer": [
+        "prologo"
+      ],
+      "quem": "Digo",
+      "inicia": true
+    },
+    {
+      "id": "m2.1",
+      "missao": "2.1",
+      "titulo": "Material emprestado",
+      "letra": "D",
+      "tipo": "historia",
+      "ponto": "calcada_digo",
+      "requer": [
+        "cap01"
+      ],
+      "quem": "Digo",
+      "inicia": true
+    },
+    {
+      "id": "m3.1",
+      "missao": "3.1",
+      "titulo": "Marreco não solta",
+      "letra": "M",
+      "tipo": "historia",
+      "ponto": "pracinha",
+      "requer": [
+        "cap02"
+      ],
+      "quem": "Marreco"
+    },
+    {
+      "id": "m3.2",
+      "missao": "3.2",
+      "titulo": "O moleque atrás",
+      "letra": "T",
+      "tipo": "historia",
+      "ponto": "calcada_digo",
+      "requer": [
+        "cap02"
+      ],
+      "quem": "Tico"
+    },
+    {
+      "id": "m3.3",
+      "missao": "3.3",
+      "titulo": "Quem filma também joga",
+      "letra": "L",
+      "tipo": "historia",
+      "pos": [
+        791,
+        94
+      ],
+      "_onde": "Praça do Vento, perto da Inscrição do campeonato",
+      "requer": [
+        "cap02"
+      ],
+      "quem": "Lekinho"
+    },
+    {
+      "id": "m3.4",
+      "missao": "3.4",
+      "titulo": "O pedido de desculpa",
+      "letra": "B",
+      "tipo": "historia",
+      "ponto": "oficina_bia",
+      "requer": [
+        "3.1",
+        "3.2",
+        "3.3"
+      ],
+      "quem": "Bia"
+    },
+    {
+      "id": "m3.5",
+      "missao": "3.5",
+      "titulo": "Nome, cor e bandeira",
+      "letra": "D",
+      "tipo": "historia",
+      "ponto": "laje_digo_lanche",
+      "requer": [
+        "3.4"
+      ],
+      "quem": "Digo"
+    },
+    {
+      "id": "m3.6",
+      "missao": "3.6",
+      "titulo": "A mochila",
+      "letra": "D",
+      "tipo": "historia",
+      "pos": [
+        14,
+        57.4
+      ],
+      "_onde": "Reelo Wear (Vila), na calçada",
+      "requer": [
+        "3.5"
+      ],
+      "quem": "Digo"
+    },
+    {
+      "id": "m3.7",
+      "missao": "3.7",
+      "titulo": "Treino que não parece treino",
+      "letra": "D",
+      "tipo": "historia",
+      "ponto": "pracinha_voo",
+      "requer": [
+        "3.6"
+      ],
+      "quem": "Digo"
+    },
+    {
+      "id": "dona_cida",
+      "missao": "diaria_cida",
+      "titulo": "Ajuda à Dona Cida",
+      "letra": "C",
+      "tipo": "secundaria",
+      "pos": [
+        -45.8,
+        56.0
+      ],
+      "_onde": "na frente da G132, vizinha da casa do jogador (G131)",
+      "requer": [
+        "cap02"
+      ],
+      "quem": "Dona Cida"
+    }
+  ],
+  "linhas": []
+}

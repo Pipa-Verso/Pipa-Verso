@@ -1,0 +1,33 @@
+--- antes/AvatarJogador.cs	2026-12-04 02:57:55.468335700 -0300
++++ novo/AvatarJogador.cs	2026-12-13 01:08:23.679678900 -0300
+@@ -94,7 +94,7 @@
+                 foreach (var m in matsTmp) if (m != null && m.name.EndsWith(" (Instance)")) proprios.Add(m);
+             }
+             matsTmp.Clear();
+-            if (montado != null) montado.Remontado -= AoRemontar;
++            if (montado != null) { montado.Remontado -= AoRemontar; montado.CorpoAplicado -= AoMudarCorpo; }
+             // fora do morador e desligado já: o Preparar do motor não acha o esqueleto que sai, e nada mais o anima neste quadro
+             raiz.SetParent(null, false);
+             raiz.gameObject.SetActive(false);
+@@ -650,7 +650,7 @@
+             foreach (var t in Raiz.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = camada;
+             foreach (var r in Raiz.GetComponentsInChildren<Renderer>(true))
+                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // T04 (26/11): o jogador não projeta sombra
+-            if (montado != null) montado.Remontado += AoRemontar;
++            if (montado != null) { montado.Remontado += AoRemontar; montado.CorpoAplicado += AoMudarCorpo; }
+             // braços nunca atravessam o corpo (medido na malha do próprio avatar)
+             Raiz.gameObject.Garantir<SemPenetracao>().Configurar(AnimatorVisivel);
+             // roupas com tecido de verdade, pele e cabelo foscos (NPCs recebem as cores depois)
+@@ -662,6 +662,12 @@
+             Vincular();
+         }
+ 
++        /// <summary>13/12/2026 (T5, Ombros): o corpo mudou (traço do espelho) — o SemPenetracao mede o tronco novo no mesmo quadro.</summary>
++        void AoMudarCorpo()
++        {
++            if (Raiz != null && Raiz.TryGetComponent<SemPenetracao>(out var semPen)) semPen.CorpoMudou();
++        }
++
+         /// <summary>Depois de vestir/tirar peça: camada e sombra das partes novas.</summary>
+         void AoRemontar()
+         {

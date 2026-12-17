@@ -1,0 +1,35 @@
+dados copiados: catalogo.json, frases.json, historia, lojas.json, palavras_bloqueadas.json, pipas_modelos.json, skins_pipa.json | capítulos: cap01.json, cap02.json
+== avatar da conta
+  ok   conta nova vem sem avatar (avatar null)
+  ok   primeira criação aceita o catálogo inteiro sem compra
+  ok   conta_estado devolve o avatar salvo
+  ok   salvar o avatar não mexe no saldo
+  ok   manter a peça que já estava no avatar salvo é aceito
+  ok   depois da criação, peça paga fora da bag é recusada
+  ok   comprar a peça na loja
+  ok   com a peça na bag o avatar salva
+  ok   equipar de novo o item comprado não cobra
+  ok   ficha inválida é recusada e o avatar anterior fica
+  ok   a cidade recebe o mesmo avatar (servidor_jogador)
+  ok   o avatar de uma conta não muda o da outra
+== presença e amigos pelo apelido
+  ok   sem amigos: lista vazia
+  ok   apelido que não existe é recusado
+  ok   não dá para se adicionar
+  FALHA pedido de amizade para Lobi486273b (sem diferença de maiúsculas)  -> {"ok":false,"status":500,"erro":"TypeError: expects a username string at github.com/heroiclabs/nakama/v3/server.(*RuntimeJavascriptNakamaModule).friendsAdd.func1 (native)"}
+  FALHA pedido de amizade para Lobi486273c (sem diferença de maiúsculas)  -> {"ok":false,"status":500,"erro":"TypeError: expects a username string at github.com/heroiclabs/nakama/v3/server.(*RuntimeJavascriptNakamaModule).friendsAdd.func1 (native)"}
+  FALHA pedido de amizade para Lobi486273d (sem diferença de maiúsculas)  -> {"ok":false,"status":500,"erro":"TypeError: expects a username string at github.com/heroiclabs/nakama/v3/server.(*RuntimeJavascriptNakamaModule).friendsAdd.func1 (native)"}
+  FALHA pedido de amizade para Lobi486273e (sem diferença de maiúsculas)  -> {"ok":false,"status":500,"erro":"TypeError: expects a username string at github.com/heroiclabs/nakama/v3/server.(*RuntimeJavascriptNakamaModule).friendsAdd.func1 (native)"}
+  FALHA B vê o pedido recebido de A  -> {"ok":true,"d":{"amigos":[],"enviados":[],"recebidos":[]}}
+  FALHA Lobi486273b aceita a amizade  -> {"ok":false,"status":404,"erro":"pedido de amizade não encontrado"}
+  FALHA Lobi486273c aceita a amizade  -> {"ok":false,"status":404,"erro":"pedido de amizade não encontrado"}
+  FALHA Lobi486273d aceita a amizade  -> {"ok":false,"status":404,"erro":"pedido de amizade não encontrado"}
+  FALHA Lobi486273e aceita a amizade  -> {"ok":false,"status":404,"erro":"pedido de amizade não encontrado"}
+  FALHA A tem 4 amigos, todos online  -> {"amigos":[],"enviados":[],"recebidos":[]}
+  ok   lista do amigo traz o avatar dele (vazio se não criou)
+== grupo: convite, recusa, aceite, limite
+  ok   sem grupo: só o próprio jogador (1/4)
+  FALHA convite para B fica pendente  -> {"ok":false,"status":403,"erro":"só dá para convidar amigos"}
+ERRO NO TESTE: TypeError: Cannot read properties of undefined (reading 'pendentes')
+    at D:\Pipa Verse\Pipa-Verse\tools\online\servidor\modulo\testes\lobby.js:120:24
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

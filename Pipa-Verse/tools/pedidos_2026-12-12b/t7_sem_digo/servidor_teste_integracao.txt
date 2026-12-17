@@ -1,0 +1,424 @@
+dados copiados: catalogo.json, frases.json, lojas.json, palavras_bloqueadas.json, pipas_modelos.json, skins_pipa.json
+  ok   rota de teste do beta exige o segredo do site
+== beta: rotas públicas pelo Caddy
+  ok   GET em rota pública não existe (404)
+  ok   Caddy só abre as 7 rotas públicas (/publico/servidor_corte: 404)
+  ok   admin_beta não é rota pública (404)
+  ok   rota pública direto no Nakama, sem a http_key: recusada (401)
+  ok   erro no formato do contrato: HTTP 400 e message = {erro, mensagem}
+  ok   a http_key não aparece na resposta da rota pública
+  ok   CORS: o navegador do site pode chamar /publico (OPTIONS responde)
+== beta: cadastro
+  ok   cadastro recusa apelido com palavrão (apelido_invalido)
+  ok   cadastro recusa apelido curto (apelido_invalido)
+  ok   cadastro recusa e-mail inválido (email_invalido)
+  ok   cadastro recusa senha com 7 caracteres (senha_curta)
+  ok   cadastro recusa nascimento fora do formato AAAA-MM-DD (nascimento_invalido)
+  ok   cadastro recusa sem aceite dos termos (aceite_obrigatorio)
+  ok   cadastro recusa anti-robô com token falso (robo)
+  ok   cadastro recusa anti-robô de teste com assinatura errada (robo)
+  ok   cadastro recusa abaixo da idade mínima do beta (idade_minima)
+  ok   cadastro recusa menor pedindo para pular a idade sem o token de teste (robo)
+  ok   cadastro certo: {ok:true}
+  ok   o mesmo e-mail (até em maiúsculas) não cadastra de novo (email_em_uso)
+  ok   o Nakama chamou o carteiro (código no log, SMTP desligado)
+== beta: e-mail e login do launcher
+  ok   login antes de confirmar o e-mail: email_nao_confirmado (403)
+  ok   senha errada: credenciais_invalidas (e não revela se o e-mail foi confirmado)
+  ok   login com create=true: cadastro_pelo_site (403)
+  ok   login sem create, e-mail sem conta: recusado
+  ok   e não criou a conta escondido
+  ok   reenviar logo depois do cadastro: aguarde (429)
+  ok   código de 6 números chegou
+  ok   código errado: codigo_invalido
+  ok   e-mail sem conta: codigo_invalido (não revela)
+  ok   código certo confirma o e-mail
+  ok   reenviar com e-mail já confirmado: ok sem mandar nada
+  ok   login do launcher com e-mail confirmado
+  ok   login sem o parâmetro create também entra (conta existe)
+  ok   conta_situacao: apelido, e-mail confirmado, sem beta, versão mínima
+== beta: trava geral (sem beta / sem e-mail)
+  ok   rota do jogo recusa conta sem beta (sem_beta, 403)
+  ok   loja também recusa (sem_beta)
+  ok   launcher_bilhete só para conta do beta (sem_beta)
+  ok   chat também recusa conta sem beta
+  ok   rota do jogo recusa conta sem e-mail confirmado (email_nao_confirmado, 403)
+  ok   download_link recusa conta sem e-mail confirmado
+  ok   beta_ativar recusa conta sem e-mail confirmado
+  ok   conta_situacao funciona sem e-mail confirmado (email_confirmado false)
+  ok   jogo não liga/troca e-mail direto (pularia a confirmação)
+== beta: link do instalador (R2)
+  ok   sem configuração do R2: downloads_indisponiveis
+  ok   SigV4 do módulo bate com o exemplo da documentação da AWS
+  ok   e o crypto do Node calcula a mesma assinatura para o mesmo exemplo
+  ok   download_link: URL do R2 com o caminho do instalador e 15 min
+  ok   download_link: assinatura confere com o crypto do Node
+== beta: código do beta
+  ok   admin_beta exige o segredo do site
+  ok   jogador não chama admin_beta nem com o segredo
+  ok   lote com nome inválido é recusado
+  ok   gera 4 códigos PV-XXXX-XXXX (31 letras e números, sem 0 O 1 I L)
+  ok   código que não existe: codigo_invalido
+  ok   ativa o código (aceita minúsculas e sem traço)
+  ok   conta_situacao: beta true
+  ok   com e-mail e beta, as rotas do jogo funcionam
+  ok   conta que já é do beta não gasta outro código
+  ok   código já usado por outra conta: codigo_usado
+  ok   admin revoga um código
+  ok   código revogado: codigo_invalido
+  ok   mais 3 chutes errados (5 na hora): codigo_invalido
+  ok   6ª tentativa na mesma hora, mesmo com código bom: tentativas_esgotadas (429)
+  ok   depois de 1 hora o código bom entra
+== beta: bilhete do launcher
+  ok   launcher_bilhete: bilhete de uso único, 60 s
+  ok   jogo troca o bilhete pela sessão {token, refresh_token, expira}
+  ok   a sessão do bilhete joga
+  ok   a assinatura interna não fica dentro da sessão
+  ok   o refresh_token do bilhete renova a sessão
+  ok   bilhete reusado: bilhete_invalido (403)
+  ok   bilhete forjado: bilhete_invalido
+  ok   rota pública chamada com sessão: rota_publica (403)
+  ok   cadastrar com sessão também: rota_publica
+  ok   bilhete vencido (61 s): bilhete_vencido (403)
+  ok   e o bilhete vencido também não serve depois
+== beta: fechar e abrir o beta
+  ok   admin_beta estado
+  ok   admin fecha o beta
+  ok   beta fechado: rota do jogo recusa (beta_fechado, 403)
+  ok   beta fechado: sem bilhete
+  ok   beta fechado: não ativa código
+  ok   conta_situacao mostra o beta fechado
+  ok   beta aberto de novo: joga
+  ok   beta aberto: ativa o código
+== beta: revogar conta e listar
+  ok   admin revoga a conta pelo e-mail
+  ok   conta revogada: sem_beta
+  ok   conta revogada não ativa outro código (conta_revogada)
+  ok   listar: lote, usado, por quem e quando
+  ok   listar: código revogado sem uso e código da conta revogada
+  ok   listar não mostra nenhum código em claro
+== beta: esqueci a senha
+  ok   senha_esqueci com e-mail sem conta: ok (não revela)
+  ok   senha_esqueci: ok
+  ok   senha_trocar com código errado: codigo_invalido
+  ok   senha_trocar com senha curta: senha_curta
+  ok   senha_trocar com o código certo: ok
+  ok   trocar a senha derruba as sessões abertas
+  ok   senha velha não entra mais
+  ok   senha nova entra
+  ok   o código da senha não serve duas vezes
+  ok   e-mail cadastrado por outro e não confirmado: o dono recupera pela senha
+== beta: tentativas do código do e-mail
+  ok   5 tentativas erradas: codigo_invalido
+  ok   6ª tentativa, mesmo certa: tentativas_esgotadas (429)
+== beta: validade do código do e-mail e limites de envio (relógio do beta)
+  ok   depois de 1 minuto pode pedir outro código (2º do dia)
+  ok   código com mais de 30 min: codigo_vencido
+  ok   3º, 4º e 5º código do dia saem (1 por minuto)
+  ok   6º código no mesmo dia: limite_diario (429)
+  ok   o último código confirma o e-mail
+== login com o Google (site)
+  ok   credencial forjada: google_invalido (400)
+  ok   e-mail do Google não verificado: google_email
+  ok   Google novo sem dados: google_completar (o site pede apelido, nascimento e aceite)
+  ok   Google novo com menos da idade mínima: idade_minima
+  ok   Google novo sem aceite: aceite_obrigatorio
+  ok   Google novo completo: conta criada e sessão {token, refresh_token}
+  ok   conta do Google já nasce com e-mail confirmado e o apelido escolhido
+  ok   entrar de novo com o mesmo Google: mesma conta, sem pedir dados
+  ok   rota /publico/google com sessão: rota_publica
+  ok   Google com o e-mail de uma conta que já existe: entra nela (liga o Google)
+  ok   conta do Google define senha pelo Esqueci a senha
+  ok   e entra no launcher com e-mail e senha (mesma conta)
+  ok   login Google direto no Nakama (sem idade e termos): recusado
+== contas
+  ok   conta nova tem 2000 Coins e 300 Rubis
+  ok   conta nova tem os itens de graça
+  ok   conta nova tem pipa e carretel (equipamento inicial)
+  ok   a data de nascimento vem do cadastro: adulto já pode entrar
+  ok   abrir de novo não dá saldo inicial outra vez
+== idade
+  ok   adulto fica na faixa 18mais
+  ok   data de nascimento não muda depois
+  ok   criança de 10 anos fica na faixa 9a12, chat só frases
+  ok   criança sem responsável não entra
+  ok   cidade_entrar recusa criança sem responsável
+  ok   abaixo da idade mínima fica bloqueado
+== responsável
+  ok   criança gera código
+  ok   menor não pode ser responsável
+  ok   adulto sem idade verificada pelo site não aceita o código
+  ok   site confirma que o adulto tem 18 anos
+  ok   adulto verificado aceita o código
+  ok   código não serve duas vezes
+  ok   criança com responsável pode entrar, Rubis bloqueados
+  ok   criança não gasta Rubis sem liberação
+  ok   quem não é responsável não muda controles
+  ok   responsável libera Rubis e desliga o chat
+  ok   depois de liberado, criança compra com Rubis
+== loja
+  ok   compra skin (Delta Verde) por 950 Coins
+  ok   mesmo pedido repetido não cobra de novo
+  ok   não compra item que já tem
+  ok   skin apagada do jogo não se vende: pipa_verde
+  ok   skin apagada do jogo não se vende: pipa_sol
+  ok   skin apagada do jogo não se vende: pipa_ceu
+  ok   skin apagada do jogo não se vende: pipa_fogo
+  ok   skin apagada do jogo não se vende: pipa_plastico_vermelho
+  ok   skin apagada do jogo não se vende: pipa_plastico_azul
+  ok   skin apagada do jogo não se vende: pipa_plastico_amarelo
+  ok   skin apagada do jogo não se vende: pipa_plastico_fume
+  ok   skin apagada do jogo não se vende: pipa_tecido_vermelho
+  ok   skin apagada do jogo não se vende: pipa_tecido_azul
+  ok   skin apagada do jogo não se vende: pipa_tecido_verde
+  ok   skin apagada do jogo não se vende: pipa_tecido_bicolor
+  ok   item de graça não se compra
+  ok   item inexistente é recusado
+  ok   equipa a skin comprada
+  ok   não equipa skin que não tem
+  ok   não equipa skin apagada do jogo
+  ok   não põe skin de pipa no lugar do boné
+  ok   compra armação nível 3 por 200 Coins
+  ok   sem saldo não compra (Delta Leão 900 com 850)
+  ok   nível 10 não se compra com Coins
+  ok   vela nível 10 por 200 Rubis, protegida
+  ok   5 Rubis viram 100 Coins
+  ok   não converte mais Rubis do que tem
+== baú
+  ok   baú avançado: 3 ofertas de 4 peças, níveis 5–7, no máximo 1 nível de diferença, preço −15% arredondado para cima
+  ok   pedir de novo no mesmo dia mostra as mesmas ofertas
+  ok   compra a oferta 2 pelo preço mostrado e recebe as peças exatas
+  ok   o mesmo pedido do baú não cobra duas vezes
+  ok   depois de comprar, as ofertas do dia acabam
+  ok   comprar não sorteia outro baú no mesmo dia
+== sem história (12/12/2026: capítulos e missões do Digo apagados)
+  ok   rota historia_prologo não existe mais
+  ok   rota historia_iniciar não existe mais
+  ok   rota historia_passo não existe mais
+  ok   rota historia_marco não existe mais
+  ok   rota historia_concluir não existe mais
+  ok   rota historia_reiniciar não existe mais
+  ok   conta_estado sem campanha
+== servidor da cidade
+  ok   rota de servidor recusa sem segredo
+  ok   jogador não chama rota de servidor nem com o segredo
+  ok   10 cortes = 100 Coins + 100 de bônus
+  ok   o mesmo corte não paga duas vezes
+  ok   depois do 10º, corte paga o normal sem novo bônus
+  ok   corte em sala paga mas não conta para a diária
+== Dona Cida (Bíblia Parte 2: semana fixa)
+  ok   relógio de teste exige o segredo da cidade
+  ok   relógio de teste numa segunda-feira
+  ok   segunda: tarefa é a roupa, prévia mostra armação nível 1
+  ok   não entrega sem aceitar
+  ok   não entrega antes de buscar a roupa
+  ok   segunda não aceita a tarefa de terça
+  ok   entrega dá armação nível 1
+  ok   entrega repetida não dá de novo
+  ok   só uma ajuda por dia
+  ok   domingo da semana completa: carretel nível 1 + pipa extra nível 1, tudo junto
+  ok   semana 2: estágio subiu, prévia nível 2
+  ok   tarefa não feita expira à meia-noite; terça é o gato
+  ok   domingo com segunda perdida: só o carretel nível 2, sem pipa
+  ok   sem a pipa semanal o estágio não sobe (continua 2)
+  ok   sem espaço na bag: entrega tudo e a pipa vai para o baú do quarto
+  ok   recebeu a pipa semanal: o estágio sobe (3) e a semana nova começa vazia
+  ok   as peças recebidas ficam: 20 avulsas + 12 das 2 pipas semanais + 8 iniciais
+  ok   pipa equipada não vai para o baú
+  ok   pipa extra vai para o baú junto com as 5 peças montadas
+  ok   peça montada não se move sozinha
+  ok   5 semanas completas: tudo no nível do estágio (1, 2, 3, 4 e 5)
+  ok   depois da pipa do estágio 5: fase sorteada, nível de 1 a 5
+  ok   a prévia sorteada não muda ao abrir de novo
+  ok   a peça entregue tem o nível da prévia
+  ok   o sorteio usa os 5 níveis e nunca passa do 5
+== loja do site (Pix/cartão)
+  ok   segredo da cidade não credita Rubis
+  ok   pagamento confirmado credita 550 Rubis
+  ok   aviso repetido do pagamento não credita de novo
+  ok   estorno com Rubis gastos tira o que tem e guarda a dívida
+  ok   próxima compra paga a dívida primeiro (1200 - 500)
+  ok   estorno devolve também a dívida que o pacote já tinha pago
+  ok   depois desse estorno a carteira fica sem Rubis
+  ok   estorno repetido não dobra a dívida
+  ok   a compra seguinte paga a dívida devolvida (1200 - 1100)
+== Braip (Postback)
+  ok   configuração de teste zerada
+  ok   Braip sem configuração: guarda o aviso e não credita
+  ok   segredo da cidade não configura a Braip
+  ok   plano apontando para pacote que não existe é recusado
+  ok   configura a Braip (a chave não volta na resposta)
+  ok   aviso com chave errada é recusado
+  ok   venda aprovada credita 550 Rubis pelo e-mail da conta
+  ok   aviso repetido da mesma venda não credita de novo
+  ok   venda aguardando pagamento não credita
+  ok   aviso em JSON com o código do jogador (src) credita a conta do código
+  ok   comprador sem conta: fica pendente, nada creditado
+  ok   plano sem pacote: fica pendente
+  ok   chargeback desfaz a venda de 550
+  ok   estorno de venda que nunca foi creditada não mexe no saldo
+  ok   configura os planos de doação e o convite do grupo
+  ok   grava o convite do grupo na configuração real
+  ok   convite do grupo que não é do WhatsApp é recusado
+  ok   conta sem doação: nível 0
+  ok   doação de R$ 45: apoiador nível 1 (selo + grupo com o convite), sem título e sem beta garantido
+  ok   doação não mexe nos Rubis
+  ok   aviso repetido da doação não soma de novo
+  ok   R$ 45 + R$ 5 = R$ 50: continua apoiador nível 1 (um nível só)
+  ok   R$ 130: continua nível 1, beta só por sorteio
+  ok   chargeback da doação de R$ 80 tira só ela (R$ 50, nível 1)
+  ok   doação em JSON da Braip com meta.xcod (id da conta) cai na conta certa
+  ok   lista de fundadores traz a conta com nível e e-mail
+  ok   R$ 55 + R$ 150 = R$ 205: nível 2 com a chave do beta garantida
+  ok   chargeback dos R$ 150 volta para o nível 1 sem a chave
+  ok   segredo da cidade não lista fundadores
+  ok   avisos guardados sem a chave e sem o CPF
+  ok   contador de contas: sem as contas de teste (@teste.pv), série de 30 dias que termina no total
+  ok   jogador não consegue chamar a rota da Braip
+== lojas de rodas e manobras (Reelo Bikes, Reelo Skate, manobras de pipa, recuperar bike)
+  ok   lojas novas: só as gratuitas, já na vaga 1 (wheelie, manual, desbicar)
+  ok   conta_estado traz as lojas
+   bike: manobras
+  ok   bike: avançada bloqueada antes das 9 básicas
+  ok   bike: lendária bloqueada antes das 9 básicas
+  ok   bike: básica custa 300 Coins e vai para a vaga 2
+  ok   bike: mesmo pedidoId não cobra de novo
+  ok   bike: não compra manobra que já tem
+  ok   bike: empinar (gratuita) não se compra
+  ok   bike: manobra inexistente é recusada
+  ok   bike: manobra de pegs sem pegs fica só na coleção
+  ok   bike: não equipa manobra de pegs sem pegs
+  ok   bike: as 9 básicas compradas (2100 Coins nas 7 últimas), vagas cheias na ordem
+  ok   bike: com as 9 básicas, avançada libera por 600 Coins (vagas cheias: fica na coleção)
+  ok   bike: 1ª lendária custa 100 Rubis
+  ok   bike: 2ª lendária custa 120 Rubis (+20 por lendária)
+  ok   bike: 3ª lendária (140) sem Rubis suficientes é recusada
+  ok   bike: recusa não muda nada (80 Rubis, 2 lendárias, sem backflip)
+   bike: peças
+  ok   bike: peça nível 1 por 300 Coins
+  ok   bike: peça com o mesmo pedidoId não cobra de novo
+  ok   bike: não compra a peça que já está instalada
+  ok   bike: peça nível 3 sai em Rubis (100) e é recusada com 80
+  ok   bike: peça nível 3 por 100 Rubis (Coins não mudam)
+  ok   bike: não volta para uma peça pior
+  ok   bike: pode pular direto para o nível 2 (600 Coins)
+  ok   bike: peça inexistente é recusada
+  ok   bike: 'Pegs e equipar' instala os pegs (300) e já põe a manobra na vaga pedida
+  ok   bike: equipar troca a manobra da vaga (grátis)
+  ok   bike: equipar o que já está noutra vaga muda de vaga
+  ok   bike: vaga 5 não existe
+  ok   bike: não equipa manobra que não tem
+  ok   bike: tirar da vaga (continua na coleção)
+  ok   bike: tirar o que não está equipado é recusado
+   bike: visual e recuperar
+  ok   bike: pintar o quadro custa 50 Coins
+  ok   bike: visual com o mesmo pedidoId não cobra de novo
+  ok   bike: confirmar a cor que já está não cobra
+  ok   bike: cor que a loja não tem é recusada
+  ok   bike: voltar a uma cor de antes paga de novo (2 × 50)
+  ok   bike: manoplas usam as cores do quadro (50)
+  ok   bike: pneu não tem a cor cromado
+  ok   recuperar a bike custa 30 Coins
+  ok   recuperar com o mesmo pedidoId não cobra de novo
+   skate
+  ok   skate: avançada bloqueada antes das 10 básicas
+  ok   skate: lendária bloqueada antes das 10 básicas
+  ok   skate: básica por 300 Coins
+  ok   skate: 9 básicas não liberam as avançadas
+  ok   skate: com as 10 básicas, 1ª lendária por 100 Rubis (contagem separada da bike)
+  ok   skate: 2ª lendária por 120 Rubis
+  ok   skate: avançada por 600 Coins
+  ok   skate: shape nível 2 por 600 Coins
+  ok   skate: shape nível 3 por 100 Rubis
+  ok   skate: não tem pegs
+  ok   skate: estampa por 100 Coins (gravada como número)
+  ok   skate: a mesma estampa não cobra
+  ok   skate: só há 11 estampas (0 a 10)
+  ok   skate: trucks, lixa e rodas por 50 Coins cada
+   manobras de pipa
+  ok   pipa: avançada bloqueada antes das 5 básicas
+  ok   pipa: 5 básicas por 300 Coins, vagas na ordem
+  ok   pipa: avançada por 600 Coins depois das básicas
+  ok   pipa: 1ª lendária por 100 Rubis
+  ok   pipa: 2ª lendária custa 120 e é recusada com 110 Rubis
+  ok   pipa: equipar troca o Desbicar pela Oito
+  ok   pipa: a loja de manobras de pipa não vende peças por esta rota
+  ok   pipa: duas compras ao mesmo tempo não se perdem (cobrado = manobras que entraram)
+   responsável e Rubis
+  ok   criança compra manobras com Coins
+  ok   criança sem liberação não compra lendária (Rubis)
+  ok   criança sem liberação não compra peça nível 3 (Rubis)
+  ok   criança compra peça nível 1 (Coins)
+  ok   depois do responsável liberar, a criança compra a lendária
+   saldo inicial gasto nestas lojas
+  ok   1º par de pegs leva as manobras de pegs da coleção para a vaga livre
+  ok   M gastou os 2000 Coins iniciais na bicicletaria
+  ok   recuperar a bike sem Coins é recusado
+  ok   M compra skin com Coins ganhas jogando
+  ok   o saldo inicial gasto nas lojas foi descontado: a skin comprada depois pode ser trocada
+== serviços da Reelo Pipas (skins, completar linha, recuperar, restaurar, vender)
+   skins
+  ok   skin de papel (Raia) por 410 Coins: entra na coleção e já vai para a pipa equipada
+  ok   skin com o mesmo pedidoId não cobra de novo
+  ok   não compra skin que já tem
+  ok   aparência padrão (grátis) não se compra
+  ok   Reelo Pipas não vende skin apagada do jogo: pipa_verde
+  ok   Reelo Pipas não vende skin apagada do jogo: pipa_sol
+  ok   Reelo Pipas não vende skin apagada do jogo: pipa_ceu
+  ok   Reelo Pipas não vende skin apagada do jogo: pipa_fogo
+  ok   Reelo Pipas não vende skin apagada do jogo: pipa_plastico_vermelho
+  ok   Reelo Pipas não vende skin apagada do jogo: pipa_plastico_azul
+  ok   Reelo Pipas não vende skin apagada do jogo: pipa_plastico_amarelo
+  ok   Reelo Pipas não vende skin apagada do jogo: pipa_plastico_fume
+  ok   Reelo Pipas não vende skin apagada do jogo: pipa_tecido_vermelho
+  ok   Reelo Pipas não vende skin apagada do jogo: pipa_tecido_azul
+  ok   Reelo Pipas não vende skin apagada do jogo: pipa_tecido_verde
+  ok   Reelo Pipas não vende skin apagada do jogo: pipa_tecido_bicolor
+  ok   pipa-modelo de tecido (Delta Verde, 950) troca o material da vela
+  ok   pipa-modelo Delta Leão custa 900 e é recusada com 640
+  ok   pipa-modelo comprada pelo preço do catálogo do jogo (900, tecido)
+  ok   tirar a skin volta à aparência padrão (papel)
+  ok   aplicar uma skin da coleção é grátis
+  ok   não aplica skin que não tem
+  ok   não aplica skin apagada do jogo
+   completar linha
+  ok   linha cheia não se completa
+  ok   jogador não chama o evento de equipamento da cidade
+  ok   evento de equipamento sem o segredo da cidade é recusado
+  ok   fim de batalha: a linha equipada perde 10% (50 → 45 m)
+  ok   o mesmo evento não se aplica duas vezes
+  ok   completar linha nível 1: 40% da linha nova (20 Coins), volta aos 50 m
+  ok   completar com o mesmo pedidoId não cobra de novo
+   recuperar pipa
+  ok   não recupera pipa que não está na loja
+  ok   pipa não recolhida vai para a loja com as peças e sai do equipamento
+  ok   recuperar (maior nível 1–4) custa 250 e, sem pipa equipada, volta equipada
+  ok   recuperar com o mesmo pedidoId não cobra de novo
+   poste e restaurar
+  ok   pipa no poste precisa do pé do poste (x, y, z)
+  ok   pipa enroscada fica no poste e sai do equipamento
+  ok   pipa ainda no poste (não rasgada) não se restaura
+  ok   resgatada do poste: volta rasgada, para a bag, e equipada (estava sem pipa)
+  ok   restaurar pipa nível 1: 60% de 50 = 30 Coins (acima do mínimo de 25)
+  ok   restaurar com o mesmo pedidoId não cobra de novo
+  ok   pipa já restaurada não se restaura de novo
+   vender
+  ok   vender armação nível 3: 35% de 200 = 70 Coins, e ela sai do equipamento
+  ok   vender com o mesmo pedidoId não paga de novo
+  ok   item já vendido não se vende de novo
+  ok   vender linha cheia nível 1: 35% de 50 arredondado para baixo = 17
+  ok   vender carretel sem linha nível 2: 35 Coins
+  ok   não vende o carretel equipado
+  ok   não vende peça montada numa pipa
+  ok   não vende pipa montada
+  ok   item nível 10 não se vende (sem valor de recompra)
+   venda de item do saldo inicial
+  ok   Q vende a armação comprada com o saldo inicial por 17
+  ok   Q gasta 1950 na bicicletaria (sobram os 17 da venda)
+  ok   Q compra skin de 950 (17 do saldo inicial + 933 ganhas)
+  ok   o valor da venda continuou como saldo inicial: a skin não pode ser trocada
+== bag: montar, desmontar, equipar pipa e carretel, instalar linha
+ERRO NO TESTE: TypeError: Cannot read properties of undefined (reading 'itens')
+    at rabiolaSolta (D:\Pipa Verse\Pipa-Verse\tools\online\servidor\modulo\testes\integracao.js:1538:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async D:\Pipa Verse\Pipa-Verse\tools\online\servidor\modulo\testes\integracao.js:1546:12

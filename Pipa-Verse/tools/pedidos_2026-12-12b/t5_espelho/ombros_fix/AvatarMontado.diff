@@ -1,0 +1,18 @@
+--- antes/AvatarMontado.cs	2026-12-12 21:24:23.284745700 -0300
++++ novo/AvatarMontado.cs	2026-12-13 01:08:18.397163400 -0300
+@@ -860,8 +860,15 @@
+                 if (fixos == null && lt.Count > 0) fixos = gameObject.AddComponent<FormaCorpoOssos>();
+                 if (fixos != null) fixos.Definir(lt, lp);
+             }
++            CorpoAplicado?.Invoke();
+         }
+ 
++        /// <summary>
++        /// 13/12/2026 (T5, Ombros): chamado depois de cada AplicarCorpo (traço do espelho, Aleatório, ficha). O SemPenetracao refaz o
++        /// perfil do corpo com isto — antes ele guardava o corpo da primeira medida e abria o braço contra um tronco que não existia mais.
++        /// </summary>
++        public event System.Action CorpoAplicado;
++
+         // chave da ficha -> (papel da parte, propriedades do shader) — medido em 13/10/2026 (catalogo_cores.cs)
+         static readonly Dictionary<string, (string papel, string[] props)> MapaCores = new Dictionary<string, (string, string[])>
+         {

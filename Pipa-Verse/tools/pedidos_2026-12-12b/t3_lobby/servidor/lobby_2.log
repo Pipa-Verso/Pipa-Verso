@@ -1,0 +1,60 @@
+dados copiados: catalogo.json, frases.json, historia, lojas.json, palavras_bloqueadas.json, pipas_modelos.json, skins_pipa.json | capítulos: cap01.json, cap02.json
+== avatar da conta
+  ok   conta nova vem sem avatar (avatar null)
+  ok   primeira criação aceita o catálogo inteiro sem compra
+  ok   conta_estado devolve o avatar salvo
+  ok   salvar o avatar não mexe no saldo
+  ok   manter a peça que já estava no avatar salvo é aceito
+  ok   depois da criação, peça paga fora da bag é recusada
+  ok   comprar a peça na loja
+  ok   com a peça na bag o avatar salva
+  ok   equipar de novo o item comprado não cobra
+  ok   ficha inválida é recusada e o avatar anterior fica
+  ok   a cidade recebe o mesmo avatar (servidor_jogador)
+  ok   o avatar de uma conta não muda o da outra
+== presença e amigos pelo apelido
+  ok   sem amigos: lista vazia
+  ok   apelido que não existe é recusado
+  ok   não dá para se adicionar
+  ok   pedido de amizade para Lobi506993b (sem diferença de maiúsculas)
+  ok   pedido de amizade para Lobi506993c (sem diferença de maiúsculas)
+  ok   pedido de amizade para Lobi506993d (sem diferença de maiúsculas)
+  ok   pedido de amizade para Lobi506993e (sem diferença de maiúsculas)
+  ok   B vê o pedido recebido de A
+  ok   Lobi506993b aceita a amizade
+  ok   Lobi506993c aceita a amizade
+  ok   Lobi506993d aceita a amizade
+  ok   Lobi506993e aceita a amizade
+  ok   A tem 4 amigos, todos online
+  ok   lista do amigo traz o avatar dele (vazio se não criou)
+== grupo: convite, recusa, aceite, limite
+  ok   sem grupo: só o próprio jogador (1/4)
+  ok   convite para B fica pendente
+  ok   convite vence em 60 s
+  ok   convidar de novo não duplica
+  ok   B recebeu 1 convite só
+  ok   B recusa
+  ok   depois da recusa: sem pendente e A sozinho (botão livre)
+  ok   C aceita e entra (2/4)
+  ok   só o dono convida
+  ok   grupo cheio 4/4
+  ok   5ª pessoa bloqueada (Grupo cheio)
+  ok   B vê o mesmo grupo de 4, com os avatares
+== salas
+  ok   treino: só o jogador na sala
+  ok   treino não desfaz o grupo
+  ok   cidade informa Pública 01 com 23
+  ok   casual: o grupo vai junto para outra sala (a 01 não cabe os 4)
+  FALHA mesmo pedidoId = mesma resposta (sem entrada dupla)  -> {"ok":true,"d":{"sala":{"nome":"Pública 02","codigo":"","em":1797118509238,"id":"publica:02","modo":"casual"},"membros":["Lobi506993a","Lobi506993c","Lobi506993d","Lobi506993b"]}}
+  ok   C e D recebem o MESMO id de sala de A
+  ok   o grupo mostra a sala para quem ainda está no lobby
+  ok   sem vaga para o grupo inteiro: erro e ninguém entra (nunca divide)
+  ok   depois da recusa o grupo continua sem sala
+  ok   privada: código inválido fica no lobby
+  ok   privada: código que não existe é recusado
+  ok   privada: criar devolve código PV0000 para o grupo
+  ok   privada: entrar pelo código válido
+== nada mexeu no saldo
+  ok   lobby, grupo e salas não mudam saldo (B igual a uma conta nova sem uso)
+
+51 de 52 conferências passaram — 1 FALHARAM

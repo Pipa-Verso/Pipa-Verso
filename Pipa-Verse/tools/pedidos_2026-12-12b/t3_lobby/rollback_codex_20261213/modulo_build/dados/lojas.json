@@ -1,0 +1,78 @@
+{
+  "_leia": "Tabelas das lojas de rodas e manobras, copiadas do jogo (PipaVerse-Unity63/Assets/PipaVerse/Scripts) em 10/11/2026. O jogo é a fonte da verdade: mudou lá, muda aqui. Cada campo _origem diz de onde veio (arquivo:linha).",
+  "bike": {
+    "_origem": "Historia/Bicicletaria.cs: VAGAS/PRECO_BASICA/PRECO_AVANCADA/LENDARIA_PRIMEIRA/LENDARIA_PASSO :43, catálogo :46-70, liberação = todas as básicas (TotalBasicas) :119-122, peças :169-178, PRECO_PECA_1/2/3_RUBIS :181, DePegs :183, PrecoPeca (nível 3 em Rubis) :201, preço do serviço visual :287 (PRECO_COR_QUADRO/PNEU :44), cores do quadro :91-98, cores do pneu :100-105; guidão/selim/manoplas usam as cores do quadro (Demo/InventarioRodas.cs:179-183)",
+    "chave": "loja_bike",
+    "gratuita": "wheelie",
+    "vagas": 4,
+    "basicasParaLiberar": 9,
+    "precoBasica": 300,
+    "precoAvancada": 600,
+    "lendariaPrimeira": 100,
+    "lendariaPasso": 20,
+    "manobras": {
+      "wheelie": "gratuita",
+      "manual": "basica", "fakie": "basica", "track_stand": "basica", "endo": "basica", "peg_wheelie": "basica",
+      "hop_180": "basica", "half_cab": "basica", "one_hander": "basica", "one_footer": "basica",
+      "hop_360": "avancada", "hop_barspin": "avancada", "nose_manual": "avancada", "no_footer": "avancada", "seat_grab": "avancada", "tabletop": "avancada",
+      "double_barspin": "lendaria", "truckdriver": "lendaria", "backflip": "lendaria", "superman_seat_grab": "lendaria", "hang_five": "lendaria", "hitchhiker": "lendaria"
+    },
+    "dePegs": ["peg_wheelie", "hang_five", "hitchhiker"],
+    "pecas": ["rodas", "coroa", "guidao", "selim", "manoplas", "pedais", "pegs"],
+    "precoPeca": [0, 300, 600, 100],
+    "nivelPecaEmRubis": 3,
+    "visual": {
+      "quadro": { "campo": "corQuadro", "preco": 50, "padrao": "", "valores": ["azul", "vermelho", "lilas", "preto", "verde", "laranja", "amarelo", "branco", "cromado"] },
+      "pneu": { "campo": "corPneu", "preco": 50, "padrao": "", "valores": ["preto", "branco", "bege", "vermelho", "azul", "amarelo"] },
+      "guidao": { "campo": "corGuidao", "preco": 50, "padrao": "", "valores": ["azul", "vermelho", "lilas", "preto", "verde", "laranja", "amarelo", "branco", "cromado"] },
+      "selim": { "campo": "corSelim", "preco": 50, "padrao": "", "valores": ["azul", "vermelho", "lilas", "preto", "verde", "laranja", "amarelo", "branco", "cromado"] },
+      "manoplas": { "campo": "corManoplas", "preco": 50, "padrao": "", "valores": ["azul", "vermelho", "lilas", "preto", "verde", "laranja", "amarelo", "branco", "cromado"] }
+    }
+  },
+  "skate": {
+    "_origem": "Historia/LojaSkate.cs: VAGAS/preços das manobras :34, PRECO_ESTAMPA/PRECO_COR :35, catálogo :38-71, liberação depois de 10 básicas :128, peças :81-88 (preço = Bike.PrecoPeca :211, Bicicletaria.cs:181/201), cores dos trucks :92-96, cores da lixa :97-101, rodas = cores do pneu da bike :106, 11 estampas (0-10, -1 = de fábrica) :23/:109, serviço visual :231",
+    "chave": "loja_skate",
+    "gratuita": "manual",
+    "vagas": 4,
+    "basicasParaLiberar": 10,
+    "precoBasica": 300,
+    "precoAvancada": 600,
+    "lendariaPrimeira": 100,
+    "lendariaPasso": 20,
+    "manobras": {
+      "manual": "gratuita",
+      "nose_manual": "basica", "fakie": "basica", "nollie": "basica", "pop_shove_it": "basica", "fs_180": "basica",
+      "bs_180": "basica", "kickflip": "basica", "heelflip": "basica", "grind_50_50": "basica", "boardslide": "basica",
+      "shove_360": "avancada", "varial_kickflip": "avancada", "varial_heelflip": "avancada", "hardflip": "avancada", "inward_heelflip": "avancada",
+      "bigspin": "avancada", "grind_5_0": "avancada", "nosegrind": "avancada", "lipslide": "avancada", "tailslide": "avancada",
+      "tre_flip": "lendaria", "laser_flip": "lendaria", "impossible": "lendaria", "double_kickflip": "lendaria", "casper": "lendaria",
+      "darkslide": "lendaria", "smith": "lendaria", "feeble": "lendaria", "crooked": "lendaria", "kickflip_boardslide": "lendaria"
+    },
+    "pecas": ["shape", "rolamentos", "rodas", "trucks", "lixa"],
+    "precoPeca": [0, 300, 600, 100],
+    "nivelPecaEmRubis": 3,
+    "visual": {
+      "estampa": { "campo": "estampa", "preco": 100, "padrao": -1, "inteiro": true, "valores": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] },
+      "rodas": { "campo": "corRodas", "preco": 50, "padrao": "", "valores": ["preto", "branco", "bege", "vermelho", "azul", "amarelo"] },
+      "trucks": { "campo": "corTrucks", "preco": 50, "padrao": "", "valores": ["prata", "preto", "roxo", "dourado"] },
+      "lixa": { "campo": "corLixa", "preco": 50, "padrao": "", "valores": ["preta", "roxa", "rosa", "transparente"] }
+    }
+  },
+  "pipa": {
+    "_origem": "Historia/ManobrasPipa.cs: VAGAS/preços :36, BASICAS_PARA_LIBERAR = 5 :38, catálogo :47-63 (sem peças nem visual: a pipa usa o equipamento, equip.ts)",
+    "chave": "loja_pipa_manobras",
+    "gratuita": "desbicar",
+    "vagas": 4,
+    "basicasParaLiberar": 5,
+    "precoBasica": 300,
+    "precoAvancada": 600,
+    "lendariaPrimeira": 100,
+    "lendariaPasso": 20,
+    "manobras": {
+      "desbicar": "gratuita",
+      "retao": "basica", "tenteio": "basica", "manda_linha": "basica", "dar_tapa": "basica", "bracada": "basica",
+      "cabecada": "avancada", "finta": "avancada", "rasante": "avancada", "piao": "avancada", "arrastar": "avancada",
+      "oito": "lendaria", "cabecada_dupla": "lendaria", "queda_de_bico": "lendaria"
+    }
+  }
+}

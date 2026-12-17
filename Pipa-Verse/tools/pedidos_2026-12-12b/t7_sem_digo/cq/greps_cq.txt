@@ -1,0 +1,85 @@
+## G1 tipos/chamadas da história (.cs)
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/Demo/EstadoDemo.cs:12:    /// ("campanha", "introConcluida") saíram; num save antigo o JsonUtility só ignora as chaves que sobram.
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/Historia/Carteira.cs:9:    /// 12/12/2026: saiu do EstadoCampanha.cs (o progresso da campanha foi APAGADO com os capítulos); a lógica é a mesma.
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/JogoAjudantes.cs:17:        /// <c>MotorHistoria.EmCena</c>, apagado com o Modo História.
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/JogoDigoPraca.cs:11:    /// nem missão nenhuma com ele"). Sai do antigo JogoDesafioDigo.cs (10/12/2026), APAGADO: o relô/aposta, o cartão aceitar/recusar,
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/JogoDigoPraca.cs:93:            // 12/12/2026: sem os capítulos, ninguém configura o Digo antes (era o JogoCapitulo1): o agente nasce aqui
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/JogoRodaVila.cs:23:    /// As missões estão em JogoRodaVilaDuelo/Vento/Estampa/Convites/Posicoes/Ceu.cs. 12/12/2026: o tutorial do Digo (JogoTutorialDigo.cs)
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/Mundo/RecolherNoite.cs:73:        // MotorHistoria.EmMissao (apagado em 12/12/2026 com o Modo História) — e a campanha ficava "em missão" quase o tempo todo (save do Eduardo: cap01/1.2 "Caiu!", passo
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/Online/ModelosOnline.cs:83:        /// <summary>Progresso da campanha (mesma forma do EstadoCampanha do jogo); fica em JSON até ligar no jogo.</summary>
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/Perseguicao/CaoAtras.cs:12:    /// (Cap. 1, JogoCapitulo1.Mandado): galope com fôlego, cansa, para e volta a fugir com o jogador perto. Com a pipa do jogador,
+## G2 textos com o Digo (.cs/.json)
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/Avatar/DigoNovoVisual.cs:141:        [Tooltip("graus que cada braço abre no ombro com o Digo parado (mão longe da bermuda)")] public float aberturaBraco = 10f;
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/Avatar/DigoNovoVisual.cs:146:        [Tooltip("graus que cada braço abre no ombro com o Digo andando (dedos longe da bermuda)")] public float aberturaBracoAndar = 10f;
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/Avatar/DigoNovoVisual.cs:149:        [Tooltip("m entre os tornozelos com o Digo parado")] public float larguraPes = 0.20f;
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/JogoDemo.cs:219:            // Prólogo, tutorial e relô do Digo) foi APAGADO; ficam os marcadores que não são de capítulo (Dona Cida, diárias, Otávio)
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/JogoInteriores.cs:60:        /// <summary>Porta da fachada: entra na loja. 12/12/2026: sem a trava "Primeiro fala com o Digo" (o tutorial dele foi APAGADO).</summary>
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/Planador.cs:78:            // 28/11/2026 (BUG1 b18, "falar com o Digo joga o personagem para fora do mapa planando"): a tecla que abre/avança/fecha a
+## G3 capítulos/marcadores historia
+PipaVerse-Unity63/Assets/PipaVerse/Resources/Historia/diarias.json:9:  "requer": ["cap02"]
+PipaVerse-Unity63/Assets/PipaVerse/Resources/Historia/marcadores.json:16:        "cap02"
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/JogoDiarias.cs:31:            public List<string> requer = new List<string> { "cap02" };
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/JogoMarcadores.cs:47:        /// usava desde 01/12/2026 (a Dona Cida pede "cap02"). Missão de capítulo não existe mais: nunca "feita".
+## G4 arquivos capitulo/prologo/cutscene
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Caixa_Aba_A.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Caixa_Aba_B.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Caixa_Fundo.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Caixa_Lado_A.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Caixa_Lado_B.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Caixa_Lado_C.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Caixa_Lado_D.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Foto_0.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Foto_1.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Foto_2.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Foto_3.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Foto_Equipe.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Papel_Seda_0.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Papel_Seda_1.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Papel_Seda_2.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Papel_Seda_3.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Pipinha_Base.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Pipinha_Dourada.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Caixa_Prologo/Pipinha_Haste.asset
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/carretel_v3.glb
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Caixa_Prologo
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Caixa_Prologo/Foto_Desbotada_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Caixa_Prologo/Papelao_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Caixa_Prologo/Pipinha_Dourada_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Caixa_Prologo/Seda_0_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Caixa_Prologo/Seda_1_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Caixa_Prologo/Seda_2_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Caixa_Prologo/Seda_3_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/carretel_v3
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/carretel_v3/carretel_v3_aba_baixo_jogo_002_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/carretel_v3/carretel_v3_aba_cima_jogo_002_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/carretel_v3/carretel_v3_fita_jogo_002_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/carretel_v3/carretel_v3_linha_jogo_002_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/carretel_v3/carretel_v3_miolo_jogo_002_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/carretel_v3/carretel_v3_ponta_jogo_002_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/Bola_Couro_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/Capa_Caderno_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/Clock_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/Espelho_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/Espiral_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/Lampada_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/LampShade_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/Lapis_Amarelo_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/Material_23_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/material_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/MiniTable_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/Papel_Caderno_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/PH_Madeira_Escura_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/PH_Madeira_Gasta_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/PH_Parede_Amarela_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/PH_Piso_Vermelhao_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/Rodape_Vermelhao_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/steel_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/Teto_Branco_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Comprimido/Quarto_Crianca/wood_compr.mat
+PipaVerse-Unity63/Assets/PipaVerse/Cenario/Prologo/Quarto_Crianca.glb
+## G5 RodaVila DIGO_
+PipaVerse-Unity63/Assets/PipaVerse/Scripts/Avatar/DigoNovoVisual.cs:109:            Debug.Log($"DIGO_NOVO: visual montado sobre {Motor.name} (conjunto {go.GetComponent<DigoRoupaDoDia>()?.Atual}; parado/andar dos NPCs: {andarGenies.Pronto})");

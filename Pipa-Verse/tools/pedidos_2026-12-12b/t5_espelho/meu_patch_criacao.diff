@@ -1,0 +1,44 @@
+--- a/PipaVerse-Unity63/Assets/PipaVerse/Scripts/Demo/CriacaoGenies.cs
++++ b/PipaVerse-Unity63/Assets/PipaVerse/Scripts/Demo/CriacaoGenies.cs
+@@ -656,6 +656,7 @@
+             sl.onValueChanged.AddListener(x =>
+             {
+                 if (Mathf.Abs(x) < 0.06f) x = 0f;   // encaixa no normal
++                ultimaMudancaTraco = Time.unscaledTime;   // T5 (12/12/2026): enquanto o traço muda, a câmera da prévia não se reenquadra
+                 Aplicar(() => m.DefinirAtributo(id, x));
+             });
+             // 16/10/2026 (Eduardo: "nenhum desses controles dá pra mexer e eles não estão modificando nada"): as imagens do
+@@ -1248,7 +1249,7 @@
+                 }
+             }
+             zoom = Mathf.Lerp(zoom, zoomAlvo, Time.unscaledDeltaTime * 6f);
+-            float altura = AlturaPersonagem(raizVisivel);
++            float altura = AlturaVista(raizVisivel);
+             var centro = alvo.position + Vector3.up * Mathf.Lerp(altura * 0.55f, altura * 0.9f, zoom);
+             float dist = Mathf.Lerp(altura * 2.8f, altura * 1.25f, zoom);
+             var dir = Quaternion.Euler(0f, giro, 0f) * (alvo.rotation * Vector3.back);
+@@ -1257,9 +1258,23 @@
+         }
+ 
+         float alturaCache;
++        // T5 (12/12/2026, Eduardo: "ta bugando quando tento arrumar ali ele fica vibrando"): arrastando um traço, a altura das malhas
++        // lida no meio do quadro saía até 7 cm maior (sonda t5: 1,576 → 1,647 m) e a câmera pulava 11 cm de uma vez a cada remedição.
++        // Agora: sem remedir enquanto um traço muda (e 0,3 s depois), e a câmera vai até a altura nova suave, como o zoom.
++        float ultimaMudancaTraco = -10f, alturaVista;
++        int quadroVista = -10;
++        float AlturaVista(Transform r)
++        {
++            float a = AlturaPersonagem(r);
++            if (alturaVista <= 0.3f || Time.frameCount - quadroVista > 1) alturaVista = a;   // prévia acabou de abrir: já no lugar
++            else alturaVista = Mathf.Lerp(alturaVista, a, Time.unscaledDeltaTime * 6f);
++            quadroVista = Time.frameCount;
++            return alturaVista;
++        }
++
+         float AlturaPersonagem(Transform r)
+         {
+-            if (alturaCache > 0.3f && Time.frameCount % 30 != 0) return alturaCache;
++            if (alturaCache > 0.3f && (Time.frameCount % 30 != 0 || Time.unscaledTime - ultimaMudancaTraco < 0.3f)) return alturaCache;
+             // altura pelas malhas do avatar visível (o osso da cabeça nem sempre está disponível)
+             float topo = 0f;
+             bool achou = false;

@@ -1,0 +1,7 @@
+﻿Runtime check: 14/12/2026, Unity Editor Play, scene ReeloCity.
+Script: tools/ue/rs/t6_runtime_stale_cache_codex.cs
+Guards: Application.isPlaying=True; scene=ReeloCity; EstadoDemo.SemGravar=True; EstadoDemo.SemGravarTeste=True.
+Case: equip in memory lapis_07; set cache pipaModeloAplicado=ref:<modelRef>; force active pipa to PipaRealista.PADRAO (quadrada_fina); call AplicarPipaEquipada; restore in-memory equipment values and call apply again.
+Observed: cached=ref:Lote2/Pipa Lápis Pirata Sorridente-P40_07; forcedModel=quadrada_fina; expected=ref:Lote2/Pipa Lápis Pirata Sorridente-P40_07; actual=ref:Lote2/Pipa Lápis Pirata Sorridente-P40_07; recovered=True; gameplay action=none.
+Result: targeted stale-cache case passed in runtime. This is a controlled in-memory check; it does not prove full save/reload flow or visual approval for all 40 kites.
+Save hashes after Play: jogador.json SHA256 373A0545160D0299D3B9CA27E684CCCBB138F821BCCC0080ACC9AF43F6726D8F; jogador.json.bak SHA256 93DC00DB3B155F619E9A9800D76468C212340D1509FA806C8AB5A85E95907AD5.
