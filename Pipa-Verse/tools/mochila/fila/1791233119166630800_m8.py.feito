@@ -1,0 +1,13 @@
+import bpy
+from mathutils.bvhtree import BVHTree
+G = bpy.data.objects["Genies"]; M = bpy.data.objects["Default"]
+GRP = {g.index: g.name for g in M.vertex_groups}
+DONO = [GRP[max(v.groups, key=lambda x: x.weight).group] if v.groups else "" for v in M.data.vertices]
+dg = bpy.context.evaluated_depsgraph_get(); me = M.evaluated_get(dg).to_mesh(); vs = [M.matrix_world @ v.co for v in me.vertices]; fs = [tuple(p.vertices) for p in me.polygons]; M.evaluated_get(dg).to_mesh_clear()
+BR = ("LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand")
+tr = BVHTree.FromPolygons(vs, [f for f in fs if not any(DONO[i].startswith(BR) for i in f)])
+for l in ("Left", "Right"):
+    ob = bpy.data.objects["ALCA_mochila_azul_laranja_" + l]; n = len(ob.data.vertices)
+    for v in ob.data.vertices:
+        w = ob.matrix_world @ v.co; loc, nrm, i, d = tr.find_nearest(w)
+        if (w - loc).dot(nrm) < 0: print(l, "vértice", v.index, "de", n, "anel", v.index // 4, "canto", v.index % 4, "prof mm", round(d * 1000, 1), "z", round(w.z, 3))

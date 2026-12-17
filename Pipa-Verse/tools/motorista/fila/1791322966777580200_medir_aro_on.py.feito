@@ -1,0 +1,18 @@
+import bpy, numpy as np
+from mathutils import Vector
+D = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\motorista"
+bpy.app.driver_namespace["clipes_motorista"] = ["__nenhum__"]
+g = {"__name__": "__x__", "bpy": bpy}; exec(compile(open(D + r"\dirigir_clipes.py", encoding="utf-8").read(), "dc", "exec"), g)
+bpy.app.driver_namespace["clipes_motorista"] = None
+gg = g["g"]; CV, NV, O = gg["CV"], gg["NV"], gg["O"]
+o = bpy.data.objects["Volante_Mercedes_0"]; M = o.matrix_world
+P = np.array([tuple(M @ v.co) for v in o.data.vertices]); c = np.array(CV); n = np.array(NV)
+v = P - c; h = v @ n; pl = v - np.outer(h, n); r = np.linalg.norm(pl, axis=1)
+print("normal", tuple(round(x, 2) for x in NV), "centro", tuple(round(x, 3) for x in CV - O))
+hist = np.histogram(r, bins=24, range=(0, r.max()))
+for cnt, a in zip(hist[0], hist[1]): print(" r %.3f  %d" % (a, cnt))
+ext = r > r.max() - 0.045
+print("aro externo: r %.3f..%.3f  h %.3f..%.3f" % (r[ext].min(), r[ext].max(), h[ext].min(), h[ext].max()))
+# centro do tubo: ajusta círculo (raio médio entre min e max) e tubo = metade da largura
+rc = (r[ext].min() + r[ext].max()) / 2; hc = (h[ext].min() + h[ext].max()) / 2
+print("sugestão raio %.3f tubo radial %.4f tubo normal %.4f desloc normal %.4f" % (rc, (r[ext].max() - r[ext].min()) / 2, (h[ext].max() - h[ext].min()) / 2, hc))

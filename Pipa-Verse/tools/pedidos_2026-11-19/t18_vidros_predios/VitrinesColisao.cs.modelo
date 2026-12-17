@@ -1,0 +1,92 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace PipaVerse.Mundo
+{
+    /// <summary>
+    /// 19/11/2026 (agente T18, vidros dos prédios tremendo): nos 5 prédios antigos do Centro com loja (Predio_Q15_044, Q21_045,
+    /// Q9_013, Q4_015, Q7_024) a parede que ficava 1 cm atrás de cada vitrine foi tirada da malha (era ela que fazia o vidro piscar).
+    /// Medido no Play (tools/pedidos_2026-11-19/t18_vidros_predios, comando "colide"): a pé, de skate e de bike o jogador
+    /// atravessava as vitrines nas bordas (nos 5 prédios, inclusive no Q4_015, cujo colisor nem foi cortado). Aqui cada painel de
+    /// vidro ganha um BoxCollider fino (10 cm, sem renderizador) no plano da parede antiga, logo atrás do vidro, quando a cena do
+    /// prédio carrega (cena de setor Perto_x_y ou a cidade inteira). Os painéis foram medidos na malha do vidro no Play.
+    /// </summary>
+    public static class VitrinesColisao
+    {
+        /// <summary>Um painel contínuo de vidro: centro no mundo, normal para fora (plano XZ), largura e altura (m).</summary>
+        public readonly struct Painel
+        {
+            public readonly string predio; public readonly Vector3 centro; public readonly Vector3 normal; public readonly float largura, altura;
+            public Painel(string predio, float x, float y, float z, float nx, float nz, float largura, float altura)
+            { this.predio = predio; centro = new Vector3(x, y, z); normal = new Vector3(nx, 0f, nz).normalized; this.largura = largura; this.altura = altura; }
+        }
+
+        /// <summary>Espessura da caixa (m), atrás do vidro.</summary>
+        public const float ESPESSURA = 0.10f;
+        /// <summary>Folga entre o vidro e a frente da caixa (m): o plano da parede antiga.</summary>
+        public const float RECUO = 0.01f;
+        /// <summary>Quanto a caixa desce além da base do vidro (peitoril/calçada), para não sobrar fresta embaixo (m).</summary>
+        public const float ABAIXO = 0.6f;
+        const string NOME = "T18_colisor_vitrine";
+
+        static readonly Painel[] PAINEIS =
+        {
+//PAINEIS
+        };
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Iniciar()
+        {
+            SceneManager.sceneLoaded -= Carregou;
+            SceneManager.sceneLoaded += Carregou;
+            for (int i = 0; i < SceneManager.sceneCount; i++) { var s = SceneManager.GetSceneAt(i); if (s.isLoaded) Carregou(s, LoadSceneMode.Additive); }
+        }
+
+        static void Carregou(Scene cena, LoadSceneMode modo)
+        {
+            if (!cena.name.StartsWith("Perto_") && cena.name != "ReeloCity") return;
+            foreach (var raiz in cena.GetRootGameObjects())
+            {
+                string feito = null;
+                foreach (var p in PAINEIS)
+                {
+                    if (p.predio == feito) continue;
+                    var t = Achar(raiz.transform, p.predio, 4);
+                    if (t == null || t.Find(NOME) != null) continue;
+                    Montar(t, p.predio); feito = p.predio;
+                }
+            }
+        }
+
+        /// <summary>Cria os colisores de um prédio (filhos dele: saem com a cena).</summary>
+        public static int Montar(Transform predio, string nome)
+        {
+            var pai = new GameObject(NOME) { layer = predio.gameObject.layer, isStatic = true };
+            pai.transform.SetParent(predio, false);
+            pai.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); pai.transform.localScale = Vector3.one;
+            int n = 0;
+            foreach (var p in PAINEIS)
+            {
+                if (p.predio != nome) continue;
+                var go = new GameObject("vitrine_" + n) { layer = pai.layer, isStatic = true };
+                go.transform.SetParent(pai.transform, true);
+                float alt = p.altura + ABAIXO;
+                var c = p.centro - p.normal * (RECUO + ESPESSURA * 0.5f) + Vector3.down * (ABAIXO * 0.5f);
+                go.transform.SetPositionAndRotation(c, Quaternion.LookRotation(p.normal, Vector3.up));
+                var lossy = go.transform.lossyScale;
+                var bc = go.AddComponent<BoxCollider>();
+                bc.size = new Vector3(p.largura / Mathf.Max(1e-4f, Mathf.Abs(lossy.x)), alt / Mathf.Max(1e-4f, Mathf.Abs(lossy.y)), ESPESSURA / Mathf.Max(1e-4f, Mathf.Abs(lossy.z)));
+                n++;
+            }
+            return n;
+        }
+
+        static Transform Achar(Transform t, string nome, int prof)
+        {
+            if (t.name == nome) return t;
+            if (prof <= 0) return null;
+            for (int i = 0; i < t.childCount; i++) { var r = Achar(t.GetChild(i), nome, prof - 1); if (r != null) return r; }
+            return null;
+        }
+    }
+}

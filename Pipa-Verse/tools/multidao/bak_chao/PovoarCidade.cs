@@ -1,0 +1,363 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Cidade mais viva (05/10/2026, pedido do Eduardo): mais moradores, cães e carros
+    /// estacionados pelos 6 bairros da Reelo City.
+    ///
+    /// Roda logo depois do carregamento da cena (Awake feito, Start ainda não):
+    ///  • carrega o NavMesh dos bairros novos (Resources/NavMeshBairros, gerado por
+    ///    Editor/NavMeshBairros) — o da cena só cobre a Vila;
+    ///  • cria moradores extras como cópias dos pedestres da cena (MoradorInfo), com rota
+    ///    ao longo da calçada. Como o Jogo.Start ainda não rodou, eles entram no laço
+    ///    normal dos moradores (Morador, AndarGenies, avatar Genies "Morador da cidade NN");
+    ///  • estaciona carros (cópias de ModelosCenario/carro_*) junto ao meio-fio, alinhados à rua;
+    ///  • solta mais cães (CaoDeRua) nas calçadas de cada bairro.
+    /// A rua e a calçada são achadas sondando o chão (nome do colisor), sem planta à parte.
+    /// </summary>
+    public static class PovoarCidade
+    {
+        public static bool Ativo = true;
+
+        struct Bairro { public string nome; public Vector3 centro; public Vector2 meia; public int moradores, carros, caes; }
+
+        static readonly Bairro[] Bairros =
+        {
+            new Bairro { nome = "Vila",     centro = new Vector3(0f, 0f, -50f),  meia = new Vector2(150f, 180f), moradores = 6, carros = 10, caes = 0 },
+            new Bairro { nome = "LajeNova", centro = new Vector3(-10f, 0f, 323f), meia = new Vector2(165f, 125f), moradores = 6, carros = 10, caes = 4 },
+            new Bairro { nome = "Arena",    centro = new Vector3(371f, 0f, 49f),  meia = new Vector2(168f, 150f), moradores = 6, carros = 14, caes = 4 },
+            new Bairro { nome = "Centro",   centro = new Vector3(371f, 0f, 371.5f), meia = new Vector2(160f, 157f), moradores = 6, carros = 18, caes = 4 },
+            new Bairro { nome = "Parque",   centro = new Vector3(778f, 0f, 354f), meia = new Vector2(190f, 142f), moradores = 6, carros = 12, caes = 4 },
+            new Bairro { nome = "Praca",    centro = new Vector3(771f, 0f, 40f), meia = new Vector2(184f, 124f), moradores = 6, carros = 12, caes = 4 },
+        };
+
+        // modelos que servem de "motor" das animações dos extras (pedestres com andar)
+        static readonly string[] BasesAdultoM = { "Pedestre apressado", "Malandro da praça" };
+        static readonly string[] BasesAdultoF = { "Moradora alegre", "Passeante da praça" };
+        static readonly string[] BasesCrianca = { "Adolescente do campinho", "Jovem descolado" };
+
+        enum Piso { Nada, Rua, Calcada }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Iniciar()
+        {
+            if (!Ativo || SceneManager.GetActiveScene().name != "ReeloCity") return;
+            var t0 = Time.realtimeSinceStartup;
+            Random.InitState(9173);
+            CarregarNavMesh();
+            var raiz = new GameObject("PovoamentoCidade").transform;
+            int nm = 0, nc = 0, nd = 0, extra = 0;
+            var carrosPostos = new List<Vector3>();
+            foreach (var b in Bairros)
+            {
+                nc += Carros(b, raiz, carrosPostos);
+                nm += Moradores(b, ref extra);
+            }
+            Debug.Log($"[Povoar] {nm} moradores, {nc} carros em {Time.realtimeSinceStartup - t0:F1}s");
+            raiz.gameObject.AddComponent<CaesDosBairros>().raiz = raiz;
+        }
+
+        /// <summary>
+        /// Os cães escolhem destino em AnimaisCidade.pontosRua, que o AnimaisCidade só monta
+        /// no Start dele (e limpa antes): os dos bairros nascem depois disso, e os pontos de
+        /// calçada de cada bairro entram na mesma lista.
+        /// </summary>
+        class CaesDosBairros : MonoBehaviour
+        {
+            public Transform raiz;
+            System.Collections.IEnumerator Start()
+            {
+                float t = 0f;
+                while (AnimaisCidade.pontosRua.Count == 0 && t < 10f) { t += Time.deltaTime; yield return null; }
+                int nd = 0;
+                foreach (var b in Bairros)
+                {
+                    if (b.caes <= 0) continue;
+                    for (int i = 0; i < 120; i++)
+                        if (Sortear(b, Piso.Calcada, out var hit, 4) && NavMesh.SamplePosition(hit.point, out var nh, 1.2f, NavMesh.AllAreas))
+                            AnimaisCidade.pontosRua.Add(nh.position);
+                    nd += Caes(b, raiz);
+                }
+                Debug.Log($"[Povoar] {nd} cães nos bairros, {AnimaisCidade.pontosRua.Count} pontos de rua");
+            }
+        }
+
+        // ------------------------------------------------------------ chão
+        static Piso Sondar(Vector3 xz, out RaycastHit hit)
+        {
+            if (!Physics.Raycast(new Vector3(xz.x, 250f, xz.z), Vector3.down, out hit, 400f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore))
+                return Piso.Nada;
+            var n = hit.collider.name.ToLowerInvariant();
+            if (n.Contains("arvore") || n.Contains("tracejado")) return Piso.Nada;
+            if (n.Contains("calc") || n.Contains("passeio") || n.Contains("alameda")) return Piso.Calcada;
+            if (n.StartsWith("rua") || n.Contains("asfalt") || n.Contains("avenida") || n.Contains("estrada")) return Piso.Rua;
+            return Piso.Nada;
+        }
+
+        static Piso Tipo(Vector3 p) => Sondar(p, out _);
+
+        /// <summary>Quantos metros dá para andar a partir de p na direção d sem sair do piso.</summary>
+        static float Corrida(Vector3 p, Vector3 d, Piso piso, float max, float passo = 1f)
+        {
+            float s = 0f;
+            while (s < max && Tipo(p + d * (s + passo)) == piso) s += passo;
+            return s;
+        }
+
+        /// <summary>Direção em que o piso é mais comprido (eixo da rua/calçada) e o quanto dá para cada lado.</summary>
+        static Vector3 Eixo(Vector3 p, Piso piso, float max, out float frente, out float tras)
+        {
+            Vector3 melhor = Vector3.forward; frente = tras = 0f; float total = -1f;
+            for (int k = 0; k < 12; k++)
+            {
+                float a = k * 15f * Mathf.Deg2Rad;
+                var d = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                float f = Corrida(p, d, piso, max), t = Corrida(p, -d, piso, max);
+                if (f + t > total) { total = f + t; melhor = d; frente = f; tras = t; }
+            }
+            return melhor;
+        }
+
+        static bool Sortear(Bairro b, Piso piso, out RaycastHit hit, int tentativas = 60)
+        {
+            for (int i = 0; i < tentativas; i++)
+            {
+                var q = b.centro + new Vector3(Random.Range(-b.meia.x, b.meia.x), 0f, Random.Range(-b.meia.y, b.meia.y));
+                if (Sondar(q, out hit) == piso) return true;
+            }
+            hit = default;
+            return false;
+        }
+
+        // ------------------------------------------------------------ navmesh
+        static void CarregarNavMesh()
+        {
+            foreach (var d in Resources.LoadAll<NavMeshData>("NavMeshBairros"))
+                NavMesh.AddNavMeshData(d);
+        }
+
+        // ------------------------------------------------------------ carros
+        struct ModeloCarro { public GameObject prefab; public float comprimento, largura; public bool grande; public Quaternion paraZ; }
+        static ModeloCarro[] modelosCarro;
+
+        /// <summary>
+        /// Prefabs normalizados dos modelos originais (Editor/PrefabsCarros). Não copia os
+        /// carros da cena: lá a malha está combinada pelo static batching e a cópia se desmonta.
+        /// </summary>
+        static void CarregarCarros()
+        {
+            var l = new List<ModeloCarro>();
+            foreach (var pf in Resources.LoadAll<GameObject>("Povoamento/Carros"))
+            {
+                var tmp = Object.Instantiate(pf);
+                var b = new Bounds(tmp.transform.position, Vector3.zero); bool primeiro = true;
+                foreach (var r in tmp.GetComponentsInChildren<Renderer>()) { if (primeiro) { b = r.bounds; primeiro = false; } else b.Encapsulate(r.bounds); }
+                Object.Destroy(tmp);
+                bool aoLongoDeX = b.size.x > b.size.z;
+                l.Add(new ModeloCarro
+                {
+                    prefab = pf,
+                    comprimento = Mathf.Max(b.size.x, b.size.z),
+                    largura = Mathf.Min(b.size.x, b.size.z),
+                    grande = pf.name.Contains("onibus") || pf.name.Contains("caminhao"),
+                    paraZ = aoLongoDeX ? Quaternion.Euler(0f, -90f, 0f) : Quaternion.identity,
+                });
+            }
+            modelosCarro = l.ToArray();
+        }
+
+        /// <summary>As quatro rodas no asfalto e na mesma altura (sem calçada, grama ou degrau).</summary>
+        static bool RodasNoAsfalto(Vector3 centro, Vector3 frente, Vector3 lado, float meioCompr, float meiaLarg, out float alturaChao)
+        {
+            alturaChao = 0f;
+            float min = float.MaxValue, max = float.MinValue;
+            foreach (var sf in new[] { 1f, -1f })
+                foreach (var sl in new[] { 1f, -1f })
+                {
+                    var q = centro + frente * (meioCompr * 0.85f * sf) + lado * (meiaLarg * 0.9f * sl);
+                    if (Sondar(q, out var h) != Piso.Rua) return false;
+                    min = Mathf.Min(min, h.point.y); max = Mathf.Max(max, h.point.y);
+                }
+            if (Sondar(centro, out var hc) != Piso.Rua) return false;
+            min = Mathf.Min(min, hc.point.y); max = Mathf.Max(max, hc.point.y);
+            alturaChao = hc.point.y;
+            return max - min < 0.12f;
+        }
+
+        static int Carros(Bairro b, Transform raiz, List<Vector3> postos)
+        {
+            if (modelosCarro == null) CarregarCarros();
+            if (modelosCarro.Length == 0) return 0;
+            int n = 0;
+            for (int tent = 0; tent < b.carros * 15 && n < b.carros; tent++)
+            {
+                if (!Sortear(b, Piso.Rua, out var hit, 8)) continue;
+                var p = hit.point;
+                var d = Eixo(p, Piso.Rua, 20f, out var fr, out var tr);
+                if (fr + tr < 14f) continue;                         // cruzamento ou pedaço curto
+                var lado = Vector3.Cross(Vector3.up, d) * (Random.value < 0.5f ? 1f : -1f);
+                float borda = Corrida(p, lado, Piso.Rua, 14f, 0.25f);
+                float outra = Corrida(p, -lado, Piso.Rua, 14f, 0.25f);
+                if (borda + outra < 6.5f) continue;                  // rua estreita: não estaciona
+                // ônibus e caminhão bem menos
+                ModeloCarro m;
+                var pequenos = System.Array.FindAll(modelosCarro, x => !x.grande);
+                var grandes = System.Array.FindAll(modelosCarro, x => x.grande);
+                m = grandes.Length > 0 && Random.value < 0.1f ? grandes[Random.Range(0, grandes.Length)] : pequenos[Random.Range(0, pequenos.Length)];
+                var pos = p + lado * (borda - 0.35f - m.largura / 2f); // a 35 cm do meio-fio
+                pos.y = p.y;
+                if (!RodasNoAsfalto(pos, d, lado, m.comprimento / 2f, m.largura / 2f, out var yChao)) continue;
+                bool perto = false;
+                float folga = m.comprimento + 2.5f;
+                foreach (var q in postos) if ((q - pos).sqrMagnitude < folga * folga) { perto = true; break; }
+                if (perto) continue;
+                var rot = Quaternion.LookRotation(d * (Random.value < 0.5f ? 1f : -1f));
+                pos.y = yChao;
+                if (Physics.CheckBox(pos + Vector3.up * 1.0f, new Vector3(m.largura / 2f, 0.6f, m.comprimento / 2f), rot, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) continue;
+                var c = Object.Instantiate(m.prefab, raiz);
+                c.name = "carro_" + b.nome + "_" + n;
+                c.transform.SetPositionAndRotation(pos, rot * m.paraZ);
+                postos.Add(pos);
+                n++;
+            }
+            return n;
+        }
+
+        // ------------------------------------------------------------ moradores
+        static Dictionary<string, MoradorInfo> bases;
+
+        static MoradorInfo Base(string nome)
+        {
+            if (bases == null)
+            {
+                bases = new Dictionary<string, MoradorInfo>();
+                foreach (var m in Object.FindObjectsByType<MoradorInfo>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                    if (!bases.ContainsKey(m.name)) bases[m.name] = m;
+            }
+            return bases.TryGetValue(nome, out var x) ? x : null;
+        }
+
+        // voltas de quarteirão pela calçada (tools/malha/rotas_pedestres.py): quem anda dá a volta no quarteirão em vez de ir e
+        // voltar entre 2 pontos (07/10/2026, Eduardo: "coisas coerentes com a cena, não vagar aleatoriamente")
+        [System.Serializable] class RotaJ { public float[][] p; public float L; }
+        static List<Vector2[]> voltas;
+        static List<Vector3> VoltaPerto(Vector3 p, float max)
+        {
+            if (voltas == null)
+            {
+                voltas = new List<Vector2[]>();
+                var ta = Resources.Load<TextAsset>("Pedestres/rotas_calcada");
+                if (ta != null)
+                    foreach (var r in Newtonsoft.Json.JsonConvert.DeserializeObject<RotaJ[]>(ta.text))
+                        voltas.Add(r.p.Select(q => new Vector2(q[0], q[1])).ToArray());
+            }
+            Vector2[] melhor = null; int im = 0; float dm = max * max; var q2 = new Vector2(p.x, p.z);
+            foreach (var v in voltas) for (int i = 0; i < v.Length; i++) { float d = (v[i] - q2).sqrMagnitude; if (d < dm) { dm = d; melhor = v; im = i; } }
+            if (melhor == null) return null;
+            bool volta = Random.value < 0.5f; var rota = new List<Vector3>(melhor.Length);
+            for (int k = 0; k < melhor.Length; k++) { int i = volta ? (im - k + melhor.Length * 2) % melhor.Length : (im + k) % melhor.Length; rota.Add(new Vector3(melhor[i].x, p.y, melhor[i].y)); }
+            return rota;
+        }
+
+        static int Moradores(Bairro b, ref int extra)
+        {
+            int n = 0;
+#if GENIES_SDK
+            var specs = Avatares.NpcsGenies.Extras;
+#endif
+            for (int k = 0; k < b.moradores && extra < Avatares.NpcsGenies.QtdExtras; k++)
+            {
+                if (!Sortear(b, Piso.Calcada, out var hit)) continue;
+                var p = hit.point;
+                var d = Eixo(p, Piso.Calcada, 25f, out var fr, out var tr);
+                string nome = Avatares.NpcsGenies.NomeExtra(extra);
+                bool crianca = false, mulher = false;
+#if GENIES_SDK
+                var sp = specs[extra];
+                crianca = sp.altura < 1.5f; mulher = sp.genero == Genies.Sdk.GenderType.Female;
+#endif
+                var lista = crianca ? BasesCrianca : mulher ? BasesAdultoF : BasesAdultoM;
+                MoradorInfo modelo = null;
+                foreach (var nb in lista) { modelo = Base(nb); if (modelo != null) break; }
+                if (modelo == null) modelo = Base("Pedestre apressado");
+                if (modelo == null) break;
+                extra++;
+                var go = Object.Instantiate(modelo.gameObject, modelo.transform.parent);
+                go.name = nome;
+                go.transform.SetPositionAndRotation(p, Quaternion.LookRotation(d));
+                var info = go.GetComponent<MoradorInfo>();
+                info.props = new List<string>();
+                info.rota = new List<Vector3>();
+                var volta = Random.value < 0.75f ? VoltaPerto(p, 8f) : null;
+                bool anda = volta != null || (fr + tr >= 10f && Random.value < 0.6f);
+                if (volta != null)
+                {
+                    info.kind = "pedestre";
+                    info.andar = "andar";
+                    info.espera = "espera";
+                    info.velocidade = Random.Range(0.95f, 1.4f) * (crianca ? 1.1f : 1f);    // passo de quem passeia (≈ 1,2 m/s)
+                    if (Physics.Raycast(volta[0] + Vector3.up * 30f, Vector3.down, out var hv, 60f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) volta[0] = hv.point;
+                    go.transform.SetPositionAndRotation(volta[0], Quaternion.LookRotation(new Vector3(volta[1].x - volta[0].x, 0f, volta[1].z - volta[0].z)));
+                    info.rota = volta;
+                }
+                else if (anda)
+                {
+                    info.kind = "pedestre";
+                    info.andar = "andar";
+                    info.espera = "espera";
+                    info.velocidade = Random.Range(0.85f, 1.35f) * (crianca ? 1.1f : 1f);
+                    float a = Mathf.Min(fr, Random.Range(6f, 22f)), t = Mathf.Min(tr, Random.Range(6f, 22f));
+                    info.rota.Add(p + d * a);
+                    info.rota.Add(p - d * t);
+                }
+                else
+                {
+                    info.kind = "parado";
+                    info.espera = "espera"; // as cópias só têm os clipes assados do modelo de origem
+                }
+                n++;
+            }
+            return n;
+        }
+
+        // ------------------------------------------------------------ cães
+        static readonly AnimaisCidade.Raca[] Racas =
+        {
+            new AnimaisCidade.Raca { nome = "cur",            escMin = 1.00f, escMax = 1.20f, vAndar = 0.11f, vTrote = 0.37f,  vCorrer = 0.38f },
+            new AnimaisCidade.Raca { nome = "germanshepherd", escMin = 0.92f, escMax = 1.05f, vAndar = 0.37f, vTrote = 0.735f, vCorrer = 0.96f },
+            new AnimaisCidade.Raca { nome = "pug",            escMin = 0.92f, escMax = 1.05f, vAndar = 0.16f, vTrote = 0.46f,  vCorrer = 0.77f },
+            new AnimaisCidade.Raca { nome = "chihuahua",      escMin = 0.95f, escMax = 1.10f, vAndar = 0.13f, vTrote = 0.34f,  vCorrer = 0.38f },
+            new AnimaisCidade.Raca { nome = "corgi",          escMin = 0.95f, escMax = 1.05f, vAndar = 0.17f, vTrote = 0.49f,  vCorrer = 0.84f },
+        };
+
+        static int Caes(Bairro b, Transform raiz)
+        {
+            int n = 0;
+            for (int k = 0; k < b.caes; k++)
+            {
+                if (!Sortear(b, Piso.Calcada, out var hit)) continue;
+                if (!NavMesh.SamplePosition(hit.point, out var nh, 1.2f, NavMesh.AllAreas)) continue;
+                var r = Racas[Random.Range(0, Racas.Length)];
+                var pf = Resources.Load<GameObject>("Animais/Caes/" + r.nome);
+                if (pf == null) continue;
+                var go = new GameObject($"Cao_{b.nome}_{r.nome}_{k}");
+                go.transform.SetParent(raiz);
+                go.transform.SetPositionAndRotation(nh.position, Quaternion.Euler(0, Random.Range(0f, 360f), 0));
+                var visual = Object.Instantiate(pf, go.transform);
+                visual.name = "visual";
+                float esc = Random.Range(r.escMin, r.escMax);
+                go.transform.localScale = Vector3.one * esc;
+                var cao = go.AddComponent<CaoDeRua>();
+                cao.Configurar(r, esc, visual.GetComponent<Animator>());
+                AnimaisCidade.caes.Add(cao);
+                n++;
+            }
+            return n;
+        }
+    }
+}

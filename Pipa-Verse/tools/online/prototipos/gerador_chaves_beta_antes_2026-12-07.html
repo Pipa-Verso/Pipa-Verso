@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipa Verso · Gerador de chaves do beta (protótipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --tinta:#26253a;--papel:#fffaf0;--creme:#ffeab1;--laranja:#ff9d45;--laranja-forte:#ff7a1a;
+  --amarelo:#ffd95f;--verde:#63cf79;--vermelho:#ef6666;--mudo:#646074;--rotulo:#7d7688;
+  --noite:#2a1758;--noite-funda:#1a0f3a;--violeta:#5b34c9;
+  --f-titulo:"Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;
+  --f-texto:Nunito,"Segoe UI",system-ui,sans-serif;
+  --borda:3px solid var(--tinta);--sombra:4px 4px 0 var(--tinta);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--f-texto);color:var(--tinta);background:var(--papel);
+  background-image:radial-gradient(circle at 1px 1px,#f1e3c4 1px,transparent 0);background-size:22px 22px}
+.faixa{background:var(--amarelo);border-bottom:var(--borda);padding:8px 16px;text-align:center;font-weight:800;font-size:14px}
+header{background:linear-gradient(135deg,var(--noite-funda),var(--noite) 60%,var(--violeta));color:#fff;padding:22px 28px;
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;border-bottom:var(--borda)}
+header h1{font-family:var(--f-titulo);font-weight:400;font-size:30px;margin:0;letter-spacing:.5px}
+header h1 small{display:block;font-family:var(--f-texto);font-size:14px;font-weight:600;opacity:.8;letter-spacing:0}
+.marca{width:52px;height:52px;border-radius:14px;background:var(--laranja);border:var(--borda);display:grid;place-items:center;font-size:28px;box-shadow:var(--sombra)}
+.estado{margin-left:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pilula{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;font-weight:800;border:var(--borda);background:#fff;color:var(--tinta)}
+.pilula .ponto{width:12px;height:12px;border-radius:50%;background:var(--verde);border:2px solid var(--tinta)}
+.pilula.fechado .ponto{background:var(--vermelho)}
+main{max-width:1160px;margin:0 auto;padding:26px 20px 60px;display:grid;gap:22px;grid-template-columns:380px 1fr}
+@media (max-width:980px){main{grid-template-columns:1fr}}
+.cartao{background:#fff;border:var(--borda);border-radius:18px;box-shadow:var(--sombra);padding:20px}
+.cartao h2{font-family:var(--f-titulo);font-weight:400;font-size:22px;margin:0 0 4px}
+.cartao p.sub{margin:0 0 16px;color:var(--mudo);font-size:14px}
+label{display:block;font-weight:800;font-size:13px;color:var(--rotulo);text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px}
+input,select{width:100%;font:inherit;font-weight:700;padding:11px 12px;border:var(--borda);border-radius:12px;background:var(--papel);color:var(--tinta)}
+input:focus,select:focus{outline:3px solid var(--laranja);outline-offset:1px}
+.dica-campo{font-size:12px;color:var(--mudo);margin-top:5px}
+.erro-campo{font-size:12px;color:var(--vermelho);font-weight:800;margin-top:5px;min-height:15px}
+.linha{display:flex;gap:10px}
+.linha>*{flex:1}
+.rapidos{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.rapidos button{flex:1;padding:6px 0;font-size:13px}
+button{font:inherit;font-weight:800;cursor:pointer;border:var(--borda);border-radius:12px;padding:11px 16px;background:#fff;color:var(--tinta);
+  box-shadow:3px 3px 0 var(--tinta);transition:transform .08s,box-shadow .08s}
+button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--tinta)}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--tinta)}
+button.principal{background:var(--laranja);width:100%;font-family:var(--f-titulo);font-weight:400;font-size:20px;margin-top:16px;padding:13px}
+button.principal:hover{background:var(--laranja-forte)}
+button.perigo{background:var(--vermelho);color:#fff}
+button.verde{background:var(--verde)}
+button.mini{padding:5px 10px;font-size:12px;border-width:2px;box-shadow:2px 2px 0 var(--tinta);border-radius:9px}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.coluna{display:grid;gap:22px;align-content:start}
+/* resultado */
+.resultado{border:3px dashed var(--laranja-forte);background:#fff6e6;border-radius:16px;padding:16px;margin-top:18px}
+.resultado h3{margin:0 0 4px;font-family:var(--f-titulo);font-weight:400;font-size:19px}
+.aviso{display:flex;gap:10px;background:var(--creme);border:2px solid var(--tinta);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;margin:10px 0}
+.codigos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:260px;overflow:auto;padding:2px}
+.codigo{font-family:"Cascadia Mono",Consolas,monospace;font-weight:700;font-size:15px;background:#fff;border:2px solid var(--tinta);border-radius:10px;
+  padding:8px 10px;cursor:pointer;text-align:center;letter-spacing:.5px}
+.codigo:hover{background:var(--amarelo)}
+.codigo.copiado{background:var(--verde)}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+/* números */
+.numeros{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:640px){.numeros{grid-template-columns:repeat(2,1fr)}}
+.numero{border:var(--borda);border-radius:14px;padding:12px 14px;background:var(--papel)}
+.numero b{display:block;font-family:var(--f-titulo);font-weight:400;font-size:30px;line-height:1}
+.numero span{font-size:12px;font-weight:800;color:var(--rotulo);text-transform:uppercase;letter-spacing:.5px}
+.numero.livre{background:#eaf9ee}.numero.usado{background:#fff1d9}.numero.revogado{background:#fde7e7}
+/* lotes */
+.lotes{display:grid;gap:10px;margin-top:4px}
+.lote{display:grid;grid-template-columns:150px 1fr auto;gap:12px;align-items:center;border:2px solid var(--tinta);border-radius:12px;padding:10px 12px;cursor:pointer;background:#fff}
+.lote:hover,.lote.ativo{background:var(--creme)}
+.lote .nome{font-weight:800}
+.lote .nome small{display:block;font-weight:600;color:var(--mudo);font-size:12px}
+.barra{height:14px;border:2px solid var(--tinta);border-radius:99px;overflow:hidden;display:flex;background:#eaf9ee}
+.barra i{display:block;height:100%}
+.barra .u{background:var(--laranja)}.barra .r{background:var(--vermelho)}
+.lote .conta{font-size:13px;font-weight:700;color:var(--mudo);white-space:nowrap}
+/* tabela */
+.filtros{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.filtros input{flex:2;min-width:180px}.filtros select{flex:1;min-width:130px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--rotulo);padding:8px 10px;border-bottom:3px solid var(--tinta)}
+td{padding:9px 10px;border-bottom:1px solid #eadfc8;vertical-align:middle}
+tr:hover td{background:#fffaf0}
+.mono{font-family:"Cascadia Mono",Consolas,monospace;font-weight:700}
+.selo{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800;border:2px solid var(--tinta)}
+.selo.livre{background:#d8f5df}.selo.usado{background:var(--amarelo)}.selo.revogado{background:var(--vermelho);color:#fff}
+.vazio{text-align:center;color:var(--mudo);padding:26px;font-weight:700}
+.tabela-caixa{max-height:430px;overflow:auto;border:2px solid var(--tinta);border-radius:12px}
+.tabela-caixa th{position:sticky;top:0;background:#fff}
+/* janela de confirmação (sem alert do navegador) */
+.fundo{position:fixed;inset:0;background:rgba(26,15,58,.55);display:none;place-items:center;z-index:10;padding:16px}
+.fundo.aberto{display:grid}
+.janela{background:#fff;border:var(--borda);border-radius:18px;box-shadow:6px 6px 0 var(--tinta);max-width:430px;width:100%;padding:22px}
+.janela h3{font-family:var(--f-titulo);font-weight:400;font-size:22px;margin:0 0 8px}
+.janela p{margin:0 0 16px;color:var(--mudo)}
+.janela .acoes{justify-content:flex-end}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--tinta);color:#fff;padding:12px 18px;border-radius:12px;
+  font-weight:800;transition:transform .25s;z-index:20}
+.toast.ver{transform:translateX(-50%) translateY(0)}
+.versao{display:flex;gap:8px;align-items:center}
+.versao input{width:110px;padding:7px 10px;font-size:14px;border-width:2px}
+.versao button{padding:7px 12px}
+</style>
+</head>
+<body>
+
+<div class="faixa">PROTÓTIPO para aprovação: os dados são de exemplo e esta página ainda não fala com o servidor.</div>
+
+<header>
+  <div class="marca">🪁</div>
+  <h1>Gerador de chaves do beta<small>Pipa Verso · painel do administrador</small></h1>
+  <div class="estado">
+    <span class="pilula" id="pilulaBeta"><span class="ponto"></span><span id="textoBeta">Beta ABERTO</span></span>
+    <button id="botaoAbrirFechar" class="perigo">Fechar o beta</button>
+    <div class="versao pilula" title="Versão mínima do jogo que o launcher exige">
+      Versão mínima
+      <input id="versaoMinima" placeholder="qualquer" value="0.9.0">
+      <button class="mini" id="salvarVersao">Salvar</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="coluna">
+    <section class="cartao">
+      <h2>Gerar chaves</h2>
+      <p class="sub">Cada chave libera o beta para <b>uma</b> conta, no formato <span class="mono">PV-XXXX-XXXX</span>.</p>
+
+      <label for="quantidade">Quantidade</label>
+      <input id="quantidade" type="number" min="1" max="500" value="20">
+      <div class="rapidos">
+        <button class="mini" data-q="1">1</button><button class="mini" data-q="10">10</button>
+        <button class="mini" data-q="50">50</button><button class="mini" data-q="100">100</button><button class="mini" data-q="500">500</button>
+      </div>
+      <div class="erro-campo" id="erroQuantidade"></div>
+
+      <label for="lote">Lote (para saber de onde veio cada chave)</label>
+      <input id="lote" placeholder="ex.: youtubers, sorteio-dez, amigos" value="sorteio-dez" list="lotesExistentes">
+      <datalist id="lotesExistentes"></datalist>
+      <div class="dica-campo">Letras minúsculas, números, - e _ (até 32).</div>
+      <div class="erro-campo" id="erroLote"></div>
+
+      <button class="principal" id="gerar">Gerar chaves</button>
+
+      <div class="resultado" id="resultado" hidden>
+        <h3 id="tituloResultado"></h3>
+        <div class="aviso">🔒 <span>As chaves completas só aparecem <b>agora</b>. O servidor guarda só uma impressão digital delas (não dá para ver de novo). Baixe ou copie antes de fechar.</span></div>
+        <div class="codigos" id="listaNovos"></div>
+        <div class="acoes">
+          <button class="verde" id="copiarTodos">Copiar todas</button>
+          <button id="baixarCsv">Baixar planilha (CSV)</button>
+          <button id="fecharResultado">Já guardei</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="cartao">
+      <h2>Tirar o acesso</h2>
+      <p class="sub">Pela chave ou pelo e-mail da conta. A pessoa perde o beta na hora e não pode usar outra chave.</p>
+      <label for="revogarAlvo">Chave ou e-mail</label>
+      <input id="revogarAlvo" placeholder="PV-7KQ2-M9XA ou nome@email.com">
+      <div class="erro-campo" id="erroRevogar"></div>
+      <button class="perigo" id="revogar" style="width:100%;margin-top:6px">Tirar o acesso</button>
+    </section>
+  </div>
+
+  <div class="coluna">
+    <section class="cartao">
+      <h2>Resumo</h2>
+      <p class="sub">Todas as chaves já geradas.</p>
+      <div class="numeros">
+        <div class="numero"><b id="nTotal">0</b><span>Geradas</span></div>
+        <div class="numero livre"><b id="nLivre">0</b><span>Livres</span></div>
+        <div class="numero usado"><b id="nUsado">0</b><span>Usadas</span></div>
+        <div class="numero revogado"><b id="nRevogado">0</b><span>Revogadas</span></div>
+      </div>
+    </section>
+
+    <section class="cartao">
+      <h2>Lotes</h2>
+      <p class="sub">Clique num lote para ver só as chaves dele. Laranja = usadas, vermelho = revogadas, verde = livres.</p>
+      <div class="lotes" id="lotes"></div>
+    </section>
+
+    <section class="cartao">
+      <h2>Chaves</h2>
+      <p class="sub">Por segurança, a lista mostra só os 4 últimos caracteres de cada chave.</p>
+      <div class="filtros">
+        <input id="busca" placeholder="Buscar pelo final da chave ou pelo e-mail">
+        <select id="filtroLote"><option value="">Todos os lotes</option></select>
+        <select id="filtroSituacao">
+          <option value="">Todas</option><option value="livre">Livres</option>
+          <option value="usado">Usadas</option><option value="revogado">Revogadas</option>
+        </select>
+      </div>
+      <div class="tabela-caixa">
+        <table>
+          <thead><tr><th>Chave</th><th>Lote</th><th>Gerada em</th><th>Situação</th><th>Usada por</th><th>Quando</th><th></th></tr></thead>
+          <tbody id="corpoTabela"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="fundo" id="fundo">
+  <div class="janela">
+    <h3 id="jTitulo"></h3>
+    <p id="jTexto"></p>
+    <div class="acoes">
+      <button id="jCancelar">Cancelar</button>
+      <button class="perigo" id="jConfirmar">Confirmar</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Mesmo formato do servidor (tools/online/CONTRATO_BETA.md): PV-XXXX-XXXX, alfabeto de 31 sem 0 O 1 I L.
+const ALFABETO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const $ = id => document.getElementById(id);
+let beta = { aberto: true, versao: "0.9.0" };
+let chaves = [];          // {dica, lote, criado, usadoPor, usadoEm, revogado}
+let ultimoLote = null;    // {lote, codigos, quando}
+let loteSelecionado = "";
+
+function sortearCodigo() {
+  const n = new Uint32Array(8); crypto.getRandomValues(n);
+  let s = ""; for (let i = 0; i < 8; i++) s += ALFABETO[n[i] % ALFABETO.length];
+  return "PV-" + s.slice(0, 4) + "-" + s.slice(4);
+}
+function dataBR(t) { return t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"; }
+function esconderEmail(e) { if (!e) return "—"; const [u, d] = e.split("@"); return u.slice(0, 2) + "•••@" + d; }
+function aviso(t) { const el = $("toast"); el.textContent = t; el.classList.add("ver"); clearTimeout(aviso.t); aviso.t = setTimeout(() => el.classList.remove("ver"), 2200); }
+function situacao(c) { return c.revogado ? "revogado" : c.usadoPor ? "usado" : "livre"; }
+function confirmar(titulo, texto, rotulo, acao) {
+  $("jTitulo").textContent = titulo; $("jTexto").textContent = texto; $("jConfirmar").textContent = rotulo;
+  $("fundo").classList.add("aberto");
+  $("jConfirmar").onclick = () => { $("fundo").classList.remove("aberto"); acao(); };
+}
+$("jCancelar").onclick = () => $("fundo").classList.remove("aberto");
+
+// ---------- dados de exemplo ----------
+(function exemplo() {
+  const agora = Date.now(), dia = 864e5;
+  const nomes = ["lucas.silva", "bia.santos", "joao.pedro", "mari.costa", "gui.oliveira", "ana.souza", "rafa.lima", "duda.alves", "caio.rocha", "leti.melo"];
+  const lotes = [["amigos", 15, 13, 1, 9], ["youtubers", 30, 18, 2, 5], ["sorteio-nov", 120, 64, 3, 3]];
+  let k = 0;
+  for (const [lote, total, usados, revog, diasAtras] of lotes) {
+    for (let i = 0; i < total; i++) {
+      const c = { dica: sortearCodigo().slice(-4), lote, criado: agora - diasAtras * dia };
+      if (i < usados) { c.usadoPor = nomes[k++ % nomes.length] + (k > 9 ? k : "") + "@gmail.com"; c.usadoEm = c.criado + (i + 1) * 36e5; }
+      if (i >= total - revog) { c.revogado = true; }
+      chaves.push(c);
+    }
+  }
+})();
+
+// ---------- gerar ----------
+document.querySelectorAll(".rapidos button").forEach(b => b.onclick = () => { $("quantidade").value = b.dataset.q; validar(); });
+function validar() {
+  const q = +$("quantidade").value, lote = $("lote").value.trim();
+  const eq = !(Number.isInteger(q) && q >= 1 && q <= 500) ? "De 1 a 500 chaves por vez." : "";
+  const el = !/^[a-z0-9][a-z0-9_\-]{0,31}$/.test(lote) ? "Use só letras minúsculas, números, - e _ (sem espaço nem acento)." : "";
+  $("erroQuantidade").textContent = eq; $("erroLote").textContent = el;
+  $("gerar").disabled = !!(eq || el);
+  return !(eq || el);
+}
+$("quantidade").oninput = validar; $("lote").oninput = validar;
+$("gerar").onclick = () => {
+  if (!validar()) return;
+  const q = +$("quantidade").value, lote = $("lote").value.trim(), quando = Date.now();
+  const usados = new Set(), codigos = [];
+  while (codigos.length < q) { const c = sortearCodigo(); if (!usados.has(c)) { usados.add(c); codigos.push(c); } }
+  codigos.forEach(c => chaves.unshift({ dica: c.slice(-4), lote, criado: quando }));
+  ultimoLote = { lote, codigos, quando };
+  $("tituloResultado").textContent = q + (q === 1 ? " chave nova" : " chaves novas") + " no lote " + lote;
+  $("listaNovos").innerHTML = codigos.map(c => `<div class="codigo" title="Clique para copiar">${c}</div>`).join("");
+  $("listaNovos").querySelectorAll(".codigo").forEach(el => el.onclick = () => {
+    navigator.clipboard.writeText(el.textContent); el.classList.add("copiado"); aviso("Copiada: " + el.textContent);
+  });
+  $("resultado").hidden = false;
+  desenhar();
+  aviso("Chaves geradas!");
+};
+$("copiarTodos").onclick = () => { navigator.clipboard.writeText(ultimoLote.codigos.join("\n")); aviso(ultimoLote.codigos.length + " chaves copiadas"); };
+$("baixarCsv").onclick = () => {
+  const q = new Date(ultimoLote.quando).toISOString();
+  const csv = "codigo,lote,gerado_em\n" + ultimoLote.codigos.map(c => `${c},${ultimoLote.lote},${q}`).join("\n") + "\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "beta_" + ultimoLote.lote + ".csv"; a.click();
+};
+$("fecharResultado").onclick = () => confirmar("Já guardou as chaves?", "Depois de fechar, as chaves completas não aparecem de novo. Só os 4 últimos caracteres.", "Sim, guardei", () => { $("resultado").hidden = true; ultimoLote = null; });
+
+// ---------- revogar ----------
+function revogarPor(alvo) {
+  alvo = alvo.trim();
+  if (!alvo) { $("erroRevogar").textContent = "Digite uma chave ou um e-mail."; return; }
+  let achadas;
+  if (alvo.includes("@")) achadas = chaves.filter(c => c.usadoPor && c.usadoPor.toLowerCase() === alvo.toLowerCase());
+  else {
+    const limpo = alvo.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^PV/, "");
+    if (limpo.length !== 8) { $("erroRevogar").textContent = "A chave tem 8 caracteres depois do PV (ex.: PV-7KQ2-M9XA)."; return; }
+    achadas = chaves.filter(c => c.dica === limpo.slice(-4));   // no servidor a busca é pela chave inteira
+  }
+  achadas = achadas.filter(c => !c.revogado);
+  if (!achadas.length) { $("erroRevogar").textContent = "Nenhuma chave ativa encontrada."; return; }
+  $("erroRevogar").textContent = "";
+  const c = achadas[0];
+  confirmar("Tirar o acesso?",
+    `Chave …${c.dica} (lote ${c.lote})` + (c.usadoPor ? `, usada por ${c.usadoPor}. A conta sai do beta na hora.` : `. Ninguém usou ainda; ela deixa de funcionar.`),
+    "Tirar o acesso", () => { c.revogado = true; desenhar(); $("revogarAlvo").value = ""; aviso("Acesso retirado"); });
+}
+$("revogar").onclick = () => revogarPor($("revogarAlvo").value);
+
+// ---------- abrir/fechar e versão ----------
+$("botaoAbrirFechar").onclick = () => {
+  if (beta.aberto) confirmar("Fechar o beta para todos?", "Ninguém entra no jogo até você abrir de novo. As chaves e as contas continuam guardadas.", "Fechar o beta", () => { beta.aberto = false; desenharEstado(); aviso("Beta fechado"); });
+  else { beta.aberto = true; desenharEstado(); aviso("Beta aberto"); }
+};
+$("salvarVersao").onclick = () => {
+  const v = $("versaoMinima").value.trim();
+  if (v && !/^\d+\.\d+\.\d+$/.test(v)) { aviso("Use o formato 1.2.3 (ou deixe vazio)"); return; }
+  beta.versao = v; aviso(v ? "Launcher vai exigir a versão " + v : "Qualquer versão entra");
+};
+function desenharEstado() {
+  $("pilulaBeta").classList.toggle("fechado", !beta.aberto);
+  $("textoBeta").textContent = beta.aberto ? "Beta ABERTO" : "Beta FECHADO";
+  $("botaoAbrirFechar").textContent = beta.aberto ? "Fechar o beta" : "Abrir o beta";
+  $("botaoAbrirFechar").className = beta.aberto ? "perigo" : "verde";
+}
+
+// ---------- desenhar ----------
+function desenhar() {
+  const conta = s => chaves.filter(c => situacao(c) === s).length;
+  $("nTotal").textContent = chaves.length; $("nLivre").textContent = conta("livre");
+  $("nUsado").textContent = conta("usado"); $("nRevogado").textContent = conta("revogado");
+
+  const lotes = {};
+  for (const c of chaves) { const l = lotes[c.lote] = lotes[c.lote] || { t: 0, u: 0, r: 0, criado: c.criado }; l.t++; if (c.revogado) l.r++; else if (c.usadoPor) l.u++; }
+  const nomes = Object.keys(lotes).sort((a, b) => lotes[b].criado - lotes[a].criado);
+  $("lotes").innerHTML = nomes.map(n => { const l = lotes[n];
+    return `<div class="lote ${loteSelecionado === n ? "ativo" : ""}" data-lote="${n}">
+      <div class="nome">${n}<small>${dataBR(l.criado)}</small></div>
+      <div class="barra"><i class="u" style="width:${l.u / l.t * 100}%"></i><i class="r" style="width:${l.r / l.t * 100}%"></i></div>
+      <div class="conta">${l.u}/${l.t} usadas${l.r ? " · " + l.r + " rev." : ""}</div></div>`; }).join("");
+  $("lotes").querySelectorAll(".lote").forEach(el => el.onclick = () => {
+    loteSelecionado = loteSelecionado === el.dataset.lote ? "" : el.dataset.lote; $("filtroLote").value = loteSelecionado; desenhar(); });
+
+  const atual = $("filtroLote").value;
+  $("filtroLote").innerHTML = `<option value="">Todos os lotes</option>` + nomes.map(n => `<option>${n}</option>`).join("");
+  $("filtroLote").value = atual;
+  $("lotesExistentes").innerHTML = nomes.map(n => `<option value="${n}">`).join("");
+
+  const busca = $("busca").value.trim().toLowerCase(), fl = $("filtroLote").value, fs = $("filtroSituacao").value;
+  const lista = chaves.filter(c => (!fl || c.lote === fl) && (!fs || situacao(c) === fs) &&
+    (!busca || c.dica.toLowerCase().includes(busca.replace(/[^a-z0-9]/g, "").slice(-4)) || (c.usadoPor || "").includes(busca)));
+  $("corpoTabela").innerHTML = lista.length ? lista.slice(0, 300).map((c, i) => { const s = situacao(c);
+    return `<tr><td class="mono">PV-••••-${c.dica}</td><td>${c.lote}</td><td>${dataBR(c.criado)}</td>
+      <td><span class="selo ${s}">${s === "livre" ? "Livre" : s === "usado" ? "Usada" : "Revogada"}</span></td>
+      <td>${esconderEmail(c.usadoPor)}</td><td>${dataBR(c.usadoEm)}</td>
+      <td>${s !== "revogado" ? `<button class="mini perigo" data-i="${chaves.indexOf(c)}">Revogar</button>` : ""}</td></tr>`; }).join("")
+    : `<tr><td colspan="7" class="vazio">Nenhuma chave com esse filtro.</td></tr>`;
+  $("corpoTabela").querySelectorAll("button[data-i]").forEach(b => b.onclick = () => {
+    const c = chaves[+b.dataset.i];
+    confirmar("Tirar o acesso?", `Chave …${c.dica} (lote ${c.lote})` + (c.usadoPor ? `, usada por ${c.usadoPor}. A conta sai do beta na hora.` : `. Ninguém usou ainda; ela deixa de funcionar.`),
+      "Tirar o acesso", () => { c.revogado = true; desenhar(); aviso("Acesso retirado"); });
+  });
+}
+$("busca").oninput = desenhar; $("filtroSituacao").onchange = desenhar;
+$("filtroLote").onchange = () => { loteSelecionado = $("filtroLote").value; desenhar(); };
+desenharEstado(); validar(); desenhar();
+</script>
+</body>
+</html>

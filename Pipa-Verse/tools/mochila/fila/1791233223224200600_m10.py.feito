@@ -1,0 +1,21 @@
+import bpy, bmesh
+from mathutils import Vector
+m = "mochila_montblank"; r = bpy.data.objects["MOCH_" + m]
+o = [c for c in r.children_recursive if c.type == 'MESH'][0]
+allp = [o.matrix_world @ v.co for v in o.data.vertices]
+mn = Vector((min(p.x for p in allp), min(p.y for p in allp), min(p.z for p in allp))); mx = Vector((max(p.x for p in allp), max(p.y for p in allp), max(p.z for p in allp)))
+bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); vis = set(); comps = []
+for v in bm.verts:
+    if v.index in vis: continue
+    pilha = [v]; vis.add(v.index); idx = []
+    while pilha:
+        a = pilha.pop(); idx.append(a.index)
+        for e in a.link_edges:
+            b = e.other_vert(a)
+            if b.index not in vis: vis.add(b.index); pilha.append(b)
+    ps = [o.matrix_world @ bm.verts[i].co for i in idx]
+    r0 = [round((min(p[k] for p in ps) - mn[k]) / (mx[k] - mn[k]), 2) for k in range(3)]; r1 = [round((max(p[k] for p in ps) - mn[k]) / (mx[k] - mn[k]), 2) for k in range(3)]
+    comps.append((len(idx), r0, r1))
+print("total comps", len(comps))
+for c in sorted(comps, key=lambda c: -c[0]):
+    if c[2][1] > 0.6 and c[0] > 15: print(c)

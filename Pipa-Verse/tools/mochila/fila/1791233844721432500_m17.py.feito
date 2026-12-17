@@ -1,0 +1,20 @@
+import bpy, bmesh
+from mathutils import Vector
+for nome in ("Object_5.001", "Object_6.001", "Object_5.001_ALCA_ORIGINAL"):
+    o = bpy.data.objects[nome]
+    pts = [o.matrix_world @ v.co for v in o.data.vertices]
+    if nome.startswith("Object_5.001") and not nome.endswith("ORIGINAL"): ref = pts
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); vis = set(); comps = []
+    for v in bm.verts:
+        if v.index in vis: continue
+        pilha = [v]; vis.add(v.index); idx = []
+        while pilha:
+            a = pilha.pop(); idx.append(a.index)
+            for e in a.link_edges:
+                b = e.other_vert(a)
+                if b.index not in vis: vis.add(b.index); pilha.append(b)
+        ps = [pts[i] for i in idx]
+        comps.append((len(idx), round(min(p.y for p in ps) - 48.1, 3), round(max(p.y for p in ps) - 48.1, 3), round(min(p.x for p in ps) - 4, 3), round(max(p.x for p in ps) - 4, 3), round(min(p.z for p in ps), 2), round(max(p.z for p in ps), 2)))
+    bm.free()
+    print(nome, "comps", len(comps))
+    for c in sorted(comps, key=lambda c: c[1])[:14]: print("  ", c)

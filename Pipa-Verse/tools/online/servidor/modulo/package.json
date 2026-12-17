@@ -1,0 +1,14 @@
+{
+  "name": "pipaverse-nakama",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Regras do Pipa Verse no servidor (Nakama): carteira, loja, historia, diarias, troca, idade, chat.",
+  "scripts": {
+    "build": "tsc && node testes/copiar_dados.js",
+    "test": "npm run build && node testes/rodar.js"
+  },
+  "devDependencies": {
+    "nakama-runtime": "github:heroiclabs/nakama-common#v1.48.0",
+    "typescript": "5.9.3"
+  }
+}

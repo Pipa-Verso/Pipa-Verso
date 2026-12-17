@@ -1,0 +1,110 @@
+# Pipa Verse online, servidor da Vultr em São Paulo (Ubuntu 24.04). Fica em /opt/pipaverse no servidor.
+# Serviços: banco (PostgreSQL), nakama (contas/carteira/regras), carteiro (e-mails de código), caddy (HTTPS na porta 443).
+# A cidade (servidor FishNet compilado em Linux) entra quando o build existir: ver o serviço "cidade" no fim.
+# Segredos: /opt/pipaverse/.env (gerado pelo instalar.sh, nunca vai para o Git).
+
+name: pipaverse
+
+services:
+  banco:
+    image: postgres:16.15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nakama
+      POSTGRES_USER: nakama
+      POSTGRES_PASSWORD: ${SENHA_BANCO}
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nakama -d nakama"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # sem porta publicada: só o Nakama, na rede interna do Docker, fala com o banco
+
+  nakama:
+    image: heroiclabs/nakama:3.41.0
+    restart: unless-stopped
+    depends_on:
+      banco:
+        condition: service_healthy
+    entrypoint:
+      - "/bin/sh"
+      - "-ecx"
+      - >
+        /nakama/nakama migrate up --database.address "nakama:${SENHA_BANCO}@banco:5432/nakama?sslmode=disable" &&
+        exec /nakama/nakama --config /nakama/data/config.yml --database.address "nakama:${SENHA_BANCO}@banco:5432/nakama?sslmode=disable"
+    volumes:
+      - ./nakama/config.yml:/nakama/data/config.yml:ro
+      - ./nakama/modules:/nakama/data/modules:ro
+    ports:
+      # painel do Nakama só na própria máquina: acesso pelo túnel SSH (deploy/painel.sh)
+      - "127.0.0.1:7351:7351"
+    healthcheck:
+      test: ["CMD", "/nakama/nakama", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # E-mails de código do beta (confirmar e-mail, trocar senha). O Nakama chama http://carteiro:8025 com SEGREDO_CARTEIRO.
+  # Sem porta publicada: só a rede interna do Docker chega nele. Sem SMTP no .env, nenhum e-mail sai (carteiro/LEIA-ME.md).
+  carteiro:
+    build: ./carteiro
+    image: pipaverse-carteiro:1
+    restart: unless-stopped
+    environment:
+      SEGREDO_CARTEIRO: ${SEGREDO_CARTEIRO}
+      SMTP_USUARIO: ${SMTP_USUARIO:-}
+      SMTP_SENHA: ${SMTP_SENHA:-}
+      SMTP_REMETENTE: ${SMTP_REMETENTE:-}
+      SMTP_MODO: ${SMTP_MODO:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8025/saude').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2.11.7-alpine
+    restart: unless-stopped
+    depends_on:
+      - nakama
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO_API: ${DOMINIO_API}
+      EMAIL_AVISOS: ${EMAIL_AVISOS}
+      HTTP_KEY: ${HTTP_KEY}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_dados:/data
+      - caddy_config:/config
+
+  # Servidor da cidade (FishNet, build "Dedicated Server" Linux do Unity). Ligado só com:
+  #   docker compose --profile cidade up -d
+  # depois que o build estiver em /opt/pipaverse/cidade/build (deploy/enviar_cidade.sh).
+  cidade:
+    profiles: ["cidade"]
+    build: ./cidade
+    restart: unless-stopped
+    environment:
+      CIDADE_ID: ${CIDADE_ID:-adultos-1}
+      CIDADE_FAIXA: ${CIDADE_FAIXA:-18mais}
+      CIDADE_ENDERECO: ${DOMINIO_API}
+      CIDADE_PORTA: "7770"
+      NAKAMA_URL: "http://nakama:7350"
+      NAKAMA_HTTP_KEY: ${HTTP_KEY}
+      SEGREDO_CIDADE: ${SEGREDO_CIDADE}
+    ports:
+      - "7770:7770/udp"
+
+volumes:
+  banco:
+  caddy_dados:
+  caddy_config:

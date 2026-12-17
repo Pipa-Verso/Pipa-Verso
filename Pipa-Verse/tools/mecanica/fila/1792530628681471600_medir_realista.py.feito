@@ -1,0 +1,27 @@
+# [20/10 T10] Medição dos pneus/galão realistas: normais (recalc), malha fechada, apoio no chão, distâncias entre peças (BVH).
+import bpy, bmesh
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+CH = 0.16; YP = 55.0
+pn = bpy.data.objects["Pneus"]; dg = bpy.context.evaluated_depsgraph_get()
+obs = [o for o in pn.children if o.type == 'MESH']
+arv = {}
+for o in obs:
+    bm = bmesh.new(); bm.from_mesh(o.data); antes = [f.normal.copy() for f in bm.faces]
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.normal_update()
+    vir = sum(1 for f, a in zip(bm.faces, antes) if f.normal.dot(a) < 0); aberto = sum(1 for e in bm.edges if not e.is_manifold)
+    bm.transform(o.matrix_world); arv[o.name] = BVHTree.FromBMesh(bm)
+    zs = [(o.matrix_world @ v.co).z for v in o.data.vertices]
+    print(f"{o.name:22s} faces {len(o.data.polygons):6d} normais_trocadas {vir} arestas_abertas {aberto} chão {1000*(min(zs)-CH):+.1f} mm")
+    bm.free()
+n = list(arv)
+print("--- intersecções (BVH overlap):")
+for i, a in enumerate(n):
+    for b in n[i + 1:]:
+        ov = arv[a].overlap(arv[b])
+        if ov: print("  ", a, "x", b, len(ov), "pares de triângulos")
+# folga mínima aro x pneu (amostra dos vértices do aro contra a malha do pneu)
+pe = bpy.data.objects["Pneu_Encostado"]
+for nm in ("Pneu_Encostado_Aro", "Pneu_Encostado_Cubo"):
+    o = bpy.data.objects[nm]; dmin = min(arv["Pneu_Encostado"].find_nearest(o.matrix_world @ v.co)[3] for v in o.data.vertices)
+    print(f"folga mínima {nm} x pneu: {1000*dmin:.2f} mm")

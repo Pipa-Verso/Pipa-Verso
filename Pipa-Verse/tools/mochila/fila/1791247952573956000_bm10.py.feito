@@ -1,0 +1,21 @@
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+G = bpy.data.objects["Genies"]
+dg = bpy.context.evaluated_depsgraph_get(); M = bpy.data.objects["Default"]; me = M.evaluated_get(dg).to_mesh()
+vs = [M.matrix_world @ v.co for v in me.vertices]; fs = [tuple(p.vertices) for p in me.polygons]; M.evaluated_get(dg).to_mesh_clear()
+arv = BVHTree.FromPolygons(vs, fs)
+ob = bpy.data.objects["ALCA_mochila_bat_Cruzada"]; esc = 0
+for v in ob.data.vertices:
+    w = ob.matrix_world @ v.co; loc, nrm, _, d = arv.find_nearest(w)
+    h = arv.ray_cast(w + nrm * 0.0005, nrm, 0.05)                    # algo do corpo POR CIMA da alça = escondida
+    if h[0] is not None: esc += 1
+print("vértices da alça cobertos pelo corpo/regata:", esc, "de", len(ob.data.vertices))
+w_ = bpy.context.window_manager.windows[0]; area = [a for a in w_.screen.areas if a.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sp.overlay.show_overlays = False; sp.shading.type = 'MATERIAL'; sc = bpy.context.scene; sc.render.resolution_x, sc.render.resolution_y = 600, 600
+P = lambda b: G.matrix_world @ G.pose.bones[b].head
+for nome, d in (("cint1", Vector((-0.5, 1, 0.1))), ("cint2", Vector((-1, 0.4, 0.1)))):
+    rv.view_location = P("Hips") + Vector((-0.08, 0.06, 0.12)); rv.view_distance = 0.45; rv.view_rotation = d.normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w_, area=area): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\mochila\%s.png" % nome)
+sp.overlay.show_overlays = True

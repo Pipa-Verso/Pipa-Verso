@@ -1,0 +1,20 @@
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+raiz = bpy.data.objects["VEST_mochila_bat"]
+bag = [o for o in raiz.children if o.type == 'MESH' and not o.name.startswith("ALCA_") and "ORIGINAL" not in o.name]
+vs, fs = [], []
+for o in bag:
+    b = len(vs); vs += [o.matrix_world @ v.co for v in o.data.vertices]; fs += [tuple(b + i for i in p.vertices) for p in o.data.polygons]
+arv = BVHTree.FromPolygons(vs, fs)
+D = [Vector(d) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+def batidas(w):
+    n = 0
+    for d in D:
+        h = arv.ray_cast(w + d * 0.0003, d, 1.0)
+        if h[0] is not None: n += 1
+    return n
+ob = bpy.data.objects["ALCA_mochila_bat_Cruzada"]; ws = [ob.matrix_world @ v.co for v in ob.data.vertices]
+for nome, anel in (("ponta 1", ws[:4]), ("ponta 2", ws[-4:])):
+    print(nome, "raios que batem na bolsa (6 = cercado, dentro):", [batidas(w) for w in anel])
+print("centro da bolsa:", batidas(sum(vs, Vector()) / len(vs)))

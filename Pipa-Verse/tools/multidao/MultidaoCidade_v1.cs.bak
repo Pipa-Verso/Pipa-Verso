@@ -1,0 +1,354 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Multidão da Reelo City (08/10/2026, Eduardo #7: "quero que coloque mais npcs, principalmente no centro … no mínimo uns 5 mil
+    /// npcs por toda a cidade"). <see cref="Quantidade"/> pedestres andando nas voltas de quarteirão pela calçada
+    /// (Resources/Pedestres/rotas_calcada.json, tools/malha/rotas_pedestres.py), o Centro com <see cref="DensidadeCentro"/>× mais gente.
+    ///
+    /// Cada pedestre é uma das variantes gravadas dos avatares Genies dos moradores (tools/multidao: caminhada aprovada "andar",
+    /// 24 quadros, versões leves L1 ≈ 3500 e L2 ≈ 600 triângulos, Resources/Multidao/&lt;ficha&gt;_l1/_l2.bytes). As cores e texturas
+    /// vêm do material do avatar vivo da mesma ficha (os moradores da cena), então o pedestre de longe é a mesma pessoa.
+    /// Desenho: Graphics.RenderMeshPrimitives por (variante, nível, submalha) com o shader PipaVerse/MultidaoVAT; a posição de cada
+    /// instância vai num GraphicsBuffer. Nível pela distância à câmera: até <see cref="DistL1"/> m L1 (com sombra), até
+    /// <see cref="DistL2"/> m L2, depois não desenha; fora do campo de visão não desenha.
+    /// Simulação: cada um avança na volta dele (alguns no sentido contrário), com afastamento lateral próprio, desvia do jogador e a
+    /// fase da caminhada segue a distância andada (o pé não escorrega).
+    /// </summary>
+    public class MultidaoCidade : MonoBehaviour
+    {
+        public static bool Ativo = true;
+        public static MultidaoCidade Instancia;
+        public int Quantidade = 5000;
+        public float DensidadeCentro = 3f;
+        public float DistL1 = 70f, DistL2 = 230f;
+        /// <summary>Raio em volta da câmera em que não desenha (lá ficam os moradores completos).</summary>
+        public float RaioVazio = 0f;
+
+        static readonly Bounds Centro = new Bounds(new Vector3(371f, 0f, 371.5f), new Vector3(320f, 400f, 314f));
+        const float PASSO_BLENDER = 1.257f, QUADRIL_BLENDER = 0.869f;
+
+        // ------------------------------------------------------------ dados
+        [System.Serializable] class RotaJ { public float[][] p; public float L; }
+        class Rota { public Vector3[] p; public Vector3[] t; public float[] s; public float L; }
+
+        class Nivel
+        {
+            public Mesh malha; public int quadros; public float dur;
+            public Texture2D pos, nrm; public int[] matSub;
+            public GraphicsBuffer buf; public Inst[] dados; public int n;
+            public MaterialPropertyBlock props;
+        }
+        class Variante { public string ficha; public Nivel[] niveis = new Nivel[2]; public Material[] mats; public float altura, passo; }
+
+        struct Inst { public Vector4 posYaw, quadroEscala; }
+
+        struct Pedestre { public int rota, variante; public float s, dir, v, lado, fase, escala; public Vector3 pos; public float yaw; }
+
+        readonly List<Rota> rotas = new List<Rota>();
+        readonly List<Variante> variantes = new List<Variante>();
+        Pedestre[] gente;
+        Shader shader;
+        bool pronto;
+        Jogador jogador;
+        readonly Plane[] planos = new Plane[6];
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Iniciar()
+        {
+            if (!Ativo || SceneManager.GetActiveScene().name != "ReeloCity") return;
+            new GameObject("MultidaoCidade").AddComponent<MultidaoCidade>();
+        }
+
+        void Awake() { Instancia = this; }
+
+        IEnumerator Start()
+        {
+            shader = Resources.Load<Shader>("Multidao/MultidaoVAT");
+            if (shader == null) { Debug.LogWarning("[Multidão] sem shader"); yield break; }
+            CarregarRotas();
+            // espera os avatares Genies dos moradores (é deles que vêm os materiais)
+            float t = 0f;
+            while ((Avatares.NpcsGenies.Total < 0 || Avatares.NpcsGenies.Prontos < Avatares.NpcsGenies.Total) && t < 120f) { t += Time.unscaledDeltaTime; yield return null; }
+            CarregarVariantes();
+            if (variantes.Count == 0 || rotas.Count == 0) { Debug.LogWarning($"[Multidão] variantes {variantes.Count}, rotas {rotas.Count}"); yield break; }
+            Distribuir();
+            pronto = true;
+            Debug.Log($"[Multidão] {gente.Length} pedestres, {variantes.Count} variantes, {rotas.Count} voltas");
+        }
+
+        // ------------------------------------------------------------ rotas (altura medida no chão uma vez)
+        void CarregarRotas()
+        {
+            var ta = Resources.Load<TextAsset>("Pedestres/rotas_calcada");
+            if (ta == null) return;
+            var rs = Newtonsoft.Json.JsonConvert.DeserializeObject<RotaJ[]>(ta.text);
+            foreach (var r in rs)
+            {
+                if (r.p == null || r.p.Length < 4) continue;
+                var ro = new Rota { p = new Vector3[r.p.Length + 1], s = new float[r.p.Length + 1], t = new Vector3[r.p.Length + 1] };
+                for (int i = 0; i <= r.p.Length; i++)
+                {
+                    var q = r.p[i % r.p.Length];
+                    float y = 0f;
+                    if (Physics.Raycast(new Vector3(q[0], 200f, q[1]), Vector3.down, out var h, 400f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) y = h.point.y;
+                    ro.p[i] = new Vector3(q[0], y, q[1]);
+                    if (i > 0) ro.s[i] = ro.s[i - 1] + Vector3.Distance(new Vector3(ro.p[i - 1].x, 0, ro.p[i - 1].z), new Vector3(ro.p[i].x, 0, ro.p[i].z));
+                }
+                ro.L = ro.s[ro.s.Length - 1];
+                for (int i = 0; i < ro.p.Length; i++)
+                {
+                    var a = ro.p[Mathf.Max(0, i - 1)]; var b = ro.p[Mathf.Min(ro.p.Length - 1, i + 1)];
+                    var d = b - a; d.y = 0f; ro.t[i] = d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.forward;
+                }
+                if (ro.L > 20f) rotas.Add(ro);
+            }
+        }
+
+        // ------------------------------------------------------------ variantes (VAT + materiais do avatar vivo)
+        void CarregarVariantes()
+        {
+            // fichas com avatar vivo → materiais da pele dele (SMR principal)
+            var vivos = new Dictionary<string, Material[]>();
+            foreach (var m in FindObjectsByType<Morador>(FindObjectsSortMode.None))
+            {
+                var av = m.GetComponent<Avatares.AvatarJogador>();
+                if (av == null || av.Raiz == null) continue;
+                var slug = Avatares.NpcsGenies.Slug(m.name);
+                if (vivos.ContainsKey(slug)) continue;
+                SkinnedMeshRenderer melhor = null;
+                foreach (var s in av.Raiz.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    if (s.sharedMesh != null && (melhor == null || s.sharedMesh.vertexCount > melhor.sharedMesh.vertexCount)) melhor = s;
+                if (melhor != null) vivos[slug] = melhor.sharedMaterials;
+            }
+            foreach (var ta in Resources.LoadAll<TextAsset>("Multidao"))
+            {
+                if (!ta.name.EndsWith("_l1")) continue;
+                var ficha = ta.name.Substring(0, ta.name.Length - 3);
+                if (!vivos.TryGetValue(ficha, out var mats)) continue;
+                var ta2 = Resources.Load<TextAsset>("Multidao/" + ficha + "_l2");
+                var v = new Variante { ficha = ficha };
+                v.niveis[0] = LerNivel(ta.bytes, out float alt);
+                v.niveis[1] = ta2 != null ? LerNivel(ta2.bytes, out _) : v.niveis[0];
+                if (v.niveis[0] == null) continue;
+                // altura de verdade do morador (a gravação saiu na altura base do Genies)
+                float alvo = alt;
+                var tv = Resources.Load<TextAsset>("GeniesNpcs/" + ficha + "_visual");
+                if (tv != null) { try { var vis = JsonUtility.FromJson<Avatares.NpcsGenies.Visual>(tv.text); if (vis != null && vis.altura > 0.5f) alvo = vis.altura; } catch { } }
+                v.altura = alvo / Mathf.Max(0.5f, alt);
+                // passo do ciclo: o da caminhada no Blender na escala do quadril (≈ 0,53 da altura)
+                v.passo = PASSO_BLENDER * (alvo * 0.53f / QUADRIL_BLENDER);
+                v.mats = new Material[mats.Length];
+                for (int i = 0; i < mats.Length; i++) v.mats[i] = Converter(mats[i]);
+                variantes.Add(v);
+            }
+        }
+
+        Nivel LerNivel(byte[] b, out float altura)
+        {
+            altura = 1.5f;
+            try
+            {
+                int o = 0;
+                int K = System.BitConverter.ToInt32(b, o); o += 4; int F = System.BitConverter.ToInt32(b, o); o += 4;
+                float dur = System.BitConverter.ToSingle(b, o); o += 4; altura = System.BitConverter.ToSingle(b, o); o += 4;
+                int ns = System.BitConverter.ToInt32(b, o); o += 4;
+                var nv = new Nivel { quadros = F, dur = dur, matSub = new int[ns] };
+                var tris = new int[ns][];
+                for (int k = 0; k < ns; k++)
+                {
+                    nv.matSub[k] = System.BitConverter.ToInt32(b, o); o += 4; int c = System.BitConverter.ToInt32(b, o); o += 4;
+                    tris[k] = new int[c]; System.Buffer.BlockCopy(b, o, tris[k], 0, c * 4); o += c * 4;
+                }
+                var uv = new Vector2[K]; var ids = new Vector2[K];
+                for (int i = 0; i < K; i++) { uv[i] = new Vector2(System.BitConverter.ToSingle(b, o), System.BitConverter.ToSingle(b, o + 4)); o += 8; ids[i] = new Vector2(i, 0); }
+                // VAT: K × F, half → RGBAHalf (4 canais: x, y, z, 1)
+                nv.pos = TexturaVat(b, ref o, K, F, "pos"); nv.nrm = TexturaVat(b, ref o, K, F, "nrm");
+                var verts = new Vector3[K];
+                var malha = new Mesh { name = "multidao", indexFormat = K > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                malha.vertices = verts; malha.SetUVs(0, uv); malha.SetUVs(1, ids);
+                malha.subMeshCount = ns;
+                for (int k = 0; k < ns; k++) malha.SetTriangles(tris[k], k, false);
+                malha.bounds = new Bounds(Vector3.up, new Vector3(2f, 3f, 2f));
+                malha.UploadMeshData(true);
+                nv.malha = malha;
+                nv.props = new MaterialPropertyBlock();
+                nv.props.SetTexture("_VatPos", nv.pos); nv.props.SetTexture("_VatNrm", nv.nrm); nv.props.SetFloat("_Quadros", F);
+                return nv;
+            }
+            catch (System.Exception e) { Debug.LogWarning("[Multidão] nível: " + e.Message); return null; }
+        }
+
+        static Texture2D TexturaVat(byte[] b, ref int o, int K, int F, string nome)
+        {
+            var t = new Texture2D(K, F, TextureFormat.RGBAHalf, false, true) { name = "vat_" + nome, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new ushort[K * F * 4];
+            ushort um = Mathf.FloatToHalf(1f);
+            for (int f = 0; f < F; f++)
+                for (int i = 0; i < K; i++)
+                {
+                    int d = (f * K + i) * 4;
+                    px[d] = System.BitConverter.ToUInt16(b, o); px[d + 1] = System.BitConverter.ToUInt16(b, o + 2); px[d + 2] = System.BitConverter.ToUInt16(b, o + 4); px[d + 3] = um;
+                    o += 6;
+                }
+            t.SetPixelData(px, 0); t.Apply(false, true);
+            return t;
+        }
+
+        /// <summary>Material do avatar vivo → material da multidão com as mesmas texturas/tintas (modo pelo shader de origem).</summary>
+        Material Converter(Material m)
+        {
+            var r = new Material(shader) { name = "multidao_" + (m != null ? m.name : "nada") };
+            if (m == null) { r.SetFloat("_Modo", 1); return r; }
+            var sh = m.shader.name;
+            if (sh.Contains("MegaSkin")) { r.SetFloat("_Modo", 1); r.SetColor("_Cor", m.GetColor("_SkinColor")); }
+            else if (sh.Contains("MegaEyes")) { r.SetFloat("_Modo", 1); r.SetColor("_Cor", m.HasProperty("_ScleraColor") ? m.GetColor("_ScleraColor") * 0.8f : Color.white); }
+            else if (sh.Contains("MegaHair") || sh.Contains("MegaFlair"))
+            {
+                r.SetFloat("_Modo", 2); r.SetFloat("_Corte", 0.45f);
+                r.SetTexture("_Tex", m.GetTexture("_AlbedoTransparency")); r.SetTexture("_Mask", m.GetTexture("_RGBAMask"));
+                r.SetColor("_Cor", m.GetColor("_ColorBase"));
+                r.SetColor("_CorR", m.HasProperty("_ColorR") ? m.GetColor("_ColorR") : m.GetColor("_Color_R"));
+                r.SetColor("_CorG", m.HasProperty("_ColorG") ? m.GetColor("_ColorG") : m.GetColor("_Color_G"));
+                r.SetColor("_CorB", m.HasProperty("_ColorB") ? m.GetColor("_ColorB") : m.GetColor("_Color_B"));
+            }
+            else if (m.HasProperty("_BaseMap"))
+            {
+                r.SetFloat("_Modo", 0); r.SetTexture("_Tex", m.GetTexture("_BaseMap")); r.SetColor("_Cor", m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : Color.white);
+                if (m.HasProperty("_AlphaClip") && m.GetFloat("_AlphaClip") > 0.5f) r.SetFloat("_Corte", m.GetFloat("_Cutoff"));
+            }
+            else if (m.HasProperty("baseColorTexture"))
+            {
+                r.SetFloat("_Modo", 0); r.SetTexture("_Tex", m.GetTexture("baseColorTexture")); r.SetColor("_Cor", m.GetColor("baseColorFactor"));
+            }
+            else { r.SetFloat("_Modo", 1); r.SetColor("_Cor", new Color(0.4f, 0.4f, 0.4f)); }
+            r.enableInstancing = false;
+            return r;
+        }
+
+        // ------------------------------------------------------------ gente
+        void Distribuir()
+        {
+            var pesos = new float[rotas.Count]; float total = 0f;
+            for (int i = 0; i < rotas.Count; i++)
+            {
+                var c = rotas[i].p[0];
+                pesos[i] = rotas[i].L * (Centro.Contains(new Vector3(c.x, 0f, c.z)) ? DensidadeCentro : 1f);
+                total += pesos[i];
+            }
+            var rnd = new System.Random(5000);
+            gente = new Pedestre[Quantidade];
+            for (int k = 0; k < Quantidade; k++)
+            {
+                double x = rnd.NextDouble() * total; int r = 0;
+                for (; r < rotas.Count - 1; r++) { if (x < pesos[r]) break; x -= pesos[r]; }
+                gente[k] = new Pedestre
+                {
+                    rota = r, variante = rnd.Next(variantes.Count), s = (float)rnd.NextDouble() * rotas[r].L, dir = rnd.NextDouble() < 0.5 ? 1f : -1f,
+                    v = 1.05f + (float)rnd.NextDouble() * 0.45f, lado = (float)(rnd.NextDouble() * 2 - 1) * 0.55f, fase = (float)rnd.NextDouble(),
+                    escala = 0.96f + (float)rnd.NextDouble() * 0.08f,
+                };
+            }
+            foreach (var v in variantes)
+                foreach (var nv in v.niveis)
+                    if (nv != null && nv.buf == null)
+                    {
+                        nv.dados = new Inst[Quantidade];
+                        nv.buf = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Quantidade, 32);
+                    }
+        }
+
+        static void Amostrar(Rota r, float s, out Vector3 p, out Vector3 t)
+        {
+            s = Mathf.Repeat(s, r.L);
+            int lo = 0, hi = r.s.Length - 1;
+            while (hi - lo > 1) { int m = (lo + hi) >> 1; if (r.s[m] <= s) lo = m; else hi = m; }
+            float w = (s - r.s[lo]) / Mathf.Max(1e-4f, r.s[hi] - r.s[lo]);
+            p = Vector3.Lerp(r.p[lo], r.p[hi], w);
+            t = Vector3.Lerp(r.t[lo], r.t[hi], w).normalized;
+        }
+
+        void Update()
+        {
+            if (!pronto) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            float dt = Time.deltaTime;
+            var olho = cam.transform.position;
+            GeometryUtility.CalculateFrustumPlanes(cam, planos);
+            if (jogador == null) jogador = FindFirstObjectByType<Jogador>();
+            var jog = jogador != null ? jogador.transform.position : new Vector3(9999f, 0f, 9999f);
+            foreach (var v in variantes) foreach (var nv in v.niveis) if (nv != null) nv.n = 0;
+            float d1 = DistL1 * DistL1, d2 = DistL2 * DistL2, d0 = RaioVazio * RaioVazio;
+            for (int k = 0; k < gente.Length; k++)
+            {
+                ref var g = ref gente[k];
+                var r = rotas[g.rota]; var va = variantes[g.variante];
+                float passo = g.v * dt;
+                g.s += g.dir * passo;
+                Amostrar(r, g.s, out var p, out var t);
+                var fr = g.dir * t; var direita = new Vector3(fr.z, 0f, -fr.x);
+                // desvia do jogador (passa pelo lado)
+                var dj = jog - p; dj.y = 0f; float lado = g.lado;
+                if (dj.sqrMagnitude < 2.5f * 2.5f) lado += Vector3.Dot(dj, direita) > 0f ? -0.9f : 0.9f;
+                g.pos = Vector3.Lerp(g.pos == Vector3.zero ? p : g.pos, p + direita * lado, Mathf.Clamp01(dt * 4f));
+                g.pos.y = p.y;
+                g.yaw = Tri.YawDe(fr);
+                g.fase = Mathf.Repeat(g.fase + passo / Mathf.Max(0.3f, va.passo * g.escala), 1f);
+                // nível e campo de visão
+                var dd = g.pos - olho; float dist2 = dd.sqrMagnitude;
+                if (dist2 > d2 || dist2 < d0) continue;
+                var centro = g.pos + Vector3.up * 0.85f; bool dentro = true;
+                for (int i = 0; i < 6; i++) if (planos[i].GetDistanceToPoint(centro) < -1.2f) { dentro = false; break; }
+                if (!dentro) continue;
+                var nv = va.niveis[dist2 < d1 ? 0 : 1];
+                nv.dados[nv.n++] = new Inst
+                {
+                    posYaw = new Vector4(g.pos.x, g.pos.y, g.pos.z, g.yaw),
+                    quadroEscala = new Vector4(g.fase * nv.quadros, va.altura * g.escala, 0f, 0f),
+                };
+            }
+            var mundo = new Bounds(olho, Vector3.one * (DistL2 * 2.2f));
+            foreach (var v in variantes)
+                for (int l = 0; l < 2; l++)
+                {
+                    var nv = v.niveis[l];
+                    if (nv == null || nv.n == 0 || (l == 1 && nv == v.niveis[0])) continue;
+                    nv.buf.SetData(nv.dados, 0, 0, nv.n);
+                    nv.props.SetBuffer("_Inst", nv.buf); nv.props.SetInt("_Base", 0);
+                    for (int sm = 0; sm < nv.matSub.Length; sm++)
+                    {
+                        int mi = nv.matSub[sm];
+                        if (mi < 0 || mi >= v.mats.Length) continue;
+                        var rp = new RenderParams(v.mats[mi])
+                        {
+                            worldBounds = mundo, matProps = nv.props, layer = gameObject.layer,
+                            shadowCastingMode = l == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true,
+                        };
+                        Graphics.RenderMeshPrimitives(rp, nv.malha, sm, nv.n);
+                    }
+                }
+        }
+
+        void OnDestroy()
+        {
+            foreach (var v in variantes) foreach (var nv in v.niveis) if (nv != null) { nv.buf?.Release(); nv.buf = null; }
+        }
+
+        /// <summary>Pedestres em volta de um ponto (para testes e para a troca por morador completo).</summary>
+        public int ContarPerto(Vector3 p, float raio)
+        {
+            if (!pronto) return 0; int n = 0; float r2 = raio * raio;
+            foreach (var g in gente) if ((g.pos - p).sqrMagnitude < r2) n++;
+            return n;
+        }
+        public bool Pronto => pronto;
+        public int Total => gente != null ? gente.Length : 0;
+        public int Variantes => variantes.Count;
+    }
+}

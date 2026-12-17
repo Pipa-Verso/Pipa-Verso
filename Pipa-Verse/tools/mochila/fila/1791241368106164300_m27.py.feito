@@ -1,0 +1,5 @@
+import bpy
+for o in bpy.data.objects:
+    if o.name.startswith("VEST_mochila_liderpapel"):
+        for c in [o] + list(o.children_recursive): c.hide_set(True)
+print("escondida")

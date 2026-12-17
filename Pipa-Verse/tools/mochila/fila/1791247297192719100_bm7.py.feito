@@ -1,0 +1,14 @@
+import bpy
+from mathutils.bvhtree import BVHTree
+M = bpy.data.objects["Default"]; dg = bpy.context.evaluated_depsgraph_get(); me = M.evaluated_get(dg).to_mesh()
+vs = [M.matrix_world @ v.co for v in me.vertices]; fs = [tuple(p.vertices) for p in me.polygons]; M.evaluated_get(dg).to_mesh_clear()
+GRP = {g.index: g.name for g in M.vertex_groups}
+DONO = [GRP[max(v.groups, key=lambda x: x.weight).group] if v.groups else "" for v in M.data.vertices]
+BR = ("LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand")
+tronco = BVHTree.FromPolygons(vs, [f for f in fs if not any(DONO[i].startswith(BR) for i in f)])
+todo = BVHTree.FromPolygons(vs, fs)
+ob = bpy.data.objects["ALCA_mochila_bat_Cruzada"]; ws = [ob.matrix_world @ v.co for v in ob.data.vertices]
+for k in (44, 46, 70, 71, 80):
+    c = sum(ws[4 * k:4 * k + 4], ws[0] * 0) / 4
+    lt, nt, it, dt = tronco.find_nearest(c); la, na, ia, da = todo.find_nearest(c)
+    print("anel", k, "dist tronco", round(dt * 1000), "mm; dist corpo todo", round(da * 1000), "mm; face mais próxima de", DONO[fs[ia][0]])

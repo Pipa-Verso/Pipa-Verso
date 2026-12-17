@@ -1,0 +1,26 @@
+TAREFA 4 (18/11/2026 ~08:50) - pipas que SAEM da loja Reelo Pipas, do inventario e do catalogo (Catalogo.Itens em Scripts/Demo/EstadoDemo.cs)
+Para o agente da TAREFA 5 ler antes de reorganizar as abas da mesma loja.
+
+SAEM (12 skins sem modelo proprio: eram a pipa antiga de 2 varetas tingida / impermeavel da pipa classica apagada em 11/11):
+  pipa_verde              "Skin Verde"                 1000 RC
+  pipa_sol                "Skin Sol"                   1000 RC
+  pipa_ceu                "Skin Céu"                   1000 RC
+  pipa_fogo               "Skin Fogo"                  1000 RC
+  pipa_plastico_vermelho  "Pipa de plástico vermelha"  2000 RC
+  pipa_plastico_azul      "Pipa de plástico azul"      2000 RC
+  pipa_plastico_amarelo   "Pipa de plástico amarela"   2000 RC
+  pipa_plastico_fume      "Pipa de plástico fumê"      2000 RC
+  pipa_tecido_vermelho    "Pipa de tecido vermelha"    2000 RC
+  pipa_tecido_azul        "Pipa de tecido azul"        2000 RC
+  pipa_tecido_verde       "Pipa de tecido verde"       2000 RC
+  pipa_tecido_bicolor     "Pipa de tecido bicolor"     2000 RC
+Tambem saem: o helper Catalogo.Imperm(...) e a constante Catalogo.PrecoPipaImpermeavel (ninguem mais usa).
+
+FICAM:
+  pipa_branca "Aparência padrão" (preco 0) - a quadrada padrao (Resources/PipaRealista/Pipa_quadrada_fina_*). Nao aparece na loja hoje
+     (a loja so lista skin com preco > 0). Se a TAREFA 5 for por a "pipa basica gratis", NAO use os ids acima.
+  As 44 pipas-modelo de Resources/PipasModelos/catalogo.json (pipa_modelo_*): todas tem prefab+glb; 16 sao quadradas
+     (Raia_* e Plastico_*), as outras 28 sao as personalizadas que o Eduardo manteve em 11/11 ("pouco usadas pelos NPCs").
+
+Save antigo com alguma das 12: ao carregar (EstadoDemo.Carregar) a skin sai da colecao e da pipa, e o valor volta em Reelo Coins
+(uma vez so, transacao "t4_devolve_<id>").

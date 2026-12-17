@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\motorista\fila_mot.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\motorista\fila\1791292992737451800_foto_corte.py", line 29, in <module>
+    c = cubo("corte_lado", O + Vector((CORTE_X + 5, 0, 2)), (10, 20, 10)); mods = cortar(c)
+                                                                                  ~~~~~~^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\motorista\fila\1791292992737451800_foto_corte.py", line 20, in cortar
+    m = o.modifiers.new("corte_foto", 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = cortador; m.solver = 'FAST'; mods.append((o, m))
+                                                                                                   ^^^^^^^^
+TypeError: bpy_struct: item.attr = val: enum "FAST" not found in ('FLOAT', 'EXACT', 'MANIFOLD')

@@ -1,0 +1,3 @@
+import bpy
+for o in list(bpy.data.objects):
+    if o.name.startswith("ACOLCHOADO_"): bpy.data.objects.remove(o, do_unlink=True)

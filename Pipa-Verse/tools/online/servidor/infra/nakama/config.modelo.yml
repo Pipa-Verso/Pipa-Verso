@@ -1,0 +1,52 @@
+# Configuração do Nakama em produção. O instalar.sh troca cada __NOME__ pelo segredo gerado no servidor
+# e grava como config.yml (que nunca sai do servidor). Referência: heroiclabs.com/docs/nakama/getting-started/configuration
+name: pipaverse-1
+data_dir: "/nakama/data/"
+
+logger:
+  level: "INFO"
+  stdout: true
+  format: "json"
+
+session:
+  encryption_key: "__CHAVE_SESSAO__"
+  refresh_encryption_key: "__CHAVE_SESSAO_RENOVAR__"
+  token_expiry_sec: 7200            # 2 horas; o jogo renova sozinho
+  refresh_token_expiry_sec: 2592000 # 30 dias sem precisar digitar a senha de novo
+  single_socket: true               # a mesma conta não joga em dois PCs ao mesmo tempo
+
+socket:
+  server_key: "__CHAVE_SERVIDOR__"  # vai dentro do jogo (não é segredo forte; só identifica o jogo)
+  port: 7350
+  max_message_size_bytes: 8192
+  max_request_size_bytes: 262144
+
+console:
+  port: 7351
+  username: "admin"
+  password: "__SENHA_PAINEL__"
+  signing_key: "__CHAVE_PAINEL__"
+
+runtime:
+  path: "/nakama/data/modules"
+  js_entrypoint: "index.js"
+  http_key: "__HTTP_KEY__"          # só servidores (cidade, site) usam
+  env:
+    - "SEGREDO_CIDADE=__SEGREDO_CIDADE__"
+    - "SEGREDO_SITE=__SEGREDO_SITE__"
+    # beta (beta.ts; contrato em tools/online/CONTRATO_BETA.md). Vazias = recurso desligado (ver instalar.sh)
+    - "CHAVE_SERVIDOR=__CHAVE_SERVIDOR__"        # bilhete do launcher: login interno pela porta 7350
+    - "URL_INTERNA=http://127.0.0.1:7350"
+    - "CARTEIRO_URL=http://carteiro:8025"
+    - "SEGREDO_CARTEIRO=__SEGREDO_CARTEIRO__"
+    - "TURNSTILE_SEGREDO=__TURNSTILE_SEGREDO__"  # vazio: cadastro só aceita o token "teste-local"
+    - "IDADE_MINIMA_BETA=__IDADE_MINIMA_BETA__"  # vazio: 18
+    - "GOOGLE_CLIENT_ID=__GOOGLE_CLIENT_ID__"    # cliente OAuth "Web" do Google (público); vazio: login com o Google desligado
+    - "R2_CONTA=__R2_CONTA__"                    # vazios: download_link responde downloads_indisponiveis
+    - "R2_CHAVE_ID=__R2_CHAVE_ID__"
+    - "R2_CHAVE_SEGREDO=__R2_CHAVE_SEGREDO__"
+    - "R2_BALDE=__R2_BALDE__"
+    - "R2_OBJETO_INSTALADOR=__R2_OBJETO_INSTALADOR__"
+
+matchmaker:
+  max_tickets: 2

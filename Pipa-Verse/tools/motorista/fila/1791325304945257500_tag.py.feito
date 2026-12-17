@@ -1,0 +1,3 @@
+import bpy
+G=bpy.data.objects["Genies"]; print([b.name for b in G.pose.bones if "LeftForeArm" in b.name or b.name.startswith("LeftHand") and len(b.name)<14])
+for b in ("LeftForeArm","LeftHand"): pb=G.pose.bones[b]; print(b, pb.parent.name, [c.name for c in pb.children][:6])

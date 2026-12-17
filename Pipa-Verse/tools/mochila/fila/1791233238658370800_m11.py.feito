@@ -1,0 +1,18 @@
+import bpy, numpy as np
+from mathutils import Vector
+o = [c for c in bpy.data.objects["MOCH_mochila_montblank"].children_recursive if c.type == 'MESH'][0]
+mat = o.data.materials[0]
+img = next(n.image for n in mat.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image)
+w, h = img.size; px = np.array(img.pixels[:]).reshape(h, w, 4)
+print("imagem", img.name, w, h)
+uv = o.data.uv_layers.active.data
+allp = [o.matrix_world @ v.co for v in o.data.vertices]
+mn = Vector((min(p.x for p in allp), min(p.y for p in allp), min(p.z for p in allp))); mx = Vector((max(p.x for p in allp), max(p.y for p in allp), max(p.z for p in allp)))
+hist = {}
+for f in o.data.polygons:
+    cs = [px[min(h - 1, int(uv[li].uv.y * h)) % h, min(w - 1, int(uv[li].uv.x * w)) % w, :3] for li in f.loop_indices]
+    c = np.mean(cs, axis=0); lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; sat = c.max() - c.min()
+    yrel = ((o.matrix_world @ f.center).y - mn.y) / (mx.y - mn.y)
+    k = (round(lum, 2) // 0.04 * 0.04, "tras" if yrel > 0.5 else "frente", "cinza" if sat < 0.06 else "cor")
+    hist[k] = hist.get(k, 0) + 1
+for k in sorted(hist): print(k, hist[k])

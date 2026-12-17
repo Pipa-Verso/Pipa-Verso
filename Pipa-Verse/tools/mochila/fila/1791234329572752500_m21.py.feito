@@ -1,0 +1,18 @@
+import bpy, bmesh
+o = bpy.data.objects["Object_4.004"]; pts = [o.matrix_world @ v.co for v in o.data.vertices]
+zb = min(p.z for p in pts); zt = max(p.z for p in pts); y0 = min(p.y for p in pts); y1 = max(p.y for p in pts)
+print("altura", round(zt - zb, 3), "prof", round(y1 - y0, 3))
+bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); vis = set(); out = []
+for v in bm.verts:
+    if v.index in vis: continue
+    pilha = [v]; vis.add(v.index); idx = []
+    while pilha:
+        a = pilha.pop(); idx.append(a.index)
+        for e in a.link_edges:
+            b = e.other_vert(a)
+            if b.index not in vis: vis.add(b.index); pilha.append(b)
+    ps = [pts[i] for i in idx]
+    out.append((len(idx), round(min(p.y for p in ps) - y0, 3), round(max(p.y for p in ps) - y0, 3), round(min(p.x for p in ps) - 4, 3), round(max(p.x for p in ps) - 4, 3), round(min(p.z for p in ps) - zb, 3), round(max(p.z for p in ps) - zb, 3)))
+bm.free()
+print("comps", len(out))
+for c in sorted(out, key=lambda c: c[1])[:30]: print("  ", c)

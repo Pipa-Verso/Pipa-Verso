@@ -1,0 +1,23 @@
+18/11 10:32:31 vigia 4 s | tela 1475x715
+  0,05s q893 F=0 emp=False pipa=Guardada vis=False chao=True pose=- linha=0,0 alt=-0,8 m
+  0,60s q906 F=0 emp=True pipa=Voando vis=True chao=True pose=pose_empinar_lados linha=6,4 alt=4,0 m
+--- 77 quadros: fps médio 18,0, quadro médio 55,5 ms, pior 317 ms, >50 ms: 24
+    PV.PipaJogador           0,208 ms/quadro (máx 3,1 ms)
+    PV.PosePipa              0,054 ms/quadro (máx 3,9 ms)
+    PV.EmpinadoresFixo       2,594 ms/quadro (máx 4,5 ms)
+    PV.Missao.Pipas          1,639 ms/quadro (máx 3,1 ms)
+    PV.Missao.Combate        0,815 ms/quadro (máx 1,4 ms)
+    PV.Camera                0,020 ms/quadro (máx 0,1 ms)
+    PV.PassosFixos           3,593 ms/quadro (máx 7,8 ms)
+    PV.Atalhos               0,033 ms/quadro (máx 1,9 ms)
+    PV.JogadorAnimar         0,005 ms/quadro (máx 0,0 ms)
+    PV.DemoQuadro            0,102 ms/quadro (máx 0,3 ms)
+    PV.Hud                   0,053 ms/quadro (máx 0,5 ms)
+    Shader.CreateGPUProgram  0,000 ms/quadro (máx 0,0 ms)
+    Loading.ReadObject       0,088 ms/quadro (máx 3,7 ms)
+    GC.Collect               0,000 ms/quadro (máx 0,0 ms)
+    Loading.AwakeFromLoad    0,060 ms/quadro (máx 2,2 ms)
+    Shader.Parse             0,000 ms/quadro (máx 0,0 ms)
+pipa nos passos fixos (como era mostrada antes): velocidade média 1,25 m/s, desvio 1,23 (tranco 98%), salto médio quadro a quadro 0,44 m/s (35% da velocidade), 63 quadros
+pipa MOSTRADA agora: velocidade média 1,26 m/s, desvio 1,21 (tranco 96%), salto médio quadro a quadro 0,41 m/s (33% da velocidade), 63 quadros
+F apertado em 0,53s; pipa à vista 72 ms; pipa 10 m acima da mão NUNCA

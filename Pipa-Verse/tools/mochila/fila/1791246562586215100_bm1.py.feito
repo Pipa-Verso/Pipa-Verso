@@ -1,0 +1,6 @@
+import bpy
+for o in bpy.data.objects:
+    if o.name.startswith("VEST_"):
+        for c in [o] + list(o.children_recursive): c.hide_set(True)
+f = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/mochila/bolsa_morcego.py"
+exec(compile(open(f, encoding="utf-8").read(), f, "exec"), {"__name__": "__main__"})

@@ -1,0 +1,16 @@
+import bpy
+from mathutils.bvhtree import BVHTree
+raiz = bpy.data.objects["VEST_mochila_converse"]
+bag = [o for o in raiz.children if o.type == 'MESH' and o.visible_get() and not o.name.startswith("ALCA_")]
+vs, fs = [], []
+for o in bag:
+    b = len(vs); vs += [o.matrix_world @ v.co for v in o.data.vertices]; fs += [tuple(b + i for i in p.vertices) for p in o.data.polygons]
+arv = BVHTree.FromPolygons(vs, fs)
+for l in ("Left", "Right"):
+    ob = bpy.data.objects["ALCA_mochila_converse_" + l]; n = len(ob.data.vertices) // 4 if False else None
+    ws = [ob.matrix_world @ v.co for v in ob.data.vertices]
+    for nome, anel in (("ponta de cima", ws[0:4]), ("ponta de baixo", ws[-4:])):
+        ds = []
+        for w in anel:
+            loc, nrm, i, d = arv.find_nearest(w); ds.append(round((d if (w - loc).dot(nrm) >= 0 else -d) * 1000, 1))
+        print(l, nome, "distância dos cantos à mochila (mm, negativo = dentro):", ds)

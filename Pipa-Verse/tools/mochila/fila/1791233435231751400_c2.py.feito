@@ -1,0 +1,14 @@
+D = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/mochila/"
+g = {"__name__": "__main__", "MOCHILA": "mochila_montblank"}
+src = open(D + "checar_mochila.py", encoding="utf-8").read(); src = src[:src.index("raiz = bpy.data.objects")]
+exec(compile(src, "chk", "exec"), g)
+import bpy
+GRP = {gg.index: gg.name for gg in g["M"].vertex_groups}
+DONO = [GRP[max(v.groups, key=lambda x: x.weight).group] if v.groups else "" for v in g["M"].data.vertices]
+ob = bpy.data.objects["ALCA_" + g["MOCHILA"] + "_Right"]
+for v in ob.data.vertices:
+    w = ob.matrix_world @ v.co; d = g["dentro"](w)
+    if d > 0:
+        loc, nrm, i, dd = g["arv"].find_nearest(w)
+        f = (g["fb"] + [tuple(len(g["vb"]) + k for k in f) for f in g["fr"]])[i]
+        print("anel", v.index // 4, "canto", v.index % 4, "z", round(w.z, 3), "x", round(w.x - 4.0, 3), "y", round(w.y - 48.1, 3), "prof", round(d * 1000), "face de", DONO[f[0]] if f[0] < len(DONO) else "rosto")

@@ -1,0 +1,7 @@
+import bpy
+G = bpy.data.objects["Genies"]
+print("pose_position", G.data.pose_position, "n ossos", len(G.data.bones))
+print([b.name for b in G.data.bones if "Spine" in b.name or "Hips" in b.name][:20])
+M = bpy.data.objects["Default"]
+print("grupos", [g.name for g in M.vertex_groups][:15], len(M.vertex_groups))
+print("modificadores Default", [(m.type, getattr(m, 'object', None) and m.object.name) for m in M.modifiers])

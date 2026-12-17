@@ -1,0 +1,6 @@
+import bpy
+M = bpy.data.objects["Default"]; GRP = {g.index: g.name for g in M.vertex_groups}
+from mathutils import Vector
+ob = bpy.data.objects["ALCA_mochila_bat_Cruzada"]; ws = [ob.matrix_world @ v.co for v in ob.data.vertices]
+# alça da regata: faces do corpo cujo material é a regata, perto do ombro esquerdo?
+print([m.name for m in M.data.materials])

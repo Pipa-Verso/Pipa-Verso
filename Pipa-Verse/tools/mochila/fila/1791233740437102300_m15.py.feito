@@ -1,0 +1,22 @@
+import bpy
+from mathutils import Vector
+G = bpy.data.objects["Genies"]
+w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sp.overlay.show_overlays = False; sp.shading.type = 'MATERIAL'
+sc = bpy.context.scene; sc.render.resolution_x, sc.render.resolution_y = 700, 700
+c = G.matrix_world @ G.pose.bones["Spine1"].head + Vector((0, 0.1, 0))
+for nome, d, dist in (("lado_perto", Vector((1, 0, 0)), 0.8), ("baixo", Vector((0.3, 0.3, -1)), 0.9)):
+    rv.view_location = c; rv.view_distance = dist; rv.view_perspective = 'ORTHO' if nome == "lado_perto" else 'PERSP'
+    rv.view_rotation = d.normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=area): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\mochila\%s.png" % nome)
+rv.view_perspective = 'PERSP'; sp.overlay.show_overlays = True
+# vértice da mochila dentro do corpo
+D = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/mochila/"
+g = {"__name__": "__main__", "MOCHILA": "mochila_montblank"}
+src = open(D + "checar_mochila.py", encoding="utf-8").read(); src = src[:src.index("raiz = bpy.data.objects")]
+exec(compile(src, "chk", "exec"), g)
+o = bpy.data.objects["Object_4.003"]
+for v in o.data.vertices:
+    wv = o.matrix_world @ v.co
+    if g["dentro"](wv) > 0: print("dentro:", [round(x, 3) for x in wv])

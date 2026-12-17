@@ -1,0 +1,408 @@
+# [20/10/2026 T10] Pneus ULTRA-REALISTAS + galão de verdade na frente da mecânica (G129), para APROVAÇÃO (não vai ao Unity antes).
+# Roda no Blender visível, no arquivo cenarios/Lojas/Fachada_Mecanica_PNEUS_APROVAR_2026-10-20.blend (cópia; o aprovado não muda).
+# Mesmas medidas e posições aprovadas/corrigidas hoje:
+#   pneu 205/55 R16 (R 0,315, largura 0,205, furo 0,200); pilha de 4 (centro x −11,08, y YP+0,61, 1ª no chão CH), pneu de pé encostado
+#   a 23,6° (pé na calçada, topo 1 mm do rodapé), galão 0,28 × 0,20 × 0,40 (x −10,62..−10,34, y YP+0,29..0,49).
+# Pneu: casca de borracha de verdade (talão, flanco, ombro, banda, carcaça por dentro), banda com 4 sulcos circunferenciais, sulcos
+# laterais em V no ombro e lamelas nos frisos centrais, letras em relevo no flanco (REELO GRIP · 205/55 R16 91V · TUBELESS · RADIAL),
+# anel protetor de aro e frisos moldados. Aro de aço estampado (tala, talões, canal, disco com 5 furos e 6 janelas) no pneu de pé.
+# Texturas PBR geradas aqui (cor/rugosidade/normal, borracha com grão, desgaste da banda e poeira; plástico com riscos).
+import bpy, bmesh, math, os
+import numpy as np
+from mathutils import Vector, Matrix
+
+YP, CH = 55.0, 0.16
+TEX = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\agentes_20-10\T10\texturas"
+os.makedirs(TEX, exist_ok=True)
+R, TW, RI = 0.315, 0.088, 0.200
+pn = bpy.data.objects["Pneus"]
+col = pn.users_collection[0]
+
+# ------------------------------------------------------------------ posições atuais (antes de apagar)
+def centro_bb(o):
+    ps = [o.matrix_world @ Vector(c) for c in o.bound_box]; return sum(ps, Vector()) / 8
+pilha = [centro_bb(bpy.data.objects[f"Pneu_Pilha_{k}"]) for k in range(4)]
+for n in [o.name for o in pn.children]:
+    if n.startswith(("Pneu_", "Galao_")): bpy.data.objects.remove(bpy.data.objects[n], do_unlink=True)
+
+# ------------------------------------------------------------------ texturas (numpy, tudo ladrilhável)
+rng = np.random.default_rng(20102026)
+def ruido(h, w, sy, sx):
+    f = np.fft.fft2(rng.standard_normal((h, w)))
+    ky = np.fft.fftfreq(h)[:, None]; kx = np.fft.fftfreq(w)[None, :]
+    g = np.exp(-2 * (math.pi ** 2) * ((ky * sy) ** 2 + (kx * sx) ** 2))
+    a = np.real(np.fft.ifft2(f * g)); a -= a.mean(); return a / (a.std() + 1e-9)
+def lin2srgb(c):
+    c = np.clip(c, 0, 1); return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055)
+def salvar(nome, rgb, cor=True):
+    h, w, _ = rgb.shape
+    img = bpy.data.images.get(nome)
+    if img: bpy.data.images.remove(img)
+    img = bpy.data.images.new(nome, w, h, alpha=False)
+    px = np.ones((h, w, 4), np.float32); px[..., :3] = lin2srgb(rgb) if cor else np.clip(rgb, 0, 1)
+    img.pixels.foreach_set(px.ravel()); img.filepath_raw = os.path.join(TEX, nome + ".png"); img.file_format = 'PNG'; img.save()
+    img.colorspace_settings.name = 'sRGB' if cor else 'Non-Color'
+    return img
+def normal_de(alt, forca):
+    dx = (np.roll(alt, -1, 1) - np.roll(alt, 1, 1)) * 0.5 * forca; dy = (np.roll(alt, -1, 0) - np.roll(alt, 1, 0)) * 0.5 * forca
+    n = np.dstack([-dx, -dy, np.ones_like(alt)]); n /= np.linalg.norm(n, axis=2, keepdims=True); return n * 0.5 + 0.5
+
+def material(nome, cor, rug, nor, forca=1.0, metal=0.0, escala=None):
+    m = bpy.data.materials.get(nome) or bpy.data.materials.new(nome); m.use_nodes = True; nt = m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); nt.links.new(b.outputs[0], out.inputs[0])
+    tc = nt.nodes.new("ShaderNodeTexCoord"); src = tc.outputs["UV"]
+    if escala:
+        mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = escala; nt.links.new(src, mp.inputs[0]); src = mp.outputs[0]
+    def tx(img):
+        t = nt.nodes.new("ShaderNodeTexImage"); t.image = img; nt.links.new(src, t.inputs[0]); return t
+    nt.links.new(tx(cor).outputs[0], b.inputs["Base Color"]); nt.links.new(tx(rug).outputs[0], b.inputs["Roughness"])
+    nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = forca; nt.links.new(tx(nor).outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], b.inputs["Normal"])
+    b.inputs["Metallic"].default_value = metal
+    m["tipo_textura"] = "pbr_proprio"; return m
+
+# ------------------------------------------------------------------ PERFIL DO PNEU (r, z, região) — laço fechado, ordem que dá normal p/ fora
+def r_topo(z): return R - 0.004 * (z / TW) ** 2
+GR = [(0.016, 0.009), (0.052, 0.009)]             # sulcos circunferenciais (centro |z|, largura), profundidade 8 mm
+def banda_meia():
+    """Pontos da banda de z = +TW até 0 (descendo), com os sulcos de parede quase vertical."""
+    pts = []; marcos = [TW]
+    for c, w in reversed(GR): marcos += [c + w / 2, c - w / 2]
+    marcos.append(0.0)
+    for i in range(len(marcos) - 1):
+        a, b = marcos[i], marcos[i + 1]
+        if i % 2 == 0:                               # friso (rib) de a até b (a > b)
+            n = max(1, int(math.ceil((a - b) / 0.005)))
+            for k in range(n): z = a - (a - b) * k / n; pts.append((r_topo(z), z, "rib_sh" if z > 0.0565 - 1e-6 else "rib"))
+        else:                                        # sulco de a até b
+            for dz, dd in ((0.0, 0.0), (0.0007, 0.0072), (0.0018, 0.0080), (None, 0.0080), (-0.0018, 0.0080), (-0.0007, 0.0072)):
+                z = (a + b) / 2 if dz is None else (a - dz if dz > 0 else b - dz)
+                pts.append((r_topo(z) - dd, z, "sulco"))
+    pts.append((r_topo(0.0), 0.0, "rib"))
+    return pts
+B = banda_meia()                                    # +TW .. 0
+banda = B[:-1] + [(r, -z, t) for (r, z, t) in reversed(B)]   # +TW .. −TW
+OMBRO = [(r_topo(TW) - 0.020 * (1 - math.cos(s * math.pi / 2)), TW + 0.0145 * math.sin(s * math.pi / 2), s) for s in [k / 7 for k in range(1, 7)]]
+FLANCO = [(0.2910, 0.1025), (0.2860, 0.1020), (0.2830, 0.1012), (0.2825, 0.1004), (0.2810, 0.1004), (0.2805, 0.1010), (0.2760, 0.1005),
+          (0.2650, 0.0998), (0.2550, 0.0992), (0.2450, 0.0986), (0.2350, 0.0980), (0.2300, 0.0975), (0.2280, 0.0985), (0.2240, 0.0990),
+          (0.2200, 0.0975), (0.2150, 0.0900), (0.2110, 0.0840), (0.2070, 0.0815), (0.2030, 0.0805), (0.2000, 0.0795)]   # ombro → talão
+def z_flanco(r):
+    for (r1, z1), (r2, z2) in zip(FLANCO, FLANCO[1:]):
+        if r2 <= r <= r1: return z1 + (z2 - z1) * (r - r1) / (r2 - r1)
+    return FLANCO[-1][1]
+INTERNO = [(rr, z_flanco(rr) - 0.010) for rr in (0.215, 0.228, 0.242, 0.256, 0.270, 0.282)] + [(0.2850, 0.0860), (0.2868, 0.0810)]
+perfil = [(0.2000, 0.0660, "talao")]
+perfil += [(r, z, "flanco") for (r, z) in reversed(FLANCO)]
+perfil += [(r, z, ("ombro", s)) for (r, z, s) in reversed(OMBRO)]
+perfil += [(r, z, t) for (r, z, t) in banda]
+perfil += [(r, -z, ("ombro", s)) for (r, z, s) in OMBRO]
+perfil += [(r, -z, "flanco") for (r, z) in FLANCO]
+perfil += [(0.2000, -0.0660, "talao"), (0.2070, -0.0630, "talao")]
+perfil += [(r, -z, "dentro") for (r, z) in INTERNO]
+perfil += [(0.2870, z, "dentro") for z in np.linspace(-0.075, 0.075, 11)]
+perfil += [(r, z, "dentro") for (r, z) in reversed(INTERNO)]
+perfil += [(0.2070, 0.0630, "talao")]
+P = len(perfil)
+comp = [0.0]
+for i in range(1, P + 1):
+    a, b = perfil[i - 1], perfil[i % P]; comp.append(comp[-1] + math.hypot(a[0] - b[0], a[1] - b[1]))
+V_PERFIL = [c / comp[-1] for c in comp]               # v de cada linha (o último = 1,0 fecha a costura)
+
+NP = 40                                              # passos da banda (40 × 12 amostras = 480 em volta)
+U = [0.00, 0.012, 0.042, 0.054, 0.20, 0.33, 0.42, 0.45, 0.60, 0.63, 0.75, 0.88]
+ANG = [2 * math.pi * (p + u) / NP for p in range(NP) for u in U]
+NA = len(ANG)
+def raio_e_giro(a, j):
+    r, z, t = perfil[j]; iu = a % len(U)
+    giro = 0.0; d = 0.0
+    if t == "rib" and iu in (1, 2): d = 0.0045                                   # lamela nos frisos centrais
+    if t == "rib_sh" and iu in (7, 8): d = 0.0072                                # sulco lateral do ombro
+    if isinstance(t, tuple) and iu in (7, 8): d = 0.0072 * (1 - t[1]) ** 1.5      # o sulco abre no ombro
+    if t in ("rib", "rib_sh", "sulco") or isinstance(t, tuple):
+        az = abs(z); giro = math.copysign(1.25 * max(0.0, az - 0.0565) + 0.35 * min(az, 0.0475), z)   # sulcos em V (direcional)
+    if d > 0: r = min(r, r_topo(min(abs(z), TW)) - d)
+    return r, giro
+
+def malha_pneu(nome):
+    vs = []
+    for a in range(NA):
+        for j in range(P):
+            r, g = raio_e_giro(a, j); ang = ANG[a] + g; z = perfil[j][1]
+            vs.append((r * math.cos(ang), r * math.sin(ang), z))
+    fs = []; uvs = []
+    for a in range(NA):
+        b = (a + 1) % NA; ua = 4 * ANG[a] / (2 * math.pi); ub = 4 * (ANG[b] / (2 * math.pi) if b else 1.0)
+        for j in range(P):
+            k = (j + 1) % P
+            fs.append((a * P + j, a * P + k, b * P + k, b * P + j)); uvs += [(ua, V_PERFIL[j]), (ua, V_PERFIL[j + 1]), (ub, V_PERFIL[j + 1]), (ub, V_PERFIL[j])]
+    me = bpy.data.meshes.new(nome); me.from_pydata(vs, [], fs); me.validate()
+    uv = me.uv_layers.new(name="UVMap")
+    uv.data.foreach_set("uv", np.array(uvs, np.float32).ravel())
+    return me
+
+# ------------------------------------------------------------------ letras em relevo no flanco (curvadas no raio, 1,2 mm de relevo)
+FONTE = bpy.data.fonts.load("<builtin>") if "Bfont Regular" not in bpy.data.fonts else bpy.data.fonts["Bfont Regular"]
+V_LETRA = {}
+for i, (r, z, t) in enumerate(perfil):
+    if t == "flanco" and abs(r - 0.255) < 0.0006: V_LETRA[1 if z > 0 else -1] = V_PERFIL[i]
+def letras(bm, s, tam, r0, ang0, lado, engorda=0.00045):
+    cu = bpy.data.curves.new("_t", 'FONT'); cu.body = s; cu.font = FONTE; cu.size = tam; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+    cu.offset = engorda; cu.resolution_u = 4; cu.space_character = 1.08
+    o = bpy.data.objects.new("_t", cu); bpy.context.scene.collection.objects.link(o)
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(o, do_unlink=True); bpy.data.curves.remove(cu)
+    t = bmesh.new(); t.from_mesh(me); bpy.data.meshes.remove(me)
+    bmesh.ops.remove_doubles(t, verts=t.verts, dist=1e-6)
+    bmesh.ops.subdivide_edges(t, edges=[e for e in t.edges if e.calc_length() > 0.003], cuts=1, use_grid_fill=False)
+    bmesh.ops.triangulate(t, faces=t.faces)
+    for f in t.faces:
+        if f.normal.z < 0: f.normal_flip()
+    ex = bmesh.ops.extrude_face_region(t, geom=t.faces[:])
+    topo = [v for v in ex["geom"] if isinstance(v, bmesh.types.BMVert)]
+    for v in topo: v.co.z = 1.0
+    bmesh.ops.recalc_face_normals(t, faces=t.faces)
+    uvl = bm.loops.layers.uv.active
+    mapa = {}
+    for v in t.verts:
+        x, y, h = v.co; ang = ang0 - x / r0 * lado; r = r0 + y
+        zs = z_flanco(r) + (0.0012 if h > 0.5 else -0.0008)
+        mapa[v] = bm.verts.new((r * math.cos(ang), r * math.sin(ang), zs * lado))
+    for f in t.faces:
+        vv = [mapa[v] for v in f.verts]   # espelho no ângulo + espelho em z = rotação: a ordem não muda
+        try:
+            nf = bm.faces.new(vv)
+            for l in nf.loops:
+                p = l.vert.co; l[uvl].uv = ((math.atan2(p.y, p.x) / (2 * math.pi)) % 1 * 4, V_LETRA[lado])
+        except ValueError: pass
+    t.free()
+
+def pneu_completo(nome, giro_letras=0.0):
+    me = malha_pneu(nome); bm = bmesh.new(); bm.from_mesh(me)
+    for lado in (1, -1):
+        a = giro_letras + (0 if lado > 0 else 1.3)
+        letras(bm, "REELO GRIP", 0.021, 0.2555, a, lado)
+        letras(bm, "205/55 R16 91V", 0.0125, 0.2555, a + math.pi, lado)
+        letras(bm, "TUBELESS", 0.0085, 0.2555, a + math.pi / 2, lado)
+        letras(bm, "RADIAL", 0.0085, 0.2555, a - math.pi / 2, lado)
+        letras(bm, "MADE IN BRAZIL   DOT 2318", 0.0062, 0.2405, a + math.pi * 0.62, lado)
+    bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(40))
+    o = bpy.data.objects.new(nome, me); col.objects.link(o); o.parent = pn; return o
+
+# ------------------------------------------------------------------ textura da borracha (u = 4 voltas, v = perfil)
+H, W_ = 1024, 2048
+regiao = []
+for i in range(H):
+    v = (i + 0.5) / H; j = min(range(P), key=lambda q: abs(V_PERFIL[q] - v)); t = perfil[j][2]
+    regiao.append("ombro" if isinstance(t, tuple) else t)
+reg = np.array(regiao)
+grao = ruido(H, W_, 0.8, 0.8); manchas = ruido(H, W_, 40, 120); arranhao = ruido(H, W_, 0.6, 25)
+eh = lambda *ns: np.isin(reg, ns)[:, None]
+cor = np.full((H, W_), 0.021)
+cor += np.where(eh("rib", "rib_sh"), 0.007 + 0.003 * manchas + 0.003 * np.clip(arranhao, 0, None), 0)   # banda gasta, mais clara/opaca
+cor += np.where(eh("sulco"), -0.004, 0)
+cor += np.where(eh("flanco", "ombro"), 0.003 * manchas, 0)
+cor += np.where(eh("dentro"), -0.010, 0)
+cor += 0.0025 * grao
+poeira = np.clip(ruido(H, W_, 6, 18) * 0.5 + 0.1, 0, 1) * np.where(eh("sulco", "ombro", "flanco"), 0.12, 0.05)
+rgb = np.dstack([cor, cor, cor * 1.04]) * (1 - poeira[..., None]) + poeira[..., None] * np.array([0.11, 0.085, 0.06])
+rug = np.full((H, W_), 0.80)
+rug += np.where(eh("rib", "rib_sh"), -0.04 - 0.04 * np.clip(arranhao, 0, None), 0)
+rug += np.where(eh("dentro"), -0.12, 0) + 0.04 * grao + 0.08 * poeira
+alt = 0.6 * grao + 0.25 * ruido(H, W_, 3, 3)
+linhas = np.where(eh("flanco"), np.sin(np.arange(H)[:, None] * 2.6) * 0.5, 0)              # frisos moldados finos no flanco
+alt += linhas
+img_c = salvar("pneu_borracha_cor", rgb); img_r = salvar("pneu_borracha_rug", np.dstack([rug] * 3), False)
+img_n = salvar("pneu_borracha_normal", normal_de(alt, 0.9), False)
+M_BORR = material("MAT_Mecanica_Pneu_PBR", img_c, img_r, img_n, 0.6)
+
+# ------------------------------------------------------------------ aço estampado do aro (tinta prata gasta)
+h2 = 1024
+g2 = ruido(h2, h2, 1.0, 1.0); m2 = ruido(h2, h2, 30, 30); risco = ruido(h2, h2, 0.5, 30)
+base = np.array([0.42, 0.43, 0.44]); sujo = np.array([0.16, 0.14, 0.12])
+f = np.clip(0.25 + 0.25 * m2, 0, 1)[..., None]
+rgb2 = base * (1 - f) + sujo * f + 0.02 * g2[..., None]
+rgb2 = np.where((np.clip(risco, 0, None) > 2.2)[..., None], rgb2 * 0.6, rgb2)
+rug2 = 0.50 + 0.12 * m2 + 0.03 * g2
+img2 = (salvar("aro_aco_cor", rgb2), salvar("aro_aco_rug", np.dstack([rug2] * 3), False), salvar("aro_aco_normal", normal_de(0.7 * g2 + 0.6 * np.clip(risco, 1.8, None), 0.8), False))
+M_ARO = material("MAT_Mecanica_Aro_Aco_PBR", *img2, forca=0.15, metal=0.25, escala=(1, 1, 1))
+
+# ------------------------------------------------------------------ plástico do galão (PEAD vermelho com riscos e encardido)
+g3 = ruido(h2, h2, 0.9, 0.9); m3 = ruido(h2, h2, 50, 50); r3 = ruido(h2, h2, 0.5, 40); r3b = ruido(h2, h2, 40, 0.5)
+risco3 = np.clip(np.maximum(r3, r3b) - 2.8, 0, None)
+verm = np.array([0.42, 0.025, 0.018]) * (1 + 0.06 * m3[..., None]) + 0.004 * g3[..., None]
+enc = np.clip(0.12 + 0.12 * ruido(h2, h2, 12, 12), 0, 0.5)[..., None]
+rgb3 = verm * (1 - enc) + np.array([0.09, 0.06, 0.045]) * enc + 0.06 * risco3[..., None]
+rug3 = 0.40 + 0.08 * m3 + 0.15 * risco3 + 0.15 * enc[..., 0]
+img3 = (salvar("galao_plastico_cor", rgb3), salvar("galao_plastico_rug", np.dstack([rug3] * 3), False), salvar("galao_plastico_normal", normal_de(0.35 * g3 + 0.4 * risco3, 0.7), False))
+M_PLAST = material("MAT_Mecanica_Galao_PBR", *img3, forca=0.5, escala=(4, 4, 4))
+cor_t = np.full((h2, h2, 3), 0.018) + 0.004 * g3[..., None]
+img4 = (salvar("tampa_preta_cor", cor_t), salvar("tampa_preta_rug", np.dstack([0.5 + 0.06 * g3] * 3), False), salvar("tampa_preta_normal", normal_de(0.4 * g3, 0.7), False))
+M_TAMPA = material("MAT_Mecanica_Tampa_PBR", *img4, forca=0.4, escala=(4, 4, 4))
+
+# ------------------------------------------------------------------ pneus: pilha (sem aro) + pneu de pé com aro
+for k, c in enumerate(pilha):
+    o = pneu_completo(f"Pneu_Pilha_{k}", giro_letras=0.9 * k + 0.4); o.data.materials.append(M_BORR)
+    o.matrix_world = Matrix.Translation((c.x, c.y, CH + 0.1025 + 0.0005 + k * 0.206)) @ Matrix.Rotation(0.37 * k, 4, 'Z')
+pe = pneu_completo("Pneu_Encostado", giro_letras=-0.5); pe.data.materials.append(M_BORR)
+
+def revolver(nome, laco, seg, mat):
+    n = len(laco); vs = []; fs = []; uvs = []
+    for a in range(seg):
+        ang = 2 * math.pi * a / seg
+        for (r, z) in laco: vs.append((r * math.cos(ang), r * math.sin(ang), z))
+    for a in range(seg):
+        b = (a + 1) % seg
+        for j in range(n):
+            k = (j + 1) % n; fs.append((a * n + j, a * n + k, b * n + k, b * n + j))
+            ua, ub = a / seg * 3, (a + 1) / seg * 3; va, vb = j / n, (j + 1) / n
+            uvs += [(ua, va), (ua, vb), (ub, vb), (ub, va)]
+    me = bpy.data.meshes.new(nome); me.from_pydata(vs, [], fs); me.validate()
+    me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(uvs, np.float32).ravel())
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(35))
+    o = bpy.data.objects.new(nome, me); col.objects.link(o); o.parent = pn; me.materials.append(mat); return o
+def casca(linha, esp, pref):
+    """Contorno fechado de uma chapa: linha + linha deslocada 'esp' (para o lado do eixo/de fora), com ponta arredondada."""
+    out = []
+    for i, (r, z) in enumerate(linha):
+        a = linha[max(i - 1, 0)]; b = linha[min(i + 1, len(linha) - 1)]
+        tr, tz = b[0] - a[0], b[1] - a[1]; L = math.hypot(tr, tz); nr, nz = tz / L, -tr / L
+        pr, pz = pref(r, z)
+        if nr * pr + nz * pz < 0: nr, nz = -nr, -nz
+        out.append((r + nr * esp, z + nz * esp))
+    return linha + list(reversed(out))
+TALA = [(0.2125, 0.0895), (0.2110, 0.0852), (0.2070, 0.0825), (0.2030, 0.0813), (0.1995, 0.0806), (0.1990, 0.0790), (0.1990, 0.0640),
+        (0.1960, 0.0600), (0.1850, 0.0520), (0.1780, 0.0450), (0.1760, 0.0300), (0.1760, 0.0)]
+TALA = TALA + [(r, -z) for (r, z) in reversed(TALA[:-1])]
+aro = revolver("Pneu_Encostado_Aro", casca(TALA, 0.0030, lambda r, z: (-1.0, 1.0 if z >= 0 else -1.0)), 128, M_ARO)
+DISCO = [(0.1728, 0.0250), (0.1600, 0.0270), (0.1450, 0.0330), (0.1200, 0.0430), (0.0950, 0.0480), (0.0800, 0.0560), (0.0700, 0.0620),
+         (0.0500, 0.0625), (0.0350, 0.0620), (0.0300, 0.0580), (0.0290, 0.0520)]
+disco = revolver("Pneu_Encostado_Cubo", casca(DISCO, 0.0040, lambda r, z: (-0.3, -1.0)), 128, M_ARO)
+cortes = []
+for i in range(5):
+    a = 2 * math.pi * i / 5; bmc = bmesh.new(); bmesh.ops.create_cone(bmc, cap_ends=True, segments=32, radius1=0.0075, radius2=0.0075, depth=0.06)
+    for v in bmc.verts: v.co += Vector((0.05 * math.cos(a), 0.05 * math.sin(a), 0.06))
+    cortes.append(bmc)
+for i in range(6):
+    a = 2 * math.pi * (i + 0.5) / 6; bmc = bmesh.new(); bmesh.ops.create_cone(bmc, cap_ends=True, segments=40, radius1=0.016, radius2=0.016, depth=0.08)
+    for v in bmc.verts: v.co.x *= 1.35; v.co = Matrix.Rotation(a, 3, 'Z') @ v.co + Vector((0.128 * math.cos(a), 0.128 * math.sin(a), 0.04))
+    cortes.append(bmc)
+bmall = bmesh.new()
+for b in cortes:
+    me_t = bpy.data.meshes.new("_c"); b.to_mesh(me_t); bmall.from_mesh(me_t); bpy.data.meshes.remove(me_t); b.free()
+me_c = bpy.data.meshes.new("_cortes"); bmall.to_mesh(me_c); bmall.free(); oc = bpy.data.objects.new("_cortes", me_c); col.objects.link(oc)
+md = disco.modifiers.new("furos", 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = oc; md.solver = 'EXACT'
+bpy.context.view_layer.update()
+me_f = bpy.data.meshes.new_from_object(disco.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+disco.modifiers.clear(); vel = disco.data; disco.data = me_f; bpy.data.meshes.remove(vel); bpy.data.objects.remove(oc, do_unlink=True); bpy.data.meshes.remove(me_c)
+disco.data.materials.clear(); disco.data.materials.append(M_ARO)
+
+# mesmo encaixe de hoje: 23,6° com o topo para a parede, banda no chão (CH) e topo a 1 mm do rodapé (YP+0,035)
+mE = Matrix.Translation((-12.68, 0, 0)) @ Matrix.Rotation(math.radians(-66.4), 4, 'X')
+for o in (pe, aro, disco): o.matrix_world = mE
+bpy.context.view_layer.update()
+vs = [pe.matrix_world @ v.co for v in pe.data.vertices]
+d = Vector((0, YP + 0.036 - min(v.y for v in vs), CH - min(v.z for v in vs)))
+for o in (pe, aro, disco): o.matrix_world = Matrix.Translation(d) @ o.matrix_world
+bpy.context.view_layer.update()
+vs = [pe.matrix_world @ v.co for v in pe.data.vertices]
+print("pneu de pé: pé em y %.3f (calçada começa em 55,275) · topo y %.3f" % (min(vs, key=lambda v: v.z).y, min(v.y for v in vs)))
+
+# ------------------------------------------------------------------ GALÃO 20 L (corpo com painéis rebaixados, alça, bocal rosqueado, tampa)
+GX, GY = -10.48, YP + 0.39
+bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+for v in bm.verts: v.co = Vector((v.co.x * 0.28, v.co.y * 0.20, v.co.z * 0.33 + 0.165))
+bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.032, segments=8, affect='EDGES', profile=0.5)
+bm.faces.ensure_lookup_table()
+lados = [f for f in bm.faces if abs(f.normal.y) > 0.99 and f.calc_area() > 0.02]
+r_in = bmesh.ops.inset_individual(bm, faces=lados, thickness=0.028, depth=-0.006)
+bmesh.ops.bevel(bm, geom=list({e for f in lados for e in f.edges}), offset=0.0035, segments=2, affect='EDGES')
+topo = [f for f in bm.faces if f.normal.z > 0.99 and f.calc_center_median().z > 0.32]
+bmesh.ops.subdivide_edges(bm, edges=list({e for f in topo for e in f.edges}), cuts=6, use_grid_fill=True)
+corpo = bpy.data.meshes.new("Galao_Oleo"); bm.to_mesh(corpo); bm.free()
+og = bpy.data.objects.new("Galao_Oleo", corpo); col.objects.link(og); og.parent = pn
+sub = og.modifiers.new("liso", 'SUBSURF'); sub.levels = 1; sub.render_levels = 1
+bpy.context.view_layer.update()
+me_g = bpy.data.meshes.new_from_object(og.evaluated_get(bpy.context.evaluated_depsgraph_get())); og.modifiers.clear(); og.data = me_g; bpy.data.meshes.remove(corpo)
+# alça: tubo oval que nasce do topo (dentro do corpo 8 mm) e passa por cima do bocal só até o meio
+cu = bpy.data.curves.new("alca", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0125; cu.bevel_resolution = 4; cu.resolution_u = 16
+sp = cu.splines.new('BEZIER'); pts = [(-0.105, 0, 0.318), (-0.085, 0, 0.372), (0.005, 0, 0.372), (0.025, 0, 0.318)]
+sp.bezier_points.add(len(pts) - 1)
+for bp, p in zip(sp.bezier_points, pts): bp.co = p; bp.handle_left_type = bp.handle_right_type = 'AUTO'
+oa = bpy.data.objects.new("alca", cu); col.objects.link(oa); oa.scale = (1, 1.35, 1)
+bpy.context.view_layer.update()
+me_a = bpy.data.meshes.new_from_object(oa.evaluated_get(bpy.context.evaluated_depsgraph_get())); me_a.transform(Matrix.Diagonal((1, 1.35, 1, 1)))
+bpy.data.objects.remove(oa, do_unlink=True); bpy.data.curves.remove(cu)
+# bocal: gargalo inclinado 12° com colarinho e 3 voltas de rosca (perfil girado em hélice)
+def bocal():
+    bm = bmesh.new(); seg = 48
+    anel = [(0.0300, 0.318), (0.0300, 0.330), (0.0270, 0.333), (0.0215, 0.334), (0.0215, 0.340)]
+    for k in range(3 * 2): anel.append((0.0215 if k % 2 == 0 else 0.0232, 0.341 + k * 0.0022))
+    anel += [(0.0215, 0.355), (0.0170, 0.355), (0.0170, 0.320)]
+    vs = [[bm.verts.new((r * math.cos(2 * math.pi * a / seg), r * math.sin(2 * math.pi * a / seg), z)) for (r, z) in anel] for a in range(seg)]
+    for a in range(seg):
+        b = (a + 1) % seg
+        for j in range(len(anel) - 1): bm.faces.new((vs[a][j], vs[a][j + 1], vs[b][j + 1], vs[b][j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("_b"); bm.to_mesh(me); bm.free(); return me
+me_b = bocal(); me_b.transform(Matrix.Translation((0.085, 0, 0.318)) @ Matrix.Rotation(math.radians(12), 4, 'Y') @ Matrix.Translation((0, 0, -0.318)))
+bm = bmesh.new(); bm.from_mesh(og.data); bm.from_mesh(me_a); bm.from_mesh(me_b)
+uvl = bm.loops.layers.uv.active or bm.loops.layers.uv.new("UVMap")
+for f in bm.faces:
+    n = f.normal; ax = max(range(3), key=lambda i: abs(n[i]))
+    for l in f.loops:
+        p = l.vert.co; l[uvl].uv = ((p.y, p.z) if ax == 0 else (p.x, p.z) if ax == 1 else (p.x, p.y))
+bm.to_mesh(og.data); bm.free(); bpy.data.meshes.remove(me_a); bpy.data.meshes.remove(me_b)
+for p in og.data.polygons: p.use_smooth = True
+og.data.set_sharp_from_angle(angle=math.radians(50))
+og.data.materials.clear(); og.data.materials.append(M_PLAST)
+# "20 L" e "INFLAMÁVEL" em relevo no painel da frente (para a rua, +Y)
+def texto_relevo(bm, s, tam, x, z, yface):
+    cu = bpy.data.curves.new("_t", 'FONT'); cu.body = s; cu.font = FONTE; cu.size = tam; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.offset = 0.0006; cu.extrude = 0.0009; cu.resolution_u = 3
+    o = bpy.data.objects.new("_t", cu); bpy.context.scene.collection.objects.link(o)
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o, do_unlink=True); bpy.data.curves.remove(cu)
+    me.transform(Matrix.Translation((x, yface, z)) @ Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Rotation(math.radians(90), 4, 'X'))
+    bm.from_mesh(me); bpy.data.meshes.remove(me)
+bm = bmesh.new(); bm.from_mesh(og.data)
+ymin_painel = min(v.co.y for v in og.data.vertices if v.co.y > 0.09 and abs(v.co.x) < 0.05 and 0.12 < v.co.z < 0.2)
+texto_relevo(bm, "20 L", 0.055, 0.0, 0.20, ymin_painel + 0.0004)
+texto_relevo(bm, "INFLAMÁVEL", 0.020, 0.0, 0.135, ymin_painel + 0.0004)
+uvl = bm.loops.layers.uv.active
+for f in bm.faces:
+    if f.loops[0][uvl].uv.length == 0:
+        for l in f.loops: l[uvl].uv = (l.vert.co.x, l.vert.co.z)
+bm.to_mesh(og.data); bm.free()
+for p in og.data.polygons: p.use_smooth = True
+og.data.set_sharp_from_angle(angle=math.radians(50))
+# tampa rosqueada preta, serrilhada (36 frisos), sentada no topo do gargalo
+bm = bmesh.new(); seg = 144; prof = [(0.0, 0.0), (0.0262, 0.0), (0.0262, 0.0235), (0.0255, 0.0262), (0.0235, 0.0275), (0.0, 0.0275)]
+vs = []
+for a in range(seg):
+    ang = 2 * math.pi * a / seg; fr = 1.0 + (0.045 if (a // 2) % 2 == 0 else 0.0)
+    vs.append([bm.verts.new((r * (fr if 0 < i < 3 else 1.0) * math.cos(ang), r * (fr if 0 < i < 3 else 1.0) * math.sin(ang), z)) for i, (r, z) in enumerate(prof)])
+for a in range(seg):
+    b = (a + 1) % seg
+    for j in range(len(prof) - 1):
+        q = [vs[a][j], vs[a][j + 1], vs[b][j + 1], vs[b][j]]
+        try: bm.faces.new(q)
+        except ValueError: pass
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+uvl = bm.loops.layers.uv.new("UVMap")
+for f in bm.faces:
+    for l in f.loops: l[uvl].uv = (math.atan2(l.vert.co.y, l.vert.co.x) * 0.03, l.vert.co.z + math.hypot(l.vert.co.x, l.vert.co.y))
+me_t = bpy.data.meshes.new("Galao_Oleo_Tampa"); bm.to_mesh(me_t); bm.free()
+for p in me_t.polygons: p.use_smooth = True
+me_t.set_sharp_from_angle(angle=math.radians(40))
+ot = bpy.data.objects.new("Galao_Oleo_Tampa", me_t); col.objects.link(ot); ot.parent = pn; me_t.materials.append(M_TAMPA)
+mg = Matrix.Translation((GX, GY, CH))
+og.matrix_world = mg
+ot.matrix_world = mg @ Matrix.Translation((0.085, 0, 0.318)) @ Matrix.Rotation(math.radians(12), 4, 'Y') @ Matrix.Translation((0, 0, 0.355 - 0.318 + 0.0003))   # 0,3 mm acima do gargalo (apoiada, sem coplanar)
+bpy.context.view_layer.update()
+def tri(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
+for o in pn.children:
+    if o.type == 'MESH':
+        vs = [o.matrix_world @ v.co for v in o.data.vertices]
+        print(f"{o.name:22s} tri {tri(o):7d}  x {min(v.x for v in vs):.3f}..{max(v.x for v in vs):.3f}  y {min(v.y for v in vs):.3f}..{max(v.y for v in vs):.3f}  z {min(v.z for v in vs):.4f}..{max(v.z for v in vs):.4f}")

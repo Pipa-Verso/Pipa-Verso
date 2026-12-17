@@ -1,0 +1,88 @@
+        /// <summary>
+        /// Reelo Pipas da Vila do Alto (Bíblia P3: comércio de entrada, níveis 1–4) + skins + serviços. 18/11/2026 (T5, Eduardo: "essa
+        /// loja deveria estar tudo separada, baú na opção baú, carretel na opção carretel"): cada aba mostra só a sua categoria —
+        /// Pipas (a básica grátis no topo, recuperar e as skins do mais barato ao mais caro), Baús, Carretéis, Linhas e Peças
+        /// (armação, vela, cabresto, rabiola, reforços). O "vender" de cada item fica na aba do tipo dele.
+        /// </summary>
+        List<Catalogo.Item> OfertasPipas()
+        {
+            var l = new List<Catalogo.Item>();
+            switch (aba)
+            {
+                case "pipas":
+                    l.Add(new Catalogo.Item { id = "gratis_pipa", oferta = "gratis", tipo = "pipa", eqTipo = "pipa", cor = Color.white, nome = Equip.NomePipaGratis, preco = 0,
+                        descricao = "A quadrada de seda, montada e com rabiola. Grátis para quem ficou sem pipa: perdeu, caiu no poste ou rasgou." });
+                    foreach (var p in Eq.itens)
+                        if (p.tipo == "pipa" && p.local == "loja")
+                            l.Add(new Catalogo.Item { id = "rec_" + p.uid, uid = p.uid, oferta = "recuperar", tipo = "pipa", cor = CorSkin(p.skin), nome = "Recuperar: " + p.nome,
+                                preco = Equip.PrecoRecuperacao(Eq.maiorNivel), descricao = "Sua pipa está aqui na loja, com as peças e o desgaste de antes." });
+                    var skins = new List<Catalogo.Item>();
+                    foreach (var s in Catalogo.Itens)
+                        if (s.tipo == "skin" && s.preco > 0) skins.Add(s);
+                    skins.Sort((x, y) => x.preco != y.preco ? x.preco - y.preco : string.CompareOrdinal(x.nome, y.nome));
+                    l.AddRange(skins);
+                    break;
+                case "baus":
+                    // 16/10/2026: baús de equipamentos (comum, níveis 1–4, como o comércio da Vila)
+                    if (ofertasBau == null) ofertasBau = Equip.GerarOfertas("comum", sorteio);
+                    for (int k = 0; k < ofertasBau.Count; k++)
+                    {
+                        var o = ofertasBau[k];
+                        var conteudo = new System.Text.StringBuilder();
+                        for (int i = 0; i < o.tipos.Count; i++)
+                            conteudo.Append(i > 0 ? ", " : "").Append(o.tipos[i] == "carretel" ? CarreteisQuebrada.Nome(o.niveis[i]) : Equip.NomeTipo(o.tipos[i])).Append(' ').Append(o.niveis[i]);
+                        l.Add(new Catalogo.Item { id = $"bau_{k}_{conteudo}", oferta = "bau", nivel = k, tipo = "componente", cor = new Color(0.78f, 0.55f, 0.3f),
+                            nome = $"Baú comum {k + 1}", precoRubis = o.precoRubis,
+                            descricao = $"Vem: {conteudo}. Preço: soma em Rubis −15%." });
+                    }
+                    break;
+                case "carreteis":
+                    Vendas(l, t => t == "carretel");
+                    Novos(l, "carretel");
+                    break;
+                case "linhas":
+                    var linhaEq = Equip.LinhaNoCarretel(Eq, Equip.CarretelEquipado(Eq));
+                    if (linhaEq != null && linhaEq.metros < Equip.Capacidade(linhaEq.nivel))
+                        l.Add(new Catalogo.Item { id = "completar", uid = linhaEq.uid, oferta = "completar", tipo = "linha", nivel = linhaEq.nivel, nome = $"Completar linha ({linhaEq.metros:0}/{Equip.Capacidade(linhaEq.nivel)} m)",
+                            preco = Equip.PrecoCompletarCoins(linhaEq.nivel), precoRubis = linhaEq.nivel >= 10 ? Equip.PrecoCompletarRubisNivel10 : 0,
+                            descricao = "Volta a linha equipada aos metros originais. Preço fixo, não por metro." });
+                    Vendas(l, t => t == "linha");
+                    Novos(l, "linha");
+                    break;
+                case "pecas":
+                    Vendas(l, t => System.Array.IndexOf(Equip.Componentes, t) >= 0);
+                    foreach (var t in Equip.Componentes) Novos(l, t);
+                    break;
+            }
+            return l;
+        }
+
+        /// <summary>18/11/2026 (T5): o que está solto na bag e é do tipo da aba, para vender à loja.</summary>
+        void Vendas(List<Catalogo.Item> l, System.Func<string, bool> doTipo)
+        {
+            foreach (var e in Equip.Soltos(Eq, "bag"))
+                if (e.tipo != "pipa" && doTipo(e.tipo) && !Equip.Equipado(Eq, e))
+                {
+                    bool pode = Equip.PodeVender(Eq, e, out int valor, out _);
+                    var c = CartaoEq(e);
+                    l.Add(new Catalogo.Item { id = "vender_" + c.id, uid = e.uid, oferta = "vender", tipo = c.tipo, eqTipo = c.eqTipo, cor = c.cor, nivel = e.nivel, linhaNivel = c.linhaNivel,
+                        nome = "Vender: " + c.nome, preco = valor, descricao = pode ? $"A loja recompra por 35% do valor de referência: {valor} Reelo Coins." : c.descricao });
+                }
+        }
+
+        /// <summary>18/11/2026 (T5): o item novo do tipo nos níveis 1–4 da Vila (carretel: latinha, garrafa PET, lata de leite, carretilha).</summary>
+        void Novos(List<Catalogo.Item> l, string t)
+        {
+            for (int n = 1; n <= 4; n++)
+            {
+                string visual = t == "carretel" || t == "linha" ? "linha" : t == "rabiola" ? "rabiola" : "componente";
+                string desc = t == "linha" ? $"Linha nova de {Equip.Capacidade(n)} m; instalar é grátis."
+                    : t == "carretel" ? $"{CarreteisQuebrada.Texto(n)} Cabem {Equip.Capacidade(n)} m (vem sem linha)."
+                    : "Peça da pipa; no conjunto, até 1 nível de diferença.";
+                string nome = t == "carretel" ? $"{CarreteisQuebrada.Nome(n)} nível {n}" : $"{Equip.NomeTipo(t)} nível {n}";
+                l.Add(new Catalogo.Item { id = $"of_{t}_{n}", oferta = "comprar", eqTipo = t, tipo = visual, nivel = n, cor = CorPeca.TryGetValue(t, out var c) ? c : Color.white,
+                    nome = nome, preco = Equip.PrecoCoins(n), precoRubis = Equip.PrecoRubis(n),
+                    descricao = desc + " Com Rubis fica protegido." });
+            }
+        }
+

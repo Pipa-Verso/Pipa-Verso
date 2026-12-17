@@ -1,0 +1,15 @@
+import bpy
+from mathutils.bvhtree import BVHTree
+M = bpy.data.objects["Default"]; dg = bpy.context.evaluated_depsgraph_get(); me = M.evaluated_get(dg).to_mesh()
+vs = [M.matrix_world @ v.co for v in me.vertices]; fs = [tuple(p.vertices) for p in me.polygons]; M.evaluated_get(dg).to_mesh_clear()
+arv = BVHTree.FromPolygons(vs, fs)
+ob = bpy.data.objects["ALCA_mochila_bat_Cruzada"]; ws = [ob.matrix_world @ v.co for v in ob.data.vertices]
+aneis = [ws[i:i + 4] for i in range(0, len(ws) - 3, 4)]
+lin = []
+for k, a in enumerate(aneis):
+    d = min(arv.find_nearest(p)[3] for p in a)
+    c = sum(a, a[0] * 0) / 4
+    lin.append((k, round(d * 1000), round(c.z, 2), round(c.x - 4, 2), round(c.y - 48.1, 2)))
+print("anel, folga até a pele (mm), z, x, y")
+print([l for l in lin if l[1] > 8])
+print("máximo", max(l[1] for l in lin), "mm; anéis com mais de 1 cm:", sum(1 for l in lin if l[1] > 10), "de", len(lin))

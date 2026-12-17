@@ -1,0 +1,111 @@
+# Motorista dirigindo (06/10/2026, Eduardo: "todo carro que estiver andando precisa ter um npc dentro do carro").
+# Sentado no banco do motorista (lado esquerdo, como no Brasil), costas no encosto, mãos no aro do volante às 9 h e 3 h,
+# pé direito no acelerador (calcanhar no assoalho), pé esquerdo descansando no assoalho; laço de 2 s com respiração leve e
+# um olhar curto para o lado. Medidas de cada carro em CARROS (relativas ao centro do carro no chão, frente = -Y, igual ao
+# avatar); o volante é medido pela malha (plano por PCA). Grava SÓ a ação "dirigir_<carro>".
+import bpy, math, json, sys
+from mathutils import Vector, Matrix, Quaternion
+FONTE = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\base_subir_escada_mao_fonte.py"
+src = open(FONTE, encoding="utf-8").read(); src = src[:src.index("# ---- escada de referência")]
+g = {}; exec(compile(src, FONTE, "exec"), g)
+G = g["G"]; P = g["P"]; Wm = g["Wm"]; setW = g["setW"]; rotW = g["rotW"]; ik2 = g["ik2"]; upd = g["upd"]
+O, F, L, U, EIXO = g["O"], g["F"], g["L"], g["U"], g["EIXO"]
+RF = g["RF"]; quadro_mao = g["quadro_mao"]; OFF = g["OFF"]; ss = g["ss"]
+CARRO = bpy.app.driver_namespace.get("carro_motorista", "Fusca")
+# medidas (m, no referencial do carro: x = lado esquerdo do motorista, y = para trás, z = cima)
+CARROS = {
+    "Fusca": {"volante": "F_Object_46", "quadril": (0.27, -0.20, 0.585), "encosto_graus": 14.0,
+              "pe_dir": {"calcanhar": (0.15, -0.66, 0.255), "ponta": (0.15, -0.83, 0.335)},
+              "pe_esq": {"calcanhar": (0.43, -0.60, 0.255), "ponta": (0.43, -0.76, 0.255)}},
+}
+C = CARROS[CARRO]; NOME = "dirigir_" + CARRO.lower(); CICLO = 60; N = CICLO + 1
+def W(p): return O + Vector(p)                      # ponto do carro -> mundo (o carro está na origem do avatar)
+# ---- volante pela malha
+import numpy as np
+ov = bpy.data.objects[C["volante"]]; Mv = ov.matrix_world
+Pv = np.array([tuple(Mv @ v.co) for v in ov.data.vertices]); cv = Pv.mean(axis=0)
+_, _, Vt = np.linalg.svd(Pv - cv); NV = Vector(Vt[2]).normalized()
+if NV.dot(-F) < 0: NV = -NV                          # normal do volante apontando para o motorista
+CV = Vector(cv)
+R_ARO = float(np.percentile(np.linalg.norm((Pv - cv) - np.outer((Pv - cv) @ np.array(NV), np.array(NV)), axis=1), 99)) - 0.016
+UPV = (U - NV * U.dot(NV)).normalized()             # "12 h" no plano do volante
+LADO = UPV.cross(NV).normalized()                   # aponta para a direita do motorista? acerta abaixo pelo L do avatar
+if LADO.dot(L) < 0: LADO = -LADO                     # LADO = esquerda do motorista no plano do volante
+def aro(l):                                          # ponto do aro às 9 h (esquerda) / 3 h (direita), um pouco acima
+    s = 1 if l == "Left" else -1
+    a = math.radians(15)                             # 15° acima da horizontal (mãos às "10 para as 2" suaves)
+    return CV + (LADO * s * math.cos(a) + UPV * math.sin(a)) * R_ARO
+def tangente(l):                                     # direção do aro no ponto de pegada (sentido "para cima")
+    s = 1 if l == "Left" else -1; a = math.radians(15)
+    return (-LADO * s * math.sin(a) + UPV * math.cos(a)).normalized()
+
+PE0 = {l: P(l + "ToeBase") - P(l + "Foot") for l in ("Left", "Right")}
+def neutro(l):
+    c = (P(l + "Foot") - P(l + "Leg")).normalized(); f = (P(l + "ToeBase") - P(l + "Foot")).normalized()
+    return math.degrees(c.angle(f))
+for pb in G.pose.bones: pb.matrix_basis.identity()
+G.animation_data.action = None; upd()
+N0 = {l: neutro(l) for l in ("Left", "Right")}
+H_TORN = P("LeftFoot").z - O.z; D_PE = (P("LeftToeBase") - P("LeftFoot")).length
+
+def pose(t):
+    for pb in G.pose.bones: pb.matrix_basis.identity()
+    upd()
+    resp = math.sin(2 * math.pi * t)                                     # respiração (1 ciclo por laço)
+    # quadril no banco: bacia levemente para trás (sentado), tronco no encosto, cabeça de pé olhando a rua
+    Mh = Wm("Hips"); Mh.translation = W(C["quadril"]) + U * 0.003 * resp; setW("Hips", Mh)
+    rotW("Hips", Quaternion(EIXO, math.radians(C["encosto_graus"] + 8)))         # pelve e coluna para trás (encosto)
+    rotW("Spine1", Quaternion(EIXO, math.radians(-4 + 0.8 * resp)))
+    rotW("Spine2", Quaternion(EIXO, math.radians(-4)))
+    olhar = 18 * ss(max(0.0, 1 - abs(t - 0.55) / 0.12))                   # olhada rápida para a esquerda (retrovisor)
+    rotW("Neck", Quaternion(EIXO, math.radians(-(C["encosto_graus"] + 2))))
+    rotW("Head", Quaternion(EIXO, math.radians(-4)))
+    rotW("Head", Quaternion(U, math.radians(olhar)))
+    info = {}
+    # ---- pernas: tornozelo pelo calcanhar e pela ponta do pé (pedal / assoalho)
+    for l, pe in (("Right", C["pe_dir"]), ("Left", C["pe_esq"])):
+        cal, pta = W(pe["calcanhar"]), W(pe["ponta"])
+        dir_pe = (pta - cal).normalized()
+        alvo = cal + U * 0.055 + dir_pe * 0.03                           # tornozelo acima do calcanhar
+        polo = P(l + "UpLeg") + F * 0.6 + U * 0.35 + L * (0.15 if l == "Left" else -0.15)
+        e = ik2(l + "UpLeg", l + "Leg", l + "Foot", alvo, polo)
+        # pé apontando para a ponta (pedal), sola paralela ao pedal
+        Mf = Wm(l + "Foot"); r0 = RF[l]
+        q = (r0 @ Vector((0, 1, 0))).rotation_difference(dir_pe) if False else None
+        Fp = Quaternion(EIXO, 0).to_matrix()
+        ang = math.atan2(dir_pe.dot(U), dir_pe.dot(F))                   # inclinação do pé (+ = ponta para cima)
+        Rf = Quaternion(EIXO, ang).to_matrix() @ r0
+        Rn = Rf.to_4x4(); Rn.translation = Mf.translation; setW(l + "Foot", Rn @ Matrix.Diagonal(Mf.to_scale().to_4d()))
+        canela = (P(l + "Foot") - P(l + "Leg")).normalized()
+        tz = math.degrees(canela.angle((P(l + "ToeBase") - P(l + "Foot")).normalized())) - N0[l]
+        info[l] = (round(e, 3), round(tz, 1))
+    # ---- braços: mão no aro (palma para a frente, dedos em volta do aro), cotovelo para baixo e um pouco para fora
+    for l in ("Left", "Right"):
+        fora = L if l == "Left" else -L
+        y_t = ((CV - aro(l)).normalized() * 0.55 - NV * 0.45 + U * 0.1).normalized()   # dedos para dentro e para a frente
+        p_t = -NV                                                        # palma voltada para o volante
+        Rm = quadro_mao(l, y_t, p_t)
+        alvo = aro(l) + NV * 0.035 - Rm @ OFF[l] * 0.55                  # punho um pouco antes do aro
+        polo = P(l + "Arm") - U * 0.45 + fora * 0.25 + F * 0.1
+        e = ik2(l + "Arm", l + "ForeArm", l + "Hand", alvo, polo)
+        Mh2 = Wm(l + "Hand"); sc3 = Mh2.to_scale(); Rn = Rm.to_4x4(); Rn.translation = Mh2.translation
+        setW(l + "Hand", Rn @ Matrix.Diagonal(sc3.to_4d()))
+        info[l + "M"] = round(e, 3)
+    upd()
+    return info
+
+acao = bpy.data.actions.get(NOME)
+if acao: bpy.data.actions.remove(acao)
+acao = bpy.data.actions.new(NOME); G.animation_data_create(); G.animation_data.action = acao
+for pb in G.pose.bones: pb.rotation_mode = 'QUATERNION'
+LOG = []
+for f in range(N):
+    inf = pose(f / CICLO)
+    for pb in G.pose.bones:
+        pb.keyframe_insert("rotation_quaternion", frame=f)
+        if pb.name == "Hips": pb.keyframe_insert("location", frame=f)
+    if f % 15 == 0: LOG.append((f, inf))
+acao.use_fake_user = True
+bpy.context.scene.frame_start = 0; bpy.context.scene.frame_end = CICLO; bpy.context.scene.frame_set(0)
+print(NOME, "pronto; R_ARO %.3f; volante centro %s normal %s" % (R_ARO, tuple(round(x, 3) for x in CV - O), tuple(round(x, 3) for x in NV)))
+for f, inf in LOG: print(" q", f, inf)

@@ -1,0 +1,22 @@
+import bpy, os
+from mathutils import Vector
+A = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\PipaVerse-Unity63\Assets\PipaVerse\Acessorios"
+IDS = ["mochila_azul_laranja", "mochila_montblank", "mochila_converse", "mochila_kawaii", "mochila_liderpapel", "mochila_bat"]
+col = bpy.data.collections.get("Mochilas") or bpy.data.collections.new("Mochilas")
+if col.name not in bpy.context.scene.collection.children: bpy.context.scene.collection.children.link(col)
+for i, m in enumerate(IDS):
+    if bpy.data.objects.get("MOCH_" + m): continue
+    antes = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(A, m, m + ".gltf"))
+    novos = [o for o in bpy.data.objects if o not in antes]
+    raiz = bpy.data.objects.new("MOCH_" + m, None); col.objects.link(raiz)
+    for o in novos:
+        for c in list(o.users_collection): c.objects.unlink(o)
+        col.objects.link(o)
+        if o.parent is None: o.parent = raiz
+    raiz.location = Vector((1.0 + 0.6 * i, 0, 0))
+    bpy.context.view_layer.update()
+    ms = [o for o in novos if o.type == 'MESH']
+    pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
+    mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))); mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    print(m, "malhas", [(o.name, len(o.data.vertices), [s.material.name if s.material else None for s in o.material_slots][:3]) for o in ms], "tam", [round(x, 3) for x in (mx - mn)])

@@ -1,0 +1,49 @@
+# HTTPS automático (Let's Encrypt). Antes do domínio pipaverse.com.br existir, o instalar.sh usa
+# <ip-com-tracos>.sslip.io, que aponta para o próprio IP e também recebe certificado.
+{
+	email {$EMAIL_AVISOS}
+}
+
+{$DOMINIO_API} {
+	encode zstd gzip
+	# Postback da Braip (venda de Rubis): a Braip só conhece esta URL; a http_key entra aqui e nunca sai do servidor.
+	# Só POST; o resto do caminho /braip não existe.
+	@braip {
+		path /braip/postback
+		method POST
+	}
+	handle @braip {
+		rewrite * /v2/rpc/braip_postback?unwrap&http_key={$HTTP_KEY}
+		reverse_proxy nakama:7350
+	}
+	handle /braip/* {
+		respond 404
+	}
+	# Beta: rotas públicas do site e do launcher (apelido, cadastro, e-mail, senha, bilhete, Google), sem sessão. Só estas 9 existem;
+	# a http_key entra aqui e nunca sai do servidor. OPTIONS passa para o Nakama responder o CORS do navegador.
+	# Contrato: tools/online/CONTRATO_BETA.md
+	@publico {
+		path_regexp publico ^/publico/(apelido_disponivel|cadastrar|confirmar_email|reenviar_codigo|senha_esqueci|senha_trocar|bilhete_trocar|google|contas)$
+		method POST OPTIONS
+	}
+	handle @publico {
+		rewrite * /v2/rpc/publico_{re.publico.1}?unwrap&http_key={$HTTP_KEY}
+		reverse_proxy nakama:7350
+	}
+	handle /publico/* {
+		respond 404
+	}
+	# API e tempo real (WebSocket) do Nakama
+	handle {
+		reverse_proxy nakama:7350
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+	log {
+		output stdout
+		format console
+	}
+}

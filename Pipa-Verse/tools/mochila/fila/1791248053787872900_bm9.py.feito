@@ -1,0 +1,15 @@
+import bpy
+from mathutils.bvhtree import BVHTree
+dg = bpy.context.evaluated_depsgraph_get()
+def bvh(objs):
+    vs, fs = [], []
+    for o in objs:
+        me = o.evaluated_get(dg).to_mesh(); b = len(vs); vs += [o.matrix_world @ v.co for v in me.vertices]; fs += [tuple(b + i for i in p.vertices) for p in me.polygons]; o.evaluated_get(dg).to_mesh_clear()
+    return BVHTree.FromPolygons(vs, fs)
+corpo = bvh([bpy.data.objects["Default"]])
+raiz = bpy.data.objects["VEST_mochila_bat"]
+bolsa = bvh([o for o in raiz.children if o.type == 'MESH' and not o.name.startswith("ALCA_") and "ORIGINAL" not in o.name])
+ob = bpy.data.objects["ALCA_mochila_bat_Cruzada"]; ws = [ob.matrix_world @ v.co for v in ob.data.vertices]
+ds = [round(corpo.find_nearest(w)[3] * 1000) for w in ws if bolsa.find_nearest(w)[3] > 0.05]
+ds.sort()
+print("vértices longe da bolsa:", len(ds), "folga mediana", ds[len(ds) // 2], "mm; 90%:", ds[int(len(ds) * 0.9)], "mm; máxima", ds[-1], "mm (inclui a face de cima, +4 mm)")

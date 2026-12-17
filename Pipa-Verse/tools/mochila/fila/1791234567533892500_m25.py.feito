@@ -1,0 +1,18 @@
+import bpy
+from mathutils import Vector
+M = "mochila_kawaii"
+esc = [bpy.data.objects["Default"], bpy.data.objects["unified-face"]] + [o for o in bpy.data.objects if o.name.startswith("ALCA_" + M)]
+est = {o.name: o.hide_get() for o in esc}
+for o in esc: o.hide_set(True)
+w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sp.overlay.show_overlays = False; sp.shading.type = 'MATERIAL'
+sc = bpy.context.scene; sc.render.resolution_x, sc.render.resolution_y = 600, 600
+bag = [o for o in bpy.data.objects["VEST_" + M].children if o.type == 'MESH' and o.visible_get()]
+pts = [o.matrix_world @ v.co for o in bag for v in o.data.vertices]
+zb = min(p.z for p in pts); xa = min(p.x for p in pts); xb = max(p.x for p in pts); ya = min(p.y for p in pts)
+for nome, alvo in (("canto_e", Vector((xb - 0.02, ya + 0.02, zb + 0.03))), ("canto_d", Vector((xa + 0.02, ya + 0.02, zb + 0.03)))):
+    rv.view_location = alvo; rv.view_distance = 0.18; rv.view_rotation = Vector((0.3, -1, -0.4)).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=area): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\mochila\%s.png" % nome)
+for o in esc: o.hide_set(est[o.name])
+sp.overlay.show_overlays = True

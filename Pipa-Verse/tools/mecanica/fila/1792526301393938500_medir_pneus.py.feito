@@ -1,0 +1,38 @@
+# [20/10 T10] Mede os pneus/objetos de oficina da mecânica: normais (p/ fora do tubo), apoio no chão (CH=0,16) e interpenetração (BVH).
+import bpy, bmesh, math
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+CH = 0.16
+dg = bpy.context.evaluated_depsgraph_get()
+def bvh(o):
+    bm = bmesh.new(); bm.from_object(o, dg); bm.transform(o.matrix_world); t = BVHTree.FromBMesh(bm); return t, bm
+pn = bpy.data.objects["Pneus"]
+alvos = [o for o in pn.children if o.type == 'MESH']
+for o in alvos:
+    me = o.data; mw = o.matrix_world; c = mw.translation; ax = (mw.to_3x3() @ Vector((0, 0, 1))).normalized()
+    fora = dentro = 0
+    if o.name.startswith(("Pneu_Pilha", "Pneu_Encostado")) and not o.name.endswith(("_Aro", "_Cubo")):
+        rc = (0.315 + 0.2) / 2
+        for p in me.polygons:
+            w = mw @ p.center; n = (mw.to_3x3() @ p.normal)
+            v = w - c; rad = v - ax * v.dot(ax); cen = c + rad.normalized() * rc
+            if n.dot(w - cen) > 0: fora += 1
+            else: dentro += 1
+    zmin = min((mw @ v.co).z for v in me.vertices)
+    print(f"{o.name:24s} faces {len(me.polygons):5d} normal_fora {fora} dentro {dentro}  z_min-CH = {1000*(zmin-CH):+.1f} mm")
+outros = [o for o in bpy.data.objects if o.type == 'MESH' and o.visible_get() and o not in alvos and (o.matrix_world.translation - pn.matrix_world.translation).length < 50]
+arv = {o.name: bvh(o) for o in alvos}
+print("--- cruzamentos (pares de malhas que se tocam/intersectam):")
+nomes = list(arv)
+for i, a in enumerate(nomes):
+    for b in nomes[i + 1:]:
+        if a.split("_Aro")[0].split("_Cubo")[0] == b.split("_Aro")[0].split("_Cubo")[0]: continue
+        if arv[a][0].overlap(arv[b][0]): print("  ", a, "x", b)
+for o in outros:
+    # só objetos perto dos pneus
+    bb = [o.matrix_world @ Vector(v) for v in o.bound_box]
+    if min(p.x for p in bb) > -9.9 or max(p.x for p in bb) < -13.4 or min(p.y for p in bb) > 55.8: continue
+    t, bm = bvh(o)
+    for a in nomes:
+        if arv[a][0].overlap(t): print("  ", a, "x", o.name)
+    bm.free()

@@ -1,0 +1,74 @@
+# tentativa de acolchoado das costas (kawaii, 05/10): saiu em degraus, descartada
+    # ---- acolchoado das costas: camada lisa que acompanha a superfície REAL da mochila (raio por ponto), cobrindo
+    # buracos e lascas onde a alça original era costurada; buracos (raio passa) são preenchidos pelos vizinhos
+    from mathutils.bvhtree import BVHTree as _B2
+    vv = [v.co.copy() for c in pecas for v in c.data.vertices]; ff = []
+    base_i = 0
+    for c in pecas:
+        ff += [tuple(base_i + i for i in p.vertices) for p in c.data.polygons]; base_i += len(c.data.vertices)
+    arvb = _B2.FromPolygons(vv, ff)
+    lado = [p for p in vv if p.y < plano(p) + 0.012]
+    # contorno: para cada altura, de onde a onde vai o painel (com 1,2 cm de margem para dentro)
+    NZ, NX = 30, 24
+    zmin, zmax = min(p.z for p in lado), max(p.z for p in lado)
+    linhas = []
+    for i in range(NZ + 1):
+        z = zmin + 0.015 + (zmax - zmin - 0.04) * i / NZ
+        fx = [p.x for p in lado if abs(p.z - z) < (zmax - zmin) / NZ]
+        linhas.append((z, (min(fx) + 0.012, max(fx) - 0.012) if len(fx) > 3 else None))
+    grade = {}
+    for i, (z, ext) in enumerate(linhas):
+        if ext is None or ext[1] - ext[0] < 0.03: continue
+        for j in range(NX + 1):
+            x = ext[0] + (ext[1] - ext[0]) * j / NX
+            q = Vector((x, plano(Vector((x, 0, z))) - 0.06, z))
+            h = arvb.ray_cast(q, Vector((0, 1, 0)), 0.2)
+            ok = h[0] is not None and h[0].y < plano(Vector((x, 0, z))) + 0.03
+            grade[(i, j)] = [h[0].y if ok else None, x, z]
+    # preenche buracos pelos vizinhos (Laplace) e suaviza de leve
+    for _ in range(200):
+        mud = False
+        for k, g in grade.items():
+            if g[0] is None:
+                viz = [grade[(k[0] + a, k[1] + b)][0] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (k[0] + a, k[1] + b) in grade and grade[(k[0] + a, k[1] + b)][0] is not None]
+                if viz: g.append(sum(viz) / len(viz)); g[0] = g.pop(); mud = True
+        if not mud: break
+    for k, g in grade.items():
+        if g[0] is None: g[0] = plano(Vector((g[1], 0, g[2])))
+    for _ in range(2):
+        novo = {}
+        for k, g in grade.items():
+            viz = [grade[(k[0] + a, k[1] + b)][0] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (k[0] + a, k[1] + b) in grade]
+            novo[k] = 0.5 * g[0] + 0.5 * sum(viz) / len(viz) if viz else g[0]
+        for k in grade: grade[k][0] = novo[k]
+    bm = bmesh.new(); vm = {}
+    for k, (y, x, z) in grade.items(): vm[k] = bm.verts.new(Vector((x, y - 0.005, z)))
+    for (i, j) in grade:
+        q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
+        if all(t in vm for t in q): bm.faces.new([vm[t] for t in q])
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    meA = bpy.data.meshes.new("acolchoado_" + MOCHILA); bm.to_mesh(meA); bm.free()
+    for p_ in meA.polygons: p_.use_smooth = True
+    obA = bpy.data.objects.new("ACOLCHOADO_" + MOCHILA, meA); col.objects.link(obA)
+    sol = obA.modifiers.new("espessura", 'SOLIDIFY'); sol.thickness = 0.006; sol.offset = 0.0
+    # cor: mediana da textura nas faces do lado do corpo
+    import numpy as np
+    cores = []
+    for c in pecas:
+        img = next((n.image for m in c.data.materials if m and m.node_tree for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image), None)
+        if img is None or c.data.uv_layers.active is None: continue
+        w_, h_ = img.size; px = np.array(img.pixels[:]).reshape(h_, w_, 4); uv = c.data.uv_layers.active.data
+        for f in c.data.polygons:
+            if f.center.y < plano(f.center) + 0.01:
+                cores += [px[int(uv[li].uv.y * h_) % h_, int(uv[li].uv.x * w_) % w_, :3] for li in f.loop_indices]
+    cor = np.median(np.array(cores), axis=0) if cores else np.array([0.9, 0.8, 0.85])
+    lin = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in (float(t) for t in cor)]
+    mA = bpy.data.materials.get("ACOLCHOADO_COR_" + MOCHILA) or bpy.data.materials.new("ACOLCHOADO_COR_" + MOCHILA); mA.use_nodes = True
+    bs = mA.node_tree.nodes.get("Principled BSDF"); bs.inputs["Base Color"].default_value = (lin[0], lin[1], lin[2], 1); bs.inputs["Roughness"].default_value = 0.85
+    meA.materials.append(mA)
+    bpy.context.view_layer.update()
+    _dg = bpy.context.evaluated_depsgraph_get(); _me = bpy.data.meshes.new_from_object(obA.evaluated_get(_dg))   # espessura aplicada
+    obA.modifiers.clear(); _velha = obA.data; obA.data = _me; bpy.data.meshes.remove(_velha)
+    obA.parent = raiz
+    pecas.append(obA)

@@ -1,0 +1,5 @@
+import bpy
+G = bpy.data.objects["Genies"]
+for n in ("RightHandMiddle1","RightHandMiddle2","LeftHandIndex1","RightHandThumb1"):
+    pb = G.pose.bones[n]; print(n, pb.rotation_mode, tuple(round(x,2) for x in pb.rotation_quaternion), tuple(round(x,2) for x in pb.rotation_euler))
+print("acao", G.animation_data.action, [t.mute for t in G.animation_data.nla_tracks])

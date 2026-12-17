@@ -1,0 +1,589 @@
+﻿#if GENIES_SDK
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using Genies.Sdk;
+using UnityEngine;
+
+namespace PipaVerse.Avatares
+{
+    /// <summary>
+    /// Moradores com avatar Genies (26/09/2026: o Eduardo trocou os modelos do
+    /// Meshy, com textura estourada, pelos da Genies; só o Digo continua igual).
+    ///
+    /// Cada morador segue a imagem de referência dele (pasta Npcs/&lt;ref&gt;/Frente.jpg,
+    /// enviadas pelo Eduardo em 26/09/2026): corpo, tom de pele, cabelo e cor
+    /// de cabelo, barba, e cada peça de roupa pintada na cor da imagem. O que o
+    /// catálogo padrão da Genies não tem (tiara, corrente, bolsa transversal,
+    /// pulseira, relógio) é feito por <see cref="AderecosNpc"/>.
+    ///
+    /// Arquivos em Resources/GeniesNpcs: &lt;slug&gt;.json é a definição Genies
+    /// (corpo, pele, cabelo, roupas); &lt;slug&gt;_visual.json guarda as cores das
+    /// roupas, os adereços e a escala, aplicados no jogo depois de carregar.
+    /// </summary>
+    public class NpcsGenies : MonoBehaviour
+    {
+        /// <summary>Visual de um morador, montado a partir da imagem de referência.</summary>
+        [Serializable]
+        public class Spec
+        {
+            public string nome;          // nome do morador na cena
+            public string referencia;    // pasta em Npcs/ com a imagem
+            public GenderType genero;
+            public BodySize corpo;
+            public string pele;          // #hex tirado da imagem
+            public int cabelo = -1;      // índice na lista de cabelos padrão (folha icones_cabelo.png)
+            public string corCabelo;     // #hex
+            public string barba;         // nome no catálogo de pelos faciais
+            public string corBarba;      // #hex (vazio = cor do cabelo)
+            public string[] roupas;      // nomes exatos do catálogo padrão
+            public string[] tintas;      // "chave=#hex" ou "chave=#hex!" (! mantém partes brancas: sola, cadarço)
+            public string[] aderecos;    // "tiara:#hex", "corrente:#hex", "bolsa:#hex", "pulseira:#hex", "relogio:#hex"
+            public string[] corpoAjuste; // "Body_ShoulderBroadness=0.5"
+            public float altura;         // metros, pela imagem (criança ~1,38; adulto ~1,75)
+            public float escala = 1f;    // ajuste fino sobre a altura
+        }
+
+        /// <summary>Parte que vai para &lt;slug&gt;_visual.json (aplicada no jogo).</summary>
+        [Serializable]
+        public class Visual
+        {
+            public string[] tintas;
+            public string[] aderecos;
+            public float altura;
+            public float escala = 1f;
+        }
+
+        // cabelos (índice da folha de ícones): 16 raspado, 18 cachos curtos, 25 duas tranças,
+        // 27 cacheado curto, 28 raspado com degradê, 35 ondulado cheio, 41 penteado para trás,
+        // 45 bagunçado, 56 crespo curto, 63 ondulado médio, 72 coque cacheado alto, 73 curto texturizado, 76 cachos
+        // peças escolhidas pela folha de ícones do catálogo (icones_roupas_*.png), comparando com cada imagem;
+        // "white button down" é a camisa aberta sobre camiseta: "!#cor2" pinta a camiseta de baixo
+        // 05/10/2026: refeito a partir do modelo Meshy que cada morador usa HOJE na cena
+        // (reelo_city.json -> model). Peças do catálogo padrão (tools/artforge/catalogo),
+        // pintadas na cor da foto Npcs/<referencia>/Frente.jpg.
+        public static readonly Spec[] Specs =
+        {
+            new Spec { nome = "Pedestre apressado", altura = 1.72f, referencia = "Rapaz", genero = GenderType.Male, corpo = BodySize.Skinny,
+                pele = "#E8955A", cabelo = 63, corCabelo = "#5A3522",
+                roupas = new[] { "white button down", "dark blue jeans", "black canvas sneakers" },
+                tintas = new[] { "top=#DDA52E!#F2E9DA@lona", "baixo=#25365A@jeans", "pe=#2E5A40!" },
+                aderecos = new[] { "relogio:#2B211A" } },
+
+            new Spec { nome = "Seu Zé (idoso)", altura = 1.64f, referencia = "Seu Zé", genero = GenderType.Male, corpo = BodySize.Medium,
+                pele = "#C9864E", cabelo = 79, corCabelo = "#C8C8C8", barba = "frosty beard", corBarba = "#BDBDBD",
+                roupas = new[] { "navy knit sweater", "brown dress pants", "black canvas sneakers" },
+                tintas = new[] { "top=#6E1F3A@trico", "baixo=#1F5A6A", "pe=#6B3F25@couro" },
+                corpoAjuste = new[] { "Body_BellyFullness=0.4" } },
+
+            new Spec { nome = "Jovem descolado", altura = 1.50f, referencia = "Menino 6", genero = GenderType.Male, corpo = BodySize.Skinny,
+                pele = "#E8875A", cabelo = 28, corCabelo = "#141010",
+                roupas = new[] { "white crew tee", "chill shorts", "chill slides", "Black Mesh Cap", "vibe shades" },
+                tintas = new[] { "top=#232B45", "baixo=#262628", "pe=#1E1E1E", "cabeca=#151515" } },
+
+            new Spec { nome = "Vendedor da loja de pipas", altura = 1.78f, referencia = "Seu Carlos", genero = GenderType.Male, corpo = BodySize.Medium,
+                pele = "#B9713F", cabelo = 18, corCabelo = "#141010", barba = "light scruff", corBarba = "#141010",
+                roupas = new[] { "white button down", "urban cargo pants", "fresh kicks" },
+                tintas = new[] { "top=#1C44C8!#F2E2C6@lona", "baixo=#55552F@sarja", "pe=#E2B436!" },
+                corpoAjuste = new[] { "Body_ShoulderBroadness=0.4", "Body_ArmsThickness=0.3" } },
+
+            new Spec { nome = "Vendedora da loja de roupas", altura = 1.65f, referencia = "Dona da venda", genero = GenderType.Female, corpo = BodySize.Medium,
+                pele = "#E8A57A", cabelo = 29, corCabelo = "#4A3022",
+                roupas = new[] { "light gray polo", "blue flare jeans", "black canvas sneakers", "sparkle studs" },
+                tintas = new[] { "top=#2C4A33", "baixo=#9DB4D2@jeans", "pe=#6E1E2C!" } },
+
+            new Spec { nome = "Dono da oficina (ao telefone)", altura = 1.80f, referencia = "Mecanico", genero = GenderType.Male, corpo = BodySize.Heavy,
+                pele = "#B9713F", cabelo = 18, corCabelo = "#1A1210",
+                roupas = new[] { "light gray polo", "urban cargo pants", "Black Hiking Boots" },
+                tintas = new[] { "top=#262E48@lona", "baixo=#262E48@lona" },
+                corpoAjuste = new[] { "Body_ShoulderBroadness=0.6", "Body_ArmsThickness=0.6", "Body_BellyFullness=0.5", "Body_NeckThickness=0.5" } },
+
+            new Spec { nome = "Adolescente no topo da escadaria", altura = 1.42f, referencia = "Menino 4", genero = GenderType.Male, corpo = BodySize.Skinny,
+                pele = "#F0A570", cabelo = 63, corCabelo = "#3A2618",
+                roupas = new[] { "chill hoodie", "white cargo shorts", "white red high-tops" },
+                tintas = new[] { "top=#1E50D0@moletom", "baixo=#C9AC82@sarja", "pe=#EE7A2E!" } },
+
+            new Spec { nome = "Moradora alegre", altura = 1.63f, referencia = "Dona Lucia", genero = GenderType.Female, corpo = BodySize.Medium,
+                pele = "#C97A45", cabelo = 72, corCabelo = "#2B1B14",
+                roupas = new[] { "white crew tee", "dark blue jeans", "white stripe sneakers", "chic rings" },
+                tintas = new[] { "top=#F0B030", "baixo=#16687A@sarja", "pe=#DA4A42!" },
+                aderecos = new[] { "tiara:#1E9AA8" },
+                corpoAjuste = new[] { "Body_HipsThickness=0.4" } },
+
+            new Spec { nome = "Criança na amarelinha 1", altura = 1.38f, referencia = "Menino 1", genero = GenderType.Male, corpo = BodySize.Skinny,
+                pele = "#C97E48", cabelo = 76, corCabelo = "#151112",
+                roupas = new[] { "white crew tee", "white cargo shorts", "white blue high-tops" },
+                tintas = new[] { "top=#FB7A22", "baixo=#7FA2CC@jeans", "pe=#2F9AA8!" },
+                aderecos = new[] { "pulseira:#293D77" } },
+
+            new Spec { nome = "Criança na amarelinha 2", altura = 1.36f, referencia = "Menina 1", genero = GenderType.Female, corpo = BodySize.Skinny,
+                pele = "#C47A45", cabelo = 25, corCabelo = "#3A2418",
+                roupas = new[] { "white crew tee", "white cargo shorts", "white red high-tops" },
+                tintas = new[] { "top=#FAD02E@moletom", "baixo=#7A3A80@sarja", "pe=#E86A5A!" } },
+
+            new Spec { nome = "Adolescente do campinho", altura = 1.46f, referencia = "Menino 2", genero = GenderType.Male, corpo = BodySize.Skinny,
+                pele = "#D88A50", cabelo = 27, corCabelo = "#1E1512",
+                roupas = new[] { "white crew tee", "white cargo shorts", "white red high-tops" },
+                tintas = new[] { "top=#18B2A2", "baixo=#B23A2C@sarja", "pe=#C83A30!" },
+                aderecos = new[] { "pulseira:#293D77" } },
+
+            new Spec { nome = "Passeante da praça", altura = 1.64f, referencia = "Tia Marcia", genero = GenderType.Female, corpo = BodySize.Medium,
+                pele = "#F0B48A", cabelo = 88, corCabelo = "#2E2018",
+                roupas = new[] { "white crew tee", "black dress pants", "black canvas sneakers" },
+                tintas = new[] { "top=#B8A6E2", "baixo=#2A2A2C@sarja", "pe=#222222!" } },
+
+            new Spec { nome = "Malandro da praça", altura = 1.80f, referencia = "Malandro da vila", genero = GenderType.Male, corpo = BodySize.Medium,
+                pele = "#A8653A", cabelo = 16, corCabelo = "#141010", barba = "chin scruff", corBarba = "#141010",
+                roupas = new[] { "white crew tee", "vibe shorts", "black white high-tops", "Black Mesh Cap", "vibe shades" },
+                tintas = new[] { "top=#1E1E1E", "pe=#1F7A78!", "cabeca=#167070" },
+                aderecos = new[] { "bolsa:#1E1E1E" },
+                corpoAjuste = new[] { "Body_ShoulderBroadness=0.7", "Body_ArmsThickness=0.7", "Body_ChestBustline=0.5", "Body_WaistThickness=-0.3" } },
+
+            new Spec { nome = "Gari varrendo", altura = 1.72f, referencia = "Noiado", genero = GenderType.Male, corpo = BodySize.Skinny,
+                pele = "#D9A07A", cabelo = 45, corCabelo = "#2E2420", barba = "light scruff", corBarba = "#3A2E28",
+                roupas = new[] { "chill hoodie", "white cargo shorts", "chill slides" },
+                tintas = new[] { "top=#6E2A36@moletom", "baixo=#4A4846@sarja", "pe=#2A2A2A" } },
+
+            new Spec { nome = "Rapaz bebendo refrigerante", altura = 1.42f, referencia = "Menino 5", genero = GenderType.Male, corpo = BodySize.Skinny,
+                pele = "#F0A06A", cabelo = 28, corCabelo = "#141010",
+                roupas = new[] { "white crew tee", "blue denim shorts", "chill slides" },
+                tintas = new[] { "top=#D0222A", "baixo=#3D5C94@jeans", "pe=#25335C" } },
+
+            new Spec { nome = "Morador sentado", altura = 1.40f, referencia = "Menino 3", genero = GenderType.Male, corpo = BodySize.Skinny,
+                pele = "#F0A570", cabelo = 63, corCabelo = "#3A2618",
+                roupas = new[] { "chill hoodie", "white cargo shorts", "white red high-tops" },
+                tintas = new[] { "top=#1E50D0@moletom", "baixo=#C9AC82@sarja", "pe=#EE7A2E!" } },
+
+            new Spec { nome = "Moça no mirante", altura = 1.48f, referencia = "Menina 3", genero = GenderType.Female, corpo = BodySize.Skinny,
+                pele = "#C98050", cabelo = 30, corCabelo = "#3A2418",
+                roupas = new[] { "chill hoodie", "urban cargo pants", "white blue high-tops" },
+                tintas = new[] { "top=#6A2C70@moletom", "baixo=#3A3A3C@sarja", "pe=#9C88CC!" },
+                aderecos = new[] { "tiara:#6A3A8A" } },
+
+            new Spec { nome = "Empinadora Menina 2", altura = 1.34f, referencia = "Menina 2", genero = GenderType.Female, corpo = BodySize.Skinny,
+                pele = "#C47A45", cabelo = 25, corCabelo = "#2A1A12",
+                roupas = new[] { "white crew tee", "white cargo shorts", "white blue high-tops" },
+                tintas = new[] { "top=#20C0D0", "baixo=#F07A5A@sarja", "pe=#9C88CC!" } },
+        };
+
+        // ------------------------------------------------------------ moradores extras
+        /// <summary>Quantos moradores extras PovoarCidade espalha pela cidade.</summary>
+        public const int QtdExtras = 36;
+
+        /// <summary>Nome (e slug) do morador extra i, igual ao do GameObject criado em PovoarCidade.</summary>
+        public static string NomeExtra(int i) => $"Morador da cidade {i + 1:00}";
+
+        static Spec[] extras;
+        /// <summary>
+        /// 05/10/2026: gente variada para a cidade inteira (o Eduardo pediu mais NPCs pelo mapa).
+        /// Sorteio fixo (semente 2026) sobre listas curadas do catálogo padrão: gênero,
+        /// idade (criança/adulto/idoso), corpo, pele, cabelo e roupas pintadas.
+        /// </summary>
+        public static Spec[] Extras
+        {
+            get
+            {
+                if (extras != null) return extras;
+                var r = new System.Random(2026);
+                T Um<T>(T[] l) => l[r.Next(l.Length)];
+                string[] peles = { "#F1C27D", "#E0AC69", "#C68642", "#8D5524", "#D9A07A", "#B9713F", "#A8653A", "#6B4226", "#F0B48A", "#C97E48" };
+                string[] cabCor = { "#141010", "#2B1B14", "#3A2418", "#5A3522", "#7A5A3A" };
+                int[] cabM = { 16, 18, 27, 28, 41, 45, 56, 63, 73, 76 };
+                int[] cabF = { 9, 13, 25, 29, 30, 32, 64, 72, 88 };
+                string[] topM = { "white crew tee", "white button down", "light gray polo", "white buttoned polo", "chill hoodie", "olive plaid shirt", "beige buttoned polo", "black pullover hoodie", "navy knit sweater" };
+                string[] topF = { "white crew tee", "light gray polo", "chill hoodie", "white knit sweater", "green tie top", "lilac crop top" };
+                string[] baixoM = { "dark blue jeans", "urban cargo pants", "chill joggers", "brown dress pants", "black dress pants", "white cargo shorts", "chill shorts", "blue denim shorts", "vibe shorts" };
+                string[] baixoF = { "blue flare jeans", "dark blue jeans", "chic flare pants", "chill joggers", "blue denim shorts", "denim mini skirt", "chill skirt", "white cargo shorts" };
+                string[] baixoKid = { "white cargo shorts", "chill shorts", "blue denim shorts", "chill joggers" };
+                string[] pes = { "black canvas sneakers", "white red high-tops", "white blue high-tops", "white stripe sneakers", "fresh kicks", "chill slides", "vibe kicks", "black white high-tops" };
+                string[] corTop = { "#D0222A", "#1E50D0", "#18B2A2", "#F0B030", "#2C4A33", "#6A2C70", "#F2F2EE", "#232B45", "#E86A2A", "#8A2A3A", "#7FA2CC", "#3A3A3C", "#E8C8D8" };
+                string[] corBaixo = { "#25365A@jeans", "#3D5C94@jeans", "#55552F@sarja", "#2A2A2C@sarja", "#C9AC82@sarja", "#4A4846@sarja", "#7A3A80@sarja", "#1F5A6A" };
+                string[] corPe = { "#222222!", "#C83A30!", "#2F9AA8!", "#E2B436!", "#F2F2F2!", "#2E5A40!" };
+                var l = new Spec[QtdExtras];
+                for (int i = 0; i < QtdExtras; i++)
+                {
+                    double faixa = r.NextDouble();                     // 0..0,3 criança, 0,3..0,85 adulto, 0,85.. idoso
+                    bool crianca = faixa < 0.3, idoso = faixa > 0.85;
+                    bool mulher = r.NextDouble() < 0.5;
+                    var s = new Spec
+                    {
+                        nome = NomeExtra(i),
+                        referencia = "",
+                        genero = mulher ? GenderType.Female : GenderType.Male,
+                        corpo = crianca ? BodySize.Skinny : Um(new[] { BodySize.Skinny, BodySize.Medium, BodySize.Medium, BodySize.Heavy }),
+                        pele = Um(peles),
+                        cabelo = mulher ? Um(cabF) : Um(cabM),
+                        corCabelo = idoso ? "#BDBDBD" : Um(cabCor),
+                        altura = crianca ? 1.30f + (float)r.NextDouble() * 0.18f
+                               : mulher ? 1.56f + (float)r.NextDouble() * 0.14f
+                               : 1.66f + (float)r.NextDouble() * 0.18f,
+                    };
+                    if (!mulher && !crianca && r.NextDouble() < 0.35) { s.barba = Um(new[] { "light scruff", "chin scruff" }); s.corBarba = idoso ? "#BDBDBD" : s.corCabelo; }
+                    if (idoso && !mulher) { s.barba = "frosty beard"; s.corBarba = "#BDBDBD"; }
+                    var top = mulher ? Um(topF) : Um(topM);
+                    var baixo = crianca ? Um(baixoKid) : mulher ? Um(baixoF) : Um(baixoM);
+                    if (idoso) baixo = mulher ? "chic flare pants" : Um(new[] { "brown dress pants", "black dress pants" });
+                    var pe = idoso ? "black canvas sneakers" : Um(pes);
+                    s.roupas = new[] { top, baixo, pe };
+                    var tecTop = top.Contains("hoodie") ? "@moletom" : top.Contains("sweater") ? "@trico" : "";
+                    var t1 = Um(corTop);
+                    s.tintas = top == "white button down" || top == "olive plaid shirt"
+                        ? new[] { $"top={t1}!#F2E9DA@lona", "baixo=" + Um(corBaixo), "pe=" + Um(corPe) }
+                        : new[] { "top=" + t1 + tecTop, "baixo=" + Um(corBaixo), "pe=" + Um(corPe) };
+                    l[i] = s;
+                }
+                return extras = l;
+            }
+        }
+
+        /// <summary>Moradores fixos + extras (o que Gerar produz).</summary>
+        public static Spec[] TodasSpecs
+        {
+            get { var t = new Spec[Specs.Length + Extras.Length]; Specs.CopyTo(t, 0); Extras.CopyTo(t, Specs.Length); return t; }
+        }
+
+        public static string Slug(string nome)
+        {
+            var n = nome.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
+            var sb = new System.Text.StringBuilder();
+            foreach (var ch in n)
+            {
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+                sb.Append(char.IsLetterOrDigit(ch) ? ch : '_');
+            }
+            return sb.ToString().Trim('_');
+        }
+
+        public static Color Cor(string hex, Color padrao)
+        {
+            if (!string.IsNullOrEmpty(hex) && ColorUtility.TryParseHtmlString(hex.Trim().TrimEnd('!'), out var c)) return c;
+            return padrao;
+        }
+
+        // ------------------------------------------------------------ geração (editor, em Play)
+        public static string RelatoGeracao = "";
+        /// <summary>Gerar refaz também as fichas que já estão boas.</summary>
+        public static bool RefazerTudo;
+        /// <summary>Gerar mantém os avatares na fila (para fotos); senão libera cada um ao salvar.</summary>
+        public static bool ManterFila;
+
+        /// <summary>Ficha com corpo base e pelo menos 3 peças/cabelo (a quebrada só tem o olho).</summary>
+        public static bool FichaBoa(string def) =>
+            !string.IsNullOrEmpty(def) && def.Contains("AvatarBase/") && System.Text.RegularExpressions.Regex.Matches(def, "WardrobeGear/").Count >= 3;
+
+        /// <summary>Corpo base que o CDN serve + olhos (sem roupa nem cabelo).</summary>
+        const string Semente = "{\"JsonVersion\":\"2-0-0\",\"equippedAssetIds\":[\"AvatarBase/recmDqoKYpEG1TQV\",\"AvatarEyes/recmDYzqDfy87Fwx\"],\"colors\":{},\"bodyAttributes\":{},\"equippedTattooIds\":{}}";
+
+        /// <summary>Cor de cabelo sob medida: segue o degradê da cor padrão mais próxima, com a cor da imagem.</summary>
+        static Color[] Degrade(List<IAvatarColor> padrao, Color alvo)
+        {
+            Color[] melhor = null; float dist = float.MaxValue;
+            foreach (var c in padrao)
+            {
+                var h = c is HairColor hc ? hc.Hexes : null;
+                if (h == null || h.Length == 0) continue;
+                float d = Mathf.Abs(h[0].r - alvo.r) + Mathf.Abs(h[0].g - alvo.g) + Mathf.Abs(h[0].b - alvo.b);
+                if (d < dist) { dist = d; melhor = h; }
+            }
+            var r = new Color[4];
+            for (int i = 0; i < 4; i++)
+            {
+                if (melhor == null || i >= melhor.Length) { r[i] = alvo; continue; }
+                var b = melhor[0];
+                float Canal(float v, float v0, float a) => Mathf.Clamp01(v0 > 0.02f ? a * v / v0 : a + (v - v0));
+                r[i] = new Color(Canal(melhor[i].r, b.r, alvo.r), Canal(melhor[i].g, b.g, alvo.g), Canal(melhor[i].b, b.b, alvo.b), 1f);
+            }
+            return r;
+        }
+
+        /// <summary>Monta os visuais de todos os moradores e salva as definições (rodar no Editor, em Play).</summary>
+        public static async UniTaskVoid Gerar(Vector3 fila)
+        {
+            RelatoGeracao = "";
+            try
+            {
+                await AvatarSdk.InitializeAsync();
+                if (!AvatarSdk.IsLoggedIn) await AvatarSdk.StartLoginAnonymousAsync();
+                var coresCabelo = await AvatarSdk.GetDefaultColorsAsync(ColorType.Hair);
+                var cabelos = await AvatarSdk.GetDefaultHairAssets(HairType.Hair);
+                var barbas = await AvatarSdk.GetDefaultHairAssets(HairType.FacialHair);
+                IAvatarColor olhoCastanho = null;
+                float melhorOlho = float.MaxValue;
+                var alvoOlho = new Color(0.23f, 0.14f, 0.09f);
+                foreach (var c in await AvatarSdk.GetDefaultColorsAsync(ColorType.Eyes))
+                {
+                    var h = c.Hexes;
+                    if (h == null || h.Length == 0) continue;
+                    float d = Mathf.Abs(h[0].r - alvoOlho.r) + Mathf.Abs(h[0].g - alvoOlho.g) + Mathf.Abs(h[0].b - alvoOlho.b);
+                    if (d < melhorOlho) { melhorOlho = d; olhoCastanho = c; }
+                }
+                RelatoGeracao += "olhos: " + (olhoCastanho != null ? "#" + ColorUtility.ToHtmlStringRGB(olhoCastanho.Hexes[0]) : "nenhum") + "\n";
+                var roupas = new Dictionary<string, WearableAssetInfo>(StringComparer.OrdinalIgnoreCase);
+                foreach (WearablesCategory cat in Enum.GetValues(typeof(WearablesCategory)))
+                {
+                    if (cat == WearablesCategory.All) continue;
+                    foreach (var w in await AvatarSdk.GetDefaultWearablesByCategoryAsync(cat))
+                        if (!string.IsNullOrEmpty(w.Name) && !roupas.ContainsKey(w.Name)) roupas[w.Name] = w;
+                }
+#if UNITY_EDITOR
+                var pasta = System.IO.Path.Combine(Application.dataPath, "PipaVerse/Resources/GeniesNpcs");
+                System.IO.Directory.CreateDirectory(pasta);
+#endif
+                var todas = TodasSpecs;
+                for (int i = 0; i < todas.Length; i++)
+                {
+                    var s = todas[i];
+#if UNITY_EDITOR
+                    // ficha boa já existe (corpo + roupas): não refaz (05/10: 54 avatares de uma vez esgotavam a memória)
+                    var arqExistente = System.IO.Path.Combine(pasta, Slug(s.nome) + ".json");
+                    if (!RefazerTudo && System.IO.File.Exists(arqExistente) && FichaBoa(System.IO.File.ReadAllText(arqExistente)))
+                    { RelatoGeracao += s.nome + ": ja existe\n"; continue; }
+#endif
+                    ManagedAvatar av = null;
+                    for (int tentativa = 0; tentativa < 3 && av == null; tentativa++)
+                    {
+                        if (tentativa > 0) await UniTask.Delay(3000);
+                        try { av = await AvatarSdk.LoadAvatarAsync(new LoadAvatarOptions.ByDefinition { DefinitionToLoad = Semente, AvatarName = "Npc_" + Slug(s.nome), TargetLods = new[] { AvatarLods.Low } }); }
+                        catch (Exception e) { RelatoGeracao += s.nome + ": tentativa " + (tentativa + 1) + " " + e.Message + "\n"; }
+                    }
+                    // 05/10/2026: o avatar padrão da Genies passou a usar o corpo base
+                    // recmdZ4C4enmt630, que o CDN não serve (fica só o olho). Parte de
+                    // uma semente com o corpo base que funciona (carga acima).
+                    if (av == null) { RelatoGeracao += s.nome + ": falhou\n"; continue; }
+                    await AvatarSdk.SetAvatarBodyTypeAsync(av, s.genero, s.corpo);
+                    await AvatarSdk.SetSkinColorAsync(av, Cor(s.pele, new Color(0.7f, 0.47f, 0.32f)));
+                    var faltou = "";
+                    // a lista padrão já vem com roupa: tira tudo o que não é da imagem
+                    foreach (var w in roupas.Values) { try { await AvatarSdk.UnEquipWearableAsync(av, w); } catch { } }
+                    if (s.cabelo >= 0 && s.cabelo < cabelos.Count) await AvatarSdk.EquipHairAsync(av, cabelos[s.cabelo]);
+                    var cc = Cor(s.corCabelo, Color.black);
+                    var dg = Degrade(coresCabelo, cc);
+                    await AvatarSdk.SetColorAsync(av, AvatarSdk.CreateHairColor(dg[0], dg[1], dg[2], dg[3]));
+                    await AvatarSdk.SetColorAsync(av, AvatarSdk.CreateEyeBrowsColor(cc, cc * 0.85f));
+                    if (!string.IsNullOrEmpty(s.barba))
+                    {
+                        var b = barbas.Find(x => string.Equals(x.Name, s.barba, StringComparison.OrdinalIgnoreCase));
+                        if (b != null) await AvatarSdk.EquipHairAsync(av, b); else faltou += " barba:" + s.barba;
+                        var cb = Cor(s.corBarba, cc);
+                        var db = Degrade(coresCabelo, cb);
+                        await AvatarSdk.SetColorAsync(av, AvatarSdk.CreateFacialHairColor(db[0], db[1], db[2], db[3]));
+                    }
+                    else await AvatarSdk.UnEquipHairAsync(av, HairType.FacialHair);
+                    // olhos: a Genies só tem cores prontas; a castanha mais escura (o padrão é ciano)
+                    if (olhoCastanho != null) await AvatarSdk.SetColorAsync(av, olhoCastanho);
+                    foreach (var r in s.roupas)
+                    {
+                        if (roupas.TryGetValue(r, out var w)) await AvatarSdk.EquipWearableAsync(av, w);
+                        else faltou += " " + r;
+                    }
+                    if (s.corpoAjuste != null && s.corpoAjuste.Length > 0)
+                    {
+                        var st = new Dictionary<AvatarFeatureStat, float>();
+                        foreach (var a in s.corpoAjuste)
+                        {
+                            var p = a.Split('=');
+                            if (p.Length == 2 && Enum.TryParse(p[0].Trim(), out AvatarFeatureStat k) && float.TryParse(p[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v)) st[k] = v;
+                            else faltou += " ajuste:" + a;
+                        }
+                        await AvatarSdk.ModifyAvatarFeatureStatsAsync(av, st);
+                    }
+                    var def = av.GetDefinition();
+                    if (!FichaBoa(def)) { RelatoGeracao += s.nome + $": ficha incompleta ({def.Length} chars), nao gravada\n"; av.Dispose(); continue; }
+#if UNITY_EDITOR
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(pasta, Slug(s.nome) + ".json"), def);
+                    var vis = new Visual { tintas = s.tintas ?? new string[0], aderecos = s.aderecos ?? new string[0], altura = s.altura, escala = s.escala };
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(pasta, Slug(s.nome) + "_visual.json"), JsonUtility.ToJson(vis, true));
+#endif
+                    // fila para foto de conferência, já com as cores e adereços do jogo
+                    av.Root.transform.position = fila + new Vector3(i * 1.1f, 0f, 0f);
+                    av.Root.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+                    AplicarVisual(av.Root.transform, av.Animator, new Visual { tintas = s.tintas, aderecos = s.aderecos, escala = s.escala });
+                    // texturas das roupas: dizem qual chave de tinta pega cada peça
+                    var tex = "";
+                    foreach (var smr in av.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                        foreach (var m in smr.sharedMaterials)
+                            if (m != null && m.HasProperty("_BaseMap") && m.GetTexture("_BaseMap") != null) tex += " " + TingirRoupas.Categoria(m.GetTexture("_BaseMap").name);
+                    RelatoGeracao += $"{s.nome}: ok ({def.Length} chars) peças:{tex}{(faltou.Length > 0 ? " FALTOU:" + faltou : "")}\n";
+                    if (!ManterFila) av.Dispose();
+                }
+                RelatoGeracao += "FIM\n";
+            }
+            catch (Exception e)
+            {
+                RelatoGeracao += "EXCEÇÃO: " + e.Message + "\n" + e.StackTrace + "\n";
+            }
+        }
+
+        /// <summary>Cores das roupas e adereços sobre um avatar Genies já montado.</summary>
+        public static void AplicarVisual(Transform raiz, Animator anim, Visual v)
+        {
+            if (raiz == null || v == null) return;
+            raiz.gameObject.Garantir<ExpressaoFacial>(); // rosto vivo também na fila de conferência
+            if (v.tintas != null && v.tintas.Length > 0)
+                raiz.gameObject.Garantir<TingirRoupas>().Configurar(v.tintas);
+            if (v.aderecos != null && v.aderecos.Length > 0)
+                raiz.gameObject.Garantir<AderecosNpc>().Configurar(anim, v.aderecos);
+        }
+
+        // ------------------------------------------------------------ uso no jogo
+        /// <summary>
+        /// 05/10/2026: religado a pedido do Eduardo ("use as roupas do genies por enquanto"):
+        /// todos os moradores (menos o Digo) com avatar Genies, peças do catálogo mais
+        /// parecidas com as do Meshy. O modelo Meshy continua invisível como motor das
+        /// animações (EspelhoHumanoide).
+        /// </summary>
+        public static bool Ativo = true;
+
+        [Tooltip("Quantos avatares carregam ao mesmo tempo")]
+        public int simultaneos = 2;
+
+        /// <summary>O morador tem visual Genies próprio (então dispensa os adereços do modelo antigo).</summary>
+        public static bool TemVisual(string nomeMorador) => Ativo && Resources.Load<TextAsset>("GeniesNpcs/" + Slug(nomeMorador)) != null;
+
+        void Start() { if (Ativo) StartCoroutine(Carregar()); }
+
+        /// <summary>Fila inicial de moradores: total (−1 = ainda montando a fila) e quantos já terminaram (deu certo ou não).</summary>
+        public static int Total = -1, Prontos;
+
+        int rodando;
+
+        static Visual LerVisual(string slug)
+        {
+            var tv = Resources.Load<TextAsset>("GeniesNpcs/" + slug + "_visual");
+            if (tv == null) return null;
+            try { return JsonUtility.FromJson<Visual>(tv.text); }
+            catch (Exception e) { Debug.LogWarning("Genies NPC visual " + slug + ": " + e.Message); return null; }
+        }
+
+        /// <summary>Fichas boas de reserva para morador sem ficha própria (nunca mais o modelo Meshy no lugar).</summary>
+        static List<string> reservas;
+        static string FichaReserva(string nome)
+        {
+            if (reservas == null)
+            {
+                reservas = new List<string>();
+                for (int i = 1; i <= 40; i++)
+                {
+                    var t = Resources.Load<TextAsset>($"GeniesNpcs/morador_da_cidade_{i:00}");
+                    if (t != null && FichaBoa(t.text)) reservas.Add($"morador_da_cidade_{i:00}");
+                }
+            }
+            if (reservas.Count == 0) return null;
+            int h = 0; foreach (var c in nome) h = h * 31 + c;
+            return reservas[(h & 0x7fffffff) % reservas.Count];
+        }
+
+        /// <summary>Esconde o corpo do modelo antigo (Meshy) já no começo: o morador só aparece quando o Genies dele chega.</summary>
+        static void EsconderMeshy(GameObject go)
+        {
+            var p = go.GetComponent<Personagem>();
+            var modelo = p != null && p.Animator != null ? p.Animator.transform : null;
+            if (modelo == null) return;
+            foreach (var r in modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true)) r.enabled = false;
+        }
+
+        IEnumerator Carregar()
+        {
+            yield return new WaitForSeconds(1f);
+            var fila = new List<(Morador m, string def, Visual vis)>();
+            foreach (var m in FindObjectsByType<Morador>(FindObjectsSortMode.None))
+            {
+                var slug = Slug(m.name);
+                var ta = Resources.Load<TextAsset>("GeniesNpcs/" + slug);
+                if (ta == null || !FichaBoa(ta.text))
+                {
+                    // sem ficha boa: uma ficha Genies de reserva (08/10/2026: nada de Meshy)
+                    var r = FichaReserva(m.name); if (r == null) continue;
+                    ta = Resources.Load<TextAsset>("GeniesNpcs/" + r); slug = r;
+                }
+                EsconderMeshy(m.gameObject);
+                fila.Add((m, ta.text, LerVisual(slug)));
+            }
+            Prontos = 0; Total = fila.Count;
+            foreach (var (m, def, vis) in fila)
+            {
+                while (rodando >= simultaneos) yield return null;
+                rodando++;
+                UmPersonagem(m != null ? m.gameObject : null, def, vis, () => { rodando--; Prontos++; }).Forget();
+            }
+        }
+
+        // crianças que empinam na praça (Missao): o modelo jogável de cada uma → a criança das imagens
+        // (só há uma menina nas imagens de referência: as meninas da praça usam a Menina 1)
+        static readonly Dictionary<string, string> Empinadores = new Dictionary<string, string>
+        {
+            { "jogador_menino_1", "crianca_na_amarelinha_1" },   // Menino 1
+            { "jogador_menino_2", "adolescente_do_campinho" },   // Menino 2
+            { "jogador_menino_4", "adolescente_no_topo_da_escadaria" }, // Menino 4
+            { "jogador_menina_1", "crianca_na_amarelinha_2" },   // Menina 1
+            { "jogador_menina_2", "empinadora_menina_2" },
+            { "jogador_menina_3", "moca_no_mirante" },
+        };
+        float proximaBusca;
+
+        void Update()
+        {
+            if (!Ativo || Time.time < proximaBusca) return;
+            proximaBusca = Time.time + 1.5f;
+            foreach (var p in FindObjectsByType<Personagem>(FindObjectsSortMode.None))
+            {
+                if (!p.name.StartsWith("Empinador_") || p.Animator == null || p.GetComponent<AvatarJogador>() != null) continue;
+                string slug = null;
+                for (var t = p.Animator.transform; t != null && t != p.transform.parent && slug == null; t = t.parent)
+                    foreach (var kv in Empinadores) if (t.name.StartsWith(kv.Key)) { slug = kv.Value; break; }
+                if (slug == null) continue;
+                var ta = Resources.Load<TextAsset>("GeniesNpcs/" + slug);
+                if (ta == null) continue;
+                rodando++;
+                UmPersonagem(p.gameObject, ta.text, LerVisual(slug), () => rodando--).Forget();
+            }
+        }
+
+        /// <summary>Põe o avatar Genies num personagem do jogo (morador ou criança da praça).</summary>
+        async UniTaskVoid UmPersonagem(GameObject go, string def, Visual vis, Action fim)
+        {
+            try
+            {
+                if (go == null) return;
+                var p = go.GetComponent<Personagem>();
+                var modelo = p != null && p.Animator != null ? p.Animator.transform : null;
+                if (modelo == null) return;
+                var av = go.AddComponent<AvatarJogador>();
+                av.Configurar(go.layer);
+                av.igualarAltura = true;
+                if (vis != null && vis.escala > 0.3f) av.escala = vis.escala;
+                if (vis != null && vis.altura > 0.5f) av.alturaAlvo = vis.altura;
+                // altura do modelo antigo (antes de sumir de vez) para a escala do Genies
+                float alturaModelo = 0f;
+                foreach (var r in modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    if (r.sharedMesh != null) alturaModelo = Mathf.Max(alturaModelo, r.bounds.max.y - go.transform.position.y);
+                if (alturaModelo < 0.5f || alturaModelo > 2.5f) alturaModelo = 1.6f * go.transform.lossyScale.y;
+                EsconderMeshy(go);
+                // sem motor o Carregar não dá "Pronto" (era o espelho): basta o Genies ter chegado
+                await av.Carregar(def);
+                if (this == null || go == null || av == null || av.Raiz == null || av.AnimatorVisivel == null) return;
+                // só Genies: o Personagem anima o esqueleto do Genies direto (animações aprovadas do jogador); o modelo antigo
+                // não anima nem aparece mais, e a caminhada por cima (AndarGenies) não é mais necessária
+                av.UsarRigProprioNpc(p, alturaModelo);
+                var animAntigo = modelo.GetComponent<Animator>(); if (animAntigo != null && animAntigo != av.AnimatorVisivel) animAntigo.enabled = false;
+                foreach (var r in modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true)) r.enabled = false;
+                var ag = go.GetComponent<AndarGenies>(); if (ag != null) Destroy(ag);
+                if (vis != null) AplicarVisual(av.Raiz, av.AnimatorVisivel, vis);
+                go.Garantir<PesNoChaoNpc>().Usar(av.AnimatorVisivel); // pés colados no chão (05/10)
+                var rosto = av.Raiz.gameObject.Garantir<ExpressaoFacial>();
+                rosto.sorriso = UnityEngine.Random.Range(0.45f, 0.75f);
+                rosto.falando = go.GetComponent<Telefonando>() != null;
+                // vassoura, celular, lata e carretel passam para as mãos que se vê
+                foreach (var c in go.GetComponents<MonoBehaviour>())
+                    if (c is IPoseVisual pv) pv.UsarVisual(av.Raiz);
+                // boné/mochila do modelo antigo não são da imagem de referência
+                foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                    if (t.name.StartsWith("acessorio_")) t.gameObject.SetActive(false);
+            }
+            catch (Exception e) { Debug.LogWarning("Genies NPC " + (go != null ? go.name : "?") + ": " + e.Message); }
+            finally { fim(); }
+        }
+    }
+}
+#endif

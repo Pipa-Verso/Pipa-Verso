@@ -1,0 +1,11 @@
+import bpy
+from mathutils.bvhtree import BVHTree
+dg = bpy.context.evaluated_depsgraph_get(); M = bpy.data.objects["Default"]; me = M.evaluated_get(dg).to_mesh()
+vs = [M.matrix_world @ v.co for v in me.vertices]; fs = [tuple(p.vertices) for p in me.polygons]; M.evaluated_get(dg).to_mesh_clear()
+GRP = {g.index: g.name for g in M.vertex_groups}; DONO = [GRP[max(v.groups, key=lambda x: x.weight).group] if v.groups else "" for v in M.data.vertices]
+arv = BVHTree.FromPolygons(vs, fs)
+ob = bpy.data.objects["ALCA_mochila_bat_Cruzada"]
+for v in ob.data.vertices:
+    w = ob.matrix_world @ v.co; loc, nrm, _, d = arv.find_nearest(w)
+    h = arv.ray_cast(w + nrm * 0.0005, nrm, 0.05)
+    if h[0] is not None: print("z", round(w.z, 3), "x", round(w.x - 4, 3), "y", round(w.y - 48.1, 3), "por cima:", DONO[fs[h[2]][0]], "a", round(h[3] * 1000), "mm")

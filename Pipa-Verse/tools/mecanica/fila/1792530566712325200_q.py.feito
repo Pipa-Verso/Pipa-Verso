@@ -1,0 +1,17 @@
+import bpy, bmesh, math
+for nm in ("Pneu_Pilha_0", "Galao_Oleo"):
+    o = bpy.data.objects[nm]; bm = bmesh.new(); bm.from_mesh(o.data); antes = [f.normal.copy() for f in bm.faces]
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.normal_update()
+    cl = {}
+    for f, a in zip(bm.faces, antes):
+        if f.normal.dot(a) < 0:
+            c = f.calc_center_median(); r = math.hypot(c.x, c.y)
+            k = (round(r, 2), round(c.z, 2)) if nm.startswith("Pneu") else (round(c.x, 2), round(c.y, 2), round(c.z, 2))
+            cl[k] = cl.get(k, 0) + 1
+    print(nm, sorted(cl.items(), key=lambda x: -x[1])[:12])
+    ab = {}
+    for e in bm.edges:
+        if not e.is_manifold:
+            c = (e.verts[0].co + e.verts[1].co) / 2; k = (round(math.hypot(c.x, c.y), 2), round(c.z, 2)) if nm.startswith("Pneu") else (round(c.x, 2), round(c.y, 2), round(c.z, 2))
+            ab[k] = ab.get(k, 0) + 1
+    print(" abertas", sorted(ab.items(), key=lambda x: -x[1])[:8]); bm.free()

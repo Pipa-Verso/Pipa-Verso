@@ -1,0 +1,32 @@
+import bpy, numpy as np, bmesh
+from mathutils import Vector
+o = [c for c in bpy.data.objects["MOCH_mochila_montblank"].children_recursive if c.type == 'MESH'][0]
+img = next(n.image for n in o.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE' and n.image)
+w, h = img.size; px = np.array(img.pixels[:]).reshape(h, w, 4)
+uv = o.data.uv_layers.active.data
+allp = [o.matrix_world @ v.co for v in o.data.vertices]
+mn = Vector((min(p.x for p in allp), min(p.y for p in allp), min(p.z for p in allp))); mx = Vector((max(p.x for p in allp), max(p.y for p in allp), max(p.z for p in allp)))
+dbg = bpy.data.objects.get("DBG_montblank")
+if dbg: bpy.data.objects.remove(dbg, do_unlink=True)
+d = o.copy(); d.data = o.data.copy(); d.name = "DBG_montblank"; bpy.context.scene.collection.objects.link(d); d.parent = None
+d.matrix_world = o.matrix_world.copy(); d.location.x += 0.0; d.location.y += 1.2
+red = bpy.data.materials.get("DBG_vermelho") or bpy.data.materials.new("DBG_vermelho"); red.diffuse_color = (1, 0, 0, 1)
+if len(d.data.materials) < 2: d.data.materials.append(red)
+n = 0
+for f, fd in zip(o.data.polygons, d.data.polygons):
+    cs = [px[int(uv[li].uv.y * h) % h, int(uv[li].uv.x * w) % w, :3] for li in f.loop_indices]
+    c = np.mean(cs, axis=0); lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; sat = c.max() - c.min()
+    q = o.matrix_world @ f.center; yr = (q.y - mn.y) / (mx.y - mn.y); xr = (q.x - mn.x) / (mx.x - mn.x)
+    if yr > 0.5 and sat < 0.06 and lum < 0.12: fd.material_index = 1; n += 1
+print("faces marcadas", n)
+w_ = bpy.context.window_manager.windows[0]; area = [a for a in w_.screen.areas if a.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sp.overlay.show_overlays = False; sp.shading.type = 'MATERIAL'
+bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 600, 600
+cen = d.matrix_world @ Vector((0, 0, 0))
+bpy.context.view_layer.update()
+pts = [d.matrix_world @ v.co for v in d.data.vertices]; cen = sum(pts, Vector()) / len(pts)
+for nome, dv in (("tras", Vector((0, 1, 0.1))), ("lado", Vector((1, 0.3, 0.1)))):
+    rv.view_location = cen; rv.view_distance = 0.9; rv.view_rotation = dv.normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w_, area=area): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\mochila\dbg_%s.png" % nome)
+sp.overlay.show_overlays = True

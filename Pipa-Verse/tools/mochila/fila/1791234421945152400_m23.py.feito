@@ -1,0 +1,31 @@
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+o = bpy.data.objects["Object_4.004"]; me = o.data; W = o.matrix_world
+vs = [W @ v.co for v in me.vertices]; arv = BVHTree.FromPolygons(vs, [tuple(p.vertices) for p in me.polygons])
+y0 = min(v.y for v in vs); y1 = max(v.y for v in vs)
+dbg = bpy.data.objects.get("DBG_kawaii")
+if dbg: bpy.data.objects.remove(dbg, do_unlink=True)
+d = o.copy(); d.data = me.copy(); d.name = "DBG_kawaii"; bpy.context.scene.collection.objects.link(d); d.parent = None; d.matrix_world = W.copy()
+d.location.x += 0.6
+red = bpy.data.materials.get("DBG_red2") or bpy.data.materials.new("DBG_red2"); red.use_nodes = True
+red.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (1, 0, 0, 1)
+d.data.materials.append(red); ri = len(d.data.materials) - 1
+n = 0
+for f, fd in zip(me.polygons, d.data.polygons):
+    c = W @ f.center; nrm = (W.to_3x3() @ f.normal).normalized()
+    if (c.y - y0) / (y1 - y0) > 0.45: continue                     # só a parte de trás (lado do corpo)
+    h = arv.ray_cast(c - nrm * 0.0005, -nrm, 0.3)
+    fina = h[0] is None or h[3] < 0.006
+    if fina: fd.material_index = ri; n += 1
+print("faces finas marcadas:", n)
+w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sp.overlay.show_overlays = False; sp.shading.type = 'MATERIAL'
+bpy.context.view_layer.update()
+pts = [d.matrix_world @ v.co for v in d.data.vertices]; cc = sum(pts, Vector()) / len(pts)
+bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 700, 700
+for nome, dv in (("dbg_painel", Vector((0.5, -1, -0.3))), ("dbg_lado", Vector((1, -0.35, 0.1)))):
+    rv.view_location = cc; rv.view_distance = 0.6; rv.view_rotation = dv.normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=area): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\mochila\%s.png" % nome)
+sp.overlay.show_overlays = True

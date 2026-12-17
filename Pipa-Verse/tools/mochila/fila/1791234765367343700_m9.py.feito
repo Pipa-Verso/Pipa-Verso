@@ -1,0 +1,8 @@
+import bpy
+from mathutils import Vector
+G = bpy.data.objects["Genies"]
+w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sp.shading.type = 'MATERIAL'; sp.overlay.show_overlays = True
+rv.view_location = G.matrix_world @ G.pose.bones["Spine2"].head; rv.view_distance = 1.5; rv.view_perspective = 'PERSP'
+rv.view_rotation = Vector((0.7, 0.9, 0.3)).normalized().to_track_quat('Z', 'Y')
+bpy.ops.wm.save_mainfile()

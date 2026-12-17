@@ -1,0 +1,134 @@
+using PipaVerse.Demo;
+using UnityEngine;
+#if GENIES_SDK
+using Cysharp.Threading.Tasks;
+#endif
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// GUARDA-ROUPA E ESPELHO (03/11/2026, Eduardo, vídeo do guarda-roupa: "deu confirmar sem querer… fui tentar dar um S para
+    /// voltar, não volta… só deixa eu sair do quarto… para mexer de novo tenho que começar o jogo todo de novo").
+    ///  · O espelho (corpo, pele, cabelo, rosto) e o guarda-roupa (roupas) abrem a criação por fragmento (CriacaoGenies.MostrarEtapa)
+    ///    com "Voltar (Esc)": voltar desfaz o que mudou nesta abertura (ficha do avatar e roupas da loja de antes) e devolve o
+    ///    controle; confirmar mantém. Fechando de qualquer jeito, a tela volta a ser a de jogo e o mouse volta a travar.
+    ///  · No quarto do Prólogo os dois continuam no quarto depois de feitos (JogoPrologo.CriarFragmentos), até sair pela porta.
+    ///  · No quarto da casa do jogador (Interiores/Interior_casa, mesmo guarda-roupa e espelho do Prólogo) os dois ficam para
+    ///    sempre: "E trocar de roupa" no guarda-roupa e "E mudar o visual no espelho" no espelho; confirmar grava no save.
+    /// </summary>
+    public partial class Jogo
+    {
+        [Header("Guarda-roupa e espelho (03/11/2026)")]
+        [Tooltip("Alcance do E no guarda-roupa (Prólogo e casa).")]
+        public float alcanceGuardaRoupa = 1.9f;
+        [Tooltip("Alcance do E no espelho (Prólogo e casa).")]
+        public float alcanceEspelho = 1.7f;
+        [Tooltip("O espelho do quarto da casa também muda o visual (corpo, pele, cabelo, rosto). Desligado: em casa só o guarda-roupa (roupas).")]
+        public bool espelhoDaCasaMudaVisual = true;
+
+        /// <summary>O espelho/guarda-roupa está aberto (evita abrir dois de uma vez).</summary>
+        bool guardaRoupaAberto;
+        /// <summary>Para teste por script: abrir/fechar do quarto da casa (true = guarda-roupa, false = espelho).</summary>
+        public bool GuardaRoupaAberto => guardaRoupaAberto;
+
+        /// <summary>
+        /// Abre o espelho (<paramref name="roupas"/> = false) ou o guarda-roupa (true) com Voltar. <paramref name="aoConfirmar"/>
+        /// roda depois de confirmar, <paramref name="aoCancelar"/> depois de voltar (já com o visual de antes pedido de volta).
+        /// Devolve false se não deu para abrir (avatar ainda montando, outro aberto).
+        /// </summary>
+        bool AbrirGuardaRoupa(bool roupas, System.Action aoConfirmar, System.Action aoCancelar)
+        {
+#if GENIES_SDK
+            if (guardaRoupaAberto || criacaoGenies == null) return false;
+            if (avatarJogador == null || !avatarJogador.Pronto)
+            {
+                hud.Toast("Seu avatar ainda está carregando. Tente de novo em instantes.", "neutro", 2.4f);
+                return false;
+            }
+            // o que havia antes de abrir: voltar devolve exatamente isto (a escolha de peça do catálogo tira a roupa da loja da vaga)
+            string ficha = avatarJogador.Definicao(), cima = estado.roupaCima, baixo = estado.roupaBaixo;
+            guardaRoupaAberto = true;
+            tela = TelaDemo.Criacao;
+            entrada.SoltarMouse();
+            criacaoGenies.MostrarEtapa(roupas ? "O guarda-roupa" : "O espelho", roupas ? "Vou com essa" : "Era eu mesmo", roupas,
+                () => { FecharGuardaRoupa(); aoConfirmar?.Invoke(); },
+                () =>
+                {
+                    estado.roupaCima = cima; estado.roupaBaixo = baixo;
+                    FecharGuardaRoupa();
+                    RestaurarVisual(ficha).Forget();
+                    aoCancelar?.Invoke();
+                });
+            return true;
+#else
+            aoConfirmar?.Invoke();
+            return true;
+#endif
+        }
+
+        /// <summary>Devolve o jogo: tela de jogo, tempo normal, mouse travado e sem a tecla do clique/Esc vazando para o jogo.</summary>
+        void FecharGuardaRoupa()
+        {
+            guardaRoupaAberto = false;
+            tela = TelaDemo.Jogo;
+            Time.timeScale = 1f;
+            entrada.Neutralizar();
+            if (!entrada.touchMode) entrada.TravarMouse();
+        }
+
+#if GENIES_SDK
+        /// <summary>Voltar: remonta a ficha de antes (se mudou) e veste de novo a roupa da loja que estava.</summary>
+        async UniTaskVoid RestaurarVisual(string ficha)
+        {
+            if (avatarJogador.Definicao() != ficha && !await avatarJogador.Carregar(ficha))
+                hud.Toast("Não foi possível desfazer a troca do visual.", "ruim", 3f);
+            ColocarRoupasGenies();
+            PrenderNoVisual();
+        }
+#endif
+
+        // ------------------------------------------------------------ quarto da casa (Interior_casa)
+        /// <summary>Guarda-roupa e espelho do quarto da casa (chamado pelo PrepararCasa, com a sala ainda desligada).</summary>
+        void PrepararGuardaRoupaCasa(Transform sala)
+        {
+            var pr = CentroNoChao(sala, "GuardaRoupa_Divisao") ?? CentroNoChao(sala, "GuardaRoupa");
+            if (pr.HasValue) Interativos.Criar("casa_guarda_roupa", pr.Value, "trocar de roupa", alcanceGuardaRoupa, () => AbrirNaCasa(true));
+            else Debug.LogWarning("[GuardaRoupa] guarda-roupa não encontrado no Interior_casa");
+            if (!espelhoDaCasaMudaVisual) return;
+            var pe = CentroNoChao(sala, "Espelho");
+            if (pe.HasValue) Interativos.Criar("casa_espelho", pe.Value, "mudar o visual no espelho", alcanceEspelho, () => AbrirNaCasa(false));
+        }
+
+        /// <summary>Abre do quarto da casa; confirmar grava a ficha nova (e as roupas como ficaram) no save.</summary>
+        public void AbrirNaCasa(bool roupas)
+        {
+            if (tela != TelaDemo.Jogo || dialogo.Ativo || inventario.Aberto) return;
+            AbrirGuardaRoupa(roupas, () =>
+            {
+#if GENIES_SDK
+                estado.avatarGenies = avatarJogador.Definicao();
+#endif
+                estado.Salvar();
+            }, null);
+        }
+
+        /// <summary>
+        /// Ponto do E no chão debaixo do centro da peça (como o InterativoEm do Prólogo), pela malha — funciona com a sala desligada
+        /// (Renderer.bounds de objeto desligado vem vazio). Nome exato primeiro, depois o começo do nome.
+        /// </summary>
+        static Vector3? CentroNoChao(Transform sala, string nome)
+        {
+            if (sala == null) return null;
+            Transform achado = null;
+            foreach (var t in sala.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == nome) { achado = t; break; }
+                if (achado == null && t.name.StartsWith(nome)) achado = t;
+            }
+            if (achado == null) return null;
+            var mf = achado.GetComponentInChildren<MeshFilter>(true);
+            var c = mf != null && mf.sharedMesh != null ? mf.transform.TransformPoint(mf.sharedMesh.bounds.center) : achado.position;
+            return new Vector3(c.x, sala.position.y + 0.3f, c.z);
+        }
+    }
+}

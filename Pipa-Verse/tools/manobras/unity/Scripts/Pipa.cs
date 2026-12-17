@@ -1,0 +1,775 @@
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// guardada: na mochila · voando · caida: presa no cenário, ainda na linha ·
+    /// recolhendo · cortada: sem linha, indo com o vento · perdida: pousou.
+    /// </summary>
+    public enum EstadoPipa { Guardada, Voando, Caida, Recolhendo, Cortada, Perdida }
+
+    public class ControlesPipa
+    {
+        public bool pull, release;
+        /// <summary>Puxada do jogador (clique esquerdo, 13/10/2026): baixa a pipa para onde o bico aponta e estica a linha para cortar,
+        /// sem recolher linha (recolher é o pull, no Z).</summary>
+        public bool baixar;
+        public float steer;
+    }
+
+    /// <summary>
+    /// Pipa de uma linha só (Kite.ts): modelo arcade inspirado no comportamento
+    /// real — linha inextensível, vento aparente, força no bico, "dibicar" com
+    /// a linha frouxa, rabiola, corte de linha.
+    /// </summary>
+    public class Pipa
+    {
+        const float DENSIDADE_AR = 1.225f;
+        const float GRAVIDADE = 9.81f;
+        const int SUBPASSOS = 4;
+        /// <summary>Aceleração (m/s²) da puxada de braço na direção do bico.</summary>
+        const float BAIXAR_ACEL = 12f;
+        const int PONTOS_RABIOLA = 22;
+        // 17/10/2026 (Eduardo): pipa realista no tamanho da pipa do planador (1,3 m de altura); era 1,8
+        const float ESCALA = 1.3f;
+        // 16/10/2026 (Eduardo): dando linha a pipa roda; puxando ela desce deitando para o lado do vento;
+        // o vento entra na curva; no corte ela vai para o lado em que o cursor vira
+        /// <summary>Giro (rad/s) com a linha sendo solta: ~0,8 volta por segundo.</summary>
+        const float GIRO_SOLTAR = 5f;
+        /// <summary>Quanto o bico deita para o lado do vento na puxada (rad a partir de "bico para baixo"): 25° com vento de frente, 50° com vento de lado.</summary>
+        const float DEITA_MIN = 0.45f, DEITA_MAX = 0.9f;
+        /// <summary>Vento de lado na curva: acelera a curva a favor do vento, segura a curva contra e puxa o bico para o lado do vento.</summary>
+        const float VENTO_CURVA = 0.6f, VENTO_BICO = 0.9f, VENTO_DERIVA = 0.35f;
+        /// <summary>Velocidade lateral (m/s) para o lado do cursor na puxada; no contato com outra linha, mais forte.</summary>
+        const float CURSOR_PUXADA = 7f, CURSOR_CORTE = 11f;
+
+        // parâmetros
+        public float mass = 0.25f, area = 0.5f, drag = 0.45f, lift = 1.3f, stability = 3f, slackSpin = 1.2f, slackLength = 0.8f;
+        public float pullSpeed = 5f, releaseSpeed = 8f, releaseSlack = 1.2f, steerSpeed = 2.4f, maxLine = 50f;
+        public bool autoSpin = true, tail = true;
+        public float lineStrength = 1f;
+        /// <summary>17/10/2026 (missão 2.2): vareta/rabiola escolhidas na construção mudam um pouco a resposta da curva.</summary>
+        public float multResposta = 1f;
+        /// <summary>19/10/2026 (chuva, etapa 5): fração da sustentação que sobra (1 = seca; papel encharcado perde quase toda). Quem escreve é o JogoPipaChuva.</summary>
+        public float sustentacao = 1f;
+        /// <summary>19/10/2026 (chuva, etapa 5): água no papel (kg): pesa e dá inércia. 0 = seca.</summary>
+        public float massaAgua = 0f;
+        float MassaTotal => mass + Mathf.Max(0f, massaAgua);
+        /// <summary>Whether this kite is allowed to wear down an opponent's line.</summary>
+        public bool canCutLines = true;
+        /// <summary>Whether this kite's line can be worn down by an opponent.</summary>
+        public bool canBeCut = true;
+        /// <summary>Requires a tight, actively pulled line before this kite can cut another.</summary>
+        public bool requiresActivePull;
+
+        public EstadoPipa state = EstadoPipa.Guardada;
+        public Vector3 position, velocity;
+        public float lineLength, heading, tension, taut, lineRate, lineWear;
+        public bool slack = true;
+        public string owner = "Você";
+        public bool assistActive;
+        public Vector3 assistTarget;
+        public float assistSpeed = 11f, assistStrength = 25f;
+        /// <summary>Linha encostada na de outro jogador: o CombateLinha renova a cada passo e some 0,15 s depois do contato; o cursor leva a pipa.</summary>
+        public float emCorteT;
+        public bool emCorte => emCorteT > 0f;
+        /// <summary>0..1: quanto a pipa está rodando por estar recebendo linha.</summary>
+        public float giroSoltar;
+
+        float spinDir = 1f, tumble;
+        Vector3 anchor, prev, d, upPerp, side, nose;
+        readonly Vector3[] linePts = new Vector3[33];
+
+        // visuais
+        readonly GameObject raiz;
+        Transform kiteMesh;
+        readonly LineRenderer lineObj;
+        /// <summary>Linha desenhada (o trecho carretel → mão copia o material dela).</summary>
+        public LineRenderer Linha => lineObj;
+        readonly Rabiola rabiola;
+        readonly Vento windField;
+
+        /// <summary>Cor da vela agora (a pipa do planador usa a mesma).</summary>
+        public Color CorVela { get; private set; } = Color.white;
+
+        public Pipa(Vento windField, Color sailColor)
+        {
+            CorVela = sailColor;
+            this.windField = windField;
+            raiz = new GameObject("Pipa");
+            raiz.layer = Tri.CamadaPipa;
+            kiteMesh = ConstruirMalha(sailColor).transform;
+            kiteMesh.SetParent(raiz.transform, false);
+            var lo = new GameObject("Linha");
+            lo.transform.SetParent(raiz.transform, false);
+            lineObj = lo.AddComponent<LineRenderer>();
+            lineObj.positionCount = 33;
+            lineObj.widthMultiplier = 0.02f;
+            lineObj.material = MaterialLinha(new Color(0.18f, 0.18f, 0.18f, 0.75f));
+            lineObj.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            lineObj.useWorldSpace = true;
+            rabiola = new Rabiola(raiz.transform, windField);
+            SetVisible(false);
+        }
+
+        /// <summary>Applies a visible owner-specific color and width to this kite's line.</summary>
+        public void SetCorLinha(Color color, float width)
+        {
+            lineObj.startColor = color;
+            lineObj.endColor = color;
+            lineObj.widthMultiplier = Mathf.Max(0.005f, width);
+            lineObj.material.SetColor("_BaseColor", color);
+            lineObj.material.SetColor("_Color", color);
+        }
+
+        /// <summary>Cor da vela (pipa equipada).</summary>
+        public void SetCor(Color c)
+        {
+            CorVela = c; CorBaixo = c;
+            PipaRealista.Tingir(kiteMesh.gameObject, c, c, MaterialAtual, ModeloAtual);   // 17/10/2026: pipa realista (as duas folhas)
+        }
+
+        /// <summary>18/10/2026: material da vela (papel de seda, plástico liso ou tecido de guarda-chuva) da pipa equipada.</summary>
+        public MaterialPipa MaterialAtual { get; private set; } = MaterialPipa.Papel;
+        /// <summary>Cor da folha de baixo.</summary>
+        public Color CorBaixo { get; private set; } = Color.white;
+
+        /// <summary>Troca o material da vela (mesma malha); mantém as cores.</summary>
+        public void SetMaterial(MaterialPipa m)
+        {
+            if (m == MaterialAtual) return;
+            MaterialAtual = m;
+            PipaRealista.Tingir(kiteMesh.gameObject, CorVela, CorBaixo, MaterialAtual, ModeloAtual);
+        }
+
+        /// <summary>Cores das duas folhas de seda (pipa feita na missão 2.2: em cima e embaixo).</summary>
+        public void SetCores(Color cima, Color baixo)
+        {
+            CorVela = cima; CorBaixo = baixo;
+            PipaRealista.Tingir(kiteMesh.gameObject, cima, baixo, MaterialAtual, ModeloAtual);
+        }
+
+        /// <summary>Modelo atual ("&lt;formato&gt;_&lt;vareta&gt;").</summary>
+        public string ModeloAtual { get; private set; } = "classica_fina";
+
+        /// <summary>
+        /// 17/10/2026 (missão 2.2): troca o modelo da pipa (formato e vareta escolhidos na construção) com as imperfeições da
+        /// pipa feita à mão. Mesma posição/escala; o resto da pipa (voo, linha, rabiola) segue igual.
+        /// </summary>
+        public void TrocarModelo(string modelo, ImperfeicoesPipa imp, Color cima, Color baixo, string simbolo = null)
+        {
+            if (string.IsNullOrEmpty(modelo)) modelo = "classica_fina";
+            bool visivel = kiteMesh.gameObject.activeSelf;
+            var pos = kiteMesh.position; var rot = kiteMesh.rotation;
+            Object.Destroy(kiteMesh.gameObject);
+            kiteMesh = ConstruirMalha(cima, modelo, imp, baixo, simbolo, MaterialAtual).transform;
+            kiteMesh.SetParent(raiz.transform, false);
+            kiteMesh.SetPositionAndRotation(pos, rot);
+            kiteMesh.gameObject.SetActive(visivel);
+            ModeloAtual = modelo;
+            CorVela = cima; CorBaixo = baixo;
+            AplicarAcabamentoPecas();
+        }
+
+        int nivelArmacao, nivelCabresto;
+        /// <summary>
+        /// 19/10/2026: o nível das peças aparece na pipa empinada como na loja (nível 1 = de fábrica, 2 = grafite, 3 = cromado,
+        /// 4 = dourado): a armação nas varetas e o cabresto na linha. A vela fica com a cor da skin; a rabiola já muda de cor pelo nível.
+        /// </summary>
+        public void AcabamentoPecas(int armacao, int cabresto)
+        {
+            nivelArmacao = armacao; nivelCabresto = cabresto;
+            AplicarAcabamentoPecas();
+        }
+
+        void AplicarAcabamentoPecas()
+        {
+            if (kiteMesh == null) return;
+            var bloco = new MaterialPropertyBlock();
+            foreach (var r in kiteMesh.GetComponentsInChildren<Renderer>(true))
+            {
+                int nivel = r.name.StartsWith("Varetas") ? nivelArmacao : r.name.StartsWith("Linha") ? nivelCabresto : 0;
+                if (!r.name.StartsWith("Varetas") && !r.name.StartsWith("Linha")) continue;
+                for (int i = 0; i < r.sharedMaterials.Length; i++)
+                {
+                    r.GetPropertyBlock(bloco, i); bloco.Clear(); r.SetPropertyBlock(bloco, i);   // nível pode ter baixado (troca de pipa)
+                    Jogo.Acabar(r, i, nivel - 1, bloco);
+                }
+            }
+        }
+
+        /// <summary>Comprimento da rabiola em laços (curta 14, média 22, longa 30).</summary>
+        public void ComprimentoRabiola(int lacos) => rabiola.Comprimento(lacos);
+
+        /// <summary>Cores dos laços da rabiola (alternadas).</summary>
+        public void CoresRabiola(Color a, Color b) { CorRabiolaA = a; CorRabiolaB = b; rabiola.Cores(a, b); }
+        /// <summary>Cores atuais da rabiola (o planador usa as mesmas).</summary>
+        public Color CorRabiolaA { get; private set; } = new Color(0.9f, 0.22f, 0.27f);
+        public Color CorRabiolaB { get; private set; } = new Color(0.96f, 0.95f, 0.92f);
+
+        /// <summary>Move a pipa pousada (escorregou do telhado para a rua).</summary>
+        public void MoverPara(Vector3 p)
+        {
+            position = p;
+            kiteMesh.position = p;
+        }
+
+        public bool Active => state == EstadoPipa.Voando || state == EstadoPipa.Caida || state == EstadoPipa.Recolhendo;
+        public bool InWorld => state != EstadoPipa.Guardada;
+
+        /// <summary>Pontos ao longo da linha (com a barriga), da mão até a pipa.</summary>
+        public int PontosLinha(Vector3[] outPts)
+        {
+            if (!Active) return 0;
+            int n = Mathf.Min(outPts.Length, linePts.Length);
+            float stride = (linePts.Length - 1) / (float)Mathf.Max(1, n - 1);
+            for (int i = 0; i < n; i++) outPts[i] = linePts[Mathf.RoundToInt(i * stride)];
+            return n;
+        }
+
+        public void Cortar()
+        {
+            if (!Active) return;
+            state = EstadoPipa.Cortada;
+            lineObj.enabled = false;
+            lineWear = 0f;
+            tumble = 0f;
+            velocity.y += 2f;
+        }
+
+        /// <summary>Some na hora em qualquer estado (pipa caída que foi para a loja, 16/10/2026).</summary>
+        public void Sumir()
+        {
+            state = EstadoPipa.Guardada;
+            SetVisible(false);
+        }
+
+        public void Pegar()
+        {
+            if (state != EstadoPipa.Perdida) return;
+            state = EstadoPipa.Guardada;
+            SetVisible(false);
+        }
+
+        /// <summary>Guarda na hora (entrar numa loja): some do céu e volta para a mão.</summary>
+        public void Guardar()
+        {
+            if (!Active) return;
+            state = EstadoPipa.Guardada;
+            SetVisible(false);
+        }
+
+        public float AlturaAcimaDaMao() => position.y - anchor.y;
+        /// <summary>Onde a linha está presa (mão de quem empina).</summary>
+        public Vector3 Ancora => anchor;
+
+        public void Lancar(Vector3 hand)
+        {
+            var w = windField.DirecaoBase();
+            anchor = hand;
+            position = hand + w * 5f;
+            position.y = hand.y + 4f;
+            velocity = Vector3.zero;
+            lineLength = Vector3.Distance(position, hand);
+            heading = 0f;
+            tension = 0f;
+            taut = 1f;
+            lineWear = 0f;
+            state = EstadoPipa.Voando;
+            rabiola.Reset(position);
+            SetVisible(true);
+        }
+
+        public void Recolher()
+        {
+            if (!Active) return;
+            state = EstadoPipa.Recolhendo;
+        }
+
+        /// <summary>Direção pedida no último passo (−1..1: mouse/mão da linha + controle), para o tutorial saber que o jogador virou o bico.</summary>
+        public float direcaoPedida;
+
+        public void Update(float dt, Vector3 hand, ControlesPipa controls)
+        {
+            direcaoPedida = controls != null ? controls.steer : 0f;
+            if (state == EstadoPipa.Guardada || state == EstadoPipa.Perdida) return;
+            if (state == EstadoPipa.Cortada)
+            {
+                float hc = dt / SUBPASSOS;
+                for (int i = 0; i < SUBPASSOS && state == EstadoPipa.Cortada; i++) PassoCortada(hc);
+                AtualizarVisual(dt);
+                return;
+            }
+            anchor = hand;
+            float h = dt / SUBPASSOS;
+            for (int i = 0; i < SUBPASSOS && Active; i++) Passo(h, controls);
+            if (Active) AtualizarVisual(dt);
+        }
+
+        void PassoCortada(float dt)
+        {
+            var wind = windField.Amostra(position);
+            var apparent = wind - velocity;
+            float speed = apparent.magnitude;
+            float q = 0.5f * DENSIDADE_AR * speed * speed;
+            tumble += dt * 2.2f;
+            var force = new Vector3(0f, -GRAVIDADE * MassaTotal, 0f);
+            if (speed > 1e-4f)
+            {
+                float k = (drag * 1.8f * area * q) / speed;
+                force.x += apparent.x * k * 0.25f;
+                force.z += apparent.z * k * 0.25f;
+                force.y += apparent.y * k;
+                force.x += 0.25f * area * q * Mathf.Sin(tumble * 0.7f);
+                force.z += 0.25f * area * q * Mathf.Cos(tumble * 0.5f);
+            }
+            velocity += force * (dt / MassaTotal);
+            velocity *= 1f - 0.02f * dt;
+            prev = position;
+            position += velocity * dt;
+            heading = Tri.Wrap(heading + dt * 1.5f);
+            if (Colidir(true)) state = EstadoPipa.Perdida;
+        }
+
+        void Passo(float dt, ControlesPipa controls)
+        {
+            float before = lineLength;
+            if (state == EstadoPipa.Recolhendo) lineLength -= 15f * dt;
+            else if (controls.pull) lineLength -= pullSpeed * dt;
+            else if (controls.release)
+            {
+                float dist0 = Vector3.Distance(position, anchor);
+                float target = Mathf.Min(lineLength + releaseSpeed * dt, dist0 + releaseSlack);
+                lineLength = Mathf.Max(lineLength, target);
+            }
+            lineLength = Mathf.Clamp(lineLength, 1.5f, maxLine);
+            float rate = (lineLength - before) / dt;
+            // puxada de braço: a linha não encurta, mas é puxada (tensão, corte com requiresActivePull)
+            bool baixando = controls.baixar && !controls.pull && state == EstadoPipa.Voando;
+            if (baixando) rate = Mathf.Min(rate, -pullSpeed);
+            lineRate = rate;
+            emCorteT = Mathf.Max(0f, emCorteT - dt);
+            bool soltando = controls.release && !controls.pull && state == EstadoPipa.Voando;
+            giroSoltar = Mathf.MoveTowards(giroSoltar, soltando ? 1f : 0f, dt * (soltando ? 3f : 1.5f));
+
+            if (state == EstadoPipa.Recolhendo && Vector3.Distance(position, anchor) < 2f)
+            {
+                state = EstadoPipa.Guardada;
+                SetVisible(false);
+                return;
+            }
+
+            if (state == EstadoPipa.Caida)
+            {
+                tension = 0f;
+                taut = 0f;
+                slack = true;
+                if (controls.pull || controls.baixar)
+                {
+                    state = EstadoPipa.Voando;
+                    var dd = (anchor - position).normalized;
+                    velocity = dd * pullSpeed;
+                    velocity.y = 4f;
+                    heading = 0f;
+                }
+                else
+                {
+                    float dist0 = Vector3.Distance(position, anchor);
+                    lineLength = Mathf.Clamp(lineLength, dist0, dist0 + 3f);
+                    return;
+                }
+            }
+
+            var wind = windField.Amostra(position);
+            var apparent = wind - velocity;
+            float speed = apparent.magnitude;
+            float q = 0.5f * DENSIDADE_AR * speed * speed;
+
+            d = position - anchor;
+            float dist = Mathf.Max(d.magnitude, 1e-4f);
+            d /= dist;
+            CalcularBico();
+
+            var windDir = speed > 1e-4f ? apparent / speed : Vector3.zero;
+            float power = Mathf.Clamp01(Vector3.Dot(windDir, d) * 1.8f);
+            float tautNow0 = taut;
+
+            // vento de lado no plano da pipa (-1 esquerda .. +1 direita de quem empina): na beira da janela do vento ele cresce
+            float ventoMag = wind.magnitude;
+            float ventoLado = ventoMag > 1e-3f ? Vector3.Dot(wind - d * Vector3.Dot(wind, d), side) / ventoMag : 0f;
+
+            var up2 = nose - windDir * Vector3.Dot(nose, windDir);
+            if (up2.sqrMagnitude > 1e-6f) up2.Normalize();
+
+            var force = new Vector3(0f, -GRAVIDADE * MassaTotal, 0f);
+            force += windDir * (drag * area * q);
+            force += up2 * (lift * sustentacao * area * q * power * (0.25f + 0.75f * tautNow0));
+            force += velocity * -0.02f;
+            // puxada: a pipa mergulha para onde o bico aponta (para baixar em cima da linha do outro)
+            if (baixando) force += nose * (mass * BAIXAR_ACEL * (0.4f + 0.6f * tautNow0));
+            // a curva escorrega para o lado do vento
+            float qVento = 0.5f * DENSIDADE_AR * ventoMag * ventoMag;
+            force += side * (ventoLado * VENTO_DERIVA * area * qVento * (0.3f + 0.7f * tautNow0));
+
+            velocity += force * (dt / MassaTotal);
+            // puxada ou corte: a pipa vai para o lado em que o cursor vira (a velocidade lateral segue o cursor)
+            if ((baixando || emCorte) && state == EstadoPipa.Voando)
+            {
+                float alvoLado = controls.steer * (emCorte ? CURSOR_CORTE : CURSOR_PUXADA);
+                float lateral = Vector3.Dot(velocity, side);
+                velocity += side * ((alvoLado - lateral) * (1f - Mathf.Exp(-(emCorte ? 8f : 5f) * dt)));
+            }
+            if (assistActive)
+            {
+                var to = assistTarget - position;
+                float dt2 = to.magnitude;
+                if (dt2 > 0.3f)
+                {
+                    to *= Mathf.Min(assistSpeed, dt2 * 1.2f) / dt2;
+                    velocity = Vector3.Lerp(velocity, to, 1f - Mathf.Exp(-assistStrength * dt));
+                }
+            }
+            prev = position;
+            position += velocity * dt;
+
+            float tensionNow = 0f;
+            d = position - anchor;
+            float newDist = d.magnitude;
+            if (newDist > lineLength)
+            {
+                d /= newDist;
+                position = anchor + d * lineLength;
+                float radial = Vector3.Dot(velocity, d);
+                if (radial > rate)
+                {
+                    float excess = radial - rate;
+                    velocity -= d * excess;
+                    tensionNow = (MassaTotal * excess) / dt;
+                }
+            }
+            tension += (tensionNow - tension) * Mathf.Min(1f, dt * 4f);
+
+            float slackLen = lineLength - Vector3.Distance(position, anchor);
+            float targetTaut = 1f - Tri.SmoothStep(slackLen, 0.1f, slackLength);
+            taut += (targetTaut - taut) * Mathf.Min(1f, dt * 10f);
+            slack = taut < 0.5f;
+
+            if (Colidir()) return;
+
+            float tautNow = taut;
+            if (controls.steer != 0f) spinDir = Mathf.Sign(controls.steer);
+            else if (giroSoltar <= 0f && Mathf.Abs(ventoLado) > 0.05f) spinDir = Mathf.Sign(ventoLado);
+            if (autoSpin) heading += spinDir * slackSpin * (1f - tautNow) * dt;
+            // dando linha: roda no próprio eixo (no sentido da última curva), sem o bico voltar para cima
+            heading += spinDir * GIRO_SOLTAR * giroSoltar * dt;
+            if (baixando)
+            {
+                // puxada: o bico desce deitado para o lado do vento; com o cursor virado, para o lado do cursor
+                float lado = Mathf.Abs(controls.steer) > 0.15f ? Mathf.Sign(controls.steer)
+                    : Mathf.Abs(ventoLado) > 0.05f ? Mathf.Sign(ventoLado) : (heading >= 0f ? 1f : -1f);
+                float forca = Mathf.Abs(controls.steer) > 0.15f ? Mathf.Abs(controls.steer) : Mathf.Abs(ventoLado) * 2f;
+                float alvo = lado * (Mathf.PI - Mathf.Lerp(DEITA_MIN, DEITA_MAX, Mathf.Clamp01(forca)));
+                heading = Tri.Wrap(heading + Tri.Wrap(alvo - heading) * Mathf.Min(1f, dt * 4f));
+            }
+            else
+            {
+                heading -= Tri.Wrap(heading) * stability * (0.3f + 0.7f * tautNow) * (1f - giroSoltar) * dt;
+                // curva com o vento: a favor fica mais rápida, contra mais lenta; e o vento puxa o bico para o lado dele
+                float aFavor = Mathf.Clamp(1f + VENTO_CURVA * Mathf.Sign(controls.steer) * ventoLado * 1.5f, 0.4f, 1.9f);
+                heading += controls.steer * steerSpeed * multResposta * aFavor * (1f - 0.7f * giroSoltar) * dt;
+                heading += ventoLado * VENTO_BICO * tautNow * (1f - giroSoltar) * dt;
+            }
+            heading = Tri.Wrap(heading);
+        }
+
+        /// <summary>Base local da pipa: d = linha (para fora), upPerp/side no plano da pipa.</summary>
+        void CalcularBico()
+        {
+            upPerp = Vector3.up - d * d.y;
+            if (upPerp.sqrMagnitude < 1e-6f) upPerp = new Vector3(-1f, 0f, 0f);
+            upPerp.Normalize();
+            side = Tri.Cruz(d, upPerp).normalized;
+            nose = upPerp * Mathf.Cos(heading) + side * Mathf.Sin(heading);
+        }
+
+        bool Colidir(bool free = false)
+        {
+            if (!free && state == EstadoPipa.Recolhendo) return false;
+            var mv = position - prev;
+            float len = mv.magnitude;
+            if (len < 1e-5f) return false;
+            mv /= len;
+            if (!Physics.Raycast(prev, mv, out var hit, len + 0.15f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) return false;
+            position = prev + mv * hit.distance + hit.normal * 0.12f;
+            velocity = Vector3.zero;
+            if (!free) state = EstadoPipa.Caida;
+            return true;
+        }
+
+        void AtualizarVisual(float dt)
+        {
+            if (state == EstadoPipa.Cortada || state == EstadoPipa.Perdida)
+            {
+                d = -velocity;
+                if (d.sqrMagnitude < 1e-4f) d = Vector3.up;
+                d.Normalize();
+            }
+            else
+            {
+                d = (position - anchor).normalized;
+            }
+            CalcularBico();
+            var back = -d;
+            kiteMesh.rotation = Quaternion.LookRotation(back, nose);
+            kiteMesh.position = position;
+
+            rabiola.SetVisible(tail && state != EstadoPipa.Perdida);
+            if (state == EstadoPipa.Cortada || state == EstadoPipa.Perdida)
+            {
+                lineObj.enabled = false;
+                if (tail) rabiola.Update(dt, position + nose * (-0.45f * ESCALA));
+                return;
+            }
+            lineObj.enabled = true;
+            float dist = Vector3.Distance(position, anchor);
+            float slackLen = Mathf.Max(0f, lineLength - dist);
+            float sag = Mathf.Min(dist * 0.35f, Mathf.Sqrt(slackLen * dist) * 0.5f) + dist * 0.01f;
+            for (int i = 0; i <= 32; i++)
+            {
+                float t = i / 32f;
+                var p = Vector3.Lerp(anchor, position, t);
+                p.y -= sag * 4f * t * (1f - t);
+                linePts[i] = p;
+            }
+            lineObj.SetPositions(linePts);
+            if (tail) rabiola.Update(dt, position + nose * (-0.45f * ESCALA));
+        }
+
+        void SetVisible(bool v)
+        {
+            kiteMesh.gameObject.SetActive(v);
+            lineObj.enabled = v;
+            rabiola.SetVisible(v);
+        }
+
+        // ------------------------------------------------------------ chuva (etapa 5): brilho molhado da vela impermeável
+        static readonly int idSmoothness = Shader.PropertyToID("_Smoothness");
+        MaterialPropertyBlock blocoMolhado;
+        Transform malhaMolhada; MaterialPipa matMolhado; float umidadeAplicada;
+        readonly System.Collections.Generic.List<MeshRenderer> velasMolhadas = new System.Collections.Generic.List<MeshRenderer>();
+
+        /// <summary>
+        /// 19/10/2026 (chuva, etapa 5): vela molhada = só mais brilho (smoothness da própria vela + <paramref name="brilho"/> × umidade),
+        /// por MaterialPropertyBlock nas folhas ("Vela") desta pipa; a forma e o material compartilhado não mudam. 0 = seca (tira o bloco).
+        /// </summary>
+        public void Molhar(float umidade, float brilho)
+        {
+            umidade = Mathf.Clamp01(umidade);
+            bool trocou = malhaMolhada != kiteMesh || matMolhado != MaterialAtual;
+            if (!trocou && Mathf.Abs(umidade - umidadeAplicada) < 0.01f && (umidade > 0f || umidadeAplicada <= 0f)) return;
+            if (trocou)
+            {
+                malhaMolhada = kiteMesh; matMolhado = MaterialAtual; velasMolhadas.Clear();
+                foreach (var mr in kiteMesh.GetComponentsInChildren<MeshRenderer>(true)) if (mr.name == "Vela") velasMolhadas.Add(mr);
+            }
+            umidadeAplicada = umidade;
+            if (blocoMolhado == null) blocoMolhado = new MaterialPropertyBlock();
+            foreach (var mr in velasMolhadas)
+            {
+                if (mr == null) continue;
+                var m = mr.sharedMaterial;
+                if (umidade <= 0f || m == null || !m.HasProperty(idSmoothness)) { mr.SetPropertyBlock(null); continue; }
+                blocoMolhado.Clear();
+                blocoMolhado.SetFloat(idSmoothness, Mathf.Min(1f, m.GetFloat(idSmoothness) + brilho * umidade));
+                mr.SetPropertyBlock(blocoMolhado);
+            }
+        }
+
+        // ------------------------------------------------------------ visuais
+        static Material MaterialLinha(Color c) => MateriaisBase.Unlit(c, true);
+
+        public static Material MaterialLit(Color c, float smooth = 0.45f, float emissao = 0f) => MateriaisBase.Lit(c, smooth, emissao);
+
+        /// <summary>
+        /// Corpo da pipa, usado também nas vitrines das lojas. 17/10/2026: é a pipa REALISTA aprovada pelo Eduardo
+        /// (<see cref="PipaRealista"/>: varetas de bambu, papel de seda, linha da armação, cabresto, com LOD por distância).
+        /// Mesmo padrão de antes: bico em +Y, frente em +Z (virada para quem empina), ponta de baixo em −0,45·escala; 1,3 m de altura.
+        /// </summary>
+        public static GameObject ConstruirMalha(Color sailColor, string modelo = null, ImperfeicoesPipa imp = null, Color? baixo = null, string simbolo = null,
+                                                MaterialPipa material = MaterialPipa.Papel, bool vitrine = false)
+        {
+            var g = PipaRealista.Construir(sailColor, baixo ?? sailColor, modelo: modelo, imp: imp, simbolo: simbolo, material: material, vitrine: vitrine);
+            g.transform.localScale = Vector3.one * ESCALA;
+            return g;
+        }
+    }
+
+    /// <summary>Rabiola: corrente de pontos (Verlet) arrastada pelo vento, com laços coloridos.</summary>
+    public class Rabiola
+    {
+        /// <summary>Máximo de pontos (rabiola longa); <see cref="n"/> = os que estão em uso.</summary>
+        const int N = 31;
+        const float SEG = 0.3f;
+        int n = 22;
+        readonly Vector3[] points = new Vector3[N];
+        readonly Vector3[] prev = new Vector3[N];
+        readonly LineRenderer obj;
+        readonly Transform[] bows = new Transform[N - 1];
+        Material matA, matB;
+        readonly Vento wind;
+
+        public Rabiola(Transform parent, Vento wind)
+        {
+            this.wind = wind;
+            var go = new GameObject("Rabiola");
+            go.transform.SetParent(parent, false);
+            obj = go.AddComponent<LineRenderer>();
+            obj.positionCount = n;
+            obj.widthMultiplier = 0.014f;
+            obj.material = Pipa.MaterialLit(new Color(0.33f, 0.33f, 0.33f));
+            obj.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            var bow = MalhaLaco();
+            matA = MaterialLaco(new Color(0.96f, 0.95f, 0.92f));
+            matB = MaterialLaco(new Color(0.9f, 0.22f, 0.27f));
+            for (int i = 0; i < N - 1; i++)
+            {
+                var b = new GameObject("laco");
+                b.transform.SetParent(go.transform, false);
+                b.AddComponent<MeshFilter>().mesh = bow;
+                b.AddComponent<MeshRenderer>().material = i % 2 == 1 ? matA : matB;
+                bows[i] = b.transform;
+                b.SetActive(i < n - 1);
+            }
+        }
+
+        static Mesh laco;
+        /// <summary>
+        /// 17/10/2026: tira de sacola REALISTA (a da pipa aprovada, franzida no nó), no tamanho do laço antigo (30 cm de ponta a
+        /// ponta, atravessada em X, ao longo da linha em Y). Malha compartilhada.
+        /// </summary>
+        public static Mesh MalhaLaco()
+        {
+            if (laco != null) return laco;
+            var t = PipaRealista.MalhaTira();
+            if (t == null) { Debug.LogError("[Rabiola] falta a tira em Resources/PipaRealista/Pipa_Tira"); return new Mesh(); }
+            laco = Object.Instantiate(t);
+            laco.name = "laco_rabiola";
+            var v = laco.vertices;
+            float s = 0.27f / Mathf.Max(1e-4f, t.bounds.size.x);   // tira de 13 cm numa pipa de 62 cm = 27 cm na pipa de 1,3 m
+            for (int i = 0; i < v.Length; i++) v[i] *= s;
+            laco.vertices = v;
+            laco.RecalculateBounds();
+            return laco;
+        }
+
+        /// <summary>Material de tira de sacola (textura realista) na cor pedida.</summary>
+        public static Material MaterialLaco(Color c) => PipaRealista.MaterialTira(c);
+
+        float tempo;
+        // chão sob a ponta da rabiola (um raio a cada 0,2 s): ela deita no chão em vez de atravessar
+        float chaoY = float.NegativeInfinity, chaoT;
+
+        /// <summary>17/10/2026 (missão 2.2): rabiola curta/média/longa = 14/22/30 laços (pontos = laços + 1).</summary>
+        public void Comprimento(int lacos)
+        {
+            int novo = Mathf.Clamp(lacos + 1, 4, N);
+            if (novo == n) return;
+            for (int i = n; i < novo; i++) { points[i] = points[n - 1] + Vector3.down * ((i - n + 1) * SEG); prev[i] = points[i]; }
+            n = novo;
+            obj.positionCount = n;
+            for (int i = 0; i < N - 1; i++) bows[i].gameObject.SetActive(i < n - 1);
+        }
+
+        public void Cores(Color a, Color b)
+        {
+            matA.SetColor("_BaseColor", a); matA.SetColor("_EmissionColor", a * 0.12f);   // sacola translúcida (PipaRealista)
+            matB.SetColor("_BaseColor", b); matB.SetColor("_EmissionColor", b * 0.12f);
+        }
+
+        public void Reset(Vector3 at)
+        {
+            for (int i = 0; i < n; i++) { points[i] = at + Vector3.down * (i * SEG); prev[i] = points[i]; }
+        }
+
+        public void SetVisible(bool v) { visivel = v; obj.gameObject.SetActive(v && !longe); }
+        bool visivel = true, longe;
+
+        /// <summary>17/10/2026 (desempenho, placa de 2 GB): além disto da câmera a rabiola (linha de 1,4 cm, laços de 30 cm) some e não é calculada.</summary>
+        public static float DistanciaLonge => PipaVerse.Demo.MenuInicial.MaquinaFraca ? 110f : 160f;
+
+        public void Update(float dt, Vector3 head)
+        {
+            var cam = Camera.main;
+            bool agoraLonge = cam != null && (cam.transform.position - head).sqrMagnitude > DistanciaLonge * DistanciaLonge;
+            if (agoraLonge != longe)
+            {
+                longe = agoraLonge;
+                if (!longe) Reset(head);   // volta pendurada embaixo da pipa e o vento a estica em 1 s
+                obj.gameObject.SetActive(visivel && !longe);
+            }
+            if (longe) return;
+            float h = Mathf.Min(dt, 1f / 30f);
+            points[0] = head;
+            prev[0] = head;
+            for (int i = 1; i < n; i++)
+            {
+                var p = points[i];
+                var vel = (p - prev[i]) / h;
+                var w = wind.Amostra(p);
+                float ax = (w.x - vel.x) * 6f;
+                float ay = (w.y - vel.y) * 6f - 9.81f;
+                float az = (w.z - vel.z) * 6f;
+                prev[i] = p;
+                p.x += vel.x * h * 0.98f + ax * h * h;
+                p.y += vel.y * h * 0.98f + ay * h * h;
+                p.z += vel.z * h * 0.98f + az * h * h;
+                points[i] = p;
+            }
+            for (int iter = 0; iter < 3; iter++)
+            {
+                for (int i = 1; i < n; i++)
+                {
+                    var a = points[i - 1];
+                    var b = points[i];
+                    var dv = b - a;
+                    float len = dv.magnitude;
+                    if (len < 1e-6f) len = 1e-6f;
+                    float k = (len - SEG) / len;
+                    if (i == 1) points[i] = b - dv * k;
+                    else { points[i - 1] = a + dv * k * 0.5f; points[i] = b - dv * k * 0.5f; }
+                }
+            }
+            chaoT -= dt;
+            if (chaoT <= 0f)
+            {
+                chaoT = 0.2f;
+                var ponta = points[n - 1];
+                var origem = new Vector3(ponta.x, Mathf.Max(ponta.y, points[0].y) + 0.1f, ponta.z);
+                chaoY = Physics.Raycast(origem, Vector3.down, out var hc, 60f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)
+                    ? hc.point.y : float.NegativeInfinity;
+            }
+            for (int i = 1; i < n; i++)
+            {
+                if (points[i].y >= chaoY + 0.03f) continue;
+                points[i].y = chaoY + 0.03f;
+                // atrito: no chão ela quase não escorrega
+                prev[i] = Vector3.Lerp(prev[i], points[i], 0.8f);
+            }
+            for (int i = 0; i < n; i++) obj.SetPosition(i, points[i]);
+            tempo += dt;
+            for (int i = 1; i < n; i++)
+            {
+                var axisY = (points[i - 1] - points[i]).normalized;
+                var axisX = Tri.Cruz(Vector3.up, axisY);
+                if (axisX.sqrMagnitude < 1e-6f) axisX = new Vector3(-1f, 0f, 0f);
+                axisX.Normalize();
+                var axisZ = Tri.Cruz(axisX, axisY);
+                bows[i - 1].position = points[i];
+                // o plástico tremula no vento
+                float trem = Mathf.Sin(tempo * 11f + i * 1.7f) * 28f + Mathf.Sin(tempo * 4.3f + i) * 12f;
+                bows[i - 1].rotation = Quaternion.AngleAxis(trem, axisY) * Quaternion.LookRotation(axisZ, axisY);
+            }
+        }
+    }
+}

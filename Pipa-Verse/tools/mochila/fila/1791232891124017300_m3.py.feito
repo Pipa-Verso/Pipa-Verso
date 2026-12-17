@@ -1,0 +1,28 @@
+import bpy, bmesh
+from mathutils import Vector
+IDS = ["mochila_azul_laranja", "mochila_montblank", "mochila_converse", "mochila_kawaii", "mochila_liderpapel", "mochila_bat"]
+for m in IDS:
+    r = bpy.data.objects["MOCH_" + m]
+    allp = [o.matrix_world @ v.co for o in r.children_recursive if o.type == 'MESH' for v in o.data.vertices]
+    mn = Vector((min(p.x for p in allp), min(p.y for p in allp), min(p.z for p in allp))); mx = Vector((max(p.x for p in allp), max(p.y for p in allp), max(p.z for p in allp)))
+    out = []
+    for o in r.children_recursive:
+        if o.type != 'MESH': continue
+        bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
+        vis = set(); comps = []
+        for v in bm.verts:
+            if v.index in vis: continue
+            pilha = [v]; vis.add(v.index); idx = []
+            while pilha:
+                a = pilha.pop(); idx.append(a.index)
+                for e in a.link_edges:
+                    b = e.other_vert(a)
+                    if b.index not in vis: vis.add(b.index); pilha.append(b)
+            ps = [o.matrix_world @ bm.verts[i].co for i in idx]
+            a0 = Vector((min(p.x for p in ps), min(p.y for p in ps), min(p.z for p in ps))); a1 = Vector((max(p.x for p in ps), max(p.y for p in ps), max(p.z for p in ps)))
+            rel0 = [(a0[k] - mn[k]) / (mx[k] - mn[k]) for k in range(3)]; rel1 = [(a1[k] - mn[k]) / (mx[k] - mn[k]) for k in range(3)]
+            comps.append((len(idx), [round(x, 2) for x in rel0], [round(x, 2) for x in rel1]))
+        bm.free()
+        comps.sort(key=lambda c: -c[0])
+        out.append((o.name, len(comps), comps[:8]))
+    print(m); [print("  ", x) for x in out]
