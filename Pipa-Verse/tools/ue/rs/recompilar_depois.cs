@@ -1,0 +1,1 @@
+using UnityEditor; public static class Script { public static string Run() { var antes = EditorPrefs.GetInt("ScriptCompilationDuringPlay", 0); EditorPrefs.SetInt("ScriptCompilationDuringPlay", 1); return "antes=" + antes + " agora=1 (recompilar só depois de sair do Play)"; } }

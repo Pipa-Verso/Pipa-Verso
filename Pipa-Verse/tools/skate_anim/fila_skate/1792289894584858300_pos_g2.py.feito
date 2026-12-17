@@ -1,0 +1,6 @@
+import bpy
+for bk in (r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\Animacoes\Blender\skate_genies_antes_revisao_2026-10-17.blend",
+           r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\Animacoes\Blender\skate_genies_antes_manobras_2026-10-17.blend"):
+    with bpy.data.libraries.load(bk, link=True) as (src, dst): dst.objects = ["Genies"]
+    og = dst.objects[0]; print(bk[-40:], "loc", tuple(og.location), "rot", tuple(og.rotation_euler), og.rotation_mode, "esc", tuple(og.scale), "pai", og.parent)
+    lib = og.library; bpy.data.objects.remove(og); bpy.data.libraries.remove(lib)

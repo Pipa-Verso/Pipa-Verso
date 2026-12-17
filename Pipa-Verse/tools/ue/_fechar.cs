@@ -1,0 +1,1 @@
+UnityEditor.AssetDatabase.SaveAssets(); UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes(); UnityEditor.EditorApplication.delayCall += () => UnityEditor.EditorApplication.Exit(0); return "salvo, fechando";

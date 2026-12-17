@@ -1,0 +1,2 @@
+public static class Script { public static string Run() { var t = typeof(PipaVerse.Jogo); var f = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+  return "LugarDe=" + (t.GetMethod("LugarDe", f) != null) + " Piso=" + (t.GetMethod("PipaDeVoltaAoPiso", f) != null) + " Mat=" + (t.GetMethod("MaterialTrabalho", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic) != null) + " SegurarParams=" + t.GetMethod("Segurar", f)?.GetParameters().Length + " compilando=" + UnityEditor.EditorApplication.isCompiling; } }

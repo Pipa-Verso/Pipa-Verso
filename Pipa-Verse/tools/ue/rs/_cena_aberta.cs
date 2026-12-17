@@ -1,0 +1,1 @@
+using UnityEditor.SceneManagement; public static class Script { public static string Run() { var c = EditorSceneManager.GetActiveScene(); return c.name + " sujo=" + c.isDirty + " cenas=" + EditorSceneManager.sceneCount; } }

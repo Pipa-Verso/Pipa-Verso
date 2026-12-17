@@ -1,0 +1,5 @@
+import bpy
+if bpy.data.actions.get("mn_crooked_BK"): bpy.data.actions.remove(bpy.data.actions["mn_crooked_BK"])
+RESTAURAR = ["mn_crooked"]
+exec(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/restaurar_acoes.py", encoding="utf-8").read())
+print(len([a for a in bpy.data.actions if a.name in RESTAURAR]), [a.name for a in bpy.data.actions if '.0' in a.name][:5])

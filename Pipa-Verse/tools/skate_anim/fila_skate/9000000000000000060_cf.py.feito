@@ -1,0 +1,16 @@
+ACOES_PES = []
+exec(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/colar_pes.py", encoding="utf-8").read().split("\nfor nome in ACOES_PES:")[0])
+a = bpy.data.actions["mn_casper"]; G.animation_data.action = a; SK.animation_data.action = bpy.data.actions["mn_casper_skate"]; n = int(a.frame_range[1]) + 1
+OSS = [l + b for l in ('Left', 'Right') for b in ('UpLeg', 'Leg', 'Foot', 'ToeBase')]; mexidos = []
+for f in range(n):
+    sc.frame_set(f); upd()
+    if not corpo_x_obj(DECK): continue
+    n_ = -normal_shape(); k = 0
+    while k < 12 and [x for x in corpo_x_obj(DECK) if 'perna' in x]:
+        for l in ('Left', 'Right'):
+            if [x for x in corpo_x_obj(DECK) if l in x]: pe_ao_alvo(l, PH(l + 'Foot') + n_ * 0.001)
+        k += 1
+    mexidos.append((f, k, bool(corpo_x_obj(DECK)), bool(bio.fora(bio.medir()))))
+    for b in OSS: P[b].keyframe_insert('location', frame=f); P[b].keyframe_insert('rotation_quaternion', frame=f)
+print("CASPER_FIX (quadro, mm subidos, ainda cruza, biomec fora):", mexidos)
+bpy.ops.wm.save_mainfile(filepath=bpy.data.filepath)

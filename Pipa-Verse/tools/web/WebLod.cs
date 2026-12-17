@@ -25,10 +25,16 @@ namespace PipaVerse.Web
         const string Cena = "Assets/PipaVerse/Cenas/ReeloCity.unity";
         const int MinLod = 500, MedioMin = 2000, MedioMax = 15000, Fios = 8, LimiteSeg = 120;
         static readonly float[] Corte = { 0.15f, 0.05f, 0.006f };   // altura relativa na tela: LOD0→LOD1, LOD1→LOD2, LOD2→some
-        static readonly string[] Chao = { "MalhaViaria", "Chao", "Recortes", "Colisao_T14", "Lago", "Calcada", "Terreno", "Rua_", "/Malhas/Quadra", "Escada", "Laje" };
+        // 01/12/2026 (bug 8, Pracinha da Vila): + Patamar/Praca_/Pracinha/_terra/Terraco/Morro_ (com _ para não pegar PlantasPraca/ nem terracota) — Vila_Patamares_pedra (o chão dos patamares da Vila)
+        // não estava na lista, foi a 60 % (Lod/…_q60) e os furos do topo cresceram de 2 m² para ~10 m²
+        static readonly string[] Chao = { "MalhaViaria", "Chao", "Recortes", "Colisao_T14", "Lago", "Calcada", "Terreno", "Rua_", "/Malhas/Quadra", "Escada", "Laje",
+                                          "Patamar", "Praca_", "Pracinha", "_terra", "Terraco", "Morro_" };
 
         static int Tris(Mesh m) { long t = 0; for (int s = 0; s < m.subMeshCount; s++) t += m.GetIndexCount(s) / 3; return (int)t; }
         static bool EhChao(Mesh m) { var p = AssetDatabase.GetAssetPath(m) + "/" + m.name; return Chao.Any(p.Contains); }
+        /// <summary>01/12/2026 (bug 6): cabo elétrico/de fachada (material Cabo_*/CF_Fio*). Tubo fino não simplifica (o q20 saía com os
+        /// mesmos 528 triângulos) e o LODGroup novo brigava com a FiosLod (os filhos _LOD1/_LOD2 ficavam fora dos níveis = sempre desenhados).</summary>
+        static bool EhFio(Renderer r) => r.sharedMaterials.Any(m => m != null && (m.name.StartsWith("Cabo_") || m.name.StartsWith("CF_Fio")));
         static string Limpo(string s) { foreach (var c in Path.GetInvalidFileNameChars()) s = s.Replace(c, '_'); return s.Length > 40 ? s.Substring(0, 40) : s; }
         static string Destino(Mesh m, float q) => $"{Pasta}/{AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(m))}_{Limpo(m.name)}_{Tris(m)}_q{Mathf.RoundToInt(q * 100)}.asset";
 
@@ -100,7 +106,7 @@ namespace PipaVerse.Web
             {
                 var f = r.GetComponent<MeshFilter>(); if (f == null || f.sharedMesh == null) continue;
                 triAntes += Tris(f.sharedMesh);
-                if (NoLod(r) || EhChao(f.sharedMesh) || Tris(f.sharedMesh) < MinLod) continue;
+                if (NoLod(r) || EhChao(f.sharedMesh) || EhFio(r) || Tris(f.sharedMesh) < MinLod) continue;
                 alvos.Add((r, f));
             }
             // 1) malhas médias: 60% no próprio objeto (LOD0)
@@ -110,7 +116,8 @@ namespace PipaVerse.Web
             foreach (var a in alvos)
                 if (a.f != null && a.f.sharedMesh != null && feitasMedias.TryGetValue(Destino(a.f.sharedMesh, 0.6f), out var n))
                 {
-                    foreach (var mc in a.f.GetComponents<MeshCollider>()) if (mc.sharedMesh == a.f.sharedMesh) mc.sharedMesh = n;
+                    // 01/12/2026 (bug 8): o MeshCollider NÃO acompanha mais a malha de 60 % — a simplificação é só do desenho; colisor
+                    // decimado abria furos e virava triângulos de chão (o CharacterController atravessa face de costas)
                     a.f.sharedMesh = n; trocadasMedias++;
                 }
             // 2) LOD1 (50%) e LOD2 (20%) da malha que ficou no objeto

@@ -1,0 +1,445 @@
+# 15/10/2026 — Pegar, carregar e largar o skate (o Skater XL não tem essas animações: feitas à mão, por física e medidas).
+# PEGAR (sk_pegar, 46 q): parado atrás do tail → pé direito sobe no tail → aperta (o shape gira nas rodas de trás até o tail
+#   tocar o chão, 26,5°) → pop (gira na ponta do tail até ~80°, nose em pé) → a mão direita pega o truck da frente → leva o
+#   shape para o lado do corpo (em pé, nose para cima, lixa virada para a perna, tail ~8 cm do chão).
+# CARREGAR (sk_carregar, 1 q): a pose do braço/tronco segurando; no jogo as pernas seguem o andar.
+# LARGAR (sk_largar, 34 q): do carregar, abaixa e põe o shape no chão à frente-direita (4 rodas no chão) e solta.
+# Geometria do shape (espaço do modelo em SK_M0, medida em medir_shape.py): x centro −0,0792; tail y 0,3827 (fundo da ponta
+# z 0,0731); nose y −0,429; topo plano 0,0586; rodas: dianteira y −0,2297, traseira y 0,2137, chão z −0,011.
+# Conferências em TODOS os quadros: Biomecanica, colisão de membros (colisao.py), corpo × shape (interseção da malha),
+# pé × shape, shape × chão (rodas/shape nunca abaixo de z = 0), mão no truck (pulso a ≤ 3 cm do alvo).
+import bpy, math
+from mathutils import Matrix, Vector, Quaternion
+exec(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/skate_base.py", encoding="utf-8").read())
+from mathutils.bvhtree import BVHTree
+exec(open('C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/colisao.py', encoding='utf-8').read())
+SK = bpy.data.objects['Skate']; DECK = bpy.data.objects['Skating_Board']; M0 = Matrix(SK['SK_M0']); Minv = W.inverted()
+for _n in ('Bola', 'Celular', 'Lata', '_Nome_Anim'):
+    if bpy.data.objects.get(_n): bpy.data.objects[_n].hide_set(True)
+XC = -0.0792
+P_RW = Vector((XC, 0.2137, -0.011))          # contato das rodas de trás
+P_TT = Vector((XC, 0.3827, 0.0731))          # fundo da ponta do tail
+P_GRIP = Vector((XC, -0.429, 0.053))              # PONTA DO NOSE (meio da espessura): a mão pega por cima
+P_PE = Vector((XC, 0.3327, 0.0760))          # topo do tail a 5 cm da ponta (bola do pé)
+TH_A = math.atan2(P_TT.z - P_RW.z, P_TT.y - P_RW.y)   # 26,5°: o tail encosta no chão
+CH = 0.0                                     # chão real
+G0 = Vector((ORIG.x, ORIG.y, CH))
+LB = 0.27                                    # linha do shape: 27 cm à direita (o braço chega ao truck pela frente, por fora do shape)
+W_RW = G0 + RIGHT * LB + FWD * 0.30; W_RW.z = CH           # ponta do tail 13 cm à frente do tornozelo (5 cm à frente da ponta do pé)
+OSSO_SOLA = 0.0135
+
+
+def rot_board(nose_w, top_w):
+    """Rotação ref→mundo com o nose (−Y do modelo) em nose_w e o topo (+Z) em top_w."""
+    n = nose_w.normalized(); t = (top_w - n * top_w.dot(n)).normalized(); x = (-n).cross(t)
+    return Matrix((x, -n, t)).transposed()
+
+
+R_FLAT = rot_board(FWD, UP)
+
+
+def board_theta(th):
+    """Shape apertado no tail: gira th (rad, nose para cima) nas rodas de trás até o tail tocar o chão, depois na ponta do tail."""
+    Rq = Quaternion(RIGHT, th).to_matrix() @ R_FLAT
+    if th <= TH_A: t = W_RW - Rq @ P_RW
+    else:
+        Ra = Quaternion(RIGHT, TH_A).to_matrix() @ R_FLAT; w_tt = W_RW - Ra @ P_RW + Ra @ P_TT
+        t = w_tt - Rq @ P_TT
+    return Rq, t
+
+
+def msk(R, t): return Matrix.Translation(t) @ R.to_4x4() @ M0
+
+
+# pose de carregar: truck na mão ao lado do corpo, shape em pé (nose para cima, 12° para a frente), lixa virada para a perna
+R_CARRY = rot_board(UP * math.cos(rad(5)) + FWD * math.sin(rad(5)), -FWD)          # nose para cima, lixa para trás, rodas para a frente
+GRIP_CARRY = G0 + RIGHT * 0.25 + FWD * 0.20 + UP * 0.89    # nose na mão, cotovelo a 90°, shape em pé ao lado da perna (tail 8 cm do chão)
+T_CARRY = GRIP_CARRY - R_CARRY @ P_GRIP
+# largar: shape deitado no chão à frente-direita
+T_CHAO_FIM = (G0 + RIGHT * LB + FWD * 0.62) - R_FLAT @ Vector((XC, -0.023, -0.011)); T_CHAO_FIM.z = CH - (R_FLAT @ Vector((XC, -0.023, -0.011))).z
+
+
+def pulso_para(grip, R):
+    """Alvo do pulso para a palma ficar no truck: a mão vem pelo lado de baixo do shape (lado das rodas), 6 cm antes do truck."""
+    lixa = R @ Vector((0, 0, 1))                              # lado da lixa (do corpo): o braço nunca atravessa o shape
+    return grip + lixa * 0.055 + UP * 0.045
+
+
+def dedos(fecha):
+    for d in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb'):
+        for k in (1, 2, 3):
+            pb = P[f'RightHand{d}{k}']; eixo = (PH('RightHandMiddle1') - PH('RightHand')).normalized(); larg = PH('RightHandIndex1') - PH('RightHandPinky1')
+            palma = (-eixo.cross(larg)).normalized(); dd = (PT(pb.name) - PH(pb.name)).normalized(); ax = dd.cross(palma)
+            if ax.length > 1e-4: girar_em(pb, ax, rad(fecha * (0.6 if d == 'Thumb' else 1.0)))
+
+
+def corpo_base(hips_desl, flex, rot_t, pes, pe_dir_alvo=None, pe_dir_rot=None):
+    zerar()
+    m = P['Hips'].matrix.copy(); m.translation += Minv.to_3x3() @ hips_desl; P['Hips'].matrix = m; upd()
+    tronco(flex, 0.0, rot_t)
+    def apoio(l, ponto):                                      # pé no chão: o calcanhar sobe o necessário para o tornozelo ficar ≤ 18°
+        for c_ in range(0, 40, 3):
+            pe_apoio(l, ponto, calcanhar=c_)
+            if torn_real(l) >= -18.0: break
+        if c_ > 0:                                            # calcanhar subiu: os dedos dobram na base e ficam no chão
+            lat_p = (PH(l + 'ToeBase') - PH(l + 'Foot')).cross(UP).normalized()
+            for sgn in (1, -1):
+                antes_z = PT(l + 'ToeBase').z; girar_em(P[l + 'ToeBase'], lat_p, rad(c_ * sgn))
+                if PT(l + 'ToeBase').z >= antes_z: break
+                girar_em(P[l + 'ToeBase'], lat_p, rad(-c_ * sgn))
+        for _ in range(6):                                    # nada abaixo do chão real (malha)
+            pc_ = pe_no_shape(DECK, UP, CH)[l][1]
+            if pc_ <= 0.0008: break
+            rot_pe = (W @ P[l + 'Foot'].matrix).to_3x3().normalized()
+            ik2(l + 'UpLeg', l + 'Leg', l + 'Foot', PH(l + 'Foot') + UP * (pc_ + 0.001), PH(l + 'UpLeg') + FWD * 0.6 + UP * 0.2)
+            mm = P[l + 'Foot'].matrix.copy(); r_ = (Minv.to_3x3() @ rot_pe).to_4x4(); r_.translation = mm.translation; P[l + 'Foot'].matrix = r_; upd()
+    apoio('Left', pes['Left'])
+    if pe_dir_alvo is None: apoio('Right', pes['Right'])
+    else:
+        ik2('RightUpLeg', 'RightLeg', 'RightFoot', pe_dir_alvo, PH('RightUpLeg') + FWD * 0.6 + RIGHT * 0.08 + UP * 0.2)
+        mm = P['RightFoot'].matrix.copy(); r = (Minv.to_3x3() @ pe_dir_rot @ RF['Right']).to_4x4(); r.translation = mm.translation; P['RightFoot'].matrix = r; upd()
+        for _ in range(12):                                   # pé no tail: a ponta desce mais até o tornozelo ficar ≤ 18°
+            if torn_real('Right') >= -18.0: break
+            eixo = (PH('RightLeg') - PH('RightFoot')).cross(PH('RightToeBase') - PH('RightFoot')).normalized()
+            fp = (W @ P['RightFoot'].matrix).to_3x3().normalized(); antes_t = torn_real('Right')
+            for sgn in (1, -1):
+                mm = P['RightFoot'].matrix.copy(); r = (Minv.to_3x3() @ Quaternion(eixo, rad(2 * sgn)).to_matrix() @ fp).to_4x4(); r.translation = mm.translation; P['RightFoot'].matrix = r; upd()
+                if torn_real('Right') > antes_t: break
+                r = (Minv.to_3x3() @ fp).to_4x4(); r.translation = mm.translation; P['RightFoot'].matrix = r; upd()
+    braco_fk('Left', 6, 14, 18); braco_fk('Right', 6, 19, 18)
+
+
+PE_E = ORIG + RIGHT * -0.085 + FWD * -0.03
+PE_D0 = ORIG + RIGHT * 0.20 + FWD * -0.06
+PE_D1 = ORIG + RIGHT * 0.12 + FWD * 0.0
+
+
+def quadro_pegar(f):
+    SEGURANDO[0] = True
+    """Devolve (Msk, w_mao, grip, R) do quadro f do PEGAR e posa o corpo."""
+    th = cr([(0, 0), (12, 0), (16, TH_A), (19, rad(62)), (22, rad(78)), (24, rad(80))], f)
+    hd = Vector((0, 0, 0)) + RIGHT * cr([(0, 0), (6, -0.025), (12, 0.0), (16, 0.01), (24, 0.0), (46, 0.0)], f) \
+        - UP * cr([(0, 0), (12, 0.0), (16, 0.04), (24, 0.10), (32, 0.06), (42, 0.01), (46, 0.0)], f) + FWD * cr([(0, 0), (8, 0.03), (14, 0.06), (18, 0.07), (24, 0.08), (32, 0.04), (42, 0.0)], f)
+    flex = cr([(0, 0), (14, 6), (24, 45), (33, 22), (42, 6), (46, 4)], f)
+    if f < 24:
+        R, t = board_theta(th)
+    else:                                                       # na mão: do shape apanhado (80°) até a pose de carregar
+        R80, t80 = board_theta(rad(80)); u = ss((f - 24) / 18.0)
+        g80 = R80 @ P_GRIP + t80; grip = g80.lerp(GRIP_CARRY, u) + UP * 0.04 * math.sin(math.pi * u)
+        R = (R80.to_quaternion().slerp(R_CARRY.to_quaternion(), u)).to_matrix(); t = grip - R @ P_GRIP
+    grip = R @ P_GRIP + t
+    # pé direito: chão → tail (q6–12) → no tail até q18 → volta ao chão (q18–28)
+    pe_alvo = pe_rot = None
+    if 6 <= f <= 16:
+        Rq = Quaternion(RIGHT, th - rad(25)).to_matrix(); bola = R @ P_PE + t
+        no_tail = bola - Rq @ PE0['Right'] + (Rq @ UP) * OSSO_SOLA
+        sobe = G0 + (PE_D0 - G0) + UP * (ANK0['Right'] + 0.10 * ESC)
+        if f < 12:
+            u = ss((f - 6) / 6.0); a = (PE_D0 + UP * ANK0['Right']); pe_alvo = a.lerp(no_tail, u) + UP * 0.07 * math.sin(math.pi * u); pe_rot = Quaternion(RIGHT, (th - rad(25)) * u).to_matrix()
+        else: pe_alvo = no_tail; pe_rot = Rq
+    elif 16 < f < 27:
+        u = ss((f - 16) / 10.0); Rq = Quaternion(RIGHT, TH_A - rad(25)).to_matrix(); R16, t16 = board_theta(TH_A)
+        a = R16 @ P_PE + t16 - Rq @ PE0['Right'] + (Rq @ UP) * OSSO_SOLA; b = PE_D1 + UP * ANK0['Right']
+        pe_alvo = a.lerp(b, u) + (UP * 0.08 - FWD * 0.10) * math.sin(math.pi * u); pe_rot = Quaternion(RIGHT, (TH_A - rad(25)) * (1 - u)).to_matrix()
+    pes = {'Left': PE_E, 'Right': PE_D0 if f < 6 else PE_D1}
+    corpo_base(hd, flex, cr([(0, 0), (22, -8), (40, 0)], f), pes, pe_alvo, pe_rot)
+    if f >= 24:
+        S = PH('RightArm'); g_ = R @ P_GRIP + t; n_ = R @ Vector((0, 1, 0)); b_ = R @ Vector((0, 0, -1))
+        pul = g_ - n_ * 0.015 - b_ * 0.02 - b_ * 0.55 * D_WM; d_ = (pul - S).length
+        if d_ > ALCANCE: t = t + (S - pul).normalized() * (d_ - ALCANCE)
+        grip = R @ P_GRIP + t
+    SK.matrix_world = msk(R, t); upd()
+    def _afasta():
+        for _ in range(15):
+            xs = corpo_x_obj(DECK); nrm = (R @ Vector((0, 0, 1))).normalized(); pp = pe_no_shape(DECK, nrm, CH)
+            if 'perna_Right' not in xs and max(pp['Right']) <= 0.001: break
+            rot_pe = (W @ P['RightFoot'].matrix).to_3x3().normalized(); d_ = UP if pp['Right'][1] > pp['Right'][0] and 'perna_Right' not in xs else ((nrm * 0.6 - FWD * 0.4).normalized() if f <= 16 else (UP * 0.5 - FWD).normalized())
+            ik2('RightUpLeg', 'RightLeg', 'RightFoot', PH('RightFoot') + d_ * 0.01, PH('RightUpLeg') + FWD * 0.6 + RIGHT * 0.08 + UP * 0.2)
+            mm = P['RightFoot'].matrix.copy(); r_ = (Minv.to_3x3() @ rot_pe).to_4x4(); r_.translation = mm.translation; P['RightFoot'].matrix = r_; upd()
+    for _rep in (range(4) if 6 <= f < 27 else ()):
+        _afasta()
+        if torn_real('Right') >= -18.0: break
+        for _ in range(12):                                   # pé no ar: ponta desce até o tornozelo ficar ≤ 18°
+            if torn_real('Right') >= -18.0: break
+            eixo = (PH('RightLeg') - PH('RightFoot')).cross(PH('RightToeBase') - PH('RightFoot')).normalized()
+            fp = (W @ P['RightFoot'].matrix).to_3x3().normalized(); antes_t = torn_real('Right')
+            for sgn in (1, -1):
+                mm = P['RightFoot'].matrix.copy(); r = (Minv.to_3x3() @ Quaternion(eixo, rad(2 * sgn)).to_matrix() @ fp).to_4x4(); r.translation = mm.translation; P['RightFoot'].matrix = r; upd()
+                if torn_real('Right') > antes_t: break
+                r = (Minv.to_3x3() @ fp).to_4x4(); r.translation = mm.translation; P['RightFoot'].matrix = r; upd()
+    if 6 <= f < 27: _afasta()
+    w = cr([(0, 0), (17, 0), (24, 1), (46, 1)], f)                # a mão chega quando o shape já parou em pé
+    return msk(R, t), w, grip, R
+
+
+def quadro_largar(f):
+    """Abaixa até o tail tocar o chão (q0–10), inclina o shape para fora girando na ponta do tail (q10–18, até 45°), solta
+    (q18) e o shape termina de cair sozinho e pousa nas 4 rodas (q18–27). A mão nunca fica embaixo do shape."""
+    t_alt = (R_CARRY @ P_TT + T_CARRY).z - CH
+    T_BAIXO = T_CARRY - UP * t_alt + FWD * 0.10 + RIGHT * 0.03     # abaixa à frente e para fora: o shape cai longe do pé
+    piv = R_CARRY @ P_TT + T_BAIXO
+    def pose_inclinada(a):
+        Rq = Quaternion(-RIGHT, a).to_matrix() @ R_CARRY; return Rq, piv - Rq @ P_TT
+    R90, t90 = pose_inclinada(rad(90))
+    dz_fim = CH - min((R90 @ Vector((x, y, -0.011)) + t90).z for x in (XC - 0.07, XC + 0.07) for y in (-0.2297, 0.2137))
+    if f <= 10:
+        u = ss(f / 10.0); R = R_CARRY; t = T_CARRY.lerp(T_BAIXO, u)
+    elif f <= 18:
+        R, t = pose_inclinada(rad(12) * ss((f - 10) / 8.0))
+    else:
+        v = min(1.0, (f - 18) / 12.0); R, t = pose_inclinada(rad(12) + rad(78) * v * v); t = t + UP * dz_fim * v * v
+    grip = R @ P_GRIP + t
+    SEGURANDO[0] = f <= 18
+    if f > 18:                                                # soltou: a mão sobe e volta para o lado do corpo
+        R18, t18 = pose_inclinada(rad(12)); g18 = R18 @ P_GRIP + t18; grip = g18 + (UP * 0.06 - FWD * 0.06) * ss((f - 18) / 5.0); R = R18
+    hd = -UP * cr([(0, 0), (10, 0.07), (18, 0.08), (26, 0.03), (34, 0.0)], f) + FWD * cr([(0, 0), (18, 0.03), (34, 0)], f)
+    flex = cr([(0, 6), (10, 12), (18, 16), (26, 8), (34, 4)], f)
+    corpo_base(hd, flex, 0.0, {'Left': PE_E, 'Right': PE_D1})
+    w = cr([(0, 1), (18, 1), (24, 0), (34, 0)], f)
+    if f > 18:
+        R_, t_ = pose_inclinada(rad(12) + rad(78) * min(1.0, (f - 18) / 12.0) ** 2); t_ = t_ + UP * dz_fim * min(1.0, (f - 18) / 12.0) ** 2
+        return msk(R_, t_), w, grip, R
+    return msk(R, t), w, grip, R
+
+
+IDX_MAO = [k for k, d_ in enumerate(_DONO) if d_.replace('Bind', '').startswith('RightHand')]
+IDX_MAO_SET = None
+IDX_PALMA = [k for k, d_ in enumerate(_DONO) if d_.replace('Bind', '') == 'RightHand']
+D_WM = (PH('RightHandMiddle1') - PH('RightHand')).length
+
+
+def palma_atual():
+    eixo = (PH('RightHandMiddle1') - PH('RightHand')).normalized(); larg = PH('RightHandIndex1') - PH('RightHandPinky1')
+    return eixo, (-eixo.cross(larg)).normalized()
+
+
+def orientar_mao(eixo_alvo, palma_alvo):
+    girar_seg(P['RightHand'], 'RightHandMiddle1', eixo_alvo.normalized())
+    eixo, palma = palma_atual(); alvo = (palma_alvo - eixo * palma_alvo.dot(eixo)).normalized()
+    ang = palma.angle(alvo); sgn = 1.0 if palma.cross(alvo).dot(eixo) >= 0 else -1.0
+    girar_em(P['RightHand'], eixo, sgn * ang)
+
+
+def curvar_dedos(graus):
+    eixo, palma = palma_atual()
+    for d in ('Index', 'Middle', 'Ring', 'Pinky'):
+        for k, fr in ((1, 0.9), (2, 1.1), (3, 0.8)):
+            pb = P[f'RightHand{d}{k}']; dd = (PT(pb.name) - PH(pb.name)).normalized(); ax = dd.cross(palma)
+            if ax.length > 1e-4: girar_em(pb, ax, rad(graus * fr))
+
+
+def folga_mao(idx=None):
+    """(cruza o shape?, menor distância mão→shape em m) pela malha."""
+    vs = _malha(); arv = _bvh_tudo(); dmin = 9.0
+    for k in (idx or IDX_MAO):
+        loc, n_, i_, d = arv.find_nearest(vs[k], 0.05)
+        if loc is not None: dmin = min(dmin, d)
+    a = BVHTree.FromPolygons(vs, _POLYS)
+    return any(_PARTE[_POLYS[ia][0]] == 'braco_Right' for ia, ib in a.overlap(arv)), dmin
+
+
+IDX_BRACO = {k for k, p_ in enumerate(_PARTE) if p_ == 'braco_Right' and not _DONO[k].replace('Bind', '').startswith('RightHand')}   # braço e antebraço (a mão tem conferência própria)
+SWIVEL = [0.0]
+
+
+def braco_ate(alvo, eixo_m, n_w, w_or, ante0):
+    """IK do braço com o cotovelo girando em volta da linha ombro–pulso (de 20 em 20°, a partir do ângulo do quadro anterior):
+    o primeiro sem o braço cruzar o shape e com o cotovelo dentro do limite. Devolve True se achou."""
+    S = PH('RightArm'); ax = (alvo - S).normalized(); r0 = -UP - FWD * 0.3 + RIGHT * 0.15; ref = (r0 - ax * ax.dot(r0)).normalized()   # cotovelo para baixo e um pouco para trás
+    ordem = [SWIVEL[0] + d for k in range(0, 19) for d in ((k * 10,) if k == 0 else (k * 10, -k * 10))]
+    for ang in ordem:
+        pd = Quaternion(ax, rad(ang)) @ ref; polo = S + (alvo - S) * 0.5 + pd * 0.3
+        ik2('RightArm', 'RightForeArm', 'RightHand', alvo, polo)
+        orientar_mao(ante0.lerp(eixo_m, w_or).normalized() if w_or < 1 else eixo_m, n_w)
+        mb = bio.medir()
+        if any(k_.startswith('Right_') and not k_.startswith('Right_quadril') and not k_.startswith('Right_joelho') and not k_.startswith('Right_torn') for k_, v_, l_ in bio.fora(mb)): continue
+        if cruza_parte(IDX_BRACO): continue
+        if colisoes(('braco_Right',))['braco_Right'][0] > 0.002: continue      # braço × corpo
+        SWIVEL[0] = ang; return True
+    return False
+
+
+def mao(w, grip, R, fecha):
+    """Pegada de verdade: a PALMA apoiada na borda do shape (perto do truck da frente), dedos passando a borda e dobrando
+    para o lado das rodas, polegar no lado da lixa. Contato pela malha: encosta (≤ 5 mm) e não entra."""
+    if w <= 0.001: return 0.0
+    n_w = (R @ Vector((0, 1, 0))).normalized()                 # palma virada para a ponta do nose (para baixo, ao longo do shape)
+    base = (R @ Vector((0, 0, -1))).normalized()               # dedos passando por cima da ponta para o lado das rodas
+    palma_c = grip - n_w * 0.015 - base * 0.02                 # palma sobre a ponta, nós dos dedos logo depois da borda
+    ante0 = (PH('RightHand') - PH('RightForeArm')).normalized(); relax = PH('RightHand')
+    melhor = None
+    for a_ in (0, 15, -15, 30, -30, 45, -45):                  # gira a pegada sobre a ponta até o punho ficar dentro do limite
+        eixo_m = (Quaternion(n_w, rad(a_)) @ base).normalized()
+        pulso = palma_c - eixo_m * 0.55 * D_WM
+        way = pulso - n_w * 0.10                                    # chega por cima da ponta do nose
+        alvo = relax.lerp(way, w).lerp(way.lerp(pulso, w), w)
+        ik2('RightArm', 'RightForeArm', 'RightHand', alvo, PH('RightForeArm') + RIGHT * 0.25 + FWD * 0.25)
+        orientar_mao(ante0.lerp(eixo_m, w).normalized() if w < 1 else eixo_m, n_w)
+        mb = bio.medir(); exc = max(0.0, abs(mb['Right_punho_lat']) - 29) + max(0.0, abs(mb['Right_punho']) - 79)
+        if melhor is None or exc < melhor[0]: melhor = (exc, a_, eixo_m, alvo)
+        if exc == 0: break
+    _, a_, eixo_m, alvo = melhor
+    SK.matrix_world = MSK_ATUAL[0]; upd()
+    if not braco_ate(alvo, eixo_m, n_w, w, ante0):
+        SEM_SAIDA.append(round(w, 2))
+        ik2('RightArm', 'RightForeArm', 'RightHand', alvo, PH('RightForeArm') + RIGHT * 0.25 + FWD * 0.25)
+        orientar_mao(ante0.lerp(eixo_m, w).normalized() if w < 1 else eixo_m, n_w)
+    if w < 0.99:
+        SK.matrix_world = MSK_ATUAL[0]; upd(); recuo = 0.0
+        for _ in range(12):                                   # chegando: se a mão cruza o shape, recua para o lado das rodas
+            if not cruza_parte(IDX_MAO_SET): break
+            recuo += 0.01; braco_ate(alvo - n_w * recuo, eixo_m, n_w, w, ante0)
+        curvar_dedos(fecha * w * 0.5)
+        for d in ('Index', 'Middle', 'Ring', 'Pinky'):
+            for _ in range(6):
+                if not cruza_parte(IDX_DEDO[d]): break
+                curvar_um(d, -6)
+        return 0.0
+    SK.matrix_world = MSK_ATUAL[0]; upd()
+    # encosta: a mão anda na direção da borda até tocar (≤ 4 mm) sem entrar
+    for _ in range(12):
+        cruza, dmin = folga_mao(IDX_PALMA)
+        if cruza: passo = -0.002
+        elif dmin > 0.004: passo = min(0.004, dmin - 0.002)
+        else: break
+        alvo = PH('RightHand') + n_w * passo
+        braco_ate(alvo, eixo_m, n_w, 1.0, ante0)
+    # 1) polegar: abre de 6 em 6° (lado da lixa) enquanto atravessar a borda
+    for _ in range(12):
+        if not cruza_parte(IDX_POL): break
+        t1 = (PT('RightHandThumb1') - PH('RightHandThumb1')).normalized(); ax = t1.cross(-n_w)
+        if ax.length < 1e-4: ax = eixo_m.cross(n_w)
+        girar_em(P['RightHandThumb1'], ax.normalized(), rad(6))
+    # 2) cada dedo fecha em volta da borda de 6 em 6° até ELE encostar (volta um passo); se já começa tocando, abre antes
+    for d in ('Index', 'Middle', 'Ring', 'Pinky'):
+        idx_d = IDX_DEDO[d]
+        for _ in range(5):
+            if not cruza_parte(idx_d): break
+            curvar_um(d, -6)
+        for _ in range(16):
+            curvar_um(d, 6)
+            if cruza_parte(idx_d): curvar_um(d, -6); break
+    # 3) segurança final: nada da mão dentro do shape (recua a mão de 2 em 2 mm e abre o dedo que ainda cruzar)
+    for _ in range(10):
+        if not cruza_parte(IDX_MAO_SET): break
+        for d in ('Index', 'Middle', 'Ring', 'Pinky'):
+            if cruza_parte(IDX_DEDO[d]): curvar_um(d, -6)
+        if cruza_parte(IDX_MAO_SET): braco_ate(PH('RightHand') - n_w * 0.002, eixo_m, n_w, 1.0, ante0)
+    return folga_mao()[1] if SEGURANDO[0] else 0.0
+
+
+SEGURANDO = [True]
+IDX_MAO_SET = set(IDX_MAO)
+ALCANCE = 0.40                               # ombro→pulso máximo (braço 41 cm, cotovelo levemente dobrado)
+SEM_SAIDA = []
+IDX_POL = {k for k, d_ in enumerate(_DONO) if 'Thumb' in d_ and d_.startswith('RightHand')}
+
+
+RODAS = [bpy.data.objects[n_] for n_ in ('Wheels2', 'Wheels4', 'Wheels5', 'Wheels6')]
+
+
+def _bvh_tudo():
+    vs, ps = [], []
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in [DECK] + RODAS:
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); b0 = len(vs); M = o.matrix_world
+        vs += [M @ v.co for v in me.vertices]; ps += [tuple(b0 + i for i in p.vertices) for p in me.polygons]; ev.to_mesh_clear()
+    return BVHTree.FromPolygons(vs, ps)
+
+
+IDX_DEDO = {d: {k for k, d_ in enumerate(_DONO) if d_.startswith('RightHand' + d)} for d in ('Index', 'Middle', 'Ring', 'Pinky')}
+
+
+def curvar_um(d, graus):
+    eixo, palma = palma_atual()
+    for k, fr in ((1, 0.9), (2, 1.1), (3, 0.8)):
+        pb = P[f'RightHand{d}{k}']; dd = (PT(pb.name) - PH(pb.name)).normalized(); ax = dd.cross(palma)
+        if ax.length > 1e-4: girar_em(pb, ax, rad(graus * fr))
+
+
+IDX_DEDOS = {k for k, d_ in enumerate(_DONO) if d_.startswith('RightHand') and any(x in d_ for x in ('Index', 'Middle', 'Ring', 'Pinky'))}
+
+
+def cruza_parte(idx):
+    vs = _malha(); a = BVHTree.FromPolygons(vs, _POLYS); b = _bvh_tudo()
+    return any(_POLYS[ia][0] in idx for ia, ib in a.overlap(b))
+
+
+MSK_ATUAL = [Matrix()]
+
+
+def gravar(nome, n, fn, fecha=70):
+    for x in (nome, nome + '_skate'):
+        if bpy.data.actions.get(x): bpy.data.actions.remove(bpy.data.actions[x])
+    a = bpy.data.actions.new(nome); a.use_fake_user = True; arm.animation_data.action = a
+    if SK.animation_data is None: SK.animation_data_create()
+    b = bpy.data.actions.new(nome + '_skate'); b.use_fake_user = True; SK.animation_data.action = b; SK.rotation_mode = 'QUATERNION'
+    rel = {'bio': [], 'col': [], 'x': [], 'pe': [], 'chao': [], 'mao': []}
+    QF, MS, HOLD = [], [], []
+    for f in range(n):
+        Msk, w, grip, R = fn(f); MSK_ATUAL[0] = Msk
+        err = mao(w, grip, R, fecha)
+        SK.matrix_world = Msk; upd()
+        m = bio.medir(); fora = bio.fora(m)
+        for l in ('Right', 'Left'):
+            tr = torn_real(l)
+            if tr < -20 or tr > 35: fora.append((l + '_tornozelo', round(tr, 1), (-20, 35)))
+        if fora: rel['bio'].append((f, fora))
+        c = colisoes(); cm = max(v[0] for v in c.values())
+        if cm > 0.002: rel['col'].append((f, round(cm * 1000)))
+        xs = corpo_x_obj(DECK)
+        for o_ in RODAS:
+            for k_, v_ in corpo_x_obj(o_).items(): xs[k_ + '_roda'] = v_
+        if xs: rel['x'].append((f, xs))
+        nrm = ((Msk @ M0.inverted()).to_3x3() @ UP).normalized(); pp = pe_no_shape(DECK, nrm, CH)
+        pm = max(max(v) for v in pp.values())
+        if pm > 0.001: rel['pe'].append((f, round(pm * 1000)))
+        T = Msk @ M0.inverted(); zmin = min((T @ Vector((x, y, -0.011))).z for x in (XC - 0.07, XC + 0.07) for y in (-0.2297, 0.2137)); zmin = min(zmin, (T @ P_TT).z)
+        if zmin < CH - 0.002: rel['chao'].append((f, round((CH - zmin) * 1000)))
+        if err > 0.005: rel['mao'].append((f, round(err * 1000)))
+        for pb in P:
+            if pb.name.endswith('Bind'): continue
+            pb.keyframe_insert('location', frame=f); pb.keyframe_insert('rotation_quaternion', frame=f)
+        SK.keyframe_insert('location', frame=f); SK.keyframe_insert('rotation_quaternion', frame=f); SK.keyframe_insert('scale', frame=f)
+        QF.append({pb.name: (pb.location.copy(), pb.rotation_quaternion.copy()) for pb in P}); MS.append(Msk.copy()); HOLD.append(w > 0.99 and SEGURANDO[0])
+    # SUAVIZAÇÃO do braço (cotovelo não salta entre quadros): média de 5 quadros; quadro que piorar qualquer conferência volta
+    BR = ('RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'); suav = 0
+    for _passe in range(3):
+        for f in range(n):
+            cand = {}
+            for b_ in BR:
+                ref = QF[f][b_][1]; soma = Quaternion((0, 0, 0, 0))
+                for k, wq in ((-3, 0.15), (-2, 0.35), (-1, 0.7), (0, 1.0), (1, 0.7), (2, 0.35), (3, 0.15)):
+                    qq = QF[min(max(f + k, 0), n - 1)][b_][1].copy()
+                    if qq.dot(ref) < 0: qq.negate()
+                    soma = Quaternion((soma.w + qq.w * wq, soma.x + qq.x * wq, soma.y + qq.y * wq, soma.z + qq.z * wq))
+                soma.normalize(); cand[b_] = soma
+            for frac in (1.0, 0.75, 0.5, 0.25):
+                for pb in P:
+                    if pb.name in QF[f]: pb.location, pb.rotation_quaternion = QF[f][pb.name]
+                for b_ in BR: P[b_].rotation_quaternion = QF[f][b_][1].slerp(cand[b_], frac)
+                SK.matrix_world = MS[f]; upd()
+                ok = not cruza_parte(IDX_MAO_SET | IDX_BRACO) and colisoes(('braco_Right',))['braco_Right'][0] <= 0.002
+                ok = ok and not any(k_.startswith('Right_') and not k_.startswith(('Right_quadril', 'Right_joelho', 'Right_torn')) for k_, v_, l_ in bio.fora(bio.medir()))
+                if ok and HOLD[f]: ok = folga_mao()[1] <= 0.008
+                if ok:
+                    QF[f] = dict(QF[f]); QF[f].update({b_: (QF[f][b_][0], P[b_].rotation_quaternion.copy()) for b_ in BR}); suav += 1; break
+    for f in range(n):
+        for b_ in BR:
+            P[b_].rotation_quaternion = QF[f][b_][1]; P[b_].keyframe_insert('rotation_quaternion', frame=f)
+    print(f"== {nome}: {n} q  (braço suavizado em {suav} quadros)")
+    print("  BIOMECÂNICA:", "OK" if not rel['bio'] else rel['bio'][:6])
+    print("  colisão membros >2 mm:", rel['col'][:10] or "0")
+    print("  corpo × shape (malha):", rel['x'][:8] or "0")
+    print("  pé × shape/chão >1 mm:", rel['pe'][:10] or "0")
+    print("  shape × chão:", rel['chao'][:10] or "0")
+    print("  mão sem encostar no shape (>5 mm):", rel['mao'][:10] or "0")
+    print("  quadros sem posição de braço livre:", len(SEM_SAIDA)); SEM_SAIDA.clear(); SWIVEL[0] = 0.0
+
+
+gravar('sk_pegar', 46, quadro_pegar)
+gravar('sk_largar', 35, quadro_largar)
+gravar('sk_carregar', 2, lambda f: quadro_pegar(45))
+sc.frame_start, sc.frame_end = 0, 45; sc.render.fps = 30
+arm.animation_data.action = bpy.data.actions['sk_pegar']; SK.animation_data.action = bpy.data.actions['sk_pegar_skate']; sc.frame_set(0)
+bpy.ops.wm.save_mainfile(filepath=bpy.data.filepath); print("salvo")

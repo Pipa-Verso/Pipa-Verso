@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var s = UnityEngine.SceneManagement.SceneManager.GetActiveScene(); return $"cena={s.path} carregada={s.isLoaded} suja={s.isDirty} vila={(UnityEngine.GameObject.Find("ReeloCityBairros/Bairro_Vila/Vila_Muros_T04") != null)}"; } }

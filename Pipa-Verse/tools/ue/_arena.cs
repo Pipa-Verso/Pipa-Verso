@@ -1,0 +1,1 @@
+var r = UnityEngine.GameObject.Find("PovoarArena"); if (r == null) return "sem raiz"; var s = ""; foreach (UnityEngine.Transform t in r.transform) s += t.name + "@" + t.position.ToString("F0") + " | "; return s;

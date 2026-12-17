@@ -1,0 +1,199 @@
+import bpy
+for nome in ("mn_manual", "xl_ollie_APROVADA"):
+    for suf in ("", "_skate"):
+        a = bpy.data.actions[nome + suf]; b = bpy.data.actions[nome + "_ANTES_PES" + suf]
+        a.name = nome + suf + "_lixo"; c = b.copy(); c.name = nome + suf; c.use_fake_user = True; bpy.data.actions.remove(a)
+ACOES_PES = ["mn_manual", "xl_ollie_APROVADA"]
+# 17/10/2026 — LEI DO EDUARDO: "os pés não estão encostando no shape, você não pode permitir isso". Em TODO quadro, pé que está
+# sobre o shape encosta nele (folga ≤ 1,5 mm na malha, sem entrar):
+#  • shape no chão (andar, manual, grind, pouso): o pé desce até o shape (IK, o pé mantém a rotação); se a perna não alcança,
+#    o quadril desce o que falta e os dois pés refazem o IK;
+#  • shape fora do chão (pop e voo do ollie e das manobras): o SHAPE vai até os pés — sobe na normal até encostar no pé mais
+#    baixo e inclina no eixo lateral (pivô no pé que já encostou) até encostar no outro; nos quadros em que o shape está girando
+#    no flip/shove-it (act['giro_ini']..['giro_fim']) ele fica livre.
+# Depois confere em todos os quadros: folga, pé dentro do shape, corpo×shape e biomecânica. A versão anterior de cada ação
+# fica como <acao>_ANTES_PES (e _ANTES_PES_skate).
+# Uso: ACOES_PES = [...] → exec
+import bpy, math
+from mathutils import Vector, Matrix, Quaternion
+exec(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/medir_pes.py", encoding="utf-8").read())
+OSSOS = [pb.name for pb in P if not pb.name.endswith('Bind')]
+Wi = W.inverted(); FOLGA_OK = 0.0015; TOPO_SH = 0.059; SK_C = Vector((-0.079, -0.023, 0.0))
+_pts = None
+
+
+def pontos_shape():
+    global _pts
+    if _pts is None:
+        Mi = SK.matrix_world.inverted()
+        _pts = [(Mi @ o.matrix_world) @ Vector(c) for o in SK.children_recursive if o.type == 'MESH' for c in o.bound_box]
+    return _pts
+
+
+def manter_pe(l, rot_pe):
+    m_ = P[l + 'Foot'].matrix.copy(); r_ = (Wi.to_3x3() @ rot_pe).to_4x4(); r_.translation = m_.translation; P[l + 'Foot'].matrix = r_; upd()
+
+
+def polo(l): return PH(l + 'Leg') + (PH(l + 'Leg') - (PH(l + 'UpLeg') + PH(l + 'Foot')) / 2) * 4
+
+
+def normal_shape(): return ((SK.matrix_world @ M0.inverted()).to_3x3() @ Vector((0, 0, 1))).normalized()
+
+
+def pe_ao_alvo(l, alvo):
+    rp = (W @ P[l + 'Foot'].matrix).to_3x3().normalized(); ik2(l + 'UpLeg', l + 'Leg', l + 'Foot', alvo, polo(l)); manter_pe(l, rp)
+
+
+def sola_paralela(l):
+    """Lei do pé apoiado: a sola fica paralela ao shape (gira só o necessário para a normal da sola virar a normal do shape)."""
+    Ra = P[l + 'Foot'].matrix.to_3x3().normalized(); up_a = Wi.to_3x3() @ UP
+    sola = (Ra @ RF[l].inverted() @ up_a).normalized(); alvo = (Wi.to_3x3() @ normal_shape()).normalized()
+    q = sola.rotation_difference(alvo); m = P[l + 'Foot'].matrix.copy()
+    r = (q.to_matrix() @ Ra).to_4x4(); r.translation = m.translation; P[l + 'Foot'].matrix = r; upd()
+
+
+LONGE = 0.08
+
+
+def colocar_pe(l):
+    """Colocação direta do pé no shape (17/10, 2ª versão): sola no plano do shape + calcanhar levantado em volta da bola só o
+    que o tornozelo exige (≤ −17°) + meio do pé a ≤ 2 cm da linha do meio do shape + vértice mais baixo da sola a 1 mm do
+    plano de cima. Repete até as três coisas fecharem juntas; o quadril desce se a perna não alcança."""
+    T = SK.matrix_world @ M0.inverted(); R = T.to_3x3().normalized(); c = T @ SK_C
+    Lb = (R @ Vector((1, 0, 0))).normalized(); Fb = (R @ Vector((0, -1, 0))).normalized(); nrm = (R @ Vector((0, 0, 1))).normalized()
+    topo = c + nrm * TOPO_SH
+    if (PH(l + 'Foot') - UP * ANK0[l] - topo).dot(nrm) > LONGE: return False                    # pé longe do shape (no ar)
+    alfa = 0.0
+    for _ in range(10):
+        sola_paralela(l)
+        if alfa > 0.0:                                                                           # calcanhar sobe em volta da bola
+            ponta = PH(l + 'ToeBase'); dirp = (PH(l + 'ToeBase') - PH(l + 'Foot')); eixo = nrm.cross(dirp).normalized()
+            q = Quaternion(eixo, rad(alfa)); fp = (W @ P[l + 'Foot'].matrix).to_3x3().normalized()
+            for sgn in (1, -1):
+                qq = Quaternion(eixo, rad(sgn * alfa)); t_novo = ponta - qq @ (ponta - PH(l + 'Foot'))
+                if (t_novo - topo).dot(nrm) > (PH(l + 'Foot') - topo).dot(nrm): q = qq; break   # o calcanhar SOBE
+            t_novo = ponta - q @ (ponta - PH(l + 'Foot')); rp = q.to_matrix() @ fp
+            m_ = P[l + 'Foot'].matrix.copy(); r_ = (Wi.to_3x3() @ rp).to_4x4(); r_.translation = Wi @ t_novo; P[l + 'Foot'].matrix = r_; upd()
+        rp = (W @ P[l + 'Foot'].matrix).to_3x3().normalized()
+        # largura: meio do pé a ≤ 2 cm da linha do meio
+        meio = (PH(l + 'Foot') + PH(l + 'ToeBase')) / 2; off = (meio - c).dot(Lb)
+        alvo = PH(l + 'Foot') - Lb * (off - max(-0.02, min(0.02, off)))
+        # altura: vértice mais baixo da sola (sobre o shape) a 1 mm do plano de cima
+        m_ = P[l + 'Foot'].matrix.copy(); m_.translation = Wi @ alvo; P[l + 'Foot'].matrix = m_; upd()
+        vs = _malha(); d = []; arv = _bvh_obj(DECK)
+        for i_ in _PE[l]:                                                  # altura real do shape embaixo (nose/tail sobem)
+            v = vs[i_]; rel = v - c
+            if abs(rel.dot(Lb)) > 0.10 or abs(rel.dot(Fb)) > 0.40: continue
+            h = arv.ray_cast(v + nrm * 0.30, -nrm, 0.45)
+            d.append((v - h[0]).dot(nrm) if h[0] is not None else (v - topo).dot(nrm))
+        if d: alvo = alvo - nrm * (min(d) - 0.001)
+        for tent in range(12):
+            ik2(l + 'UpLeg', l + 'Leg', l + 'Foot', alvo, polo(l)); manter_pe(l, rp)
+            falta = (PH(l + 'Foot') - alvo).length
+            if falta <= 0.002: break
+            mh = P['Hips'].matrix.copy(); mh.translation += Wi.to_3x3() @ (-UP * (falta + 0.002)); P['Hips'].matrix = mh; upd()
+        dd = torn_real(l)
+        if dd >= -17.5: return True
+        alfa += (-17.0 - dd)
+    return True
+
+
+def assentar_pes():
+    outro = {'Left': 'Right', 'Right': 'Left'}
+    for _ in range(2):
+        for l in ('Left', 'Right'):
+            presos = (PH(outro[l] + 'Foot'), (W @ P[outro[l] + 'Foot'].matrix).to_3x3().normalized())
+            if colocar_pe(l):                                              # o quadril pode ter descido: o outro pé volta ao lugar
+                ik2(outro[l] + 'UpLeg', outro[l] + 'Leg', outro[l] + 'Foot', presos[0], polo(outro[l])); manter_pe(outro[l], presos[1])
+
+
+def colar_no_chao(): pass
+
+
+def shape_aos_pes():
+    """Shape fora do chão: sobe até o pé mais baixo e inclina no eixo lateral até o outro pé."""
+    for _ in range(4):
+        fg = {l: g for l, g in folga_pe().items() if g is not None}
+        if not fg or max(fg.values()) <= FOLGA_OK: return
+        nrm = normal_shape(); g0 = min(fg.values())
+        if g0 > FOLGA_OK:
+            SK.matrix_world = Matrix.Translation(nrm * (g0 - 0.0008)) @ SK.matrix_world; upd(); continue
+        if len(fg) < 2: return
+        perto = min(fg, key=fg.get); longe = max(fg, key=fg.get)
+        T = SK.matrix_world @ M0.inverted(); F = (T.to_3x3() @ Vector((0, -1, 0))).normalized(); L = F.cross(nrm).normalized()
+        piv = PH(perto + 'Foot') - UP * ANK0[perto]; alvo = PH(longe + 'Foot') - UP * ANK0[longe]
+        dist = (alvo - piv).dot(F)
+        if abs(dist) < 0.05: return
+        ang = math.atan2(fg[longe] - 0.0008, abs(dist)) * (1 if dist > 0 else -1)
+        for sg in (1, -1):
+            antes = SK.matrix_world.copy()
+            SK.matrix_world = Matrix.Translation(piv) @ Quaternion(L, sg * ang).to_matrix().to_4x4() @ Matrix.Translation(-piv) @ antes; upd()
+            g2 = folga_pe().get(longe)
+            if g2 is not None and g2 < fg[longe]: break
+            SK.matrix_world = antes; upd()
+
+
+def pop_nose():
+    """Pop (shape no chão, pé da frente longe): o NOSE sobe até o pé da frente — o shape gira nas rodas de trás e, quando o
+    tail bate no chão, passa a girar na ponta do tail (o ponto mais baixo fica no chão). Até 35°."""
+    fg = folga_pe(); g = fg.get('Left')
+    if g is None or g <= 0.03: return
+    T = SK.matrix_world @ M0.inverted(); R = T.to_3x3().normalized(); c = T @ SK_C
+    Fb = (R @ Vector((0, -1, 0))).normalized(); nrm = (R @ Vector((0, 0, 1))).normalized(); Lb = Fb.cross(nrm).normalized()
+    piv = c - Fb * 0.22; z0 = min((SK.matrix_world @ p).z for p in pontos_shape())
+    base = SK.matrix_world.copy(); melhor = (g, base)
+    for ang in range(2, 36, 2):
+        for sg in (1, -1):
+            M = Matrix.Translation(piv) @ Quaternion(Lb, rad(sg * ang)).to_matrix().to_4x4() @ Matrix.Translation(-piv) @ base
+            z = min((M @ p).z for p in pontos_shape()); M = Matrix.Translation(Vector((0, 0, z0 - z))) @ M
+            if (M.to_3x3() @ (M0.inverted().to_3x3() @ Vector((0, -1, 0)))).z <= 0: continue        # só nose para cima
+            SK.matrix_world = M; upd(); g2 = folga_pe().get('Left')
+            if g2 is not None and -0.001 <= g2 < melhor[0]: melhor = (g2, M)
+    SK.matrix_world = melhor[1]; upd()
+
+
+def no_chao():
+    z0 = min((SK.matrix_world @ p).z for p in pontos_shape())
+    return z0 <= CHAO + 0.006
+
+
+for nome in ACOES_PES:
+    a = bpy.data.actions.get(nome); b = bpy.data.actions.get(nome + "_skate")
+    if not a or not b: print(nome, "não existe"); continue
+    for x, suf in ((a, ""), (b, "_skate")):
+        nm = nome + "_ANTES_PES" + suf
+        if not bpy.data.actions.get(nm): c = x.copy(); c.name = nm; c.use_fake_user = True
+    G.animation_data.action = a; SK.animation_data.action = b; n = int(a.frame_range[1]) + 1
+    gi, gf = a.get('giro_ini', -1), a.get('giro_fim', -2)
+    ruins = []; fora_t = []; dentro = []; xsh = []
+    for f in range(n):
+        sc.frame_set(f); upd()
+        if gi <= f <= gf: pass                                            # shape girando no flip: livre
+        elif no_chao():
+            pop_nose(); LONGE = 0.25; assentar_pes(); LONGE = 0.08
+        else:
+            antes_sk = SK.matrix_world.copy(); shape_aos_pes(); assentar_pes()
+            if max(v[0] for v in pe_no_shape(DECK, normal_shape(), -10.0).values()) > 0.0015:   # a inclinação piorou: só sobe
+                SK.matrix_world = antes_sk; upd()
+                fg = [g for g in folga_pe().values() if g is not None]
+                if fg and min(fg) > FOLGA_OK: SK.matrix_world = Matrix.Translation(normal_shape() * (min(fg) - 0.0008)) @ SK.matrix_world; upd()
+            for _ in range(20):                                           # nada da malha do corpo dentro do shape: o shape desce 1 mm
+                if not corpo_x_obj(DECK) and max(v[0] for v in pe_no_shape(DECK, normal_shape(), -10.0).values()) <= 0.0008: break
+                SK.matrix_world = Matrix.Translation(-normal_shape() * 0.001) @ SK.matrix_world; upd()
+        for pb in P:
+            if pb.name.endswith('Bind'): continue
+            pb.keyframe_insert('location', frame=f); pb.keyframe_insert('rotation_quaternion', frame=f)
+        SK.keyframe_insert('location', frame=f); SK.keyframe_insert('rotation_quaternion', frame=f)
+    for f in range(n):                                                    # confere tudo de novo, já gravado
+        sc.frame_set(f); upd()
+        if not (gi <= f <= gf):
+            for l, g in folga_pe().items():
+                if g is not None and g > 0.003: ruins.append((f, l[0], round(g * 1000)))
+        pp = pe_no_shape(DECK, normal_shape(), -10.0)
+        if max(v[0] for v in pp.values()) > 0.0015: dentro.append((f, round(max(v[0] for v in pp.values()) * 1000)))
+        xs = corpo_x_obj(DECK)
+        if xs: xsh.append((f, xs))
+        fo = bio.fora(bio.medir())
+        if fo: fora_t.append((f, fo[:2]))
+    print(f"{nome}: {n} q | pé solto >3 mm: {len(ruins)} {ruins[:6]} | pé dentro do shape >1,5 mm: {len(dentro)} {dentro[:4]} | corpo×shape: {len(xsh)} | biomecânica fora: {len(fora_t)} {fora_t[:2]}")
+bpy.ops.wm.save_mainfile(filepath=bpy.data.filepath)

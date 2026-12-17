@@ -1,0 +1,15 @@
+import bpy, math
+from mathutils import Vector
+G = bpy.data.objects['Genies']; P = G.pose.bones; sc = bpy.context.scene; W = G.matrix_world
+G.animation_data.action = bpy.data.actions['mn_manual']; sc.frame_set(0)
+PH = lambda b: W @ P[b].head
+for TR, FR in (('Right','Left'),('Left','Right')):
+    pass
+SK = bpy.data.objects['Skate']
+from mathutils import Matrix
+M0 = Matrix(SK['SK_M0']); SK.animation_data.action = bpy.data.actions['mn_manual_skate']; sc.frame_set(0)
+Rm = (SK.matrix_world @ M0.inverted()).to_3x3().normalized(); _nose = Rm @ Vector((0, -1, 0))
+TR, FR = ('Right', 'Left') if PH('LeftFoot').dot(_nose) > PH('RightFoot').dot(_nose) else ('Left', 'Right')
+F = PH(FR+'Foot') - PH(TR+'Foot'); F.z = 0; F.normalize(); L = F.cross(Vector((0,0,1))).normalized()
+for l in (TR, FR):
+    t = PH(l+'ToeBase') - PH(l+'Foot'); t.z = 0; t.normalize(); print(l, "dedos·L", round(t.dot(L), 2), "dedos·F", round(t.dot(F), 2))

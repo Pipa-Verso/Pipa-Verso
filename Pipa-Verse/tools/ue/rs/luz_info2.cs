@@ -1,0 +1,8 @@
+using UnityEngine; using System.Linq; using System.Text;
+public static class Script { public static string Run() { var sb = new StringBuilder();
+  var sky = RenderSettings.skybox; for (int i = 0; i < sky.shader.GetPropertyCount(); i++) { var n = sky.shader.GetPropertyName(i); var t = sky.shader.GetPropertyType(i); sb.Append(n + "=" + (t == UnityEngine.Rendering.ShaderPropertyType.Texture ? (sky.GetTexture(n) ? sky.GetTexture(n).name : "-") : t == UnityEngine.Rendering.ShaderPropertyType.Color ? sky.GetColor(n).ToString() : sky.GetFloat(n).ToString("F2")) + "; "); }
+  var pan = Object.FindFirstObjectByType<PipaVerse.Panorama>(); if (pan) foreach (var r in pan.GetComponentsInChildren<Renderer>()) sb.Append($" | PANORAMA {r.name} {r.sharedMaterial.shader.name} cor {(r.sharedMaterial.HasProperty("_BaseColor") ? r.sharedMaterial.GetColor("_BaseColor").ToString() : "-")}");
+  var ls = Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(l => l.type != LightType.Directional).ToList();
+  sb.Append($" | LUZES {ls.Count}: " + string.Join(", ", ls.GroupBy(l => (l.transform.parent ? l.transform.parent.name.Split(' ')[0] : "-") + "/" + l.name.Split(' ')[0] + "/" + l.type + "/" + (l.enabled && l.gameObject.activeInHierarchy)).Select(g => g.Key + " x" + g.Count()).Take(20)));
+  sb.Append($" | reflInt {RenderSettings.reflectionIntensity} fog {RenderSettings.fogMode} {RenderSettings.fogStartDistance}-{RenderSettings.fogEndDistance} dens {RenderSettings.fogDensity} equator {RenderSettings.ambientEquatorColor} ground {RenderSettings.ambientGroundColor} sun {(RenderSettings.sun ? RenderSettings.sun.name : "null")}");
+  return sb.ToString().Replace("\"", "'"); } }

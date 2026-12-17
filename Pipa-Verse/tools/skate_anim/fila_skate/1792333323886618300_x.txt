@@ -1,0 +1,32 @@
+LeftUpLeg pai Hips peso 0 rot (0.847, 0.524, -0.025, 0.086) cons []
+LeftLeg pai LeftUpLeg peso 0 rot (0.899, -0.389, 0.193, 0.05) cons []
+LeftLegTwist1Bind pai LeftLeg peso 33.6 rot (1.0, 0.0, 0.0, 0.0) cons []
+LeftLegTwist2Bind pai LeftLeg peso 29.5 rot (1.0, 0.0, 0.0, 0.0) cons []
+LeftLegTwist3Bind pai LeftLeg peso 45.5 rot (1.0, 0.0, 0.0, 0.0) cons []
+LeftFoot pai LeftLeg peso 0 rot (0.322, 0.004, -0.359, 0.876) cons []
+LeftFootBind pai LeftFoot peso 129.8 rot (1.0, 0.0, 0.0, 0.0) cons []
+LeftToeBase pai LeftFootBind peso 0 rot (1.0, -0.0, -0.0, -0.0) cons []
+LeftToeBaseBind pai LeftToeBase peso 174.2 rot (1.0, 0.0, 0.0, 0.0) cons []
+LeftUpLegTwist1Bind pai LeftUpLeg peso 122.4 rot (1.0, 0.0, 0.0, 0.0) cons []
+LeftUpLegTwist2Bind pai LeftUpLeg peso 90.6 rot (1.0, 0.0, 0.0, 0.0) cons []
+LeftUpLegTwist3Bind pai LeftUpLeg peso 41.6 rot (1.0, 0.0, 0.0, 0.0) cons []
+RightUpLeg pai Hips peso 0 rot (0.985, -0.091, 0.109, -0.095) cons []
+RightLeg pai RightUpLeg peso 0 rot (0.141, 0.957, -0.037, -0.25) cons []
+RightLegTwist1Bind pai RightLeg peso 33.6 rot (1.0, 0.0, 0.0, 0.0) cons []
+RightLegTwist2Bind pai RightLeg peso 29.5 rot (1.0, 0.0, 0.0, 0.0) cons []
+RightLegTwist3Bind pai RightLeg peso 45.5 rot (1.0, 0.0, 0.0, 0.0) cons []
+RightFoot pai RightLeg peso 0 rot (0.1, -0.956, 0.203, -0.187) cons []
+RightFootBind pai RightFoot peso 129.8 rot (1.0, 0.0, 0.0, 0.0) cons []
+RightToeBase pai RightFootBind peso 0 rot (0.999, 0.035, 0.0, 0.0) cons []
+RightToeBaseBind pai RightToeBase peso 174.2 rot (1.0, 0.0, 0.0, 0.0) cons []
+RightUpLegTwist1Bind pai RightUpLeg peso 123.3 rot (1.0, 0.0, 0.0, 0.0) cons []
+RightUpLegTwist2Bind pai RightUpLeg peso 89.5 rot (1.0, 0.0, 0.0, 0.0) cons []
+RightUpLegTwist3Bind pai RightUpLeg peso 41.6 rot (1.0, 0.0, 0.0, 0.0) cons []
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\skate_anim\fila_skate.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\skate_anim\fila_skate\1792333323886618300_x.py", line 13, in <module>
+    ac=bpy.data.actions[a]; print(a,'curvas Bind:',len([c for c in ac.fcurves if 'Bind' in c.data_path]),'total',len(ac.fcurves))
+                                                                   ^^^^^^^^^^
+AttributeError: 'Action' object has no attribute 'fcurves'

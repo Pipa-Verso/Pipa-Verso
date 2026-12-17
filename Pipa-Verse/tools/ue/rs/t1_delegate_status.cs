@@ -1,0 +1,2 @@
+﻿using System;using System.Reflection;using System.Linq;using UnityEditor;
+public static class T1DelStatus{public static string Run(){var f=typeof(EditorApplication).GetField("update",BindingFlags.Static|BindingFlags.NonPublic);if(f==null)return "no event field";var d=f.GetValue(null) as Delegate;if(d==null)return "no handlers";return string.Join("\n",d.GetInvocationList().Select(x=>x.Method.DeclaringType.Assembly.GetName().Name+" :: "+x.Method.DeclaringType.FullName+"."+x.Method.Name).Where(x=>x.Contains("t1_lote_codex_rodada12")));}}

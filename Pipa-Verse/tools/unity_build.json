@@ -1,0 +1,4 @@
+{
+  "Title": "Gerar a build Windows atual",
+  "Code": "using UnityEngine;using UnityEditor;\ninternal class CommandScript : IRunCommand { public void Execute(ExecutionResult result) { if (!Application.dataPath.EndsWith(\"PipaVerse-Unity63/Assets\")) throw new System.Exception(\"Projeto incorreto\"); if (EditorApplication.isPlaying) EditorApplication.isPlaying=false; result.Log(\"Solicitando build Windows da cena atual\"); PipaVerse.EditorTools.BuildWindows.Gerar(); result.Log(\"Build concluída\"); } }\r\n"
+}

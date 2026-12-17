@@ -1,0 +1,1 @@
+using UnityEditor; public static class Script { public static string Run() { AssetDatabase.ImportAsset("Assets/PipaVerse/Resources/Trafego/rede_trafego.json", ImportAssetOptions.ForceUpdate); var t = AssetDatabase.LoadAssetAtPath<UnityEngine.TextAsset>("Assets/PipaVerse/Resources/Trafego/rede_trafego.json"); return "reimportado " + t.text.Length; } }

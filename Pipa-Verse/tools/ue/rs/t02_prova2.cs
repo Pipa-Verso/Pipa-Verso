@@ -1,0 +1,154 @@
+// 12/11/2026 23:xx (t02 — "Manobras de bike 1", RODADA 2). A prova 1 (21:56) foi INVÁLIDA: a BMX da oficina (4,0;67) fica no
+// gatilho da missão do Cap. 1 — abriu a fala do Marreco ("Esse é o Marreco...") e o jogador ficou parado (v=0,00, pé×pedal 381 mm,
+// "no ar=False" nos dois pulos). Esta versão:
+//  • vai para a reta aberta do campo do parque (770,75; 0,50; 38,08) rumo (0,92;0;−0,38), 80 m livres (onde t17/t31 rodaram sem fala);
+//  • fecha qualquer fala aberta (Dialogo.Cancelar) e registra que fechou;
+//  • monta com repetição até 8 s e SÓ começa se estiver montado de verdade (Ativo, fase Andando, pé×pedal ≤ 80 mm); senão escreve
+//    "PROVA INVÁLIDA: não montou" (nunca zeros);
+//  • relógio fixo de 1/60 s (Time.captureDeltaTime) durante a prova: com o editor a ~13 fps o pulo inteiro (~0,6 s) tinha só ~8
+//    quadros; com o relógio fixo são ~36 quadros medidos (igual a um PC a 60 fps);
+//  • manoplas achadas pelo nome que COMEÇA com "Grip" em qualquer nível (a BMX vermelha tem Grip.002/Grip.003, não "Grip"/"Grip.001"),
+//    esquerda/direita pelo lado (x local); registra também quantas peças o GuidaoBike achou (diagnóstico do guidão);
+//  • confere que a bike andou (v ≥ 3 m/s antes do 1º Espaço) — senão INVÁLIDA.
+// Roda DENTRO de um Play já aberto com a cidade carregada (não entra/sai do Play, não grava .cs, não troca o save). ~14 s.
+// Resultado: tools/agentes_12-11/t02_manobras_bike1/rodada2/play_prova2_pronto.txt (+ play_prova2.txt quadro a quadro, fotos/).
+using UnityEngine; using UnityEditor; using System.Linq; using System.Reflection;
+using UnityEngine.InputSystem; using UnityEngine.InputSystem.LowLevel;
+public static class Script {
+  const string D = "D:/Pipa Verse/Pipa-Verse/tools/agentes_12-11/t02_manobras_bike1/rodada2/";
+  static readonly Vector3 PONTO = new Vector3(770.75f, 0.50f, 38.08f); static readonly Vector3 DIR = new Vector3(0.92f, 0f, -0.38f);
+  const BindingFlags BF = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
+  static double tK; static int fase, ultQuadro, fotos, tentativas; static float tF0; static System.Text.StringBuilder log = new System.Text.StringBuilder();
+  static Key[] teclas = new Key[0]; static PipaVerse.Bicicleta bk; static Vector3 bkPos0; static float bkYaw0, ruaYaw; static Vector3 ruaP;
+  static float[] baseDif = new float[2], maxDif = new float[2], maxInc = new float[2], maxRollB = new float[2], maxRollC = new float[2], yawIni = new float[2], yawFim = new float[2];
+  static float[] basePe = new float[2], maxPe = new float[2], baseMao = new float[2], maxMao = new float[2];
+  static bool[] noArVisto = new bool[2]; static double[] tDecolou = new double[2]; static bool antPul; static float difAnt, peAnt, maoAnt, vAntesPulo;
+  static Transform gripE, gripD; static string invalida = null;
+
+  public static string Run() {
+    if (!EditorApplication.isPlaying) return "ERRO: fora do Play";
+    Application.runInBackground = true; log.Clear(); fase = 0; fotos = 0; ultQuadro = -1; tentativas = 0; invalida = null; vAntesPulo = 0f; antPul = false;
+    for (int i = 0; i < 2; i++) { maxDif[i] = maxInc[i] = maxRollB[i] = maxRollC[i] = maxPe[i] = maxMao[i] = 0; noArVisto[i] = false; }
+    System.IO.Directory.CreateDirectory(D + "fotos");
+    if (System.IO.File.Exists(D + "play_prova2_pronto.txt")) System.IO.File.Delete(D + "play_prova2_pronto.txt");
+    Time.captureDeltaTime = 1f / 60f;
+    EditorApplication.update -= Tick; EditorApplication.update += Tick;
+    InputSystem.onBeforeUpdate -= B; InputSystem.onBeforeUpdate += B; teclas = new Key[0];
+    return "t02 prova2 iniciada (~14 s de jogo; relógio 1/60) → " + D + "play_prova2_pronto.txt";
+  }
+  static void B() {
+    var kb = Keyboard.current; if (kb == null) return;
+    if (!Application.isPlaying) { InputSystem.onBeforeUpdate -= B; return; }
+    if (InputState.currentUpdateType == InputUpdateType.Dynamic) InputState.Change(kb, teclas.Length > 0 ? new KeyboardState(teclas) : new KeyboardState(), InputUpdateType.Dynamic);
+  }
+  static T F<T>(object o, string n) => (T)o.GetType().GetField(n, BF).GetValue(o);
+  static float Roll(Vector3 v, Vector3 fh) { var p = Vector3.ProjectOnPlane(v, fh); return Vector3.SignedAngle(Vector3.up, p, fh); }
+  static float Ang(Transform a, Transform b, Transform c) => (a && b && c) ? Vector3.Angle(a.position - b.position, c.position - b.position) : -1;
+  static Vector3 C(Transform g) { var r = g ? g.GetComponent<Renderer>() : null; return r ? r.bounds.center : (g ? g.position : Vector3.zero); }
+  static void FecharFala() {
+    var dl = Object.FindFirstObjectByType<PipaVerse.Demo.Dialogo>();
+    if (dl != null && dl.Ativo) { dl.Cancelar(); log.AppendLine($"  [fala aberta fechada (Dialogo.Cancelar) em q{Time.frameCount}]"); }
+  }
+  static void AcharManoplas(PipaVerse.Bicicleta b) {
+    var gs = b.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Grip")).OrderBy(t => b.transform.InverseTransformPoint(C(t)).x).ToList();
+    gripE = gs.Count > 0 ? gs[0] : null; gripD = gs.Count > 1 ? gs[gs.Count - 1] : null;
+    string guid = "?";
+    try { var gb = typeof(PipaVerse.Pedalar).GetField("guidaoBike", BF).GetValue(PipaVerse.Jogador.Atual.GetComponent<PipaVerse.Pedalar>());
+      var ts = gb.GetType().GetField("ts", BF).GetValue(gb) as Transform[];
+      guid = $"GuidaoBike achou {(ts == null ? 0 : ts.Length)} peças de 9 (temE={gb.GetType().GetField("temE", BF).GetValue(gb)} temD={gb.GetType().GetField("temD", BF).GetValue(gb)})"; } catch (System.Exception e) { guid = "GuidaoBike: " + e.Message; }
+    log.AppendLine($"manoplas: {gs.Count} ({string.Join(",", gs.Select(g => g.name))}) E={gripE?.name} D={gripD?.name} | {guid} | filhos da bike: {string.Join(",", b.transform.Cast<Transform>().Select(t => t.name))}");
+  }
+  static float PePedal(PipaVerse.Bicicleta bike, Animator an) {
+    var pedais = bike.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Pedal")).Select(r => r.bounds.center).ToArray();
+    float Pe(Transform f) => pedais.Length == 0 || f == null ? -1 : pedais.Min(p => Vector3.Distance(p, f.position)) * 1000f;
+    return Mathf.Max(Pe(an.GetBoneTransform(HumanBodyBones.LeftFoot)), Pe(an.GetBoneTransform(HumanBodyBones.RightFoot)));
+  }
+
+  static void Tick() {
+    if (!EditorApplication.isPlaying) { Fim("saiu do Play"); return; }
+    if (Time.frameCount == ultQuadro) return; ultQuadro = Time.frameCount;
+    float t = Time.time;
+    var j = PipaVerse.Jogador.Atual ?? Object.FindFirstObjectByType<PipaVerse.Jogador>(); if (j == null) return;
+    var ped = j.GetComponent<PipaVerse.Pedalar>(); if (ped == null) return;
+    var an = j.GetComponentsInChildren<Animator>().FirstOrDefault(x => x.isHuman && x.isActiveAndEnabled);
+    FecharFala();
+    if (fase == 0) {
+      if (ped.Ativo) { ped.Desmontar(); return; }
+      ruaYaw = PipaVerse.Tri.YawDe(DIR); ruaP = PONTO; if (PipaVerse.Bicicleta.ChaoY(PONTO + Vector3.up, out float y0)) ruaP.y = y0;
+      bk = PipaVerse.Bicicleta.Todos.Where(x => x != null && !x.Montada && x.gameObject.activeInHierarchy).OrderBy(x => (x.transform.position - ruaP).sqrMagnitude).FirstOrDefault();
+      if (bk == null) { Fim("PROVA INVÁLIDA: sem BMX livre"); return; }
+      bkPos0 = bk.transform.position; bkYaw0 = PipaVerse.Tri.YawDe(bk.transform.forward);
+      j.Teleportar(ruaP - (PipaVerse.Tri.Rot(ruaYaw) * Vector3.right) * 0.6f); j.Virar(ruaYaw);
+      bk.Estacionar(ruaP, ruaYaw); Physics.SyncTransforms();
+      log.AppendLine($"ponto {ruaP} rumo {ruaYaw * Mathf.Rad2Deg:F0}°, BMX {bk.name} (vinha de {bkPos0})");
+      fase = 1; tF0 = t; return;
+    }
+    if (fase == 1) {   // monta: tenta a cada 1 s até 8 s; só segue montado de verdade
+      if (ped.Ativo && !ped.Animando && t - tF0 > 1.2f) {
+        float pe0 = an != null && ped.Bike != null ? PePedal(ped.Bike, an) : -1f;
+        if (pe0 < 0f || pe0 > 80f) { if (t - tF0 > 8f) { Fim($"PROVA INVÁLIDA: montado mas pé×pedal={pe0:F0} mm"); } return; }
+        log.AppendLine($"montado de verdade em {t - tF0:F1} s (tentativas {tentativas}), pé×pedal {pe0:F0} mm"); AcharManoplas(ped.Bike);
+        fase = 3; tK = t; log.AppendLine("teclas: 0–2,5 s W | 2,5 Espaço | 2,62–3,8 D | 3,8–5,5 W | 5,5 Espaço | 5,62–6,8 A | 6,8–7,5 W"); return;
+      }
+      if (!ped.Ativo && t - tF0 > 0.5f + tentativas * 1.0f) {
+        tentativas++; bool ok = ped.AlternarMontar(true);
+        log.AppendLine($"montar tentativa {tentativas} -> {ok} (congelado={j.congelado} noChão={j.grounded})");
+        if (!ok) { j.Teleportar(ruaP - (PipaVerse.Tri.Rot(ruaYaw) * Vector3.right) * 0.6f); bk.Estacionar(ruaP, ruaYaw); Physics.SyncTransforms(); }
+      }
+      if (t - tF0 > 8f) Fim("PROVA INVÁLIDA: não montou em 8 s");
+      return;
+    }
+    if (fase != 3) return;
+    double k = t - tK;
+    if (k < 2.5) teclas = new[] { Key.W };
+    else if (k < 2.62) teclas = new[] { Key.W, Key.Space };
+    else if (k < 3.8) teclas = new[] { Key.W, Key.D };
+    else if (k < 5.5) teclas = new[] { Key.W };
+    else if (k < 5.62) teclas = new[] { Key.W, Key.Space };
+    else if (k < 6.8) teclas = new[] { Key.W, Key.A };
+    else if (k < 7.5) teclas = new[] { Key.W };
+    else { teclas = new Key[0]; if (k > 8.5) { Fim(invalida ?? "ok"); } return; }
+    if (!ped.Ativo) { Fim($"PROVA INVÁLIDA: desmontou em k={k:F2} s"); return; }
+    float vNow = F<float>(ped, "v");
+    if (k < 2.5) { vAntesPulo = vNow; if (k < 2.2) return; }
+    if (k >= 2.5 && k < 2.52 && vAntesPulo < 3f && invalida == null) invalida = $"PROVA INVÁLIDA: a bike não andou (v={vAntesPulo:F2} m/s antes do Espaço)";
+    int i = k < 5.2 ? 0 : 1;
+    var bike = ped.Bike; if (bike == null || an == null) return;
+    Transform Bn(HumanBodyBones h) => an.GetBoneTransform(h);
+    var fh = bike.transform.forward; fh.y = 0; fh.Normalize();
+    float rollB = Roll(bike.transform.up, fh);
+    var hips = Bn(HumanBodyBones.Hips); var neck = Bn(HumanBodyBones.Neck) ?? Bn(HumanBodyBones.Head);
+    float rollC = Roll((neck.position - hips.position).normalized, fh);
+    float pe = PePedal(bike, an);
+    float mao = Mathf.Max(gripE ? Vector3.Distance(C(gripE), Bn(HumanBodyBones.LeftHand).position) * 1000f : -1, gripD ? Vector3.Distance(C(gripD), Bn(HumanBodyBones.RightHand).position) * 1000f : -1);
+    bool pul = ped.Pulando, noAr = F<bool>(ped, "noAr"); float inc = F<float>(ped, "inclina"), yaw = F<float>(ped, "yaw") * Mathf.Rad2Deg, gui = F<float>(ped, "guidao");
+    float dif = rollC - rollB;
+    float jE = Ang(Bn(HumanBodyBones.LeftUpperLeg), Bn(HumanBodyBones.LeftLowerLeg), Bn(HumanBodyBones.LeftFoot)), jD = Ang(Bn(HumanBodyBones.RightUpperLeg), Bn(HumanBodyBones.RightLowerLeg), Bn(HumanBodyBones.RightFoot));
+    float cE = Ang(Bn(HumanBodyBones.LeftUpperArm), Bn(HumanBodyBones.LeftLowerArm), Bn(HumanBodyBones.LeftHand)), cD = Ang(Bn(HumanBodyBones.RightUpperArm), Bn(HumanBodyBones.RightLowerArm), Bn(HumanBodyBones.RightHand));
+    if (pul && !antPul) { baseDif[i] = difAnt; basePe[i] = peAnt; baseMao[i] = maoAnt; yawIni[i] = yaw; log.AppendLine($"  -- pulo {(i == 0 ? "D" : "A")}: base corpo−bike {difAnt:F1}°, pé×pedal {peAnt:F0} mm, mão×manopla {maoAnt:F0} mm"); }
+    if (pul) {
+      yawFim[i] = yaw;
+      if (noAr) {
+        if (!noArVisto[i]) { noArVisto[i] = true; tDecolou[i] = k; }
+        maxInc[i] = Mathf.Max(maxInc[i], Mathf.Abs(inc)); maxRollB[i] = Mathf.Max(maxRollB[i], Mathf.Abs(rollB)); maxRollC[i] = Mathf.Max(maxRollC[i], Mathf.Abs(rollC));
+        maxDif[i] = Mathf.Max(maxDif[i], Mathf.Abs(dif - baseDif[i])); maxPe[i] = Mathf.Max(maxPe[i], Mathf.Abs(pe - basePe[i])); maxMao[i] = Mathf.Max(maxMao[i], Mathf.Abs(mao - baseMao[i]));
+        if (fotos <= i && k - tDecolou[i] >= 0.22) { fotos++; ScreenCapture.CaptureScreenshot(D + $"fotos/t02_prova2_pulo_{(i == 0 ? "D" : "A")}.png"); log.AppendLine($"  [foto t02_prova2_pulo_{(i == 0 ? "D" : "A")}.png]"); }
+      }
+    }
+    antPul = pul; difAnt = dif; peAnt = pe; maoAnt = mao;
+    log.AppendLine($"{k:F3}s q{Time.frameCount} tecla={string.Join("+", teclas)} pul={(pul ? 1 : 0)} ar={(noAr ? 1 : 0)} v={vNow:F2} yaw={yaw:F1} guidão={gui:F2} inclina={inc:F1} | rollBike={rollB:F1} rollCorpo={rollC:F1} corpo−bike={dif:F1} | pé×pedal={pe:F0}mm mão×manopla={mao:F0}mm | joelho E/D {jE:F0}/{jD:F0} cotovelo E/D {cE:F0}/{cD:F0}");
+  }
+  static void Fim(string porque) {
+    EditorApplication.update -= Tick; teclas = new Key[0]; Time.captureDeltaTime = 0f;
+    InputSystem.onBeforeUpdate -= B; try { var kb = Keyboard.current; if (kb != null) InputState.Change(kb, new KeyboardState(), InputUpdateType.Dynamic); } catch { }
+    if (porque == "ok" && (!noArVisto[0] || !noArVisto[1])) porque = "PROVA INVÁLIDA: pulo sem sair do chão (no ar=False)";
+    var sb = new System.Text.StringBuilder();
+    sb.AppendLine($"=== t02 prova2 {System.DateTime.Now:HH:mm:ss}: {porque}");
+    for (int i = 0; i < 2; i++)
+      sb.AppendLine($"PULO {(i == 0 ? "D" : "A")}: no ar={noArVisto[i]} | inclinação máx {maxInc[i]:F1}° | roll bike máx {maxRollB[i]:F1}° | roll corpo máx {maxRollC[i]:F1}° | DESVIO corpo×bike máx {maxDif[i]:F1}° | pé×pedal varia até {maxPe[i]:F0} mm | mão×manopla varia até {maxMao[i]:F0} mm | yaw no pulo {yawIni[i]:F1}→{yawFim[i]:F1} ({Mathf.DeltaAngle(yawIni[i], yawFim[i]):F1}°) | ANTES (corpo sem a inclinação) o desvio seria {maxInc[i]:F1}°");
+    sb.AppendLine("CRITÉRIO: no ar=True nos 2; inclinação máx > 5° (D/A inclinou); DESVIO ≤ 1°; pé×pedal e mão×manopla variam ≤ 8 mm; |yaw| muda no ar.");
+    try { var j = PipaVerse.Jogador.Atual; var ped = j != null ? j.GetComponent<PipaVerse.Pedalar>() : null; if (ped != null && ped.Ativo) ped.Desmontar(); if (bk != null) bk.Estacionar(bkPos0, bkYaw0); } catch { }
+    System.IO.File.WriteAllText(D + "play_prova2.txt", sb.ToString() + "\n" + log.ToString());
+    System.IO.File.WriteAllText(D + "play_prova2_pronto.txt", sb.ToString());
+  }
+}

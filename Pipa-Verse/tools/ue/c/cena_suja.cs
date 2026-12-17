@@ -1,0 +1,1 @@
+var s = ""; for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++) { var c = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i); s += c.name + " sujo=" + c.isDirty + "; "; } return s + " play=" + UnityEditor.EditorApplication.isPlaying;

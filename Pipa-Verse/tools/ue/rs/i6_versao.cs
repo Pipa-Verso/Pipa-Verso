@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var f = typeof(PipaVerse.Jogo).GetField("falarCriancaGeracao", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic); return "compilando=" + UnityEditor.EditorApplication.isCompiling + " correcaoCarregada=" + (f != null); } }

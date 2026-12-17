@@ -1,0 +1,1 @@
+UnityEditorInternal.ProfilerDriver.ClearAllFrames(); UnityEngine.Profiling.Profiler.enabled = true; UnityEditorInternal.ProfilerDriver.enabled = true; return "gravando " + UnityEditorInternal.ProfilerDriver.firstFrameIndex;

@@ -1,0 +1,2 @@
+public static class Script { public static string Run() { var t = typeof(PipaVerse.VarredorPraca);
+  return "MaosOcupadas=" + (t.GetProperty("MaosOcupadas") != null) + " GravarPega=" + (t.GetMethod("GravarPega", System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic) != null) + " ColocarVassouraSemDedos=" + (t.GetMethod("ColocarVassouraSemDedos", System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic) != null); } }

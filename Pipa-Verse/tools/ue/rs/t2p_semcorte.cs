@@ -1,0 +1,1 @@
+using UnityEngine; using System.Reflection; public static class Script { public static string Run() { var j = Object.FindFirstObjectByType<PipaVerse.Jogo>(); var p = (PipaVerse.Pipa)typeof(PipaVerse.Jogo).GetField("pipa", BindingFlags.Instance|BindingFlags.NonPublic).GetValue(j); p.canBeCut = "@ARG@" == "volta"; return "canBeCut=" + p.canBeCut; } }

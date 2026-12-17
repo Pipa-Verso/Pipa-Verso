@@ -1,0 +1,2 @@
+﻿using UnityEngine; using UnityEngine.SceneManagement;
+public static class Script { public static string Run(){var s=SceneManager.GetActiveScene(); if(!Application.isPlaying||s.name!="ReeloCity"||!PipaVerse.Demo.EstadoDemo.SemGravar||!PipaVerse.Demo.EstadoDemo.SemGravarTeste)return "ABORT: guard/cena inválidos"; SceneManager.LoadScene("ReeloCity",LoadSceneMode.Single); return "ReeloCity recarregada em Play com SemGravar ativo; estado temporário do teste descartado";} }

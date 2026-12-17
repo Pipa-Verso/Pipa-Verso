@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { return $"play={UnityEditor.EditorApplication.isPlaying} compilando={UnityEditor.EditorApplication.isCompiling} mem={System.GC.GetTotalMemory(false)/1048576}MB"; } }

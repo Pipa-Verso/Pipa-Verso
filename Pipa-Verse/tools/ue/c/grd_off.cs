@@ -1,0 +1,1 @@
+var u = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline; u.gpuResidentDrawerMode = UnityEngine.Rendering.GPUResidentDrawerMode.Disabled; PipaVerse.Mundo.DiagnosticoDesempenho.MedirMarcadores(8f); return "off";

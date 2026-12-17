@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "calibrar=" + (typeof(PipaVerse.ApoioNoChao).GetMethod("CalibrarSolas", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) != null) + " incl=" + PipaVerse.ChaoMundo.INCLINACAO_MAX; }

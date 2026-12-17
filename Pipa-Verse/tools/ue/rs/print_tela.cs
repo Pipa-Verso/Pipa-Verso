@@ -1,0 +1,1 @@
+using UnityEngine; public static class Script { public static string Run() { var arq = "D:/Pipa Verse/Pipa-Verse/tools/malha/qa_unity/tela_jogo.png"; ScreenCapture.CaptureScreenshot(arq); return "pedido " + Screen.width + "x" + Screen.height; } }

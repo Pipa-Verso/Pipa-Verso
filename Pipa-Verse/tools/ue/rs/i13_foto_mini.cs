@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { UnityEngine.ScreenCapture.CaptureScreenshot("D:/Pipa Verse/Pipa-Verse/production/qa/evidence/icone-digo-2026-11-11/play_minimapa.png"); return "print minimapa"; } }

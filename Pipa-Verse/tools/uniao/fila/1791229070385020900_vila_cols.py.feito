@@ -1,0 +1,6 @@
+import bpy
+for o in bpy.data.objects:
+    if o.name.startswith("Vila_") and o.instance_collection:
+        c=o.instance_collection; obs=[x for x in c.all_objects if x.type=='MESH']
+        print(o.name, c.name, c.library.filepath if c.library else None, len(obs), sum(len(x.data.polygons) for x in obs), "malhas", len({x.data.name for x in obs}), "escondidos", sum(1 for x in obs if x.hide_render or x.hide_viewport), tuple(o.matrix_world.translation))
+print("sujo", bpy.data.is_dirty)

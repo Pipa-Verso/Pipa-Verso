@@ -1,0 +1,1 @@
+using UnityEngine; public static class Script { public static string Run() { var s = UnityEngine.SceneManagement.SceneManager.GetActiveScene(); var j = Object.FindFirstObjectByType<PipaVerse.Jogo>(FindObjectsInactive.Include); return s.path + " jogo=" + (j ? j.name + " roupas=" + j.roupasGenies.Length : "nenhum"); } }

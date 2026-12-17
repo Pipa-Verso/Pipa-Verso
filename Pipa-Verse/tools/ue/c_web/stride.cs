@@ -1,0 +1,1 @@
+var m = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Mesh>("Assets/WebGerado/Setores/setor_0_0.asset"); return m.GetVertexBufferStride(0) + " " + m.GetVertexAttributeFormat(UnityEngine.Rendering.VertexAttribute.Color);

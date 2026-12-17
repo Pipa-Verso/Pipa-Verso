@@ -1,0 +1,2 @@
+using UnityEditor;
+public static class Script { public static string Run() => $"batches {UnityStats.batches} setpass {UnityStats.setPassCalls} draw {UnityStats.drawCalls} tris {UnityStats.triangles / 1000}k verts {UnityStats.vertices / 1000}k shadowCasters {UnityStats.shadowCasters} renderTime {UnityStats.renderTime * 1000:F1}ms frame {UnityStats.frameTime * 1000:F1}ms instanced {UnityStats.instancedBatches} dynBatched {UnityStats.dynamicBatchedDrawCalls} staticBatched {UnityStats.staticBatchedDrawCalls}"; }

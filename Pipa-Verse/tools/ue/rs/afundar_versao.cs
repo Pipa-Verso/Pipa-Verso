@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "deslFim=" + (typeof(PipaVerse.Afundar).GetField("deslFim", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic) != null) + " compilando=" + UnityEditor.EditorApplication.isCompiling; }

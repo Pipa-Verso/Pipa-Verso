@@ -1,0 +1,12 @@
+import bpy, sys
+tm = sys.modules.get("_skate_player")
+if tm: tm.acao = "parado"
+bk = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\Animacoes\Blender\skate_genies_antes_revisao_2026-10-17.blend"
+with bpy.data.libraries.load(bk, link=True) as (src, dst): dst.objects = ["Genies"]
+og = dst.objects[0]; certo = og.matrix_world.copy(); print("certo", certo.translation, "atual", bpy.data.objects["Genies"].matrix_world.translation)
+G = bpy.data.objects["Genies"]; G.parent = None; G.matrix_world = certo
+lib = og.library; bpy.data.objects.remove(og); bpy.data.libraries.remove(lib)
+for n in ("_Ver_Trilho",):
+    o = bpy.data.objects.get(n)
+    if o: o.hide_set(True)
+bpy.ops.wm.save_mainfile(); print("Genies no lugar certo e salvo")

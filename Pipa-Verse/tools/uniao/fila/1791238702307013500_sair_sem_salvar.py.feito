@@ -1,0 +1,7 @@
+import bpy
+def q():
+    bpy.ops.wm.quit_blender()
+for w in bpy.context.window_manager.windows: pass
+bpy.context.preferences.view.use_save_prompt = False
+bpy.app.timers.register(q, first_interval=1.0)
+print("saindo sem salvar")

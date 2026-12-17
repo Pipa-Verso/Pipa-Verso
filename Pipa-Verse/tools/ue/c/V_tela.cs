@@ -1,0 +1,1 @@
+var j = UnityEngine.Object.FindFirstObjectByType<PipaVerse.Jogo>(); return "tela=" + typeof(PipaVerse.Jogo).GetField("tela", System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(j) + " carregando=" + (UnityEngine.Object.FindFirstObjectByType<PipaVerse.Demo.TelaCarregando>()?.Mostrado);

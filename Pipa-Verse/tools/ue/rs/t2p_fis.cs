@@ -1,0 +1,3 @@
+using UnityEngine; using System.Reflection; public static class Script { public static string Run() { var j = Object.FindFirstObjectByType<PipaVerse.Jogo>(); var p = (PipaVerse.Pipa)typeof(PipaVerse.Jogo).GetField("pipa", BindingFlags.Instance|BindingFlags.NonPublic).GetValue(j);
+ var v = (PipaVerse.Vento)typeof(PipaVerse.Jogo).GetField("vento", BindingFlags.Instance|BindingFlags.NonPublic).GetValue(j);
+ return $"mass={p.mass} area={p.area} lift={p.lift} drag={p.drag} stab={p.stability} sust={p.sustentacao} agua={p.massaAgua} maxLine={p.maxLine} tail={p.tail} pull={p.pullSpeed} release={p.releaseSpeed} mult={p.multResposta} modelo={p.ModeloAtual} vento={v.Amostra(p.position).magnitude:F1} estado={p.state} linha={p.lineLength:F1} alt={p.position.y:F1}"; } }

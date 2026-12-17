@@ -1,0 +1,5 @@
+﻿using System;using System.Reflection;using System.Linq;using UnityEngine;using UnityEditor;
+public static class T1HarnessStatus { public static string Run(){var a=AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(x=>x.GetName().Name.StartsWith("PipelineRunScript_t1_lote_codex_rodada14"));if(a==null)return "assembly unavailable";var t=a.GetTypes().FirstOrDefault(x=>x.Name=="Script");if(t==null)return "type unavailable";string V(string n){var f=t.GetField(n,BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public);return f==null?"-":Convert.ToString(f.GetValue(null));}var p=t.GetField("pj",BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public)?.GetValue(null) as PipaVerse.Pipa;return $"phase={V("fase")} i={V("i")} age={(UnityEditor.EditorApplication.timeSinceStartup-Convert.ToDouble(V("t0"),System.Globalization.CultureInfo.CurrentCulture)):F1} pipa={(p!=null?p.state.ToString():"null")} active={(p!=null&&p.Active)} len={(p!=null?p.lineLength:0):F1} play={EditorApplication.isPlaying}";}}
+
+
+

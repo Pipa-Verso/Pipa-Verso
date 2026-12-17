@@ -1,0 +1,208 @@
+<title>Escolha das Roupas Meninas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Mesma vitrine da escolha das roupas dos meninos: faixa amarela Reelo Wear, peças em grade, escolha em botões de etiqueta */
+:root{
+  --bg:#f4f1ea; --fundo-foto:#e7e9ec; --cartao:#ffffff; --tinta:#1d1f2b; --suave:#5d6070; --linha:#dcd8cd;
+  --amarelo:#ffc12e; --sobre-amarelo:#1d1f2b; --turquesa:#13807b; --laranja:#c85f0a; --roxo:#5b3fa8; --pilula:#1d1f2b; --sobre-pilula:#ffffff;
+  --f-display:"Lilita One","Arial Black",system-ui,sans-serif; --f-corpo:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15161d; --fundo-foto:#262833; --cartao:#1e2029; --tinta:#f1eee6; --suave:#a5a8b6; --linha:#33364a;
+  --turquesa:#2fb3ab; --laranja:#ff9a3d; --roxo:#a990f0; --pilula:#1d1f2b; --sobre-pilula:#ffffff; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15161d; --fundo-foto:#262833; --cartao:#1e2029; --tinta:#f1eee6; --suave:#a5a8b6; --linha:#33364a;
+  --turquesa:#2fb3ab; --laranja:#ff9a3d; --roxo:#a990f0; --pilula:#1d1f2b; --sobre-pilula:#ffffff; color-scheme:dark}
+body{background:var(--bg);color:var(--tinta);font-family:var(--f-corpo);font-size:15px;line-height:1.5}
+.faixa{background:var(--amarelo);color:var(--sobre-amarelo)}
+.faixa .dentro,.corpo{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1280px;margin:0 auto;box-sizing:border-box}
+.faixa .dentro{padding-block:28px 22px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.faixa .dentro > div{min-width:0}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(30px,5vw,46px);line-height:1;margin:0;letter-spacing:.5px;text-wrap:balance}
+.faixa p{margin:8px 0 0;max-width:62ch;font-weight:500}
+.placar{display:flex;gap:8px;flex-wrap:wrap}
+.cont{background:var(--pilula);color:var(--sobre-pilula);border-radius:999px;padding:6px 14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cont b{font-family:var(--f-display);font-weight:400;font-size:18px;margin-right:6px}
+.barra{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--linha)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.barra .corpo{padding-block:12px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.grupo{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-weight:600;font-size:14px;border:1.5px solid var(--linha);background:var(--cartao);color:var(--tinta);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--tinta);color:var(--bg);border-color:var(--tinta)}
+.chip:focus-visible,.op:focus-visible,.foto:focus-visible,.lado button:focus-visible{outline:3px solid var(--turquesa);outline-offset:2px}
+.aviso{font-size:13px;color:var(--suave)}
+.corpo.lista{padding-block:20px 48px;display:flex;flex-direction:column;gap:34px}
+h2{font-family:var(--f-display);font-weight:400;font-size:26px;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+h2 small{font-family:var(--f-corpo);font-size:14px;color:var(--suave);font-weight:600}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:16px}
+.peca{background:var(--cartao);border:1px solid var(--linha);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.peca[data-destino="loja"]{border-color:var(--turquesa);box-shadow:0 0 0 2px var(--turquesa) inset}
+.peca[data-destino="guarda"]{border-color:var(--laranja);box-shadow:0 0 0 2px var(--laranja) inset}
+.peca[data-destino="ambos"]{border-color:var(--roxo);box-shadow:0 0 0 2px var(--roxo) inset}
+.quadro{position:relative}
+.foto{display:block;width:100%;aspect-ratio:16/10;background:var(--fundo-foto);border:0;padding:0;cursor:zoom-in}
+.foto img{width:100%;height:100%;object-fit:cover;display:block}
+.lado{position:absolute;left:10px;bottom:10px;display:flex;gap:4px}
+.lado button{font:inherit;cursor:pointer;border:0;background:rgba(29,31,43,.8);color:#fff;font-size:12px;font-weight:600;border-radius:6px;padding:3px 9px}
+.lado button[aria-pressed="true"]{background:var(--amarelo);color:#1d1f2b}
+.info{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.nome{font-weight:700;line-height:1.3}
+.origem{font-size:13px;color:var(--suave);margin-top:2px}
+.ops{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:auto}
+.op{font:inherit;font-size:13px;font-weight:700;border-radius:9px;padding:8px 4px;cursor:pointer;border:1.5px solid var(--linha);background:transparent;color:var(--tinta);line-height:1.15}
+.op[data-v="loja"][aria-pressed="true"]{background:var(--turquesa);border-color:var(--turquesa);color:#fff}
+.op[data-v="guarda"][aria-pressed="true"]{background:var(--laranja);border-color:var(--laranja);color:#fff}
+.op[data-v="ambos"][aria-pressed="true"]{background:var(--roxo);border-color:var(--roxo);color:#fff}
+.op:disabled{opacity:.5;cursor:not-allowed}
+.vazio{color:var(--suave);padding:24px 0}
+dialog{border:0;padding:0;background:transparent;max-width:min(1100px,94vw)}
+dialog::backdrop{background:rgba(10,10,14,.85)}
+dialog img{width:100%;height:auto;border-radius:12px;display:block}
+dialog .rod{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff;padding-top:10px;flex-wrap:wrap}
+dialog .rod span{display:flex;gap:8px}
+dialog button{font:inherit;font-weight:700;background:var(--amarelo);color:#1d1f2b;border:0;border-radius:999px;padding:7px 16px;cursor:pointer}
+@media (prefers-reduced-motion:no-preference){.peca{transition:box-shadow .15s,border-color .15s}}
+</style>
+
+<header class="faixa"><div class="dentro">
+  <div>
+    <h1>Escolha das Roupas Meninas</h1>
+    <p>As __N__ peças femininas aprovadas, cada cor em separado. Em cada uma, marque onde ela fica: na loja Reelo Wear (o jogador compra), no guarda-roupa do jogador ou nos dois. Clique na foto para ampliar e ver o outro lado.</p>
+  </div>
+  <div class="placar" id="placar" aria-live="polite"></div>
+</div></header>
+
+<nav class="barra" aria-label="Filtros"><div class="corpo">
+  <div class="grupo" id="filtroCat"></div>
+  <div class="grupo" id="filtroEst"></div>
+  <button class="chip" type="button" id="copiar">Copiar minhas escolhas</button>
+  <span class="aviso" id="aviso"></span>
+</div></nav>
+
+<main class="corpo lista" id="lista"></main>
+
+<dialog id="zoom"><img id="zoomImg" alt=""><div class="rod"><strong id="zoomTxt"></strong><span><button id="zoomVirar" type="button">Ver o outro lado</button><button id="zoomFechar" type="button">Fechar</button></span></div></dialog>
+
+<script>
+const ITENS = __ITENS__;
+const CATS = __CATS__;
+const ROT = {loja: "Loja Reelo Wear", guarda: "Guarda-roupa", ambos: "Os dois"};
+const escolhas = {};
+const lado = {};
+let filtroCat = "Todas", filtroEst = "todas", db = null, podeGravar = true;
+
+const $ = s => document.querySelector(s);
+const foto = (id, l) => `fotos/${id}_${l}.jpg`;
+const nomeLado = (it, l) => l === "frente" ? "Frente" : "Costas";
+
+function placar() {
+  const c = {loja: 0, guarda: 0, ambos: 0}; let sem = 0;
+  ITENS.forEach(i => escolhas[i.id] ? c[escolhas[i.id]]++ : sem++);
+  $("#placar").innerHTML = `<span class="cont"><b>${c.loja}</b>só loja</span><span class="cont"><b>${c.guarda}</b>só guarda-roupa</span><span class="cont"><b>${c.ambos}</b>nos dois</span><span class="cont"><b>${sem}</b>sem decisão</span>`;
+}
+
+function filtros() {
+  const fc = $("#filtroCat"); fc.innerHTML = "";
+  ["Todas", ...CATS].forEach((c, k) => {
+    const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.id = "cat-" + k;
+    b.textContent = c; b.setAttribute("aria-pressed", c === filtroCat);
+    b.onclick = () => { filtroCat = c; filtros(); render(); }; fc.append(b);
+  });
+  const fe = $("#filtroEst"); fe.innerHTML = "";
+  [["todas", "Todas as marcações"], ["sem", "Sem decisão"], ["loja", "Só loja"], ["guarda", "Só guarda-roupa"], ["ambos", "Nos dois"]].forEach(([v, t]) => {
+    const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.id = "est-" + v;
+    b.textContent = t; b.setAttribute("aria-pressed", v === filtroEst);
+    b.onclick = () => { filtroEst = v; filtros(); render(); }; fe.append(b);
+  });
+}
+
+function cartao(it) {
+  const d = escolhas[it.id] || ""; const l = lado[it.id] || "frente";
+  const el = document.createElement("article"); el.className = "peca"; el.dataset.destino = d;
+  el.innerHTML = `<div class="quadro"><button class="foto" type="button"><img loading="lazy" src="${foto(it.id, l)}"></button>
+      <div class="lado"><button type="button" aria-pressed="${l === 'frente'}">${nomeLado(it, 'frente')}</button><button type="button" aria-pressed="${l === 'costas'}">${nomeLado(it, 'costas')}</button></div></div>
+    <div class="info"><div><div class="nome"></div><div class="origem"></div></div>
+    <div class="ops" role="group">${["loja", "guarda", "ambos"].map(v => `<button class="op" type="button" data-v="${v}" aria-pressed="${d === v}" ${podeGravar ? "" : "disabled"}>${ROT[v]}</button>`).join("")}</div></div>`;
+  el.querySelector(".nome").textContent = it.nome;
+  el.querySelector(".origem").textContent = it.origem;
+  el.querySelector(".foto img").alt = `${it.nome}, ${nomeLado(it, l).toLowerCase()}`;
+  el.querySelector(".foto").setAttribute("aria-label", "Ampliar " + it.nome);
+  el.querySelector(".ops").setAttribute("aria-label", "Onde fica: " + it.nome);
+  el.querySelector(".foto").onclick = () => abrir(it);
+  el.querySelectorAll(".lado button").forEach((s, k) => s.onclick = () => { lado[it.id] = k ? "costas" : "frente"; render(); });
+  el.querySelectorAll(".op").forEach(b => b.onclick = () => marcar(it.id, escolhas[it.id] === b.dataset.v ? null : b.dataset.v));
+  return el;
+}
+
+function render() {
+  placar();
+  const main = $("#lista"); main.innerHTML = ""; let algum = false;
+  CATS.forEach(c => {
+    if (filtroCat !== "Todas" && filtroCat !== c) return;
+    const daCat = ITENS.filter(i => i.cat === c);
+    const its = daCat.filter(i => filtroEst === "todas" || (filtroEst === "sem" ? !escolhas[i.id] : escolhas[i.id] === filtroEst));
+    if (!its.length) return; algum = true;
+    const s = document.createElement("section");
+    s.innerHTML = `<h2>${c}<small>${daCat.filter(i => escolhas[i.id]).length} de ${daCat.length} marcadas</small></h2><div class="grade"></div>`;
+    its.forEach(i => s.querySelector(".grade").append(cartao(i)));
+    main.append(s);
+  });
+  if (!algum) main.innerHTML = `<p class="vazio">Nenhuma peça com esse filtro.</p>`;
+}
+
+async function marcar(id, v) {
+  const antes = escolhas[id];
+  if (v) escolhas[id] = v; else delete escolhas[id];
+  render();
+  try {
+    if (db) {
+      const ref = db.collection("escolhas").doc(id);
+      if (v) await ref.set({destino: v, quando: new Date().toISOString()}); else await ref.delete();
+    } else {
+      try { localStorage.setItem("escolhas-meninas", JSON.stringify(escolhas)); } catch (e) {}
+    }
+  } catch (e) {
+    if (antes) escolhas[id] = antes; else delete escolhas[id];
+    if (e && e.code === "invalid_argument") { podeGravar = false; $("#aviso").textContent = "Você pode ver as escolhas, mas não alterar."; }
+    else $("#aviso").textContent = "Não salvou agora. Tente de novo em instantes.";
+    render();
+  }
+}
+
+function abrir(it) {
+  const d = $("#zoom"); let l = lado[it.id] || "frente";
+  const mostra = () => { $("#zoomImg").src = foto(it.id, l); $("#zoomImg").alt = it.nome; $("#zoomTxt").textContent = `${it.nome} · ${nomeLado(it, l)}`; };
+  $("#zoomVirar").onclick = () => { l = l === "frente" ? "costas" : "frente"; lado[it.id] = l; mostra(); };
+  $("#zoomFechar").onclick = () => { d.close(); render(); };
+  mostra(); d.showModal();
+}
+$("#zoom").addEventListener("click", e => { if (e.target.id === "zoom") { $("#zoom").close(); render(); } });
+
+$("#copiar").onclick = async () => {
+  const linhas = ITENS.map(i => `${i.nome} (${i.id}): ${escolhas[i.id] ? ROT[escolhas[i.id]] : "sem decisão"}`).join(String.fromCharCode(10));
+  try { await navigator.clipboard.writeText(linhas); $("#aviso").textContent = "Lista copiada. Cole na conversa com o Claude."; }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = linhas; ta.style.width = "100%"; ta.rows = 8; ta.id = "listaCopiar"; document.querySelector(".barra .corpo").append(ta); ta.select(); $("#aviso").textContent = "Selecione o texto abaixo e copie."; }
+};
+filtros(); render();
+$("#aviso").textContent = "Carregando as escolhas…";
+(async () => {
+  try {
+    if (typeof claude === "undefined") throw 0;
+    const u = await claude.use("user");
+    if (u) { const w = await u.can("data.write"); if (w === false) podeGravar = false; }
+  } catch (e) {}
+  try { db = typeof claude === "undefined" ? null : await claude.use("db"); } catch (e) { db = null; }
+  if (!db) {
+    try { Object.assign(escolhas, JSON.parse(localStorage.getItem("escolhas-meninas") || "{}")); } catch (e) {}
+    $("#aviso").textContent = "As escolhas ficam só neste navegador.";
+    render(); return;
+  }
+  $("#aviso").textContent = podeGravar ? "As escolhas são salvas na hora." : "Você pode ver as escolhas, mas não alterar.";
+  db.collection("escolhas").onSnapshot(snap => {
+    for (const k of Object.keys(escolhas)) delete escolhas[k];
+    snap.docs.forEach(doc => { const v = doc.data()?.destino; if (v === "loja" || v === "guarda" || v === "ambos") escolhas[doc.id] = v; });
+    render();
+  }, () => { $("#aviso").textContent = "As escolhas não estão atualizando agora. Recarregue a página."; });
+})();
+</script>

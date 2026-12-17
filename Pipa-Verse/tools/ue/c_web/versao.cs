@@ -1,0 +1,1 @@
+var t = typeof(PipaVerse.Web.WebSetores).GetNestedType("V6", System.Reflection.BindingFlags.NonPublic); return "c0=" + (t.GetField("c0") != null) + " compilando=" + UnityEditor.EditorApplication.isCompiling;

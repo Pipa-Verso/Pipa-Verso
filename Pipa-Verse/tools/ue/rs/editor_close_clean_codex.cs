@@ -1,0 +1,2 @@
+﻿using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine.SceneManagement;
+public static class Script { public static string Run(){if(EditorApplication.isPlaying||EditorApplication.isCompiling)return "ABORT: editor active/compiling"; for(int i=0;i<SceneManager.sceneCount;i++) if(SceneManager.GetSceneAt(i).isDirty)return "ABORT: dirty scene="+SceneManager.GetSceneAt(i).path; EditorApplication.Exit(0); return "clean idle Editor closed";}}

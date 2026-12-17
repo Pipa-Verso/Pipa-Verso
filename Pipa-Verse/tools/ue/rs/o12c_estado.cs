@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => $"EmAndamento={PipaVerse.Mundo.CenasSetores.EmAndamento} RaioEntra={PipaVerse.Mundo.StreamingSetores.RaioEntra} carregadas={PipaVerse.Mundo.CenasSetores.Carregadas} vagas={PipaVerse.EstacionadosPerto.VagasAchadas} sem={PipaVerse.EstacionadosPerto.SemVaga} t={UnityEngine.Time.realtimeSinceStartup:F0}"; }

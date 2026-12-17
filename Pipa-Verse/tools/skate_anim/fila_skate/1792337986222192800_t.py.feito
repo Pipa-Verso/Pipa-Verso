@@ -1,0 +1,5 @@
+import bpy
+w = bpy.context.window_manager.windows[0]; areas = [a for a in w.screen.areas if a.type == 'VIEW_3D']
+print("areas 3d", len(areas), [(a.width, a.height) for a in areas], "persp", areas[0].spaces.active.region_3d.view_perspective, "lock", areas[0].spaces.active.lock_camera, areas[0].spaces.active.lock_object)
+print("acao G", bpy.data.objects['Genies'].animation_data.action.name, "timers", bpy.app.timers.is_registered)
+import sys; t = sys.modules.get("_skate_player"); print("player", t and t.acao)

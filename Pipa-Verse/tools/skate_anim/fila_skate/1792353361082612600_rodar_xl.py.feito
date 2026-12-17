@@ -1,0 +1,9 @@
+import bpy
+B = "C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/"
+def r(n, **k): g = {"bpy": bpy, "__name__": "__fila__"}; g.update(k); exec(open(B + n, encoding="utf-8").read(), g)
+Q = ["kickflip", "pop_shove_it", "fs_180", "impossible"]
+r("gerar_aerea_xl.py", AEREAS=Q, GERAR_ETAPA="corpo")
+r("destorcer_pernas.py", ACOES_D=["xl_t_" + n for n in Q], GRAVAR=True)
+r("gerar_aerea_xl.py", AEREAS=Q, GERAR_ETAPA="shape")
+r("encostar_pes_clipe.py", ACOES_E=["vm_" + n for n in Q])
+r("conferir_vm.py", VM=["vm_" + n for n in Q])

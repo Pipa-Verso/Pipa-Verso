@@ -1,0 +1,177 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Skate do mapa (Objetos/Skate/Skate_XX.prefab, do pacote "Skateboard Animated" da SR Studios Kerala, importado pelo
+    /// Eduardo em 14/10/2026). O modelo vem em miniatura (shape de 0,37 m); o prefab é feito em 2,2x: shape de 0,81 m, rodas de
+    /// 44 mm, entre-eixos de 0,44 m (medidas de um skate street de 8 polegadas). Sem o Animator do pacote (as animações "cartoon"
+    /// deformam a prancha) e sem o WheelCollider solto: a física é toda do <see cref="Skate"/>.
+    /// Chão pelo Skater XL (extracao_re_skaterxl_bmxstreets.md, 13/10/2026): 4 raycasts para baixo, um em cada roda, com 5 cm
+    /// de curso; a média dos pontos dá a posição e a média das normais o plano do chão.
+    /// </summary>
+    public class Skateboard : MonoBehaviour
+    {
+        /// <summary>Curso de "suspensão" dos raycasts das rodas (Skater XL: rayDistance 0,05).</summary>
+        public const float CURSO = 0.05f;
+        class Roda { public Transform t; public Quaternion rot; public Vector3 centro, eixo; public float raio; }
+        class Junta { public Transform t; public Vector3 pos; public Quaternion rot; }
+        readonly List<Roda> rodas = new List<Roda>();
+        /// <summary>Ossos do shape (Skate_Jnt_1..13, filhos diretos do SkateBoard_V1) e os pais das rodas de cada truck, que
+        /// ficam no chão quando o shape inclina (<see cref="Inclinar"/>).</summary>
+        readonly List<Junta> juntas = new List<Junta>(); readonly List<Transform> trucks = new List<Transform>(); readonly List<Quaternion> truckRot = new List<Quaternion>();
+        Vector3 pivoInclina; Transform paiOssos; Quaternion rInclina = Quaternion.identity;
+        Collider col;
+        /// <summary>Posições (locais, no plano do chão) das 4 rodas, raio delas e altura da origem do prefab acima do chão.</summary>
+        public Vector3[] PosRodas { get; private set; } = new Vector3[0];
+        public float RaioRoda { get; private set; } = 0.022f;
+        public float AlturaOrigem { get; private set; } = 0.084f;
+        /// <summary>Topo do shape acima do chão (onde os pés do jogador ficam).</summary>
+        public float AlturaShape { get; private set; } = 0.119f;
+        /// <summary>Entre-eixos (m) e meia-bitola (m).</summary>
+        public float EntreEixos { get; private set; } = 0.44f;
+        public float MeiaBitola { get; private set; } = 0.068f;
+        /// <summary>Centro das 4 rodas no espaço do skate (x, 0, z): onde as manobras assadas do Blender põem o "centro do shape
+        /// embaixo das rodas" (19/10).</summary>
+        public Vector3 CentroRodas { get; private set; }
+        public bool Montado { get; private set; }
+
+        void Awake()
+        {
+            float topo = float.MinValue, minY = float.MaxValue, zMin = 9f, zMax = -9f, xMax = 0f;
+            foreach (var r in GetComponentsInChildren<Renderer>())
+            {
+                var c = transform.InverseTransformPoint(r.bounds.center);
+                float ey = r.bounds.extents.y / Mathf.Max(0.0001f, transform.lossyScale.y);
+                if (r is MeshRenderer && r.name.StartsWith("Wheels"))
+                {
+                    rodas.Add(new Roda { t = r.transform, rot = r.transform.localRotation, centro = c, raio = ey,
+                                         eixo = r.transform.parent != null ? Quaternion.Inverse(r.transform.parent.rotation) * transform.right : Vector3.right });
+                    minY = Mathf.Min(minY, c.y - ey); zMin = Mathf.Min(zMin, c.z); zMax = Mathf.Max(zMax, c.z); xMax = Mathf.Max(xMax, Mathf.Abs(c.x));
+                }
+                else topo = Mathf.Max(topo, c.y + ey);
+            }
+            if (rodas.Count >= 4)
+            {
+                var ps = new List<Vector3>(); foreach (var r in rodas) ps.Add(new Vector3(r.centro.x, 0f, r.centro.z));
+                PosRodas = ps.ToArray(); RaioRoda = rodas[0].raio; AlturaOrigem = -minY;
+                var cr = Vector3.zero; foreach (var q in ps) cr += q; CentroRodas = cr / ps.Count;
+                EntreEixos = zMax - zMin; MeiaBitola = xMax;
+            }
+            if (topo > float.MinValue) AlturaShape = AlturaOrigem + topo;
+            col = GetComponent<Collider>();
+            // ossos do shape e pais das rodas (Wheel_Back1 / Wheel_Front1), no espaço do pai dos ossos (modelo sem escala)
+            paiOssos = null;
+            foreach (var t in GetComponentsInChildren<Transform>()) if (t.name.StartsWith("Skate_Jnt")) { paiOssos = t.parent; break; }
+            if (paiOssos != null)
+            {
+                foreach (Transform t in paiOssos) if (t.name.StartsWith("Skate_Jnt")) juntas.Add(new Junta { t = t, pos = t.localPosition, rot = t.localRotation });
+                int n = 0; pivoInclina = Vector3.zero;
+                foreach (var t in GetComponentsInChildren<Transform>()) if (t.name == "Wheel_Back1" || t.name == "Wheel_Front1") { trucks.Add(t); truckRot.Add(Quaternion.Inverse(transform.rotation) * t.rotation); pivoInclina += paiOssos.InverseTransformPoint(t.position); n++; }
+                if (n > 0) { pivoInclina /= n; pivoInclina.z = 0f; }
+            }
+        }
+
+        /// <summary>Inclina o shape (graus, + = esquerda) em volta da linha dos eixos, como os trucks fazem: os ossos do shape
+        /// giram, os pais das rodas voltam a ficar alinhados com o skate (rodas no chão).</summary>
+        public void Inclinar(float graus)
+        {
+            if (juntas.Count == 0) return;
+            var r = Quaternion.AngleAxis(graus, Vector3.forward); rInclina = r;
+            foreach (var jt in juntas) { jt.t.localPosition = pivoInclina + r * (jt.pos - pivoInclina); jt.t.localRotation = r * jt.rot; }
+            // 19/10: volta cada truck à rotação de REPOUSO dele em relação ao skate (no modelo os pais das rodas já vêm girados;
+            // igualar à rotação do skate deixava as 4 rodas em fila no meio do shape)
+            for (int i = 0; i < trucks.Count; i++) trucks[i].rotation = transform.rotation * truckRot[i];
+        }
+
+        /// <summary>19/10: ponto do mundo levado para o shape SEM a inclinação dos trucks (a lixa inclina junto com os ossos na
+        /// curva): medir contra o topo plano do shape em repouso.</summary>
+        public Vector3 SemInclinar(Vector3 mundo)
+        {
+            if (paiOssos == null) return mundo;
+            var p = paiOssos.InverseTransformPoint(mundo); p = pivoInclina + Quaternion.Inverse(rInclina) * (p - pivoInclina);
+            return paiOssos.TransformPoint(p);
+        }
+
+        /// <summary>
+        /// Chão embaixo das 4 rodas (Skater XL, DoGroundRaycasts4). Devolve quantas rodas tocam (dentro do curso de 5 cm),
+        /// a posição da origem do prefab assentada no chão e a rotação com o caimento (normal média). Sem chão à vista,
+        /// devolve o que recebeu e 0 rodas.
+        /// </summary>
+        public int NoChao(Vector3 p, Quaternion rot, out Vector3 noChao, out Quaternion comCaimento, out Vector3 normal)
+        {
+            noChao = p; comCaimento = rot; normal = rot * Vector3.up;
+            if (PosRodas.Length < 4) return 0;
+            var up = rot * Vector3.up;
+            Vector3 somaP = Vector3.zero, somaN = Vector3.zero; int n = 0, tocando = 0;
+            foreach (var pr in PosRodas)
+            {
+                var origem = p + rot * pr + up * 0.6f;
+                var hs = Physics.RaycastAll(origem, -up, 1.6f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore);
+                float melhor = float.MaxValue; Vector3 pt = Vector3.zero, nm = Vector3.up; bool ok = false;
+                foreach (var h in hs)
+                {
+                    if (h.collider.GetComponentInParent<Skateboard>() != null || h.collider.GetComponentInParent<Jogador>() != null) continue;
+                    if (h.distance < melhor) { melhor = h.distance; pt = h.point; nm = h.normal; ok = true; }
+                }
+                if (!ok) continue;
+                somaP += pt; somaN += nm; n++;
+                if (melhor <= 0.6f + CURSO) tocando++;                       // roda no chão (ou até 5 cm acima)
+            }
+            if (n == 0) return 0;
+            normal = (somaN / n).normalized;
+            var media = somaP / n;
+            var f = Vector3.ProjectOnPlane(rot * Vector3.forward, normal).normalized;   // frente no plano do chão
+            if (f.sqrMagnitude < 0.5f) f = rot * Vector3.forward;
+            comCaimento = Quaternion.LookRotation(f, normal);
+            noChao = media + normal * AlturaOrigem;
+            return tocando;
+        }
+
+        /// <summary>Altura do chão (y) e normal num ponto, ignorando o próprio skate e o jogador; false se não há chão.</summary>
+        public static bool Chao(Vector3 q, out float y, out Vector3 normal)
+        {
+            y = q.y; normal = Vector3.up;
+            var hs = Physics.RaycastAll(q + Vector3.up * 0.6f, Vector3.down, 1.6f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore);
+            float melhor = float.MinValue; bool ok = false;
+            foreach (var h in hs)
+            {
+                if (h.collider.GetComponentInParent<Skateboard>() != null || h.collider.GetComponentInParent<Jogador>() != null) continue;
+                if (h.point.y > melhor) { melhor = h.point.y; normal = h.normal; ok = true; }
+            }
+            if (ok) y = melhor; return ok;
+        }
+
+        /// <summary>Gira as rodas (rad acumulado = distância / raio). Eixo = X do skate (os pais das rodas não têm giro).</summary>
+        public void Girar(float rad)
+        {
+            foreach (var r in rodas) r.t.localRotation = Quaternion.AngleAxis(rad * Mathf.Rad2Deg, r.eixo) * r.rot;   // eixo = lado do skate no espaço do pai
+        }
+
+        /// <summary>Montar: sem colisor (o jogador vai em cima). Ao descer o colisor só volta quando o jogador se afasta.</summary>
+        public void Montar(bool m)
+        {
+            Montado = m;
+            if (col) col.enabled = false;
+            religar = !m;
+        }
+
+        bool religar;
+        void Update()
+        {
+            if (!religar || col == null) return;
+            var j = FindFirstObjectByType<Jogador>();
+            var d = j != null ? j.transform.position - transform.position : Vector3.positiveInfinity;
+            d.y = 0f;
+            if (j == null || d.magnitude > 1.0f) { col.enabled = true; religar = false; }
+        }
+
+        /// <summary>Estaciona assentado no chão de verdade embaixo das 4 rodas, na direção dada.</summary>
+        public void Estacionar(Vector3 pos, float yaw)
+        {
+            NoChao(pos, Tri.Rot(yaw), out var p, out var rc, out _);
+            transform.SetPositionAndRotation(p, rc);
+        }
+    }
+}

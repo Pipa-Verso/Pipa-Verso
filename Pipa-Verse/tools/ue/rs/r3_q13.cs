@@ -1,0 +1,6 @@
+using UnityEngine; using UnityEditor; using System.Linq; using System.Text;
+public static class Script { public static string Run(){ var sb=new StringBuilder(); var p=GameObject.Find("ReeloCityBairros/Bairro_Vila/Vila_Casas/Casa_G49_Porta_06").GetComponent<MeshRenderer>();
+  sb.AppendLine("porta b="+p.bounds.min.ToString("F3")+".."+p.bounds.max.ToString("F3")+" mats="+string.Join(",",p.sharedMaterials.Select(m=>m.name+":"+AssetDatabase.GetAssetPath(m.HasProperty("_BaseMap")?m.GetTexture("_BaseMap"):null))));
+  var p5=GameObject.Find("ReeloCityBairros/Bairro_Vila/Vila_Casas/Casa_G49_Porta_05").GetComponent<MeshRenderer>(); sb.AppendLine("porta05 b="+p5.bounds.min.ToString("F3")+".."+p5.bounds.max.ToString("F3")+" rot="+p5.transform.eulerAngles+" mats="+string.Join(",",p5.sharedMaterials.Select(m=>m.name)));
+  foreach(Transform t in GameObject.Find("ReeloCityBairros/Bairro_Vila/Vila_Guarnicoes").transform) if(t.name.Contains("G49_porta")) sb.AppendLine(t.name+" "+t.position.ToString("F3")+" fwd="+t.forward+" mat="+t.Find("LOD0").GetComponent<MeshRenderer>().sharedMaterial.name+" b="+t.Find("LOD0").GetComponent<Renderer>().bounds.min.ToString("F3")+".."+t.Find("LOD0").GetComponent<Renderer>().bounds.max.ToString("F3"));
+  return sb.ToString(); } }

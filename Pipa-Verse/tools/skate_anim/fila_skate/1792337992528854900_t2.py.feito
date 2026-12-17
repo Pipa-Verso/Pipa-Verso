@@ -1,0 +1,4 @@
+import bpy
+G = bpy.data.objects['Genies']
+rt = (G.matrix_world @ G.pose.bones['RightUpLeg'].head) - (G.matrix_world @ G.pose.bones['LeftUpLeg'].head)
+print("rt", tuple(round(x,2) for x in rt))

@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var s = UnityEngine.SceneManagement.SceneManager.GetActiveScene(); return $"cena={s.name} path={s.path} suja={s.isDirty} play={UnityEditor.EditorApplication.isPlaying}"; } }

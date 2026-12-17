@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var t = System.Type.GetType("PipaVerse.VagasEstacionados, Assembly-CSharp"); return $"VagasEstacionados={(t!=null)} FOLGA={PipaVerse.TrafegoCidade.FOLGA_ESTACIONADO} play={UnityEditor.EditorApplication.isPlaying} compilando={UnityEditor.EditorApplication.isCompiling}"; } }

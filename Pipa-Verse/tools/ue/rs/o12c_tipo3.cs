@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => $"LONGE={PipaVerse.VagasEstacionados.LONGE_CRUZAMENTO} PASSAGEM={PipaVerse.VagasEstacionados.PASSAGEM} ALCANCE={PipaVerse.VagasEstacionados.ALCANCE}"; }

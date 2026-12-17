@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var f = typeof(PipaVerse.Jogo).GetField("camFotoSaida", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic); return "codigo_novo=" + (f != null); } }

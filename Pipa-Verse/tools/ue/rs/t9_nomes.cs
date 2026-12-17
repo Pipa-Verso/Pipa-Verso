@@ -1,0 +1,1 @@
+using UnityEngine; public static class Script { public static string Run(){ return GameObject.Find("ReeloCityBairros/Bairro_Vila/Vila_Rua/Objeto_4_Pedras").GetComponent<MeshFilter>().sharedMesh.name + " | " + GameObject.Find("ReeloCityBairros/MalhaViaria/Calcadas").GetComponent<MeshFilter>().sharedMesh.name; } }

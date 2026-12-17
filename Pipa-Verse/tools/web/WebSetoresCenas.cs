@@ -238,7 +238,7 @@ namespace PipaVerse.Web
                 // ---- médio (montado antes de mover, com as posições no mundo)
                 var topoM = new GameObject($"medio_{k.x}_{k.y}"); SceneManager.MoveGameObjectToScene(topoM, cena);
                 var rendsM = new List<Renderer>(); Bounds cxM = default; bool temM = false;
-                var ventoMedio = new Dictionary<PipaVerse.Historia.AlinharAoVento, Transform>();
+                var ventoMedio = new Dictionary<MonoBehaviour, Transform>();
                 foreach (var g in kv.Value)
                 {
                     DesfazerPrefab(g);
@@ -258,7 +258,7 @@ namespace PipaVerse.Web
                             var mr = r0 as MeshRenderer; var mf = r0 != null ? r0.GetComponent<MeshFilter>() : null;
                             if (mr == null || mf == null || mf.sharedMesh == null) continue;
                             if (!r0.gameObject.activeInHierarchy || !mr.enabled) continue;   // desligado (inativo que desceu): sem cópia no médio
-                            if (r0.GetComponentInParent<PipaVerse.Historia.FolhasNoVento>(true) != null) continue;   // 07/11: as folhas andam — sem cópia parada no médio
+                            if (r0.GetComponentsInParent<MonoBehaviour>(true).Any(x => TemTipo(x, "FolhasNoVento"))) continue;   // 07/11: as folhas andam — sem cópia parada no médio
                             var go = new GameObject(r0.name + "_medio") { layer = r0.gameObject.layer };
                             go.transform.SetParent(PaiMedio(r0.transform, topoM.transform, ventoMedio), false);
                             go.transform.SetPositionAndRotation(r0.transform.position, r0.transform.rotation);
@@ -441,6 +441,8 @@ namespace PipaVerse.Web
             {
                 foreach (var n in Nucleo) if (t.name.Contains(n)) return "nome procurado por script: " + n;
                 // salas de interior: só os filhos diretos de Interiores que começam com Interior_ (WW)
+                // 18/11/2026 (T14): SÓ o nó da sala fica; os móveis dela descem soltos para a cena perto (GuardaRoupa da casa em
+                // Perto_-17_-15). Quem procura peça da sala por nome usa PipaVerse.Mundo.PecasDaSala (cenas perto carregadas), não sala.Find.
                 if (t.name.StartsWith("Interior_") && t.parent != null && t.parent.name == "Interiores") return "nome procurado por script: Interiores/Interior_*";
                 var baixo = t.name.ToLowerInvariant();
                 if (NucleoComeco.Any(n => baixo.StartsWith(n))) return "chão que os animais procuram";
@@ -581,7 +583,10 @@ namespace PipaVerse.Web
                         pm.RecalculateBounds();
                         var arq = PastaPisos + "/" + guid + "_" + LimpoPiso(m.name) + "_" + kv.Key.x + "_" + kv.Key.y + "_" + pisos + ".asset";
                         AssetDatabase.CreateAsset(pm, arq);
-                        using (var so = new SerializedObject(pm)) { var pr = so.FindProperty("m_IsReadable"); if (pr != null) { pr.boolValue = false; so.ApplyModifiedPropertiesWithoutUndo(); } }
+                        // 01/12/2026: calçadas/canteiros/lotes/praças ficam legíveis (CorrecaoCalcadas lê a malha em runtime; sem isso a correção do meio-fio para)
+                        // 03/12/2026 (item 01): pedaço de fio (material Cabo_/CF_Fio) também fica legível (FiosLod engrossa a malha em runtime)
+                        bool lidaRuntime = WebMalhasLegiveis.LidaPelaCorrecaoMalhas(r.name, m.name) || WebMalhasLegiveis.EhRendererDeFio(r);
+                        using (var so = new SerializedObject(pm)) { var pr = so.FindProperty("m_IsReadable"); if (pr != null) { pr.boolValue = lidaRuntime; so.ApplyModifiedPropertiesWithoutUndo(); } }
                         var go = new GameObject(r.name + "_c_" + kv.Key.x + "_" + kv.Key.y) { layer = r.gameObject.layer, tag = r.gameObject.tag };
                         GameObjectUtility.SetStaticEditorFlags(go, GameObjectUtility.GetStaticEditorFlags(r.gameObject));
                         SceneManager.MoveGameObjectToScene(go, cena);
@@ -625,27 +630,28 @@ namespace PipaVerse.Web
         static readonly List<(Bounds b, bool contava)> pisosOrig = new List<(Bounds, bool)>();
 
         /// <summary>Scripts do vento que moram na própria célula (só leem o vento do Jogo no Start/Update; nada os referencia).</summary>
-        static bool VentoDesce(MonoBehaviour b) => b is PipaVerse.Historia.AlinharAoVento || b is PipaVerse.Historia.FolhasNoVento;
+        static bool TemTipo(MonoBehaviour b, string nome) => b != null && b.GetType().Name == nome;
+        static bool VentoDesce(MonoBehaviour b) => TemTipo(b, "AlinharAoVento") || TemTipo(b, "FolhasNoVento");
 
         /// <summary>O objeto com AlinharAoVento/FolhasNoVento acima da peça (ela mesma inclusive): a subárvore desce inteira com ele.</summary>
         static GameObject DonoDoVento(Transform t)
         {
             for (var p = t; p != null; p = p.parent)
-                if (p.GetComponent<PipaVerse.Historia.AlinharAoVento>() != null || p.GetComponent<PipaVerse.Historia.FolhasNoVento>() != null) return p.gameObject;
+                if (p.GetComponents<MonoBehaviour>().Any(VentoDesce)) return p.gameObject;
             return null;
         }
 
         /// <summary>Pai da cópia do médio: sob um AlinharAoVento, um objeto na mesma pose do dono com o mesmo script (gira igual ao perto).</summary>
-        static Transform PaiMedio(Transform r0, Transform topo, Dictionary<PipaVerse.Historia.AlinharAoVento, Transform> d)
+        static Transform PaiMedio(Transform r0, Transform topo, Dictionary<MonoBehaviour, Transform> d)
         {
-            var a = r0.GetComponentInParent<PipaVerse.Historia.AlinharAoVento>(true);
+            var a = r0.GetComponentsInParent<MonoBehaviour>(true).FirstOrDefault(x => x != null && x.GetType().Name == "AlinharAoVento");
             if (a == null) return topo;
             if (!d.TryGetValue(a, out var w))
             {
                 var go = new GameObject(a.name + "_medio_vento") { layer = a.gameObject.layer };
                 go.transform.SetParent(topo, false);
                 go.transform.SetPositionAndRotation(a.transform.position, a.transform.rotation);
-                go.AddComponent<PipaVerse.Historia.AlinharAoVento>();
+                go.AddComponent(a.GetType());
                 w = go.transform; d[a] = w;
             }
             return w;
@@ -1126,11 +1132,15 @@ namespace PipaVerse.Web
             var mapa = new Dictionary<Mesh, Mesh>();
             if (!AssetDatabase.IsValidFolder(PastaMalhas)) { Directory.CreateDirectory(PastaMalhas); AssetDatabase.Refresh(); }
             var usadas = new HashSet<Mesh>();
+            var malhasFio = new HashSet<Mesh>();
             foreach (var g in plano)
             {
                 if (g == null) continue;
                 foreach (var mf in g.GetComponentsInChildren<MeshFilter>(true)) if (mf.sharedMesh != null) usadas.Add(mf.sharedMesh);
                 foreach (var mc in g.GetComponentsInChildren<MeshCollider>(true)) if (mc.sharedMesh != null) usadas.Add(mc.sharedMesh);
+                // 03/12/2026 (item 01): malhas de fio (material Cabo_/CF_Fio) — a cópia .asset fica com Read/Write (FiosLod engrossa em runtime)
+                foreach (var mr in g.GetComponentsInChildren<MeshRenderer>(true))
+                    if (WebMalhasLegiveis.EhRendererDeFio(mr)) { var mf = mr.GetComponent<MeshFilter>(); if (mf != null && mf.sharedMesh != null) malhasFio.Add(mf.sharedMesh); }
             }
             int criadas = 0, reaproveitadas = 0;
             AssetDatabase.StartAssetEditing();
@@ -1148,10 +1158,16 @@ namespace PipaVerse.Web
                         pronta = Object.Instantiate(m); pronta.name = m.name;
                         AssetDatabase.CreateAsset(pronta, arq);
                         // mesmo Read/Write do original (a cópia nasce legível)
-                        using (var so = new SerializedObject(pronta)) { var pr = so.FindProperty("m_IsReadable"); if (pr != null) { pr.boolValue = m.isReadable; so.ApplyModifiedPropertiesWithoutUndo(); } }
+                        using (var so = new SerializedObject(pronta)) { var pr = so.FindProperty("m_IsReadable"); if (pr != null) { pr.boolValue = m.isReadable || malhasFio.Contains(m); so.ApplyModifiedPropertiesWithoutUndo(); } }
                         criadas++;
                     }
-                    else reaproveitadas++;
+                    else
+                    {
+                        reaproveitadas++;
+                        // 03/12/2026 (item 01): cópia de fio de uma rodada anterior sem Read/Write volta a ser legível
+                        if (malhasFio.Contains(m) && !pronta.isReadable)
+                            using (var so = new SerializedObject(pronta)) { var pr = so.FindProperty("m_IsReadable"); if (pr != null) { pr.boolValue = true; so.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(pronta); } }
+                    }
                     mapa[m] = pronta;
                 }
             }
@@ -1226,6 +1242,12 @@ namespace PipaVerse.Web
             foreach (var col in raiz.GetComponentsInChildren<Collider>(true))
             {
                 if (!todos && !Fica(col)) continue;
+                // 15/11/2026 (o12l): colisor de objeto DESLIGADO (ou componente desligado) não vira "_colisor" — o objeto novo nascia
+                // ligado e deixava parede invisível no núcleo (134 casos, ex.: árvores desligadas dentro dos prédios low poly);
+                // ele segue desligado junto com o visual.
+                // 02/12/2026 (lote 01/12, item 10): esta linha só existia no gerador do projeto (CidadeSetoresCenas); faltava aqui e a
+                // build b20 tinha 123 paredes invisíveis (árvores/postes/ruas antigas desligadas), ex.: anel da rotatória (180, 188).
+                if (!col.gameObject.activeInHierarchy || !col.enabled) continue;
                 var t = col.transform;
                 var fica = new GameObject(t.name + "_colisor") { layer = t.gameObject.layer, tag = t.gameObject.tag };
                 GameObjectUtility.SetStaticEditorFlags(fica, GameObjectUtility.GetStaticEditorFlags(t.gameObject));

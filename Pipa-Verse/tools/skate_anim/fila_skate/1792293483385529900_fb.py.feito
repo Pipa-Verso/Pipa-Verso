@@ -1,0 +1,10 @@
+import bpy
+for nome in ("mn_5050", "mn_5_0", "mn_nosegrind"):
+    for suf in ("", "_skate"):
+        b = bpy.data.actions.get(nome + "_ANTES_PES" + suf)
+        if not b: continue
+        a = bpy.data.actions[nome + suf]; a.name = "_lixo"; c = b.copy(); c.name = nome + suf; c.use_fake_user = True; bpy.data.actions.remove(a)
+        bpy.data.actions.remove(b)
+print("restaurados")
+ACOES_FIX = ["mn_5050", "mn_5_0", "mn_nosegrind", "mn_boardslide", "mn_lipslide", "mn_tailslide", "mn_feeble", "mn_crooked", "mn_salad", "mn_nose_manual"]
+exec(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/corrigir_bracos.py", encoding="utf-8").read())

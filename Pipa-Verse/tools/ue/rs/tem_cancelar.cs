@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "Cancelar=" + (typeof(PipaVerse.Mergulho).GetMethod("Cancelar") != null) + " compilando=" + UnityEditor.EditorApplication.isCompiling + " play=" + UnityEditor.EditorApplication.isPlaying; }

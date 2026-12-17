@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { bool ok = UnityEditor.AssetDatabase.DeleteAsset("Assets/PipaVerse/Scripts/Mundo/VitrinesColisao.cs"); UnityEditor.AssetDatabase.Refresh(); return "apagado=" + ok; } }

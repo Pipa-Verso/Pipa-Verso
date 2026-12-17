@@ -1,0 +1,106 @@
+# 17/10/2026 — Ver no Blender as manobras de skate EXATAMENTE como o jogo faz (Skate.cs, método rápido): corpo do ollie APROVADO
+# + giro do shape calculado (mesma tabela GIROS do Skate.cs); grinds/slides com o corpo do andar aprovado deslizando num corrimão
+# (shape no apoio da manobra); manual = mn_manual (pés colados no shape). Toca em sequência, 2× cada, com o nome em cima.
+import bpy, sys, math
+from mathutils import Vector, Matrix, Quaternion
+sc = bpy.context.scene; G = bpy.data.objects["Genies"]; SK = bpy.data.objects["Skate"]
+M0 = Matrix(SK['SK_M0']); SK_C = Vector((-0.079, -0.023, 0.0)); TOPO = 0.059
+Q_POP, Q_POUSO = 3, 14
+GIROS = {"kickflip": (-360, 0, 0, 0), "heelflip": (360, 0, 0, 0), "pop_shove_it": (0, 180, 0, 0), "shove_360": (0, 360, 0, 0),
+         "varial_kickflip": (-360, 180, 0, 0), "varial_heelflip": (360, -180, 0, 0), "hardflip": (-360, -180, 0, 0),
+         "inward_heelflip": (360, 180, 0, 0), "tre_flip": (-360, 360, 0, 0), "laser_flip": (360, -360, 0, 0),
+         "double_kickflip": (-720, 0, 0, 0), "impossible": (0, 0, 360, 0), "nollie": (0, 0, 0, 0),
+         "fs_180": (0, -180, 0, -180), "bs_180": (0, 180, 0, 180), "bigspin": (0, 360, 0, 180)}
+GRINDS = [("grind_50_50", "trucks", False, False), ("grind_5_0", "tras", False, False), ("nosegrind", "frente", False, False),
+          ("smith", "tras", False, False), ("feeble", "tras", False, False), ("crooked", "frente", False, False),
+          ("boardslide", "meio", True, False), ("lipslide", "meio", True, False), ("tailslide", "tail", True, False),
+          ("darkslide", "meio", True, True)]
+ORDEM = [("ar", n) for n in GIROS] + [("manual", "manual")] + [("grind", g) for g in GRINDS]
+for n in ("Bola", "Celular", "Lata"):
+    if bpy.data.objects.get(n): bpy.data.objects[n].hide_set(True)
+G0 = G.matrix_world.copy()
+trilho = bpy.data.objects.get("_Ver_Trilho")
+if trilho is None:
+    import bmesh
+    me = bpy.data.meshes.new("_Ver_Trilho"); trilho = bpy.data.objects.new("_Ver_Trilho", me); sc.collection.objects.link(trilho)
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=0.025, radius2=0.025, depth=4.0); bm.to_mesh(me); bm.free()
+    mat = bpy.data.materials.new("_Ver_Ferro"); mat.diffuse_color = (0.5, 0.52, 0.56, 1); me.materials.append(mat)
+tx = bpy.data.objects.get("_Nome_Anim")
+if tx is None:
+    cu = bpy.data.curves.new("_Nome_Anim", 'FONT'); tx = bpy.data.objects.new("_Nome_Anim", cu); sc.collection.objects.link(tx)
+tx.hide_set(False); tx.data.size = 0.16; tx.data.align_x = 'CENTER'
+w = bpy.context.window_manager.windows[0]; area = [ar for ar in w.screen.areas if ar.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sp.overlay.show_overlays = False; sp.shading.type = 'SOLID'; rv.view_perspective = 'PERSP'
+_tm = sys.modules.setdefault("_skate_player", type(sys)("_skate_player"))
+if getattr(_tm, "tick", None) and bpy.app.timers.is_registered(_tm.tick): bpy.app.timers.unregister(_tm.tick)
+_tm.acao = "__ver__"; _tm.i = -1; _tm.voltas = 0; _tm.t = 0.0
+
+
+def eixos(M):
+    T = M @ M0.inverted(); R = T.to_3x3().normalized()
+    return T, R @ Vector((0, -1, 0)), R @ Vector((0, 0, 1)), R @ Vector((1, 0, 0)), T @ (SK_C + Vector((0, 0, TOPO * 0.5)))
+
+
+def trocar():
+    _tm.i = (_tm.i + 1) % len(ORDEM); tipo, it = ORDEM[_tm.i]; _tm.voltas = 0; _tm.t = 0.0
+    G.matrix_world = G0; trilho.hide_set(True)
+    nome = {"ar": "xl_ollie_APROVADA", "manual": "mn_manual", "grind": "xl_andar_APROVADA"}[tipo]
+    G.animation_data.action = bpy.data.actions[nome]; SK.animation_data.action = bpy.data.actions[nome + "_skate"]
+    sc.frame_start, sc.frame_end = 0, (int(bpy.data.actions[nome].frame_range[1]) if tipo != "grind" else 60); sc.frame_set(0); bpy.context.view_layer.update()
+    _, F, N, L, c = eixos(SK.matrix_world)
+    rotulo = it if tipo != "grind" else it[0]
+    if tipo == "grind":
+        _, onde, atravessado, _ = it
+        p = {"trucks": c, "tras": c - F * 0.22, "frente": c + F * 0.22, "meio": c, "tail": c - F * 0.36}[onde]
+        d = (L if atravessado else F); d.z = 0; d.normalize(); _tm.dir = d
+        h = 0.45; desce = 0.058 if onde in ("meio", "tail") else 0.035
+        _tm.sobe = Vector((0, 0, h - desce - (c.z - TOPO * 0.5 - 0.0)))     # o chão das rodas vai para o trilho
+        trilho.hide_set(False); trilho.matrix_world = Matrix.Translation(Vector((p.x, p.y, h - 0.025))) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+    tx.data.body = f"{_tm.i + 1}/{len(ORDEM)}  {rotulo.replace('_', ' ').upper()}"
+    rv.view_location = Vector((c.x, c.y, 0.9)); rv.view_distance = 4.2
+    tx.location = Vector((c.x, c.y, 2.0)); tx.rotation_euler = rv.view_rotation.to_euler()
+
+
+def aplicar(f):
+    tipo, it = ORDEM[_tm.i]
+    if tipo == "ar":
+        gx, gy, gz, gw = GIROS[it]
+        u = 0.0 if f <= Q_POP else 1.0 if f >= Q_POUSO else min(1.0, max(0.0, (f - Q_POP - 0.5) / ((Q_POUSO - Q_POP) * 0.6)))
+        e = u * u * (3 - 2 * u)
+        M = SK.matrix_world.copy(); T, F, N, L, c = eixos(M)
+        if gw:
+            Rz = Matrix.Translation(c) @ Matrix.Rotation(math.radians(gw * e), 4, 'Z') @ Matrix.Translation(-c)
+            G.matrix_world = Rz @ G0; M = Rz @ M; T, F, N, L, c = eixos(M)
+        if gx or gy or gz:
+            R = Matrix.Rotation(math.radians(gy * e), 4, N) @ Matrix.Rotation(math.radians(gx * e), 4, F)
+            piv = c
+            if gz: piv = c - F * 0.22; R = Matrix.Rotation(math.radians(-gz * e), 4, L) @ R
+            desce = (0.17 if (gx or gz) else 0.04) * math.sin(math.pi * u)
+            M = Matrix.Translation(Vector((0, 0, -desce))) @ Matrix.Translation(piv) @ R @ Matrix.Translation(-piv) @ M
+        SK.matrix_world = M
+    elif tipo == "grind":
+        _tm.t += 1.0 / 30.0; s = (_tm.t * 1.6) % 3.0 - 1.5
+        off = Matrix.Translation(_tm.sobe + _tm.dir * s)
+        M = SK.matrix_world.copy()
+        if it[3]:                                                          # darkslide: shape de ponta-cabeça
+            T, F, N, L, c = eixos(M); M = Matrix.Translation(c) @ Matrix.Rotation(math.pi, 4, F) @ Matrix.Translation(-c) @ M
+            M = Matrix.Translation(Vector((0, 0, 0.07))) @ M
+        G.matrix_world = off @ G0; SK.matrix_world = off @ M
+    tx.location = (G.matrix_world @ G.pose.bones['Hips'].head) + Vector((0, 0, 1.0))
+
+
+def tick():
+    if _tm.acao != "__ver__": return None
+    f = sc.frame_current + 1
+    if f > sc.frame_end:
+        _tm.voltas += 1
+        if _tm.voltas >= 2: trocar(); return 1.0 / 30.0
+        f = sc.frame_start
+    sc.frame_set(f); bpy.context.view_layer.update(); aplicar(f)
+    for ar in w.screen.areas:
+        if ar.type in ('VIEW_3D', 'DOPESHEET_EDITOR', 'TIMELINE'): ar.tag_redraw()
+    return 1.0 / 30.0
+
+
+trocar(); _tm.tick = tick; bpy.app.timers.register(tick, first_interval=0.1, persistent=True)
+print("tocando", len(ORDEM), "manobras")

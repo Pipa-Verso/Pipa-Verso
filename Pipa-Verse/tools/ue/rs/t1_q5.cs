@@ -1,0 +1,5 @@
+using UnityEngine; using System.Linq; using System.Collections.Generic;
+public static class Script { public static string Run() { var g = GameObject.Find("ReeloCityBairros/MalhaViaria/Preenchimento_frestas"); var m = g.GetComponent<MeshFilter>().sharedMesh; var V = m.vertices; var M = g.transform.localToWorldMatrix; var mr = g.GetComponent<MeshRenderer>(); var c = new Dictionary<string, int>(); var ex = new Dictionary<string, string>();
+  for (int q = 0; q < m.subMeshCount; q++) { var t = m.GetTriangles(q); for (int i = 0; i < t.Length; i += 3) { var w = new[] { M.MultiplyPoint3x4(V[t[i]]), M.MultiplyPoint3x4(V[t[i + 1]]), M.MultiplyPoint3x4(V[t[i + 2]]) };
+    float dy = w.Max(p => p.y) - w.Min(p => p.y); if (dy < 0.3f) continue; var cc = (w[0] + w[1] + w[2]) / 3; if (cc.x > -200 && cc.x < 180 && cc.z > 190 && cc.z < 460) continue; var k = mr.sharedMaterials[q].name; c[k] = c.TryGetValue(k, out var n) ? n + 1 : 1; if (!ex.ContainsKey(k)) ex[k] = $"({cc.x:F1},{cc.y:F2},{cc.z:F1}) dy {dy:F2}"; } }
+  return string.Join("\n", c.OrderByDescending(x => x.Value).Select(x => x.Key + " " + x.Value + " ex " + ex[x.Key])); } }

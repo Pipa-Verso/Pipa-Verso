@@ -1,0 +1,1 @@
+return string.Join(" | ", System.Linq.Enumerable.Take(System.Linq.Enumerable.Select(System.Linq.Enumerable.Where(UnityEngine.Object.FindObjectsByType<UnityEngine.Transform>(UnityEngine.FindObjectsSortMode.None), t => t.name.ToLower().Contains("digo") || t.name.ToLower().Contains("quarto")), t => t.name + "@" + t.position.ToString("F0")), 30));

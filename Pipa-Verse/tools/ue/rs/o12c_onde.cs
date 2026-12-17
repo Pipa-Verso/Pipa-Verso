@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var j = PipaVerse.Jogador.Atual; return j == null ? "sem jogador" : $"jogador {j.transform.position:F1} cam {UnityEngine.Camera.main?.transform.position:F1}"; } }

@@ -1,0 +1,4 @@
+import bpy
+for f in (r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\Lojas\Lojas_Bike_Skate.blend", r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\Pistas\Pistas_Skate.blend"):
+    with bpy.data.libraries.load(f) as (src, dst):
+        print(f[-25:], "coleções:", src.collections)

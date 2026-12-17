@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var t = typeof(PipaVerse.Jogo).GetNestedType("TrabalhoPipa", System.Reflection.BindingFlags.NonPublic); return "assentar=" + (t?.GetField("assentar") != null) + " quadros cortar_papel=" + PipaVerse.PoseCalculadaGenies.Quadros("pose_t15_cortar_papel"); } }

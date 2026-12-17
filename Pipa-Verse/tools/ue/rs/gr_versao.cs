@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "TesteConfirmar=" + (typeof(PipaVerse.Demo.CriacaoGenies).GetMethod("TesteConfirmar") != null) + " TesteAvancar=" + (typeof(PipaVerse.Demo.Dialogo).GetMethod("TesteAvancar") != null); }

@@ -1,0 +1,1 @@
+using UnityEngine; public static class Script { public static string Run() { var t = GameObject.Find("ReeloCityBairros/MalhaViaria/Preenchimento_frestas"); if (t) Object.DestroyImmediate(t); Physics.SyncTransforms(); return "ok"; } }

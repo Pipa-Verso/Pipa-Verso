@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "Mergulho=" + (typeof(PipaVerse.Jogador).Assembly.GetType("PipaVerse.Mergulho") != null) + " asm=" + typeof(PipaVerse.Jogador).Assembly.GetName().Name; }

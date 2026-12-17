@@ -1,0 +1,1 @@
+using UnityEditor; public static class Script { public static string Run() { var t = System.Type.GetType("PipaVerse.Semaforos, Assembly-CSharp"); return $"compilando={EditorApplication.isCompiling} Semaforos={(t != null)}"; } }

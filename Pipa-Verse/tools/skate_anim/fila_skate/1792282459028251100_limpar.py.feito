@@ -1,0 +1,20 @@
+import bpy, sys
+tm = sys.modules.get("_skate_player")
+if tm and getattr(tm, "tick", None) and bpy.app.timers.is_registered(tm.tick): bpy.app.timers.unregister(tm.tick)
+if tm: tm.acao = "parado"
+sc = bpy.context.scene
+for nome in ("PF_Shop_ReeloBikes", "PF_Shop_ReeloSkate", "PISTA_SkateReelo", "GRIND"):
+    c = bpy.data.collections.get(nome)
+    if not c: continue
+    for o in list(c.all_objects): bpy.data.objects.remove(o, do_unlink=True)
+    for ch in list(c.children_recursive): bpy.data.collections.remove(ch)
+    bpy.data.collections.remove(c)
+for n in ("_Demo_Raiz", "_Demo_Trilho"):
+    o = bpy.data.objects.get(n)
+    if o: bpy.data.objects.remove(o, do_unlink=True)
+for o in (bpy.data.objects["Genies"], bpy.data.objects["Skate"]):
+    if o.parent is None: continue
+    mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+for _ in range(4): bpy.ops.outliner.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
+bpy.ops.wm.save_as_mainfile(filepath=r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\Animacoes\Blender\skate_genies.blend")
+print("salvo como skate_genies.blend |", len(bpy.data.objects), "objetos |", len([a for a in bpy.data.actions if a.name.startswith(('mn_','sk_trick'))]), "ações de manobra")

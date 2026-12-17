@@ -64,7 +64,44 @@ namespace PipaVerse.Web
             ("carro_", false, "TrafegoCidade.cs:700-713 (MeshCollider convexo criado em runtime nos carros parados)"),
             ("Skating_Board", false, "JogoSkate.cs:118-142, VitrinePrevia.cs:593-599 (divide o shape)"),
             ("sacola", false, "JogoCenasLoja.cs:937-938 (laços da rabiola)"),
+            // 01/12/2026 (bug 5 meio-fio sem lateral + toldos com espessura): corrigidos em runtime, leem vértices/triângulos
+            ("Calcadas", false, "CorrecaoCalcadas.cs (vira paredes e cria a saia do meio-fio em runtime)"),
+            ("Canteiros_centrais", false, "CorrecaoCalcadas.cs"),
+            ("Ilhas_rotatorias", false, "CorrecaoCalcadas.cs"),
+            ("Quadras_novas_lotes", false, "CorrecaoCalcadas.cs"),
+            ("Pracas_novas", false, "CorrecaoCalcadas.cs"),
+            ("Parques_trilhas", false, "CorrecaoCalcadas.cs"),
+            ("Parques_novos", false, "CorrecaoCalcadas.cs"),
+            ("Lotes_predios_removidos", false, "CorrecaoCalcadas.cs"),
+            ("Toldo_", false, "CorrecaoToldos.cs (engrossa a lona, abas e bainha em runtime)"),
+            ("Toldos", false, "CorrecaoToldos.cs"),
         };
+
+        /// <summary>01/12/2026: a malha (pelo nome do objeto ou da malha) é lida em runtime por CorrecaoCalcadas/CorrecaoToldos e
+        /// precisa continuar com Read/Write — usado também pelo recorte de pisos (WebSetoresCenas.RecortarPisos).</summary>
+        public static bool LidaPelaCorrecaoMalhas(string nomeObjeto, string nomeMalha)
+        {
+            foreach (var p in PipaVerse.Mundo.CorrecaoCalcadas.Prefixos)
+                if (nomeObjeto != null && nomeObjeto.StartsWith(p, System.StringComparison.Ordinal)) return true;
+            if (nomeObjeto != null && (nomeObjeto.StartsWith("Toldo_", System.StringComparison.Ordinal) || nomeObjeto.StartsWith("Toldos", System.StringComparison.Ordinal))) return true;
+            return nomeMalha != null && (nomeMalha.StartsWith("Toldo_lona", System.StringComparison.Ordinal) || nomeMalha.StartsWith("Toldos", System.StringComparison.Ordinal));
+        }
+
+        /// <summary>03/12/2026 (item 01, "fios que ainda podem virar pontinho de longe"): prefixos do material dos fios — a mesma regra do
+        /// FiosLod.EhFio (FiosLod.cs: <c>m.name.StartsWith("Cabo_") || m.name.StartsWith("CF_Fio")</c>). O FiosLod engrossa a malha do
+        /// fio em runtime (lê vertices/normals; só se <c>m.isReadable</c>); sem Read/Write o fio não engrossa e vira pontinho de longe.</summary>
+        public static readonly string[] PrefixosFio = { "Cabo_", "CF_Fio" };
+
+        /// <summary>03/12/2026 (item 01): o renderizador é de fio (algum material começa com <see cref="PrefixosFio"/>) e a malha dele
+        /// precisa continuar com Read/Write. Regra por material: cobre fios novos sem lista. Usado também pelo WebSetoresCenas.
+        /// Ex.: <c>if (WebMalhasLegiveis.EhRendererDeFio(mr)) ...</c></summary>
+        public static bool EhRendererDeFio(Renderer r)
+        {
+            if (r == null) return false;
+            foreach (var m in r.sharedMaterials)
+                if (m != null) foreach (var p in PrefixosFio) if (m.name.StartsWith(p, System.StringComparison.Ordinal)) return true;
+            return false;
+        }
 
         /// <summary>Componentes (nome do tipo) cujo objeto e filhos têm a malha lida em runtime.</summary>
         static readonly (string tipo, string motivo)[] Componentes =
@@ -275,6 +312,9 @@ namespace PipaVerse.Web
                         var mc = go.GetComponent<MeshCollider>(); if (mc != null && mc.sharedMesh != null) naCena.Add(mc.sharedMesh);
                         var sk = go.GetComponent<SkinnedMeshRenderer>();
                         if (sk != null) { naCena.Add(sk.sharedMesh); Guardar(fica, sk.sharedMesh, "SkinnedMeshRenderer na cena: BakeMesh/ossos (SemPenetracao.cs:102, ChuvaNoNpc.cs:354, PesNoChao.cs:159, AvatarJogador.cs:250)"); }
+                        // 03/12/2026 (item 01): malha de fio (material Cabo_*/CF_Fio*) fica legível — FiosLod.cs (Grossa: engrossa a <200 m)
+                        if (mf != null && mf.sharedMesh != null && EhRendererDeFio(go.GetComponent<MeshRenderer>()))
+                            Guardar(fica, mf.sharedMesh, "fio (material Cabo_/CF_Fio): FiosLod.cs Grossa (lê vértices/normais e engrossa o cabo a <200 m)");
                         foreach (var (n, exato, motivo) in Nomes)
                             if (exato ? nome == n : nome.StartsWith(n)) { GuardarArvore(fica, t, $"objeto \"{n}\": {motivo}"); break; }
                         foreach (var mb in go.GetComponents<MonoBehaviour>())

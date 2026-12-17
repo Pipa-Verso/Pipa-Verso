@@ -79,6 +79,8 @@ namespace PipaVerse.Web
                 {
                     var m = mf.sharedMesh;
                     if (m == null || !m.isReadable) continue;
+                    // 03/12/2026 (item 01): fio (material Cabo_/CF_Fio) fica com a malha legível — FiosLod engrossa em runtime
+                    if (WebMalhasLegiveis.EhRendererDeFio(mf.GetComponent<MeshRenderer>())) continue;
                     if (!copia.TryGetValue(m, out var c))
                     {
                         if (puladas.Contains(m)) continue;

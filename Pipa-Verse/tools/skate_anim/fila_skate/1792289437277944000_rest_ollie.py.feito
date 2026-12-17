@@ -1,0 +1,9 @@
+import bpy, sys
+tm = sys.modules.get("_skate_player")
+for nome in ("xl_ollie_APROVADA",):
+    for suf in ("", "_skate"):
+        a = bpy.data.actions.get(nome + suf); b = bpy.data.actions.get(nome + "_ANTES_PES" + suf)
+        print(nome + suf, "atual", bool(a), "| original guardado", bool(b))
+        if a and b:
+            a.name = nome + suf + "_estragado"; c = b.copy(); c.name = nome + suf; c.use_fake_user = True; bpy.data.actions.remove(a)
+bpy.ops.wm.save_mainfile(); print("ollie aprovado restaurado")

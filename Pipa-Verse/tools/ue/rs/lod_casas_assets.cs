@@ -1,0 +1,2 @@
+// 20/10/2026: apaga as malhas LOD1 que eu gerei para as casas novas (o LOD delas foi desfeito: elas já tinham LOD próprio)
+public static class Script { public static string Run() { int n = 0; foreach (var g in UnityEditor.AssetDatabase.FindAssets("", new[] { "Assets/PipaVerse/Cenario/CasasNovas/LOD" })) { UnityEditor.AssetDatabase.DeleteAsset(UnityEditor.AssetDatabase.GUIDToAssetPath(g)); n++; } UnityEditor.AssetDatabase.DeleteAsset("Assets/PipaVerse/Cenario/CasasNovas/LOD"); return "apagados " + n; } }

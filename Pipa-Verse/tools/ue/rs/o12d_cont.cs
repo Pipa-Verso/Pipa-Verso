@@ -1,0 +1,1 @@
+using UnityEngine; public static class Script { public static string Run() { var j = Object.FindFirstObjectByType<PipaVerse.Jogo>(); return "peq " + j.SombrasTiradasPequenos + " lod " + j.SombrasTiradasLod + " cenas " + j.SombrasCenasVarridas; } }

@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var t = PipaVerse.TrafegoCidade.Instancia; return $"carros={(t != null ? t.Motoristas.Count : -1)} jog={(PipaVerse.Jogador.Atual != null ? PipaVerse.Jogador.Atual.Posicao.ToString() : "null")} " + PipaVerse.Audio.SomVeiculos.Estado(); } }

@@ -32,7 +32,10 @@ namespace PipaVerse.Web
         }
 
         /// <summary>Chão onde se pisa (rua, calçada, terreno, margem do lago, colisão de face dupla): a colisão fica exata.</summary>
-        static readonly string[] Chao = { "MalhaViaria", "Chao", "Recortes", "Colisao_T14", "Calcada", "Terreno", "Rua_", "/Malhas/Quadra", "Escada", "Laje" };
+        // 01/12/2026 (bug 8, Pracinha da Vila): + Patamar/Praca_/Pracinha/_terra/Terraco/Morro_ (com _ para não pegar PlantasPraca/ nem terracota) — o chão dos patamares da Vila (Vila_Patamares_pedra)
+        // era simplificado e o colisor ia junto (linha "colisores de prédio trocados"): 4.461 triângulos, paredes sumidas, furos no topo
+        static readonly string[] Chao = { "MalhaViaria", "Chao", "Recortes", "Colisao_T14", "Calcada", "Terreno", "Rua_", "/Malhas/Quadra", "Escada", "Laje",
+                                          "Patamar", "Praca_", "Pracinha", "_terra", "Terraco", "Morro_" };
         static bool JaWeb(Mesh m) => AssetDatabase.GetAssetPath(m).StartsWith(Pasta);
         static bool EhChao(Mesh m) { var p = AssetDatabase.GetAssetPath(m) + "/" + m.name; return Chao.Any(p.Contains); }
         static readonly Dictionary<Mesh, List<MeshCollider>> usosColisor = new Dictionary<Mesh, List<MeshCollider>>();

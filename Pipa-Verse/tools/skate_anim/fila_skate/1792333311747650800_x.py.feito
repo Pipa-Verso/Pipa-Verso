@@ -1,0 +1,4 @@
+import bpy
+G=bpy.data.objects['Genies']
+print([b.name for b in G.data.bones if 'Leg' in b.name or 'Foot' in b.name or 'Toe' in b.name or 'Knee' in b.name])
+print([(o.name,len(o.data.vertices)) for o in bpy.data.objects if o.type=='MESH' and o.parent==G or (o.type=='MESH' and any(m.type=='ARMATURE' and m.object==G for m in o.modifiers))])

@@ -1,0 +1,9 @@
+import bpy
+G=bpy.data.objects['Genies']; P=G.pose.bones; B=G.data.bones; sc=bpy.context.scene
+for a in ['xl_andar_APROVADA','mn_manual']:
+    G.animation_data.action=bpy.data.actions[a]; sc.frame_set(10); bpy.context.view_layer.update()
+    for l in ('Left','Right'):
+        print(a,l,[tuple(round(x,3) for x in P[l+b].location) for b in ('UpLeg','Leg','Foot','ToeBase')],
+          'coxa',round((P[l+'Leg'].head-P[l+'UpLeg'].head).length,4),round((B[l+'Leg'].head_local-B[l+'UpLeg'].head_local).length,4),
+          'canela',round((P[l+'Foot'].head-P[l+'Leg'].head).length,4),round((B[l+'Foot'].head_local-B[l+'Leg'].head_local).length,4),
+          'scale',tuple(round(x,3) for x in P[l+'Leg'].scale))

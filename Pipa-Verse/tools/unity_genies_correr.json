@@ -1,0 +1,1 @@
+{"Title":"Ciclo de corrida em tempo real","Code":"using UnityEngine; using PipaVerse; internal class CommandScript : IRunCommand { public void Execute(ExecutionResult result) { var j=Object.FindFirstObjectByType<Jogador>(); j.congelado=true; j.poseFixa=\"correr\"; result.Log(\"Corrida em tempo real ativa para captura\"); } }"}

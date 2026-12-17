@@ -1,0 +1,7 @@
+import bpy
+n = 0
+for o in bpy.data.objects:
+    if o.name.startswith(("Collider", "Grind_")) or o.display_type == 'WIRE' or o.hide_render:
+        if o.name in ("Genies", "Skate", "_Nome_Anim"): continue
+        o.hide_set(True); o.hide_viewport = True; n += 1
+bpy.ops.wm.save_mainfile(); print("escondidos", n)

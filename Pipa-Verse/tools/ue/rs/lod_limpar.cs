@@ -1,0 +1,2 @@
+// 20/10/2026: apaga as malhas LOD1 antigas dos prédios (rodadas de teste) antes de gerar de novo
+public static class Script { public static string Run() { int n = 0; foreach (var g in UnityEditor.AssetDatabase.FindAssets("", new[] { "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/LOD" })) { UnityEditor.AssetDatabase.DeleteAsset(UnityEditor.AssetDatabase.GUIDToAssetPath(g)); n++; } return "apagados " + n; } }

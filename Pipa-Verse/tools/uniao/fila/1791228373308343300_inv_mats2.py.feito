@@ -1,0 +1,27 @@
+import bpy, collections
+mats=set()
+for o in bpy.data.objects:
+    if o.library or o.type!='MESH' or not o.visible_get(): continue
+    for m in o.data.materials:
+        if m: mats.add(m)
+mix=collections.Counter(); tc=collections.Counter()
+for m in mats:
+    if not m.use_nodes: continue
+    nt=m.node_tree
+    for n in nt.nodes:
+        if n.type=='MIX':
+            ins=[i.name+("*" if i.is_linked else "") for i in n.inputs if i.enabled]
+            mix[(n.data_type,n.blend_type,tuple(ins))]+=1
+        if n.type=='TEX_IMAGE':
+            src=n.inputs['Vector'].links[0].from_node if n.inputs['Vector'].links else None
+            if src and src.type=='MAPPING':
+                s2=src.inputs['Vector'].links[0] if src.inputs['Vector'].links else None
+                tc[("MAPPING", s2.from_node.type if s2 else None, s2.from_socket.name if s2 else None, n.projection)]+=1
+            else: tc[(src.type if src else None, n.inputs['Vector'].links[0].from_socket.name if src else None, n.projection)]+=1
+    if any(n.type=='MIX_SHADER' for n in nt.nodes): print("MIXSH", m.name, [n.type for n in nt.nodes])
+for k,v in mix.most_common(): print(v,k)
+for k,v in tc.most_common(): print(v,k)
+for n in ("ArvGLB_copa_floresta","ArvGLB_folhas_floresta"):
+    me=bpy.data.meshes.get(n); print(n, me and (len(me.vertices), len(me.polygons), [m.name for m in me.materials]))
+o=bpy.data.objects[ [x.name for x in bpy.data.collections['Arvores_morro'].objects][0] ]
+print(o.name, len(o.data.vertices), [m.name for m in o.data.materials], tuple(o.matrix_world.translation))

@@ -1,0 +1,119 @@
+import bpy; a = bpy.data.actions["sk_trick_kickflip"]; a["giro_ini"] = 4; a["giro_fim"] = 9
+ACOES_PES = ["mn_manual", "xl_ollie_APROVADA"]
+# 17/10/2026 — LEI DO EDUARDO: "os pés não estão encostando no shape, você não pode permitir isso". Em TODO quadro, pé que está
+# sobre o shape encosta nele (folga ≤ 1,5 mm na malha, sem entrar):
+#  • shape no chão (andar, manual, grind, pouso): o pé desce até o shape (IK, o pé mantém a rotação); se a perna não alcança,
+#    o quadril desce o que falta e os dois pés refazem o IK;
+#  • shape fora do chão (pop e voo do ollie e das manobras): o SHAPE vai até os pés — sobe na normal até encostar no pé mais
+#    baixo e inclina no eixo lateral (pivô no pé que já encostou) até encostar no outro; nos quadros em que o shape está girando
+#    no flip/shove-it (act['giro_ini']..['giro_fim']) ele fica livre.
+# Depois confere em todos os quadros: folga, pé dentro do shape, corpo×shape e biomecânica. A versão anterior de cada ação
+# fica como <acao>_ANTES_PES (e _ANTES_PES_skate).
+# Uso: ACOES_PES = [...] → exec
+import bpy, math
+from mathutils import Vector, Matrix, Quaternion
+exec(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/medir_pes.py", encoding="utf-8").read())
+OSSOS = [pb.name for pb in P if not pb.name.endswith('Bind')]
+Wi = W.inverted(); FOLGA_OK = 0.0015
+_pts = None
+
+
+def pontos_shape():
+    global _pts
+    if _pts is None:
+        Mi = SK.matrix_world.inverted()
+        _pts = [(Mi @ o.matrix_world) @ Vector(c) for o in SK.children_recursive if o.type == 'MESH' for c in o.bound_box]
+    return _pts
+
+
+def manter_pe(l, rot_pe):
+    m_ = P[l + 'Foot'].matrix.copy(); r_ = (Wi.to_3x3() @ rot_pe).to_4x4(); r_.translation = m_.translation; P[l + 'Foot'].matrix = r_; upd()
+
+
+def polo(l): return PH(l + 'Leg') + (PH(l + 'Leg') - (PH(l + 'UpLeg') + PH(l + 'Foot')) / 2) * 4
+
+
+def normal_shape(): return ((SK.matrix_world @ M0.inverted()).to_3x3() @ Vector((0, 0, 1))).normalized()
+
+
+def pe_ao_alvo(l, alvo):
+    rp = (W @ P[l + 'Foot'].matrix).to_3x3().normalized(); ik2(l + 'UpLeg', l + 'Leg', l + 'Foot', alvo, polo(l)); manter_pe(l, rp)
+
+
+def colar_no_chao():
+    """Shape no chão: os pés descem até o shape; o quadril desce se a perna não alcança."""
+    for _ in range(6):
+        fg = folga_pe(); nrm = normal_shape(); falta = {}
+        for l, g in fg.items():
+            if g is None or g <= FOLGA_OK: continue
+            l_ = l; alvo = PH(l_ + 'Foot') - nrm * (g - 0.0008)
+            pe_ao_alvo(l_, alvo)
+        fg2 = folga_pe()
+        resto = max([g for g in fg2.values() if g is not None] + [0.0])
+        if resto <= FOLGA_OK: return
+        # perna curta: quadril desce o que falta (pés presos onde estão)
+        presos = {l: (PH(l + 'Foot'), (W @ P[l + 'Foot'].matrix).to_3x3().normalized()) for l in ('Left', 'Right')}
+        mh = P['Hips'].matrix.copy(); mh.translation += Wi.to_3x3() @ (-UP * (resto + 0.001)); P['Hips'].matrix = mh; upd()
+        for l in ('Left', 'Right'):
+            ik2(l + 'UpLeg', l + 'Leg', l + 'Foot', presos[l][0], polo(l)); manter_pe(l, presos[l][1])
+
+
+def shape_aos_pes():
+    """Shape fora do chão: sobe até o pé mais baixo e inclina no eixo lateral até o outro pé."""
+    for _ in range(4):
+        fg = {l: g for l, g in folga_pe().items() if g is not None}
+        if not fg or max(fg.values()) <= FOLGA_OK: return
+        nrm = normal_shape(); g0 = min(fg.values())
+        if g0 > FOLGA_OK:
+            SK.matrix_world = Matrix.Translation(nrm * (g0 - 0.0008)) @ SK.matrix_world; upd(); continue
+        if len(fg) < 2: return
+        perto = min(fg, key=fg.get); longe = max(fg, key=fg.get)
+        T = SK.matrix_world @ M0.inverted(); F = (T.to_3x3() @ Vector((0, -1, 0))).normalized(); L = F.cross(nrm).normalized()
+        piv = PH(perto + 'Foot') - UP * ANK0[perto]; alvo = PH(longe + 'Foot') - UP * ANK0[longe]
+        dist = (alvo - piv).dot(F)
+        if abs(dist) < 0.05: return
+        ang = math.atan2(fg[longe] - 0.0008, abs(dist)) * (1 if dist > 0 else -1)
+        for sg in (1, -1):
+            antes = SK.matrix_world.copy()
+            SK.matrix_world = Matrix.Translation(piv) @ Quaternion(L, sg * ang).to_matrix().to_4x4() @ Matrix.Translation(-piv) @ antes; upd()
+            g2 = folga_pe().get(longe)
+            if g2 is not None and g2 < fg[longe]: break
+            SK.matrix_world = antes; upd()
+
+
+def no_chao():
+    z0 = min((SK.matrix_world @ p).z for p in pontos_shape())
+    return z0 <= CHAO + 0.006
+
+
+for nome in ACOES_PES:
+    a = bpy.data.actions.get(nome); b = bpy.data.actions.get(nome + "_skate")
+    if not a or not b: print(nome, "não existe"); continue
+    for x, suf in ((a, ""), (b, "_skate")):
+        nm = nome + "_ANTES_PES" + suf
+        if not bpy.data.actions.get(nm): c = x.copy(); c.name = nm; c.use_fake_user = True
+    G.animation_data.action = a; SK.animation_data.action = b; n = int(a.frame_range[1]) + 1
+    gi, gf = a.get('giro_ini', -1), a.get('giro_fim', -2)
+    ruins = []; fora_t = []; dentro = []; xsh = []
+    for f in range(n):
+        sc.frame_set(f); upd()
+        if gi <= f <= gf: pass                                            # shape girando no flip: livre
+        elif no_chao(): colar_no_chao()
+        else: shape_aos_pes()
+        for pb in P:
+            if pb.name.endswith('Bind'): continue
+            pb.keyframe_insert('location', frame=f); pb.keyframe_insert('rotation_quaternion', frame=f)
+        SK.keyframe_insert('location', frame=f); SK.keyframe_insert('rotation_quaternion', frame=f)
+    for f in range(n):                                                    # confere tudo de novo, já gravado
+        sc.frame_set(f); upd()
+        if not (gi <= f <= gf):
+            for l, g in folga_pe().items():
+                if g is not None and g > 0.003: ruins.append((f, l[0], round(g * 1000)))
+        pp = pe_no_shape(DECK, normal_shape(), -10.0)
+        if max(v[0] for v in pp.values()) > 0.0015: dentro.append((f, round(max(v[0] for v in pp.values()) * 1000)))
+        xs = corpo_x_obj(DECK)
+        if xs: xsh.append((f, xs))
+        fo = bio.fora(bio.medir())
+        if fo: fora_t.append((f, fo[:2]))
+    print(f"{nome}: {n} q | pé solto >3 mm: {len(ruins)} {ruins[:6]} | pé dentro do shape >1,5 mm: {len(dentro)} {dentro[:4]} | corpo×shape: {len(xsh)} | biomecânica fora: {len(fora_t)} {fora_t[:2]}")
+bpy.ops.wm.save_mainfile(filepath=bpy.data.filepath)

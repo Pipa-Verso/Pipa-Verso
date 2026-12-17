@@ -1,0 +1,1 @@
+return "compilando=" + UnityEditor.EditorApplication.isCompiling + " play=" + UnityEditor.EditorApplication.isPlaying + " clipe=" + PipaVerse.PoseCalculadaGenies.Quadros("pose_cmu_subir_escada_correr") + "/" + PipaVerse.PoseCalculadaGenies.Quadros("pose_cmu_descer_escada_correr");

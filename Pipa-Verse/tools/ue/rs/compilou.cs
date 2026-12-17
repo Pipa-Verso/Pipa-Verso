@@ -1,0 +1,1 @@
+using UnityEditor; public static class Script { public static string Run() => "falhou=" + EditorUtility.scriptCompilationFailed + " tipoTeste=" + (System.Type.GetType("PipaVerse.EditorTools.TesteRoupaArtForge, Assembly-CSharp-Editor") != null) + " cdn=" + (System.Type.GetType("PipaVerse.Avatares.GeniesCdnLocal, Assembly-CSharp") != null); }

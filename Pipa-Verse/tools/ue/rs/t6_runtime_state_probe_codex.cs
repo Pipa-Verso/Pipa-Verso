@@ -1,0 +1,3 @@
+﻿using System; using System.Reflection; using UnityEngine; using UnityEditor; using PipaVerse;
+public static class Script { public static string Run(){ var j=UnityEngine.Object.FindFirstObjectByType<Jogo>(); if(j==null)return "Jogo=null"; var p=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public; var pr=j.GetType().GetProperty("NoQuarto",p); var jog=UnityEngine.Object.FindFirstObjectByType<Jogador>(); var pip=(Pipa)j.GetType().GetField("pipa",p).GetValue(j); return $"scene={j.gameObject.scene.name} noQuarto={pr?.GetValue(j)} EmCena={Jogo.EmCena} mis={j.MundoLivrePerseguicao} dogs={j.MundoLivreParaCaes} player={(jog?jog.transform.position.ToString():"null")} pipa={(pip!=null?pip.state.ToString():"null")}"; } }
+

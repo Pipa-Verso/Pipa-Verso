@@ -1,0 +1,1 @@
+using UnityEngine; public static class Script { public static string Run() { var js = Object.FindObjectsByType<PipaVerse.Jogo>(FindObjectsInactive.Include, FindObjectsSortMode.None); var s = $"q{Time.frameCount} timeScale={Time.timeScale} jogos={js.Length}"; foreach (var j in js) s += $" | {j.name} cena={j.gameObject.scene.name} ativo={j.isActiveAndEnabled}"; return s; } }

@@ -1,0 +1,1 @@
+using UnityEngine; using System.Reflection; public static class Script { public static string Run() { var demo = Object.FindFirstObjectByType<PipaVerse.Jogo>(); demo.GetType().GetMethod("ContinuarExplorando", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public)?.Invoke(demo, null); return "ok ts " + Time.timeScale; } }

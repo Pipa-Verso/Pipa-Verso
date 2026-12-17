@@ -1,0 +1,12 @@
+ACOES_PES = []; ACOES_M = []
+exec(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/conferir_malha_pernas.py", encoding="utf-8").read())
+from collections import Counter
+for nome, f in (("xl_andar_APROVADA", 0), ("mn_crooked", 30), ("mn_5050", 30)):
+    G.animation_data.action = bpy.data.actions[nome]; sc.frame_set(f); upd(); vs = _malha()
+    rs = sorted(((vs[i]-vs[j]).length/l0, i, j) for i, j, l0 in _ARE)
+    alto = Counter(); baixo = Counter()
+    for r, i, j in rs:
+        if r > 1.3: alto[_DONO[i]] += 1
+        if r < 0.75: baixo[_DONO[i]] += 1
+    print(nome, f, "n", len(rs), "esticadas", sum(alto.values()), alto.most_common(5), "| amassadas", sum(baixo.values()), baixo.most_common(5))
+    print("   piores", [(round(r,2), _DONO[i], round(_ARE_L[(i,j)]*1000,2) if False else None) for r,i,j in rs[-4:]], [(round(r,2), _DONO[i]) for r,i,j in rs[:3]])

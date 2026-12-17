@@ -1,0 +1,388 @@
+Releasing render texture that is set as Camera.targetTexture!
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.Object:DestroyImmediate (UnityEngine.Object,bool)
+UnityEngine.Object:DestroyImmediate (UnityEngine.Object)
+Script:Foto (PipaVerse.UI.ConfigInstrucaoLoja,string,int) (at D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t1_foto_instrucao.cs:51)
+Script:Run () (at D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t1_foto_instrucao.cs:12)
+System.Reflection.RuntimeMethodInfo:Invoke (object,System.Reflection.BindingFlags,System.Reflection.Binder,object[],System.Globalization.CultureInfo)
+System.Reflection.MethodBase:Invoke (object,object[])
+Unity.Pipeline.Editor.Commands.Scripts.RunScriptCommand/<RunEphemeral>d__2:MoveNext () (at ./Library/PackageCache/com.unity.pipeline@ab05e9cd7f74/Editor/Commands/Scripts/RunScriptCommand.cs:219)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<Unity.Pipeline.Editor.Commands.Scripts.RunScriptResponse>:Start<Unity.Pipeline.Editor.Commands.Scripts.RunScriptCommand/<RunEphemeral>d__2> (Unity.Pipeline.Editor.Commands.Scripts.RunScriptCommand/<RunEphemeral>d__2&)
+Unity.Pipeline.Editor.Commands.Scripts.RunScriptCommand:RunEphemeral (string,string,Newtonsoft.Json.Linq.JArray,string[],string[],bool,bool,int,System.Diagnostics.Stopwatch)
+Unity.Pipeline.Editor.Commands.Scripts.RunScriptCommand/<RunScript>d__1:MoveNext () (at ./Library/PackageCache/com.unity.pipeline@ab05e9cd7f74/Editor/Commands/Scripts/RunScriptCommand.cs:77)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<Unity.Pipeline.Editor.Commands.Scripts.RunScriptResponse>:Start<Unity.Pipeline.Editor.Commands.Scripts.RunScriptCommand/<RunScript>d__1> (Unity.Pipeline.Editor.Commands.Scripts.RunScriptCommand/<RunScript>d__1&)
+Unity.Pipeline.Editor.Commands.Scripts.RunScriptCommand:RunScript (string,string,Newtonsoft.Json.Linq.JArray,string,string[],string[],bool,int,bool)
+System.Reflection.RuntimeMethodInfo:Invoke (object,System.Reflection.BindingFlags,System.Reflection.Binder,object[],System.Globalization.CultureInfo)
+System.Reflection.MethodBase:Invoke (object,object[])
+Unity.Pipeline.BasePipelineServer:ExecuteCommandDirect (Unity.Pipeline.Commands.CommandInfo,object[]) (at ./Library/PackageCache/com.unity.pipeline@ab05e9cd7f74/Runtime/Common/BasePipelineServer.cs:2634)
+Unity.Pipeline.BasePipelineServer/<>c__DisplayClass134_0:<ExecuteCommand>b__1 () (at ./Library/PackageCache/com.unity.pipeline@ab05e9cd7f74/Runtime/Common/BasePipelineServer.cs:2508)
+Unity.Pipeline.Threading.Dispatcher/WorkItem`1<object>:ExecuteCore () (at ./Library/PackageCache/com.unity.pipeline@ab05e9cd7f74/Runtime/Common/Dispatcher.cs:284)
+Unity.Pipeline.Threading.Dispatcher/WorkItem:Execute () (at ./Library/PackageCache/com.unity.pipeline@ab05e9cd7f74/Runtime/Common/Dispatcher.cs:229)
+Unity.Pipeline.Threading.Dispatcher:ProcessWorkQueue (int) (at ./Library/PackageCache/com.unity.pipeline@ab05e9cd7f74/Runtime/Common/Dispatcher.cs:195)
+Unity.Pipeline.Threading.Dispatcher:ProcessWorkQueue () (at ./Library/PackageCache/com.unity.pipeline@ab05e9cd7f74/Runtime/Common/Dispatcher.cs:210)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+[D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t1_foto_instrucao.cs line 51]
+
+[ScriptCompilation] Requested script compilation because: Assetdatabase observed changes in script compilation related files
+AssetDatabase: script compilation time: 0.001341s
+Start importing Assets/PipaVerse/Resources/ajustes_corte_linha.json using Guid(2cd3d8b459ac20b4bb7446531e8fca5d) (TextScriptImporter) -> (artifact id: '086111c7b5c7d65421313ca98bc842ce') in 0.0200142 seconds
+Refreshing native plugins compatible for Editor in 30.83 ms, found 8 plugins.
+Preloading 2 native plugins for Editor in 0.19 ms.
+Asset Pipeline Refresh (id=c27298b565a109e408f5e9eb22d2239e): Total: 0.617 seconds - Initiated by RefreshV2(NoUpdateAssetOptions)
+	Summary:
+		Imports: total=1 (actual=1, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=204 ms
+		Asset DB Callback time: managed=10 ms, native=400 ms
+		Scripting: domain reloads=0, domain reload time=0 ms, compile time=1 ms, other=0 ms
+		Project Asset Count: scripts=4822, non-scripts=24897
+		Asset File Changes: new=0, changed=5, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokeCustomDependenciesCallbacks: 0.001ms
+	InvokePackagesCallback: 0.001ms
+	ApplyChangesToAssetFolders: 0.335ms
+	Scan: 17.094ms
+	OnSourceAssetsModified: 0.142ms
+	CategorizeAssetsWithTransientArtifact: 0.113ms
+	ProcessAssetsWithTransientArtifactChanges: 1.540ms
+	CategorizeAssets: 88.771ms
+	ImportOutOfDateAssets: 59.003ms (1.330ms without children)
+		ImportManagerImport: 32.702ms (6.095ms without children)
+			ImportInProcess: 26.558ms
+			UpdateCategorizedAssets: 0.049ms
+		CompileScripts: 1.400ms
+		ReloadNativeAssets: 10.907ms
+		UnloadImportedAssets: 0.290ms
+		ReloadImportedAssets: 0.000ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 8.253ms
+		InitializingProgressBar: 0.015ms
+		PostProcessAllAssetNotificationsAddChangedAssets: 0.003ms
+		OnDemandSchedulerStart: 4.103ms
+	PostProcessAllAssets: 17.016ms
+	Hotreload: 394.185ms
+	GatherAllCurrentPrimaryArtifactRevisions: 4.005ms
+	UnloadStreamsBegin: 0.060ms
+	PersistCurrentRevisions: 1.551ms
+	UnloadStreamsEnd: 0.010ms
+	Untracked: 33.237ms
+
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/2 POST http://ilpp/UnityILPP.PostProcessing/Ping application/grpc -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'gRPC - /UnityILPP.PostProcessing/Ping'
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'gRPC - /UnityILPP.PostProcessing/Ping'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/2 POST http://ilpp/UnityILPP.PostProcessing/Ping application/grpc - - 200 - application/grpc 2.3532ms
+Starting: C:\Program Files\Unity\Hub\Editor\6000.3.25f1\Editor\Data\Tools\BuildPipeline\bee_backend.exe --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
+WorkingDir: D:/Pipa Verse/Pipa-Verse/PipaVerse-Unity63
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/2 POST http://ilpp/UnityILPP.PostProcessing/ConfigurePostProcessors application/grpc -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'gRPC - /UnityILPP.PostProcessing/ConfigurePostProcessors'
+info: Unity.ILPP.Runner.PostProcessingAssemblyLoadContext[0]
+      Current configuration matches the requested one, skipping
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'gRPC - /UnityILPP.PostProcessing/ConfigurePostProcessors'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/2 POST http://ilpp/UnityILPP.PostProcessing/ConfigurePostProcessors application/grpc - - 200 - application/grpc 1.0431ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/2 POST http://ilpp/UnityILPP.PostProcessing/PostProcessAssembly application/grpc -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'gRPC - /UnityILPP.PostProcessing/PostProcessAssembly'
+info: Unity.ILPP.Runner.PostProcessingPipeline[0]
+      Processing assembly Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.dll, with 140 defines and 459 references
+info: Unity.ILPP.Runner.PostProcessingPipeline[0]
+      processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Pipeline.CodeGen.CodeReloadInPlaceILPostProcessor, VContainer.Editor.CodeGen.VContainerILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+info: Unity.ILPP.Runner.PostProcessingPipeline[0]
+      running Unity.Jobs.CodeGen.JobsILPostProcessor
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/2 POST http://ilpp/UnityILPP.PostProcessing/PostProcessAssembly application/grpc -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'gRPC - /UnityILPP.PostProcessing/PostProcessAssembly'
+info: Unity.ILPP.Runner.PostProcessingPipeline[0]
+      Processing assembly Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp-Editor.dll, with 141 defines and 481 references
+info: Unity.ILPP.Runner.PostProcessingPipeline[0]
+      processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Pipeline.CodeGen.CodeReloadInPlaceILPostProcessor, VContainer.Editor.CodeGen.VContainerILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+info: Unity.ILPP.Runner.PostProcessingPipeline[0]
+      running Unity.Jobs.CodeGen.JobsILPostProcessor
+info: Unity.ILPP.Runner.PostProcessingPipeline[0]
+      running Unity.Pipeline.CodeGen.CodeReloadInPlaceILPostProcessor
+info: Unity.ILPP.Runner.PostProcessingPipeline[0]
+      running VContainer.Editor.CodeGen.VContainerILPostProcessor
+info: Unity.ILPP.Runner.PostProcessingPipeline[0]
+      running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'gRPC - /UnityILPP.PostProcessing/PostProcessAssembly'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/2 POST http://ilpp/UnityILPP.PostProcessing/PostProcessAssembly application/grpc - - 200 - application/grpc 458.9876ms
+info: Unity.ILPP.Runner.PostProcessingPipeline[0]
+      running Unity.Pipeline.CodeGen.CodeReloadInPlaceILPostProcessor
+info: Unity.ILPP.Runner.PostProcessingPipeline[0]
+      running VContainer.Editor.CodeGen.VContainerILPostProcessor
+info: Unity.ILPP.Runner.PostProcessingPipeline[0]
+      running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'gRPC - /UnityILPP.PostProcessing/PostProcessAssembly'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/2 POST http://ilpp/UnityILPP.PostProcessing/PostProcessAssembly application/grpc - - 200 - application/grpc 4566.3560ms
+ExitCode: 0 Duration: 10s
+[2102/2846  0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+[2838/2846  4s] Csc Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.dll (+2 others)
+Assets\PipaVerse\Scripts\Mundo\ColisorSetor.cs(21,22): warning CS0108: 'ColisorSetor.camera' hides inherited member 'Component.camera'. Use the new keyword if hiding was intended.
+
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\Bloom.cs(186,25): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\Bloom.cs(320,13): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\Bloom.cs(330,13): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\Bloom.cs(351,17): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\Tonemapping.cs(237,13): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+
+Assets\PipaVerse\Scripts\Jogo.cs(137,17): warning CS0162: Unreachable code detected
+
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\MotionBlur.cs(49,17): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\MotionBlur.cs(64,13): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\DepthOfField.cs(136,17): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\DepthOfField.cs(142,5): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+
+Assets\PipaVerse\Scripts\RevisaoVisual.cs(42,24): warning CS0162: Unreachable code detected
+
+Assets\PipaVerse\Scripts\Demo\CriacaoGenies.cs(1261,35): warning CS0618: 'Light.GetLights(LightType, int)' is obsolete: 'Light.GetLights has been deprecated, use FindObjectsOfType in combination with light.cullingmask/light.type'
+
+Assets\PipaVerse\Scripts\Mundo\PovoarCidade.cs(71,33): warning CS0219: The variable 'nd' is assigned but its value is never used
+
+Assets\PipaVerse\Scripts\Trafego\TrafegoCidade.cs(819,37): warning CS0162: Unreachable code detected
+
+Assets\PipaVerse\Scripts\Trafego\TrafegoCidade.cs(910,45): warning CS0162: Unreachable code detected
+
+Assets\PipaVerse\Scripts\Mundo\CensoRender.cs(157,98): warning CS0618: 'Physics.autoSyncTransforms' is obsolete: 'Physics.autoSyncTransforms has been deprecated please use Physics.SyncTransforms instead to manually sync physics transforms when required.'
+
+Assets\PipaVerse\Scripts\JogoDemo.cs(63,13): warning CS0162: Unreachable code detected
+
+Assets\PipaVerse\Scripts\Mundo\VidaNpc.cs(45,58): warning CS0414: The field 'VidaNpc.emEncontro' is assigned but its value is never used
+
+Assets\PipaVerse\Scripts\Jogador.cs(386,52): warning CS0414: The field 'Jogador.saidaT' is assigned but its value is never used
+
+Assets\PipaVerse\Scripts\Avatar\AvatarJogador.cs(280,14): warning CS0414: The field 'AvatarJogador.brilhoOlhos' is assigned but its value is never used
+
+Assets\PipaVerse\Scripts\Basquete\AtletaBasquete.cs(56,31): warning CS0414: The field 'Atleta.pegarEm' is assigned but its value is never used
+
+Assets\PipaVerse\Scripts\Skate.cs(270,55): warning CS0414: The field 'Skate.tRemada' is assigned but its value is never used
+
+Assets\PipaVerse\Scripts\Pedalar.cs(110,51): warning CS0414: The field 'Pedalar.hPulo' is assigned but its value is never used
+
+Assets\PipaVerse\Scripts\Jogador.cs(359,14): warning CS0414: The field 'Jogador.viraPendente' is assigned but its value is never used
+
+Assets\PipaVerse\Scripts\JogoDemo.cs(376,30): warning CS0414: The field 'Jogo.fpsQuadros' is assigned but its value is never used
+
+Assets\PipaVerse\Scripts\JogoDemo.cs(376,15): warning CS0414: The field 'Jogo.fpsJanela' is assigned but its value is never used
+[2839/2846  0s] Csc Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp-Editor.dll (+2 others)
+Assets\PipaVerse\Editor\ArtForgeNpcs.cs(76,13): warning CS4014: Because this call is not awaited, execution of the current method continues before the call is completed. Consider applying the 'await' operator to the result of the call.
+
+Assets\PipaVerse\Editor\ConstruirInteriores.cs(188,47): warning CS0219: The variable 'h' is assigned but its value is never used
+
+Assets\PipaVerse\Editor\ConstruirInteriores.cs(231,47): warning CS0219: The variable 'h' is assigned but its value is never used
+
+Assets\PipaVerse\Editor\ConstruirInteriores.cs(272,47): warning CS0219: The variable 'h' is assigned but its value is never used
+[2840/2846  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Assembly-CSharp-Editor.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp-Editor.dll, with 141 defines and 481 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Pipeline.CodeGen.CodeReloadInPlaceILPostProcessor, VContainer.Editor.CodeGen.VContainerILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Pipeline.CodeGen.CodeReloadInPlaceILPostProcessor
+
+running VContainer.Editor.CodeGen.VContainerILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[2841/2846  0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.pdb
+[2842/2846  0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.dll
+[2843/2846  4s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Assembly-CSharp.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.dll, with 140 defines and 459 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Pipeline.CodeGen.CodeReloadInPlaceILPostProcessor, VContainer.Editor.CodeGen.VContainerILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Pipeline.CodeGen.CodeReloadInPlaceILPostProcessor
+
+running VContainer.Editor.CodeGen.VContainerILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[2844/2846  0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp.pdb
+[2845/2846  0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp.dll
+*** Tundra build success (10.38 seconds), 9 items updated, 2846 evaluated
+Total cache size 267716059
+Total cache size after purge 267716059, took 00:00:00.7676937
+Assets\PipaVerse\Scripts\Mundo\ColisorSetor.cs(21,22): warning CS0108: 'ColisorSetor.camera' hides inherited member 'Component.camera'. Use the new keyword if hiding was intended.
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\Bloom.cs(186,25): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\Bloom.cs(320,13): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\Bloom.cs(330,13): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\Bloom.cs(351,17): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\Tonemapping.cs(237,13): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+Assets\PipaVerse\Scripts\Jogo.cs(137,17): warning CS0162: Unreachable code detected
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\MotionBlur.cs(49,17): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\MotionBlur.cs(64,13): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\DepthOfField.cs(136,17): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+Assets\#NVJOB Boids\Example Scenes\Standard Assets\Effects\ImageEffects\Scripts\DepthOfField.cs(142,5): warning CS0618: 'RenderTexture.MarkRestoreExpected()' is obsolete: 'This function has no effect.'
+Assets\PipaVerse\Scripts\RevisaoVisual.cs(42,24): warning CS0162: Unreachable code detected
+Assets\PipaVerse\Scripts\Demo\CriacaoGenies.cs(1261,35): warning CS0618: 'Light.GetLights(LightType, int)' is obsolete: 'Light.GetLights has been deprecated, use FindObjectsOfType in combination with light.cullingmask/light.type'
+Assets\PipaVerse\Scripts\Mundo\PovoarCidade.cs(71,33): warning CS0219: The variable 'nd' is assigned but its value is never used
+Assets\PipaVerse\Scripts\Trafego\TrafegoCidade.cs(819,37): warning CS0162: Unreachable code detected
+Assets\PipaVerse\Scripts\Trafego\TrafegoCidade.cs(910,45): warning CS0162: Unreachable code detected
+Assets\PipaVerse\Scripts\Mundo\CensoRender.cs(157,98): warning CS0618: 'Physics.autoSyncTransforms' is obsolete: 'Physics.autoSyncTransforms has been deprecated please use Physics.SyncTransforms instead to manually sync physics transforms when required.'
+Assets\PipaVerse\Scripts\JogoDemo.cs(63,13): warning CS0162: Unreachable code detected
+Assets\PipaVerse\Scripts\Mundo\VidaNpc.cs(45,58): warning CS0414: The field 'VidaNpc.emEncontro' is assigned but its value is never used
+Assets\PipaVerse\Scripts\Jogador.cs(386,52): warning CS0414: The field 'Jogador.saidaT' is assigned but its value is never used
+Assets\PipaVerse\Scripts\Avatar\AvatarJogador.cs(280,14): warning CS0414: The field 'AvatarJogador.brilhoOlhos' is assigned but its value is never used
+Assets\PipaVerse\Scripts\Basquete\AtletaBasquete.cs(56,31): warning CS0414: The field 'Atleta.pegarEm' is assigned but its value is never used
+Assets\PipaVerse\Scripts\Skate.cs(270,55): warning CS0414: The field 'Skate.tRemada' is assigned but its value is never used
+Assets\PipaVerse\Scripts\Pedalar.cs(110,51): warning CS0414: The field 'Pedalar.hPulo' is assigned but its value is never used
+Assets\PipaVerse\Scripts\Jogador.cs(359,14): warning CS0414: The field 'Jogador.viraPendente' is assigned but its value is never used
+Assets\PipaVerse\Scripts\JogoDemo.cs(376,30): warning CS0414: The field 'Jogo.fpsQuadros' is assigned but its value is never used
+Assets\PipaVerse\Scripts\JogoDemo.cs(376,15): warning CS0414: The field 'Jogo.fpsJanela' is assigned but its value is never used
+Assets\PipaVerse\Editor\ArtForgeNpcs.cs(76,13): warning CS4014: Because this call is not awaited, execution of the current method continues before the call is completed. Consider applying the 'await' operator to the result of the call.
+Assets\PipaVerse\Editor\ConstruirInteriores.cs(188,47): warning CS0219: The variable 'h' is assigned but its value is never used
+Assets\PipaVerse\Editor\ConstruirInteriores.cs(231,47): warning CS0219: The variable 'h' is assigned but its value is never used
+Assets\PipaVerse\Editor\ConstruirInteriores.cs(272,47): warning CS0219: The variable 'h' is assigned but its value is never used
+Reloading assemblies after finishing script compilation.
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+Symbol file LoadedFromMemory is not a mono symbol file
+- Loaded All Assemblies, in  4.704 seconds
+Refreshing native plugins compatible for Editor in 28.13 ms, found 8 plugins.
+Missing types referenced from component UniversalRenderPipelineGlobalSettings on game object UniversalRenderPipelineGlobalSettings:
+	UnityEngine.PathTracing.Core.WorldRenderPipelineResources, Unity.PathTracing.Runtime (1 object)
+	UnityEngine.Rendering.MipGenRenderPipelineRuntimeResources, Unity.RenderPipelines.Universal.Runtime (1 object)
+	UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusionBlueNoiseResources, Unity.RenderPipelines.Universal.Runtime (1 object)
+	UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusionCoreResources, Unity.RenderPipelines.Universal.Runtime (1 object)
+	UnityEngine.Rendering.Universal.ScreenSpaceReflectionPersistentResources, Unity.RenderPipelines.Universal.Runtime (1 object)
+	UnityEngine.Rendering.Universal.UniversalRenderPipelineFilmGrainResources, Unity.RenderPipelines.Universal.Runtime (1 object)
+Native extension for iOS target not found
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+Assembly reference Packages/com.unity.cinemachine/Editor/Samples/ExposeHDRPInternals/HDRP-Editor-ref.asmref has no target assembly definition
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+Start HTTP server: port:7800
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+[Licensing::Client] Successfully resolved entitlement details
+Mono: successfully reloaded assembly
+- Finished resetting the current domain, in  9.953 seconds
+Domain Reload Profiling: 14668ms
+	BeginReloadAssembly (3066ms)
+		ExecutionOrderSort (1ms)
+		DisableScriptedObjects (511ms)
+		BackupInstance (0ms)
+		ReleaseScriptingObjects (19ms)
+		CreateAndSetChildDomain (1489ms)
+	RebuildCommonClasses (96ms)
+	RebuildNativeTypeToScriptingClass (28ms)
+	initialDomainReloadingComplete (126ms)
+	LoadAllAssembliesAndSetupDomain (1397ms)
+		LoadAssemblies (462ms)
+		RebuildTransferFunctionScriptingTraits (0ms)
+		AnalyzeDomain (1139ms)
+			TypeCache.Refresh (67ms)
+				TypeCache.ScanAssembly (35ms)
+			BuildScriptInfoCaches (1017ms)
+			ResolveRequiredComponents (45ms)
+	FinalizeReload (9954ms)
+		ReleaseScriptCaches (0ms)
+		RebuildScriptCaches (0ms)
+		SetupLoadedEditorAssemblies (6215ms)
+			LogAssemblyErrors (0ms)
+			InitializePlatformSupportModulesInManaged (128ms)
+			SetLoadedEditorAssemblies (12ms)
+			BeforeProcessingInitializeOnLoad (1053ms)
+			ProcessInitializeOnLoadAttributes (3695ms)
+			ProcessInitializeOnLoadMethodAttributes (1310ms)
+			AfterProcessingInitializeOnLoad (14ms)
+			EditorAssembliesLoaded (2ms)
+		ExecutionOrderSort2 (0ms)
+		AwakeInstancesAfterBackupRestoration (1925ms)
+Asset Pipeline Refresh (id=f1c8f981d3f0dda4bbc15381e8ff090b): Total: 16.575 seconds - Initiated by StopAssetImportingV2(ForceSynchronousImport | ForceDomainReload)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=10931 ms
+		Asset DB Callback time: managed=861 ms, native=0 ms
+		Scripting: domain reloads=1, domain reload time=4779 ms, compile time=2 ms, other=0 ms
+		Project Asset Count: scripts=4822, non-scripts=24897
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokeCustomDependenciesCallbacks: 0.002ms
+	InvokePackagesCallback: 6.500ms
+	ApplyChangesToAssetFolders: 1.036ms
+	Scan: 0.003ms
+	OnSourceAssetsModified: 0.003ms
+	CategorizeAssetsWithTransientArtifact: 0.010ms
+	ProcessAssetsWithTransientArtifactChanges: 28.401ms
+	CategorizeAssets: 683.749ms
+	ImportOutOfDateAssets: 10038.478ms (9992.637ms without children)
+		CompileScripts: 2.471ms
+		CollectScriptTypesHashes: 9.865ms
+		ReloadNativeAssets: 10.821ms
+		UnloadImportedAssets: 0.007ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 13.098ms
+		InitializingProgressBar: 0.001ms
+		PostProcessAllAssetNotificationsAddChangedAssets: 0.002ms
+		OnDemandSchedulerStart: 9.575ms
+	PostProcessAllAssets: 861.223ms
+	GatherAllCurrentPrimaryArtifactRevisions: 1.842ms
+	UnloadStreamsBegin: 0.035ms
+	PersistCurrentRevisions: 1.146ms
+	UnloadStreamsEnd: 0.002ms
+	GenerateScriptTypeHashes: 16.025ms
+	Untracked: 4952.474ms
+
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully resolved entitlement details
+Ran out of Graphics Ring Buffer space. Consider using the -gfx-ring-buffer-size command line option to increase the size.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.Rendering.ScriptableRenderContext:Submit ()
+UnityEngine.Rendering.Universal.UniversalRenderPipeline:RenderSingleCamera (UnityEngine.Rendering.ScriptableRenderContext,UnityEngine.Rendering.Universal.UniversalCameraData) (at ./Library/PackageCache/com.unity.render-pipelines.universal@a0dd9d2bd983/Runtime/UniversalRenderPipeline.cs:921)
+UnityEngine.Rendering.Universal.UniversalRenderPipeline:RenderCameraStack (UnityEngine.Rendering.ScriptableRenderContext,UnityEngine.Camera,bool) (at ./Library/PackageCache/com.unity.render-pipelines.universal@a0dd9d2bd983/Runtime/UniversalRenderPipeline.cs:1124)
+UnityEngine.Rendering.Universal.UniversalRenderPipeline:Render (UnityEngine.Rendering.ScriptableRenderContext,System.Collections.Generic.List`1<UnityEngine.Camera>) (at ./Library/PackageCache/com.unity.render-pipelines.universal@a0dd9d2bd983/Runtime/UniversalRenderPipeline.cs:499)
+UnityEngine.Rendering.RenderPipeline:InternalRender (UnityEngine.Rendering.ScriptableRenderContext,System.Collections.Generic.List`1<UnityEngine.Camera>)
+UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal (UnityEngine.Rendering.RenderPipelineAsset,intptr,UnityEngine.Object,Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle)
+UnityEditor.EditorGUIUtility:RenderPlayModeViewCamerasInternal (UnityEngine.RenderTexture,int,UnityEngine.Vector2,bool,bool)
+UnityEditor.PlayModeView:RenderView (UnityEngine.Vector2,bool)
+UnityEditor.GameView:OnGUI ()
+UnityEditor.HostView:InvokeOnGUI (UnityEngine.Rect)
+UnityEditor.DockArea:DrawView (UnityEngine.Rect)
+UnityEditor.DockArea:OldOnGUI ()
+UnityEngine.UIElements.IMGUIContainer:DoOnGUI (UnityEngine.Event,UnityEngine.Matrix4x4,UnityEngine.Rect,bool,UnityEngine.Rect,System.Action,bool)
+UnityEngine.UIElements.IMGUIContainer:HandleIMGUIEvent (UnityEngine.Event,UnityEngine.Matrix4x4,UnityEngine.Rect,System.Action,bool)
+UnityEngine.UIElements.IMGUIContainer:DoIMGUIRepaint ()
+UnityEngine.UIElements.UIR.RenderChainCommand:ExecuteNonDrawMesh (UnityEngine.UIElements.UIR.DrawParams,single,System.Exception&)
+UnityEngine.UIElements.UIR.UIRenderDevice:EvaluateChain (UnityEngine.UIElements.UIR.RenderChainCommand,UnityEngine.Material,UnityEngine.Texture,UnityEngine.Texture,System.Nullable`1<UnityEngine.Rect>,UnityEngine.Vector2,single,bool,UnityEngine.UIElements.TextureSlotCount,bool,System.Exception&)
+UnityEngine.UIElements.UIR.RenderTreeManager:RenderSingleTree (UnityEngine.UIElements.UIR.RenderTree,UnityEngine.RenderTexture,UnityEngine.RectInt,UnityEngine.Rect)
+UnityEngine.UIElements.UIR.RenderTreeManager:RenderRootTree ()
+UnityEngine.UIElements.UIRRepaintUpdater:Render ()
+UnityEngine.UIElements.BaseVisualElementPanel:Render ()
+UnityEngine.UIElements.Panel:Render ()
+UnityEngine.UIElements.UIElementsUtility:DoDispatch (UnityEngine.UIElements.BaseVisualElementPanel)
+UnityEngine.UIElements.UIElementsUtility:UnityEngine.UIElements.IUIElementsUtility.ProcessEvent (int,intptr,bool&)
+UnityEngine.UIElements.UIEventRegistration:ProcessEvent (int,intptr)
+UnityEngine.UIElements.UIEventRegistration/<>c:<.cctor>b__1_2 (int,intptr)
+UnityEngine.GUIUtility:ProcessEvent (int,intptr,bool&)
+
+[./Library/PackageCache/com.unity.render-pipelines.universal@a0dd9d2bd983/Runtime/UniversalRenderPipeline.cs line 921]
+
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully resolved entitlement details

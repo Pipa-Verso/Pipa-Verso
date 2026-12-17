@@ -1,0 +1,3 @@
+using UnityEngine; using System.Reflection;
+public static class Script { const string ARG="@ARG@"; public static string Run(){ var F=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public; var j=Object.FindFirstObjectByType<PipaVerse.Jogo>(); var jog=(PipaVerse.Jogador)typeof(PipaVerse.Jogo).GetField("jogador",F).GetValue(j);
+ var v=ARG.Split(','); var p=new Vector3(float.Parse(v[0],System.Globalization.CultureInfo.InvariantCulture),80f,float.Parse(v[1],System.Globalization.CultureInfo.InvariantCulture)); if(Physics.Raycast(p,Vector3.down,out var h,120f)) p=h.point+Vector3.up*0.1f; jog.Teleportar(p); return "tp "+p; } }

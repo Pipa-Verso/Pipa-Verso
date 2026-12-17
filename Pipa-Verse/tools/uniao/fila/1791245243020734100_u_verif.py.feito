@@ -1,0 +1,25 @@
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+col = bpy.data.collections["Bairro_LajeNova"]
+ob = lambda n: next(o for o in col.all_objects if o.name.split(".")[0] == n)
+dg = bpy.context.evaluated_depsgraph_get(); a = ob("Asfalto"); t = BVHTree.FromObject(a, dg, deform=False); mi = a.matrix_world.inverted(); mw = a.matrix_world
+s = ob("Sinalizacao"); hs = []
+for v in s.data.vertices:
+    p = s.matrix_world @ v.co
+    h = t.ray_cast(mi @ (p + Vector((0, 0, 0.5))), (mi.to_3x3() @ Vector((0, 0, -1))).normalized(), 2.0)
+    if h[0] is not None: hs.append(p.z - (mw @ h[0]).z)
+hs.sort(); print("sinalização na união: %d pts, altura min %.3f max %.3f" % (len(hs), hs[0], hs[-1]))
+# degrau na bifurcação (coordenadas locais da Laje Nova + Empty)
+e = bpy.data.objects["Bairro_LajeNova"].matrix_world
+def z(x, y):
+    q = e @ Vector((x, y, 0)); h = t.ray_cast(mi @ Vector((q.x, q.y, 300)), (mi.to_3x3() @ Vector((0, 0, -1))).normalized(), 400)
+    return (mw @ h[0]).z if h[0] is not None else None
+pior = 0
+for xi in range(0, 90):
+    for yi in range(0, 40):
+        x, y = 15 + xi * 0.4, 30 + yi * 0.3
+        a1, a2, a3 = z(x, y), z(x + 0.3, y), z(x, y + 0.3)
+        for b in (a2, a3):
+            if a1 is not None and b is not None and abs(a1 - b) < 3: pior = max(pior, abs(a1 - b))
+print("maior diferença entre vizinhos (0,3 m) no asfalto da bifurcação/rampa: %.3f m" % pior)

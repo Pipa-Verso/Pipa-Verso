@@ -1,0 +1,1 @@
+return "pedido=" + (typeof(PipaVerse.Demo.TelaAbertura).GetMethod("TomarPedido") != null) + " mostrado=" + (typeof(PipaVerse.Demo.TelaCarregando).GetProperty("Mostrado") != null) + " cena=" + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name + " suja=" + UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty;

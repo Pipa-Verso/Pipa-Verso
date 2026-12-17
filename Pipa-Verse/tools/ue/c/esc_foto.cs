@@ -1,0 +1,11 @@
+var j = UnityEngine.Object.FindFirstObjectByType<PipaVerse.Jogador>();
+var go = new UnityEngine.GameObject("cam_t"); var cam = go.AddComponent<UnityEngine.Camera>(); cam.fieldOfView = 40;
+var rt = new UnityEngine.RenderTexture(700, 800, 24); cam.targetTexture = rt; var tex = new UnityEngine.Texture2D(700, 800, UnityEngine.TextureFormat.RGB24, false);
+var c = j.transform.position + UnityEngine.Vector3.up * 0.7f;
+go.transform.position = c + new UnityEngine.Vector3(3.2f, 0.6f, 0.3f); go.transform.LookAt(c);
+cam.Render(); UnityEngine.RenderTexture.active = rt; tex.ReadPixels(new UnityEngine.Rect(0,0,700,800),0,0); tex.Apply(); UnityEngine.RenderTexture.active = null;
+string dir = System.IO.Path.GetFullPath("../production/qa/evidence/escada_subir"); System.IO.Directory.CreateDirectory(dir);
+System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, $"s{System.DateTime.Now:HHmmssfff}.png"), tex.EncodeToPNG());
+UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(rt);
+var p = j.GetType().GetProperty("PoseClipe"); var q = j.GetType().GetField("PoseClipe");
+return $"pos={j.transform.position:F2} calc={j.EscadaCalculada} clip={(p!=null? p.GetValue(j): q?.GetValue(j))} anim={j.personagem?.Animacao}";

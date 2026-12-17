@@ -1,0 +1,6 @@
+import bpy, sys, importlib; sys.path.insert(0, r"D:/Pipa Verse/Pipa-Verse/tools/roupas")
+import foto; importlib.reload(foto)
+foto.ver('q12_hood_costas', ['Corpo_F', 'Ref_hoodie_F'], 'costas', perto=((0, 0.03, 1.15), 0.45))
+foto.ver('q12_hood_lado', ['Corpo_F', 'Ref_hoodie_F'], 'lado', perto=((0, 0.03, 1.15), 0.45))
+foto.ver('q12_hood_frente', ['Corpo_F', 'Ref_hoodie_F'], 'frente', perto=((0, 0.0, 1.15), 0.45))
+foto.ver('q12_hood_34', ['Corpo_F', 'Ref_hoodie_F'], '34', perto=((0, 0.02, 1.15), 0.45))

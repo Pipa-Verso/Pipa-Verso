@@ -1,0 +1,92 @@
+# 17/10/2026 — CASPER (catálogo da Reelo Skate; o Skater XL não tem): shape de ponta-cabeça, tail no chão, nose levantado
+# (25°), pé de trás em cima do tail (que agora é a face de baixo do shape) e pé da frente POR BAIXO do nose segurando o shape.
+# Corpo = manual baixo do Skater XL convertido (mn_casper_base, peso no pé de trás). Por quadro: o shape é posto pelo pé de
+# trás; pé de trás pousa na face do tail com SÓ a inclinação do shape (lei do pé); pé da frente vai para baixo do nose, com o
+# peito do pé encostando na lixa (desce de 2 em 2 mm até a malha não entrar no shape). Confere biomecânica, pé×chão,
+# corpo×shape e tremor em todos os quadros.
+import bpy, math
+from mathutils import Matrix, Vector, Quaternion
+exec(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/skate_base.py", encoding="utf-8").read())
+from mathutils.bvhtree import BVHTree
+exec(open('C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/colisao.py', encoding='utf-8').read())
+G = bpy.data.objects['Genies']; SK = bpy.data.objects['Skate']; DECK = bpy.data.objects['Skating_Board']
+M0 = Matrix(SK['SK_M0']); SK_C = Vector((-0.079, -0.023, 0.0)); TOPO = 0.059
+OSSOS = [pb.name for pb in P if not pb.name.endswith('Bind')]
+TH = rad(25.0); MEIO_COMP = 0.405; TABUA = 0.012; S_TRAS = 0.10; S_FRENTE = 0.60
+Wi = W.inverted()
+base = bpy.data.actions['mn_casper_base']; bsk = bpy.data.actions['mn_casper_base_skate']
+N = int(base.frame_range[1]) + 1
+
+
+def manter_pe(l, rot_pe):
+    m_ = P[l + 'Foot'].matrix.copy(); r_ = (Wi.to_3x3() @ rot_pe).to_4x4(); r_.translation = m_.translation; P[l + 'Foot'].matrix = r_; upd()
+
+
+def polo(l): return PH(l + 'Leg') + (PH(l + 'Leg') - (PH(l + 'UpLeg') + PH(l + 'Foot')) / 2) * 4
+
+
+quadros = []; decks = []; fora_t = []; xsh = []; pe_chao = []; trem_pos = []
+for f in range(N):
+    G.animation_data.action = base; SK.animation_data.action = bsk; sc.frame_set(f); upd()
+    T = SK.matrix_world @ M0.inverted(); R3 = T.to_3x3().normalized()
+    F = R3 @ Vector((0, -1, 0)); F.z = 0; F.normalize(); L = F.cross(UP).normalized()
+    if L.dot((PH('RightFoot') - PH('LeftFoot')).cross(UP)) < 0: L = -L               # L = lado dos dedos
+    Fp = (Quaternion(L, -TH) @ F).normalized()
+    if Fp.z < 0: Fp = (Quaternion(L, TH) @ F).normalized()                              # nose para cima
+    Nup = Fp.cross(L).normalized()
+    if Nup.z < 0: Nup = -Nup
+    # tail no chão logo atrás do pé de trás (direito)
+    pe_tras = PH('RightFoot'); ponta_tail = Vector((pe_tras.x, pe_tras.y, CHAO)) - F * S_TRAS
+    centro = ponta_tail + Fp * MEIO_COMP + Nup * (TABUA * 0.5)
+    # orientação: shape plano (M0) → nose em Fp, lixa para BAIXO (de ponta-cabeça)
+    Fb = R3 @ Vector((0, -1, 0)); Nb = R3 @ Vector((0, 0, 1)); Lb = Nb.cross(Fb)
+    A = Matrix((Fb, Lb, Nb)).transposed(); B = Matrix((Fp, -(-Nup).cross(Fp), -Nup)).transposed()
+    Rnovo = B @ A.inverted()                                                             # leva (F,L,N) do clipe para (Fp,·,−Nup)
+    T2 = Matrix.Translation(centro) @ (Rnovo @ R3).to_4x4() @ Matrix.Translation(-(SK_C + Vector((0, 0, TOPO - TABUA * 0.5))))
+    Msk = T2 @ M0; SK.matrix_world = Msk; upd()
+    # pé de trás na face do tail (agora em cima): só a inclinação do shape
+    s_pt = ponta_tail + Fp * S_TRAS + Nup * TABUA
+    rot_pe = (W @ P['RightFoot'].matrix).to_3x3().normalized()
+    rot_pe = Quaternion(UP.cross(Nup).normalized(), UP.angle(Nup)).to_matrix() @ rot_pe if UP.angle(Nup) > 1e-4 else rot_pe
+    ik2('RightUpLeg', 'RightLeg', 'RightFoot', s_pt + Nup * ANK0['Right'], polo('Right')); manter_pe('Right', rot_pe)
+    # pé da frente por baixo do nose: tornozelo do lado do calcanhar, dedos por baixo da lixa
+    s_pf = ponta_tail + Fp * S_FRENTE
+    rot_pf = (W @ P['LeftFoot'].matrix).to_3x3().normalized()
+    alvo = s_pf - L * 0.12 - UP * 0.03
+    for _ in range(40):
+        ik2('LeftUpLeg', 'LeftLeg', 'LeftFoot', alvo, polo('Left')); manter_pe('Left', rot_pf)
+        if not [k for k in corpo_x_obj(DECK) if 'Left' in k]: break
+        alvo = alvo - UP * 0.002
+    quadros.append({n: (P[n].location.copy(), P[n].rotation_quaternion.copy()) for n in OSSOS}); decks.append(Msk.copy())
+
+for nm in ('mn_casper', 'mn_casper_skate'):
+    if bpy.data.actions.get(nm): bpy.data.actions.remove(bpy.data.actions[nm])
+act = bpy.data.actions.new('mn_casper'); act.use_fake_user = True; G.animation_data.action = act
+ask = bpy.data.actions.new('mn_casper_skate'); ask.use_fake_user = True; SK.animation_data.action = ask
+for f in range(N):
+    for n in OSSOS:
+        P[n].location, P[n].rotation_quaternion = quadros[f][n]
+        P[n].keyframe_insert('location', frame=f); P[n].keyframe_insert('rotation_quaternion', frame=f)
+    upd(); SK.matrix_world = decks[f]; upd()
+    SK.keyframe_insert('location', frame=f); SK.keyframe_insert('rotation_quaternion', frame=f)
+    m = bio.medir(); fo = bio.fora(m)
+    for l in ('Right', 'Left'):
+        tr = torn_real(l)
+        if tr < -20 or tr > 35: fo.append((l + '_tornozelo', round(tr, 1), (-20, 35)))
+    fora_t += [(f,) + x for x in fo]
+    xs = corpo_x_obj(DECK)
+    if xs: xsh.append((f, xs))
+    pe_chao.append(round(max(0.0, CHAO - (PH('LeftToeBase').z - 0.009)) * 1000))
+    trem_pos.append({b: PH(b) for b in ('Hips', 'Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot')})
+sc.frame_start, sc.frame_end = 0, N - 1; sc.frame_set(0)
+trem = []
+for b in trem_pos[0]:
+    acc = [((trem_pos[min(k + 1, N - 1)][b] - trem_pos[k][b]) - (trem_pos[k][b] - trem_pos[max(k - 1, 0)][b])) for k in range(N)]
+    for k in range(1, N - 1):
+        if min(acc[k].length, acc[k - 1].length, acc[k + 1].length) > 0.004 and acc[k].dot(acc[k - 1]) < 0 and acc[k].dot(acc[k + 1]) < 0: trem.append((b, k))
+bpy.ops.wm.save_mainfile(filepath=bpy.data.filepath)
+print(f"mn_casper: {N} q | shape de ponta-cabeça a 25°, tail no chão")
+print("BIOMECÂNICA", "OK" if not fora_t else f"FORA {len(fora_t)}: {fora_t[:6]}")
+print("CORPO×SHAPE", len(xsh), xsh[:3])
+print("PÉ DA FRENTE abaixo do chão (mm) pior", max(pe_chao))
+print("tremor", len(trem), trem[:6])

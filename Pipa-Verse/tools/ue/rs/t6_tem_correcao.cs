@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "FalaDeixaOlhar=" + (typeof(PipaVerse.Jogo).GetMethod("FalaDeixaOlhar", System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic) != null); }

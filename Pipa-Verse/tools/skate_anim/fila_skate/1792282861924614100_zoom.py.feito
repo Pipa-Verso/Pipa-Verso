@@ -1,0 +1,12 @@
+import bpy, os
+from mathutils import Vector
+G = bpy.data.objects['Genies']; SK = bpy.data.objects['Skate']; sc = bpy.context.scene
+G.animation_data.action = bpy.data.actions["mn_manual"]; SK.animation_data.action = bpy.data.actions["mn_manual_skate"]; sc.frame_set(4); bpy.context.view_layer.update()
+w = bpy.context.window_manager.windows[0]; area = [a for a in w.screen.areas if a.type == 'VIEW_3D'][0]; sp = area.spaces.active; rv = sp.region_3d
+sp.overlay.show_overlays = False; sp.shading.type = 'SOLID'; sc.render.resolution_x, sc.render.resolution_y = 900, 700
+c = G.matrix_world @ G.pose.bones['RightFoot'].head
+for nome, dv in (('a', Vector((1, 0, 0.15))), ('b', Vector((0, -1, 0.15))), ('c', Vector((-1, 0, 0.15))), ('d', Vector((0, 1, 0.15)))):
+    rv.view_location = c; rv.view_distance = 0.45; rv.view_perspective = 'PERSP'; rv.view_rotation = dv.normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=area): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images['Render Result'].save_render(os.path.join(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\skate_anim\fotos", f"zoom_pe_{nome}.png"))
+sp.overlay.show_overlays = True; print("ok")

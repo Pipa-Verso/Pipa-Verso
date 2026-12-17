@@ -1,0 +1,6 @@
+﻿using System.Reflection; using UnityEngine; using UnityEditor;
+public static class T1Diag {
+ const BindingFlags F=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
+ static float Min(Vector3[] a,int n,Vector3 feet,Vector3 hand){float m=999;int bi=-1; for(int i=0;i<n;i++){if(Vector3.Distance(a[i],hand)<1f)continue;var q=new Vector3(feet.x,Mathf.Clamp(a[i].y,feet.y,feet.y+1.75f),feet.z);float d=Vector3.Distance(q,a[i]);if(d<m){m=d;bi=i;}}return m;}
+ public static string Run(){var j=Object.FindFirstObjectByType<PipaVerse.Jogo>();var t=typeof(PipaVerse.Jogo);var p=(PipaVerse.Pipa)t.GetField("pipa",F).GetValue(j);var jog=(PipaVerse.Jogador)t.GetField("jogador",F).GetValue(j);var lr=p.Linha;var a=new Vector3[lr.positionCount];lr.GetPositions(a);var b=new Vector3[33];int n=p.PontosLinha(b);var af=typeof(PipaVerse.Pipa).GetField("linhaComFolgaAtiva",F);var mf=typeof(PipaVerse.Pipa).GetField("jogadorMao",F);var pf=typeof(PipaVerse.Pipa).GetField("jogadorPes",F);return $"state={p.state} len={p.lineLength:F1} rendered={Min(a,a.Length,jog.Posicao,jog.PosicaoMao()):F2} source={Min(b,n,jog.Posicao,jog.PosicaoMao()):F2} folga={af.GetValue(p)} storedFeet={pf.GetValue(p)} storedHand={mf.GetValue(p)} actualFeet={jog.Posicao} actualHand={jog.PosicaoMao()}";}
+}

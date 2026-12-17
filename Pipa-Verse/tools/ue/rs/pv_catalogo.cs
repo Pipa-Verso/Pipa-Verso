@@ -1,0 +1,1 @@
+﻿using System.Linq;using PipaVerse.AvatarProprio; public static class Script{public static string Run(){var c=CatalogoAvatar.Instancia;return c==null?"null":string.Join(" ",c.entradas.Where(e=>e!=null).GroupBy(e=>e.categoria).Select(g=>g.Key+"="+g.Count(x=>x.precoLoja>0)+"/"+g.Count(x=>x.noCatalogo&&x.precoLoja<=0)));}}

@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "playing=" + UnityEngine.Application.isPlaying + " t=" + UnityEngine.Time.realtimeSinceStartup + " menu=" + PipaVerse.Demo.TelaAbertura.MenuAberto; }

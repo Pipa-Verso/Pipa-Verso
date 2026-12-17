@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "PodeNaAgua=" + (typeof(PipaVerse.Mergulho).GetMethod("PodeNaAgua") != null) + " compilando=" + UnityEditor.EditorApplication.isCompiling + " play=" + UnityEditor.EditorApplication.isPlaying; }

@@ -427,14 +427,14 @@ namespace PipaVerse.Web
         /// </summary>
         /// <summary>
         /// Android (28/10/2026, Eduardo: "rodar em qualquer computador e celular Android"): ARM64, IL2CPP, Vulkan + OpenGL ES 3,
-        /// Android 8 (API 26) para cima, texturas ASTC, sem lote estático (memória do celular). APK em Build/Android.
+        /// Android 9 (API 28) para cima (AndroidHelper requer API 28), texturas ASTC, sem lote estático (memória do celular). APK em Build/Android.
         /// </summary>
         public static void ConfigurarAndroid()
         {
             var alvo = NamedBuildTarget.Android;
             PlayerSettings.SetScriptingBackend(alvo, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel28;
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLES3 });
             PlayerSettings.SetManagedStrippingLevel(alvo, ManagedStrippingLevel.Low);
@@ -563,6 +563,7 @@ namespace PipaVerse.Web
             try
             {
                 Log("relatorio_setores_registro.txt", WebSetoresCenas.RegistrarDeNovo());
+                Log("relatorio_pipas.txt", "prefabs de pipa: " + WebCirurgia.SoPipas());
                 PipaVerse.EditorTools.BuildWindows.CidadeEnderecavel = true;
                 PipaVerse.EditorTools.BuildWindows.Gerar(); Log("relatorio_build_windows.txt", "resultado Succeeded (BuildWindows.Gerar, só registro + build)");
             }

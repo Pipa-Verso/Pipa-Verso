@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d89760ec6fffeb44abf63630e0a18f22, type: 3}
+  m_Name: ConfigInstrucaoLoja
+  m_EditorClassIdentifier: Assembly-CSharp::PipaVerse.UI.ConfigInstrucaoLoja
+  segundosNaTela: 18
+  vezesPorLoja: 3
+  atrasoAoEntrar: 0.4
+  teclaAjuda: 22
+  largura: 600
+  fonteTitulo: 22
+  fontePasso: 14
+  fonteRodape: 12
+  sobretitulo: "Primeira vez aqui? \xC9 assim que se compra"
+  rodapeTeclado: "Some sozinho em {segundos} s ou quando a compra abre \xB7 <b>{ajuda}</b>
+    mostra de novo"
+  rodapeControle: Some sozinho em {segundos} s ou quando a compra abre
+  rodapeToque: Some sozinho em {segundos} s ou quando a compra abre
+  lojas:
+  - id: pipas
+    titulo: "Reelo Pipas \xB7 pipas, linhas e carret\xE9is"
+    passos:
+    - "V\xE1 at\xE9 o balc\xE3o do vendedor. Quando aparecer <b>{interagir} comprar
+      no balc\xE3o</b>, aperte <b>{interagir}</b> e a loja abre."
+    - "Aba <b>Pipas e pe\xE7as</b>: linha, carretel, arma\xE7\xE3o, vela, cabresto,
+      rabiola e refor\xE7os (n\xEDveis 1 a 4), skins e ba\xFAs. Aba <b>Manobras</b>:
+      manobras de pipa."
+    - "{clique} num cart\xE3o para ver o item de perto e o pre\xE7o."
+    - "Pague no bot\xE3o <b>laranja</b> com Reelo Coin (RC) ou no <b>azul</b> com
+      Reelo Rubi (pe\xE7a paga com Rubi vem protegida contra captura). Skin \xE9
+      s\xF3 com Coin; ba\xFA, s\xF3 com Rubi."
+    - "Tudo vai para a sua <b>bag</b> ({bag}). L\xE1, <b>Equipar</b> p\xF5e o carretel
+      ou a pipa em uso e <b>Instalar no carretel</b> coloca a linha nova (o carretel
+      vem sem linha). Skin j\xE1 entra na pipa equipada; manobra comprada: <b>Equipar</b>
+      p\xF5e numa tecla ({vagas})."
+  - id: roupas
+    titulo: "Reelo Wear \xB7 roupas, bon\xE9s e bags"
+    passos:
+    - "V\xE1 at\xE9 o balc\xE3o. Quando aparecer <b>{interagir} ver as roupas no
+      balc\xE3o</b>, aperte <b>{interagir}</b>: a loja abre e voc\xEA vai para o
+      provador."
+    - "Abas <b>Masculino</b> e <b>Feminino</b>. {clique} num cart\xE3o e a pe\xE7a
+      aparece em voc\xEA para provar."
+    - "Pague no bot\xE3o laranja <b>Comprar por \u2026 RC</b> (Reelo Coin). A pe\xE7a
+      comprada j\xE1 sai vestida."
+    - "Tudo fica na sua <b>bag</b> ({bag}): l\xE1 voc\xEA troca de roupa, bon\xE9
+      ou bag quando quiser."
+  - id: barbearia
+    titulo: "Barbearia da Quebrada \xB7 cabelo, barba e rosto"
+    passos:
+    - "V\xE1 at\xE9 a cadeira do barbeiro. Quando aparecer <b>{interagir} sentar
+      na cadeira do barbeiro</b>, aperte <b>{interagir}</b>: voc\xEA senta e a barbearia
+      abre."
+    - 'Aba <b>Cabelo</b>: corte, cor do cabelo, barba e cor da barba. Aba <b>Rosto</b>:
+      olhos, sobrancelhas, nariz, boca, queixo e as cores.'
+    - "{clique} numa op\xE7\xE3o e ela j\xE1 aparece em voc\xEA. Arraste a pr\xE9via
+      para girar o corpo."
+    - "Na barbearia \xE9 de gra\xE7a: n\xE3o gasta Reelo Coin nem Reelo Rubi."
+    - "<b>Salvar e voltar para a rua</b> guarda o visual novo. <b>Sair</b> (ou Esc
+      no teclado) desfaz tudo e voc\xEA levanta da cadeira."
+  - id: bicicletaria
+    titulo: "Reelo Bikes \xB7 manobras, pe\xE7as e visual"
+    passos:
+    - "V\xE1 at\xE9 o caixa. Quando aparecer <b>{interagir} comprar na Reelo Bikes</b>,
+      aperte <b>{interagir}</b> e a loja abre. As bikes expostas tamb\xE9m abrem
+      a loja (<b>{interagir} ver esta bike</b>)."
+    - "Abas <b>Manobras</b>, <b>Pe\xE7as</b>, <b>Visual</b> e <b>Servi\xE7os</b>
+      (retirar a bike largada na cidade). {clique} num cart\xE3o para ver o pre\xE7o."
+    - "Bot\xE3o <b>laranja</b> paga com Reelo Coin (RC); <b>azul</b>, com Reelo Rubi."
+    - "Pe\xE7a comprada j\xE1 vai para a sua bike; o visual se paga em <b>Confirmar</b>.
+      Manobra comprada: <b>Equipar</b> p\xF5e numa tecla ({vagas})."
+  - id: skate
+    titulo: "Reelo Skate \xB7 manobras, pe\xE7as e visual"
+    passos:
+    - "V\xE1 at\xE9 o caixa. Quando aparecer <b>{interagir} comprar na Reelo Skate</b>,
+      aperte <b>{interagir}</b> e a loja abre."
+    - "Abas <b>Manobras</b>, <b>Pe\xE7as</b>, <b>Visual</b> e <b>Servi\xE7os</b>.
+      {clique} num cart\xE3o para ver o pre\xE7o."
+    - "Bot\xE3o <b>laranja</b> paga com Reelo Coin (RC); <b>azul</b>, com Reelo Rubi."
+    - "Pe\xE7a comprada j\xE1 vai para o seu skate; o visual se paga em <b>Confirmar</b>.
+      Manobra comprada: <b>Equipar</b> p\xF5e numa tecla ({vagas})."

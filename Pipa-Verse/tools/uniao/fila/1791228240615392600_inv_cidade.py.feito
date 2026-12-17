@@ -1,0 +1,17 @@
+import bpy, collections
+vl = bpy.context.view_layer
+excl=set()
+def walk(l, d=0):
+    if l.exclude: excl.add(l.collection.name)
+    for c in l.children: walk(c, d+1)
+walk(vl.layer_collection)
+print("dirty", bpy.data.is_dirty, "excl", sorted(excl)[:40])
+def info(c, d=0):
+    obs=[o for o in c.all_objects if o.library is None and o.type=='MESH']
+    f=sum(len(o.data.polygons) for o in obs); me=len({o.data.name for o in obs})
+    print("  "*d + f"{c.name}: obj={len(c.all_objects)} mesh={len(obs)} malhas_unicas={me} faces={f}" + (" [EXCL]" if c.name in excl else ""))
+    if d<2:
+        for k in c.children: info(k, d+1)
+for c in bpy.context.scene.collection.children: info(c)
+print("raiz objs:", [o.name for o in bpy.context.scene.collection.objects][:30])
+print("Bairro empties:", [(o.name, tuple(round(v,2) for v in o.location)) for o in bpy.data.objects if o.name.startswith("Bairro_") and o.type=='EMPTY'])

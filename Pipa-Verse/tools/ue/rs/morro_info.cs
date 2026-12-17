@@ -1,0 +1,4 @@
+using UnityEngine; using System.Linq;
+public static class Script { public static string Run() {
+  var rs = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => { var n = r.name.ToLower() + " " + (r.transform.parent ? r.transform.parent.name.ToLower() : ""); return n.Contains("morro") || n.Contains("mata") || n.Contains("floresta") || n.Contains("serra") || n.Contains("montanha") || n.Contains("horizonte") || n.Contains("fundo") || n.Contains("skyline") || n.Contains("colina"); });
+  return string.Join(" | ", rs.GroupBy(r => r.name).Take(25).Select(g => { var r = g.First(); var m = r.sharedMaterial; return $"{g.Key} x{g.Count()} [{m?.shader.name}:{m?.name} emis {(m && m.IsKeywordEnabled("_EMISSION") ? m.GetColor("_EmissionColor").ToString() : "não")} {r.bounds.size.magnitude:F0}m light {r.lightmapIndex}]"; })).Replace("\"", "'"); } }

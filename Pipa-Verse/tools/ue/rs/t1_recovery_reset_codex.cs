@@ -1,0 +1,1 @@
+﻿using UnityEngine; public static class Script { public static string Run(){if(!Application.isPlaying||UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="ReeloCity"||!PipaVerse.Demo.EstadoDemo.SemGravar||!PipaVerse.Demo.EstadoDemo.SemGravarTeste)return "ABORT guards"; PipaVerse.Jogo.RecolherSegurandoTeste=null; return "recovery completed; release flag reset";}}

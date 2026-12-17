@@ -1,0 +1,12 @@
+import bpy
+sc = bpy.context.scene
+for o in bpy.data.objects:
+    if o.name.startswith("Skate") or o.name.startswith("Skating_Board"):
+        ad = o.animation_data
+        print(o.name, "pai=", o.parent.name if o.parent else None, "vis=", o.visible_get(), "acao=", ad.action.name if ad and ad.action else None,
+              "slot=", getattr(ad, "action_slot", None).name_display if ad and getattr(ad, "action_slot", None) else None, "loc=", tuple(round(v, 3) for v in o.matrix_world.translation))
+a = bpy.data.actions.get("sk_trick_kickflip_skate")
+print("slots kickflip_skate:", [s.name_display for s in a.slots] if a else None, "fcurves", len(a.fcurves) if a and hasattr(a, 'fcurves') else '?')
+f0 = sc.frame_current; S = bpy.data.objects["Skate"]
+p1 = S.matrix_world.translation.copy(); sc.frame_set(min(sc.frame_end, f0 + 5)); p2 = S.matrix_world.translation.copy(); sc.frame_set(f0)
+print("frame", f0, "->", f0 + 5, "Skate moveu", round((p2 - p1).length, 4))

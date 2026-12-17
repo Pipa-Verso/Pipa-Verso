@@ -1,0 +1,373 @@
+// t17 rodada11 (15/11/2026) — PROVA do PesNoChao RELATIVO do andar_jogador (rodada 10) em ESCADA, MEIO-FIO/DEGRAU e RAMPA.
+// Roda DENTRO de um Play já aberto com a cidade (db_modo_livre + fechar_dialogo antes); não entra/sai do Play, não grava .cs/cena/save,
+// não cria câmera (câmera do jogo parada de lado: CameraRig.retrato, como a prova 8).
+//  1. Acha pela cena, perto do jogador:
+//     ESCADA  — o lance de Escadas.Todas (Resources/escadas_novas.json) mais perto, com chão no pé (2 m antes da 1ª quina) e no topo
+//               (1,5 m depois do fim); sobe e desce.
+//     DEGRAU  — meio-fio/degrau de 8–25 cm (perfil do chão a cada 5 cm: plano ±1,5 cm por 2,5 m antes e 2 m depois, salto em ≤ 15 cm),
+//               fora de escada, livre na altura do corpo; sobe e desce (de frente para a quina).
+//     RAMPA   — chão inclinado 3–12° reto por 6 m (perfil linear ±1 cm, mesma inclinação dos lados), livre; sobe e desce.
+//  2. Cada trecho: jogador no início virado para o caminho, 1 s parado, TECLA REAL D (Input System, método do a9_zb/prova8; a câmera
+//     de lado faz o D andar pelo caminho), relógio fixo 1/60 (Time.captureDeltaTime); solta a tecla no fim e fica 0,8 s parado.
+//  3. Quadro a quadro (60 Hz) mede no avatar visível:
+//     - SOLA × CHÃO NA MALHA: a malha assada (BakeMesh) de cada pé (vértices do calçado/pé sob o tornozelo, ≤ 700 por pé) contra a
+//       MALHA VISÍVEL do chão sob cada vértice (raio vertical só em colisores que têm a própria malha desenhada — a rampa invisível de
+//       colisão das escadarias não conta). Dentro = topo do chão acima do vértice. Critério: nada dentro > 1 mm em TODO quadro.
+//     - APOIO: tornozelo parado (< 0,25 m/s no plano) por ≥ 4 quadros com o pé ≤ 3 cm do chão: a sola mais baixa fica entre −1 e 8 mm
+//       do chão e o tornozelo anda ≤ 1 cm no apoio (deslize).
+//     - QUADRIL: |Δy| do osso Hips entre quadros ≤ 3 cm (sem pulo).
+//     - também: animação tocando, pose calculada da escada ligada (Jogador.PoseAtiva), IK relativo (andar_jogador) ligado.
+//  4. Fotos (ScreenCapture, câmera do jogo de lado): perto da quina/no lance, até 6 por trecho.
+// Saída: tools/agentes_12-11/t17_andar/rodada11_degraus/ (prova_degraus_resumo.txt com a linha T17_DEGRAUS=PASSOU|FALHOU e os números,
+// med_<trecho>.txt, fotos/t17r11_<trecho>_NN.png). Uso: bash rodada11_degraus/prova.sh
+using UnityEngine; using UnityEditor; using UnityEngine.InputSystem; using UnityEngine.InputSystem.LowLevel;
+using System.Collections.Generic; using System.Linq; using System.Text; using System.Reflection;
+public static class Script {
+  const string PASTA = "D:/Pipa Verse/Pipa-Verse/tools/agentes_12-11/t17_andar/rodada11_degraus/";
+  const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static;
+  const int MASK = ~((1 << 8) | (1 << 9) | (1 << 10) | (1 << 11) | (1 << 12));   // procura de lugar (mesma máscara da prova 8)
+  const float CAM_ALT = 0.6f, CAM_DIST = 2.8f, RAIO_BUSCA = 150f;
+  const float TOL_DENTRO = 0.001f, TOL_APOIO = 0.008f, TOL_DESLIZE = 0.010f, TOL_QUADRIL = 0.03f;
+  static readonly System.Globalization.CultureInfo ci = System.Globalization.CultureInfo.InvariantCulture;
+
+  class Trecho { public string nome, tipo, info; public Vector3 S, dir, lado; public float L, quina = -1f, dur; public bool temCam; }
+  static readonly List<Trecho> TR = new List<Trecho>();
+  static Transform jogT; static StringBuilder res = new StringBuilder(), med = new StringBuilder();
+  static int idx, fase, nFoto, kq; static float t0, ultT, pausaAte, pararAte, yaw0, pitch0, dist0, ultProg, tProg; static bool pp0, encerrar;
+  static Key[] teclas = new Key[0];
+  static readonly List<bool> veredito = new List<bool>(); static readonly List<string> faltou = new List<string>();
+
+  static PipaVerse.CameraRig Rig() { var jg = Object.FindFirstObjectByType<PipaVerse.Jogo>(); return jg == null ? null : typeof(PipaVerse.Jogo).GetField("rig", F).GetValue(jg) as PipaVerse.CameraRig; }
+  static void Cartao(bool esconder) { var j = Object.FindFirstObjectByType<PipaVerse.Jogo>(); var f = typeof(PipaVerse.Jogo).GetField("revisaoFotos", F); if (f != null && j != null) f.SetValue(j, esconder); }
+  static bool DoJogador(Collider c) => jogT != null && c.transform.IsChildOf(jogT);
+
+  // ---------------------------------------------------------------- chão para a procura (qualquer colisor) e chão VISÍVEL (medida)
+  static bool Chao(Vector3 p, float sobe, float desce, out RaycastHit h) {
+    h = default; bool ok = false; float best = float.MaxValue;
+    foreach (var x in Physics.RaycastAll(p + Vector3.up * sobe, Vector3.down, sobe + desce, MASK, QueryTriggerInteraction.Ignore))
+      if (!DoJogador(x.collider) && x.distance < best) { best = x.distance; h = x; ok = true; }
+    return ok;
+  }
+  static readonly Dictionary<Collider, bool> cacheVis = new Dictionary<Collider, bool>();
+  static bool Visivel(Collider c) {
+    if (cacheVis.TryGetValue(c, out bool v)) return v;
+    var r = c.GetComponent<Renderer>(); v = r != null && r.enabled;
+    if (!v && c is MeshCollider mc && mc.sharedMesh != null) {
+      foreach (var mf in c.transform.parent != null ? c.transform.parent.GetComponentsInChildren<MeshFilter>() : c.GetComponents<MeshFilter>())
+        if (mf.sharedMesh == mc.sharedMesh) { var rr = mf.GetComponent<Renderer>(); if (rr != null && rr.enabled) { v = true; break; } }
+    }
+    cacheVis[c] = v; return v;
+  }
+  static readonly RaycastHit[] hits = new RaycastHit[12];
+  static int mascaraMalha;
+  // topo da malha visível do chão na coluna do ponto (o mais alto até 30 cm acima dele); NaN se não há malha visível
+  static float TopoVisivel(Vector3 p) {
+    int n = Physics.RaycastNonAlloc(p + Vector3.up * 0.30f, Vector3.down, hits, 0.75f, mascaraMalha, QueryTriggerInteraction.Ignore);
+    float y = float.NaN;
+    for (int i = 0; i < n; i++) {
+      var hc = hits[i].collider; if (hc == null || DoJogador(hc) || hits[i].normal.y < 0.3f || !Visivel(hc)) continue;
+      if (float.IsNaN(y) || hits[i].point.y > y) y = hits[i].point.y;
+    }
+    return y;
+  }
+  static bool Livre(Vector3 o, float raio, Vector3 d, float L) {
+    foreach (var x in Physics.SphereCastAll(o, raio, d, L, MASK, QueryTriggerInteraction.Ignore)) if (!DoJogador(x.collider)) return false;
+    return true;
+  }
+  static bool Seco(Vector3 p) { return !(PipaVerse.GTA4.ObjetoDeRua.NivelAgua(p, out float nv) && nv > p.y - 0.05f); }
+  static bool PorCamera(Trecho t) {
+    var perp = new Vector3(-t.dir.z, 0f, t.dir.x);
+    float meioS = t.quina >= 0 ? t.quina : t.L * 0.5f;
+    var m0 = t.S + t.dir * meioS; Chao(m0, 1.5f, 3f, out var hm); var m = (hm.collider != null ? hm.point : m0) + Vector3.up * CAM_ALT;
+    foreach (var sg in new[] { 1f, -1f }) {
+      var lv = perp * sg; var c = m + lv * CAM_DIST;
+      if (!Livre(m, 0.15f, lv, CAM_DIST + 0.3f) || Physics.CheckSphere(c, 0.3f, MASK, QueryTriggerInteraction.Ignore)) continue;
+      t.lado = lv; t.temCam = true; return true;
+    }
+    t.temCam = false; return false;
+  }
+
+  // ---------------------------------------------------------------- procura
+  static List<Vector3> Pontos(Vector3 seed) {
+    var cand = new List<(Vector3 p, float d)>();
+    for (float dx = -RAIO_BUSCA; dx <= RAIO_BUSCA; dx += 3f) for (float dz = -RAIO_BUSCA; dz <= RAIO_BUSCA; dz += 3f) {
+      float dd = Mathf.Sqrt(dx * dx + dz * dz); if (dd > RAIO_BUSCA) continue;
+      var hs = Physics.RaycastAll(new Vector3(seed.x + dx, seed.y + 15f, seed.z + dz), Vector3.down, 30f, MASK, QueryTriggerInteraction.Ignore).Where(x => !DoJogador(x.collider)).OrderBy(x => x.distance).ToArray();
+      for (int i = 0; i < hs.Length; i++) {
+        if (i > 0 && hs[i - 1].point.y - hs[i].point.y < 2.2f) continue;
+        if (Mathf.Abs(hs[i].point.y - seed.y) > 4f) break;
+        if (!(hs[i].collider is TerrainCollider) && hs[i].normal.y > 0.95f) cand.Add((hs[i].point, dd)); break;
+      }
+    }
+    return cand.OrderBy(x => x.d).Select(x => x.p).ToList();
+  }
+  static void AcharEscada(Vector3 seed) {
+    PipaVerse.EscadaDef melhor = null; float dm = float.MaxValue;
+    foreach (var e in PipaVerse.Escadas.Todas) {
+      if (e.degraus < 3) continue;
+      var pe = e.Ponto(e.sIni - 2.0f, 0f, e.baseY); var pt = e.Ponto(e.sFim + 1.5f, 0f, e.Topo);
+      float d = (new Vector3(pe.x - seed.x, 0f, pe.z - seed.z)).magnitude; if (d > RAIO_BUSCA * 1.5f || d >= dm) continue;
+      if (!Chao(pe, 0.4f, 0.4f, out var h0) || Mathf.Abs(h0.point.y - e.baseY) > 0.12f) continue;
+      if (!Chao(pt, 0.4f, 0.4f, out var h1) || Mathf.Abs(h1.point.y - e.Topo) > 0.12f) continue;
+      if (!Seco(pe) || !Seco(pt)) continue;
+      melhor = e; dm = d;
+    }
+    if (melhor == null) { faltou.Add("ESCADA: nenhum lance com chão no pé e no topo até " + (RAIO_BUSCA * 1.5f).ToString("F0") + " m"); return; }
+    var e2 = melhor; float L = (e2.sFim + 1.5f) - (e2.sIni - 2.0f);
+    string info = $"lance id {e2.id}: {e2.degraus} degraus, espelho {e2.espelho * 100:F1} cm, piso {e2.piso * 100:F1} cm, base {e2.baseY:F2} topo {e2.Topo:F2}, a {dm:F0} m do jogador";
+    var up = new Trecho { nome = "escada_sobe", tipo = "ESCADA", info = info, S = e2.Ponto(e2.sIni - 2.0f, 0f, e2.baseY), dir = e2.Dir, L = L, quina = 2.0f + (e2.sFim - e2.sIni) * 0.5f, dur = 16f };
+    var dn = new Trecho { nome = "escada_desce", tipo = "ESCADA", info = info, S = e2.Ponto(e2.sFim + 1.5f, 0f, e2.Topo), dir = -e2.Dir, L = L, quina = 1.5f + (e2.sFim - e2.sIni) * 0.5f, dur = 16f };
+    PorCamera(up); PorCamera(dn); TR.Add(up); TR.Add(dn);
+  }
+  static void AcharDegrau(List<Vector3> cand) {
+    int testados = 0;
+    foreach (var p in cand.Take(400)) {
+      for (int a = 0; a < 24; a++) {
+        var d = Quaternion.Euler(0f, a * 15f, 0f) * Vector3.forward;
+        // filtro barato: as duas pontas de 5,5 m com desnível de degrau
+        if (!Chao(p, 0.6f, 0.6f, out var ha) || !Chao(p + d * 5.5f, 0.6f, 0.6f, out var hb)) continue;
+        float dh = hb.point.y - ha.point.y; if (Mathf.Abs(dh) < 0.08f || Mathf.Abs(dh) > 0.25f) continue;
+        testados++;
+        // perfil a cada 5 cm
+        var ys = new List<float>(); bool ok = true;
+        for (float x = 0f; x <= 5.5f + 1e-3f; x += 0.05f) { if (!Chao(p + d * x + Vector3.up * (dh > 0 ? Mathf.Max(0f, dh) : 0f), 0.6f, 0.9f, out var h)) { ok = false; break; } ys.Add(h.point.y); }
+        if (!ok) continue;
+        float y0 = ys[0], y1 = ys[ys.Count - 1];
+        int iq = ys.FindIndex(y => Mathf.Abs(y - y0) > 0.015f); if (iq < 0) continue;
+        int fq = ys.FindLastIndex(y => Mathf.Abs(y - y1) > 0.015f); if (fq < 0) fq = iq;
+        if ((fq - iq) * 0.05f > 0.15f) continue;                                  // salto em ≤ 15 cm
+        float xq = iq * 0.05f; if (xq < 2.5f || 5.5f - xq < 2.0f) continue;      // plano 2,5 m antes e 2 m depois
+        if (ys.Take(iq).Any(y => Mathf.Abs(y - y0) > 0.015f) || ys.Skip(fq + 1).Any(y => Mathf.Abs(y - y1) > 0.015f)) continue;
+        var quina = p + d * xq;
+        if (PipaVerse.Escadas.Achar(new Vector3(quina.x, Mathf.Min(y0, y1), quina.z), out _, out _) != null) continue;
+        if (!Seco(p) || !Seco(p + d * 5.5f)) continue;
+        var baixo = dh > 0 ? p : p + d * 5.5f; var dirSobe = dh > 0 ? d : -d; float sQ = dh > 0 ? xq : 5.5f - xq;
+        var alto = baixo + dirSobe * 5.5f; alto.y = Mathf.Max(y0, y1); baixo.y = Mathf.Min(y0, y1);
+        if (!Livre(baixo + Vector3.up * 0.95f, 0.3f, dirSobe, 5.5f) || !Livre(alto + Vector3.up * 0.95f, 0.3f, -dirSobe, 5.5f)) continue;
+        string info = $"desnível {Mathf.Abs(dh) * 100:F1} cm, quina em {quina.ToString("F2")}, direção de subida {dirSobe.ToString("F2")}, superfícies {ha.collider.name} → {hb.collider.name}";
+        var up = new Trecho { nome = "degrau_sobe", tipo = "DEGRAU", info = info, S = baixo, dir = dirSobe, L = 5.0f, quina = sQ, dur = 6f };
+        var dn = new Trecho { nome = "degrau_desce", tipo = "DEGRAU", info = info, S = alto, dir = -dirSobe, L = 5.0f, quina = 5.5f - sQ, dur = 6f };
+        PorCamera(up); PorCamera(dn); TR.Add(up); TR.Add(dn); return;
+      }
+    }
+    faltou.Add($"DEGRAU: nenhum meio-fio/degrau de 8–25 cm reto e livre até {RAIO_BUSCA:F0} m ({testados} perfis testados)");
+  }
+  static void AcharRampa(Vector3 seed) {
+    int testados = 0;
+    for (float dx = -RAIO_BUSCA; dx <= RAIO_BUSCA; dx += 2f) for (float dz = -RAIO_BUSCA; dz <= RAIO_BUSCA; dz += 2f) {
+      if (dx * dx + dz * dz > RAIO_BUSCA * RAIO_BUSCA) continue;
+      if (!Chao(new Vector3(seed.x + dx, seed.y + 4f, seed.z + dz), 0f, 8f, out var h)) continue;
+      float ang = Mathf.Acos(Mathf.Clamp(h.normal.y, -1f, 1f)) * Mathf.Rad2Deg; if (ang < 3f || ang > 12f || h.collider is TerrainCollider) continue;
+      var nomeL = (h.collider.name + " " + (h.collider.transform.parent != null ? h.collider.transform.parent.name : "")).ToLowerInvariant();
+      if (nomeL.Contains("grama") || nomeL.Contains("agua") || nomeL.Contains("água") || nomeL.Contains("telhado") || nomeL.Contains("telha")) continue;
+      var sobe = new Vector3(-h.normal.x, 0f, -h.normal.z).normalized; testados++;
+      // perfil de −3 a +3 m: linear (±1 cm) e com a mesma inclinação; e 0,3 m para cada lado igual
+      var ini = h.point - sobe * 3f; bool ok = true; float tg = Mathf.Tan(ang * Mathf.Deg2Rad);
+      var lat = new Vector3(-sobe.z, 0f, sobe.x);
+      foreach (float l in new[] { -0.3f, 0f, 0.3f }) {
+        for (float x = 0f; x <= 6f + 1e-3f && ok; x += 0.25f) {
+          var esperado = h.point.y + (x - 3f) * tg;
+          if (!Chao(ini + sobe * x + lat * l + Vector3.up * (esperado - ini.y), 0.5f, 0.5f, out var hx) || Mathf.Abs(hx.point.y - esperado) > 0.01f) ok = false;
+        }
+        if (!ok) break;
+      }
+      if (!ok) continue;
+      var baixo = ini; baixo.y = h.point.y - 3f * tg; var alto = h.point + sobe * 3f;
+      if (!Seco(baixo) || !Seco(alto)) continue;
+      if (PipaVerse.Escadas.Achar(h.point, out _, out _) != null) continue;
+      bool livre = true;
+      for (float x = 0f; x <= 6f && livre; x += 1f) { var c = baixo + sobe * x + Vector3.up * (x * tg + 0.95f); if (Physics.CheckSphere(c, 0.3f, MASK, QueryTriggerInteraction.Ignore)) livre = false; }
+      if (!livre) continue;
+      string info = $"inclinação {ang:F1}°, meio em {h.point.ToString("F2")}, subida {sobe.ToString("F2")}, superfície {h.collider.name}";
+      var up = new Trecho { nome = "rampa_sobe", tipo = "RAMPA", info = info, S = baixo, dir = sobe, L = 6f, dur = 7f };
+      var dn = new Trecho { nome = "rampa_desce", tipo = "RAMPA", info = info, S = alto, dir = -sobe, L = 6f, dur = 7f };
+      PorCamera(up); PorCamera(dn); TR.Add(up); TR.Add(dn); return;
+    }
+    faltou.Add($"RAMPA: nenhum chão reto inclinado 3–12° de 6 m, livre, até {RAIO_BUSCA:F0} m ({testados} pontos inclinados testados)");
+  }
+
+  // ---------------------------------------------------------------- teclas reais (mesmo método do a9_zb.cs / prova8)
+  static void B() {
+    var kb = Keyboard.current; if (kb == null) return;
+    if (!Application.isPlaying || encerrar) { InputSystem.onBeforeUpdate -= B; InputState.Change(kb, new KeyboardState(), InputUpdateType.Dynamic); return; }
+    if (InputState.currentUpdateType == InputUpdateType.Dynamic) InputState.Change(kb, teclas.Length > 0 ? new KeyboardState(teclas) : new KeyboardState(), InputUpdateType.Dynamic);
+  }
+
+  // ---------------------------------------------------------------- vértices dos pés
+  static SkinnedMeshRenderer[] smrs; static List<int>[] idxE, idxD; static Mesh malha;
+  static void EscolherVertices(Animator an) {
+    smrs = an.GetComponentsInChildren<SkinnedMeshRenderer>().Where(s => s.enabled && s.sharedMesh != null && s.gameObject.activeInHierarchy).ToArray();
+    idxE = new List<int>[smrs.Length]; idxD = new List<int>[smrs.Length];
+    var pE = an.GetBoneTransform(HumanBodyBones.LeftFoot).position; var pD = an.GetBoneTransform(HumanBodyBones.RightFoot).position;
+    var bE = new HashSet<Vector3Int>(); var bD = new HashSet<Vector3Int>();
+    for (int s = 0; s < smrs.Length; s++) {
+      idxE[s] = new List<int>(); idxD[s] = new List<int>();
+      smrs[s].BakeMesh(malha, true); var mt = smrs[s].transform.localToWorldMatrix; var vs = malha.vertices;
+      for (int i = 0; i < vs.Length; i++) {
+        var v = mt.MultiplyPoint3x4(vs[i]);
+        float ex = v.x - pE.x, ez = v.z - pE.z, dx = v.x - pD.x, dz = v.z - pD.z; float e2 = ex * ex + ez * ez, d2 = dx * dx + dz * dz;
+        // só a parte do pé/calçado: perto do osso do pé (no plano), abaixo do tornozelo + 2 cm, do lado deste pé; 1 vértice por cm³
+        if (e2 < 0.18f * 0.18f && e2 < d2 && v.y < pE.y + 0.02f && bE.Add(Vector3Int.FloorToInt(v * 100f))) idxE[s].Add(i);
+        if (d2 < 0.18f * 0.18f && d2 < e2 && v.y < pD.y + 0.02f && bD.Add(Vector3Int.FloorToInt(v * 100f))) idxD[s].Add(i);
+      }
+    }
+    // no máximo ~700 por pé (amostra uniforme)
+    foreach (var L in new[] { idxE, idxD }) { int tot = L.Sum(x => x.Count); if (tot <= 700) continue; int passo = Mathf.CeilToInt(tot / 700f); for (int s = 0; s < L.Length; s++) L[s] = L[s].Where((x, k) => k % passo == 0).ToList(); }
+  }
+  // por pé: (mais dentro do chão (+) / sola mais baixa sobre o chão, nº de vértices com malha embaixo, nº total)
+  static void MedirPes(out float dentroE, out float gapE, out float dentroD, out float gapD, out int semE, out int semD, out Vector3 ondeE, out Vector3 ondeD) {
+    dentroE = dentroD = float.NegativeInfinity; gapE = gapD = float.PositiveInfinity; semE = semD = 0; ondeE = ondeD = Vector3.zero;
+    for (int s = 0; s < smrs.Length; s++) {
+      if (smrs[s] == null) continue;
+      smrs[s].BakeMesh(malha, true); var mt = smrs[s].transform.localToWorldMatrix; var vs = malha.vertices;
+      for (int k = 0; k < 2; k++) {
+        var L = k == 0 ? idxE[s] : idxD[s];
+        foreach (var i in L) {
+          if (i >= vs.Length) continue;
+          var v = mt.MultiplyPoint3x4(vs[i]); float y = TopoVisivel(v);
+          if (float.IsNaN(y)) { if (k == 0) semE++; else semD++; continue; }
+          float dentro = y - v.y, gap = v.y - y;
+          if (k == 0) { if (dentro > dentroE) { dentroE = dentro; ondeE = v; } gapE = Mathf.Min(gapE, gap); }
+          else { if (dentro > dentroD) { dentroD = dentro; ondeD = v; } gapD = Mathf.Min(gapD, gap); }
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- prova
+  public static string Run() {
+    if (!Application.isPlaying) return "fora do Play";
+    var jog = PipaVerse.Jogador.Atual; if (jog == null) return "sem jogador";
+    var rg = Rig(); if (rg == null) return "sem CameraRig";
+    var dlg = Object.FindFirstObjectByType<PipaVerse.Demo.Dialogo>(); if (dlg != null && dlg.Ativo) return "ABORTADO: diálogo aberto — rode db_modo_livre.cs e fechar_dialogo.cs antes";
+    jogT = jog.transform; cacheVis.Clear(); TR.Clear(); veredito.Clear(); faltou.Clear(); mascaraMalha = PipaVerse.Tri.MascaraCamera;
+    if (malha == null) malha = new Mesh();
+    System.IO.Directory.CreateDirectory(PASTA + "fotos");
+    foreach (var f in System.IO.Directory.GetFiles(PASTA + "fotos", "t17r11_*.png")) System.IO.File.Delete(f);
+    res.Clear(); res.AppendLine($"t17 rodada11 prova DEGRAUS {System.DateTime.Now:HH:mm:ss}; jogador em {jog.transform.position.ToString("F2")}; andar {jog.andar:F1} m/s");
+    var seed = jog.transform.position;
+    AcharEscada(seed);
+    var cand = Pontos(seed);
+    AcharDegrau(cand);
+    AcharRampa(seed);
+    res.AppendLine($"  procura até {RAIO_BUSCA:F0} m: {cand.Count} pontos de chão; trechos: {string.Join(", ", TR.Select(t => t.nome))}");
+    foreach (var t in TR.Where((x, i) => i % 2 == 0)) res.AppendLine($"  {t.tipo}: {t.info}; câmera de lado {(t.temCam ? "sim" : "não (sem lugar livre: fica a câmera de seguir)")}");
+    foreach (var f in faltou) res.AppendLine("  NÃO ACHADO — " + f);
+    if (TR.Count == 0) { res.AppendLine("T17_DEGRAUS=FALHOU (nenhum trecho achado; jogador não foi movido)"); res.AppendLine("FIM"); Gravar(); return res.ToString(); }
+    yaw0 = rg.yaw; pitch0 = rg.pitch; dist0 = rg.distancia; pp0 = rg.primeiraPessoa; rg.primeiraPessoa = false;
+    Time.captureDeltaTime = 1f / 60f;
+    encerrar = false; teclas = new Key[0]; InputSystem.onBeforeUpdate -= B; InputSystem.onBeforeUpdate += B;
+    idx = -1; Proximo(jog);
+    EditorApplication.update -= Q; EditorApplication.update += Q;
+    Gravar();
+    return "prova DEGRAUS t17 começou (relógio 1/60, até ~70 s de jogo): " + string.Join(", ", TR.Select(t => t.nome)) + " — resultado em " + PASTA + "prova_degraus_resumo.txt";
+  }
+  static void Segurar() {
+    var rg = Rig(); if (rg == null || idx < 0 || idx >= TR.Count) return;
+    var t = TR[idx];
+    rg.primeiraPessoa = false; rg.yaw = Mathf.Atan2(-t.dir.z, -t.dir.x);   // Direita() = (−cos yaw, 0, −sin yaw) = dir → a tecla D anda pelo caminho
+    if (t.temCam) { float m = t.quina >= 0 ? t.quina : t.L * 0.5f; var c = t.S + t.dir * m; Chao(c, 1.5f, 3f, out var h); rg.retrato = ((h.collider != null ? h.point : c) + Vector3.up * CAM_ALT, t.lado, CAM_DIST); }
+    else rg.retrato = null;
+    Cartao(true);
+  }
+  static void Proximo(PipaVerse.Jogador jog) {
+    idx++; fase = 0; nFoto = 0; kq = 0; t0 = -1f; ultT = -1f; med.Clear(); teclas = new Key[0]; linhas.Clear();
+    if (idx >= TR.Count) return;
+    var t = TR[idx];
+    jog.Teleportar(t.S + Vector3.up * 0.05f); Physics.SyncTransforms();
+    jog.facing = PipaVerse.Tri.YawDe(t.dir); jog.transform.rotation = PipaVerse.Tri.Rot(jog.facing);
+    Segurar();
+    pausaAte = Time.time + 1.0f; ultProg = 0f; tProg = 0f;
+  }
+  struct Amostra { public float t, dE, gE, dD, gD, hq, prog; public Vector3 tE, tD, oE, oD; public int sE, sD; public string anim; public bool pose, rel, tecla; }
+  static readonly List<Amostra> linhas = new List<Amostra>();
+  static void Q() {
+    var jog = PipaVerse.Jogador.Atual;
+    if (!Application.isPlaying || jog == null) { Encerrar(null, "ABORTADO: Play parou no meio"); return; }
+    if (idx >= TR.Count) { Encerrar(jog, null); return; }
+    float t = Time.time; if (t == ultT) return; ultT = t;
+    var tr = TR[idx]; Segurar();
+    var an = jog.personagem != null ? jog.personagem.Animator : null;
+    // o avatar visível do Genies (onde estão os ossos que o PesNoChao mexe)
+    var pes = Object.FindObjectsByType<PipaVerse.PesNoChao>(FindObjectsSortMode.None).FirstOrDefault(p => p.raiz == jog.transform);
+    var anV = pes != null ? pes.GetComponentInChildren<Animator>() ?? pes.GetComponentInParent<Animator>() : an;
+    if (anV == null || !anV.isHuman) anV = an;
+    if (fase == 0) { if (t >= pausaAte) { fase = 1; t0 = t; EscolherVertices(anV); teclas = new[] { Key.D }; } return; }
+    float tt = t - t0;
+    MedirPes(out float dE, out float gE, out float dD, out float gD, out int sE, out int sD, out var oE, out var oD);
+    var a = new Amostra { t = tt, dE = dE, gE = gE, dD = dD, gD = gD, sE = sE, sD = sD, oE = oE, oD = oD,
+      tE = anV.GetBoneTransform(HumanBodyBones.LeftFoot).position, tD = anV.GetBoneTransform(HumanBodyBones.RightFoot).position,
+      hq = anV.GetBoneTransform(HumanBodyBones.Hips).position.y, prog = Vector3.Dot(jog.transform.position - tr.S, tr.dir),
+      anim = jog.personagem != null ? jog.personagem.Animacao : "?", pose = jog.PoseAtiva, rel = jog.personagem != null && jog.personagem.Animacao == "andar_jogador", tecla = teclas.Length > 0 };
+    linhas.Add(a);
+    med.AppendLine(string.Format(ci, "{0:F4} q {1} prog {2:F3} pos {3:F4} {4:F4} {5:F4} dentroE {6:F4} gapE {7:F4} semE {8} dentroD {9:F4} gapD {10:F4} semD {11} tor_e {12:F4} {13:F4} {14:F4} tor_d {15:F4} {16:F4} {17:F4} quadril {18:F4} anim {19} pose {20} rel {21} tecla {22}",
+      tt, Time.frameCount, a.prog, jog.transform.position.x, jog.transform.position.y, jog.transform.position.z, dE, gE, sE, dD, gD, sD, a.tE.x, a.tE.y, a.tE.z, a.tD.x, a.tD.y, a.tD.z, a.hq, a.anim, a.pose ? 1 : 0, a.rel ? 1 : 0, a.tecla ? 1 : 0));
+    if (fase == 1) {
+      // fotos perto da quina / no meio do lance (a cada 8 quadros, até 6)
+      float alvoF = tr.quina >= 0 ? tr.quina : tr.L * 0.5f;
+      if (Mathf.Abs(a.prog - alvoF) < (tr.tipo == "ESCADA" ? 1.5f : 0.9f) && nFoto < 6 && kq % 8 == 0) { nFoto++; ScreenCapture.CaptureScreenshot(PASTA + $"fotos/t17r11_{tr.nome}_{nFoto:00}.png"); }
+      kq++;
+      if (a.prog > ultProg + 0.05f) { ultProg = a.prog; tProg = tt; }
+      if (a.prog >= tr.L || tt >= tr.dur || tt - tProg > 2.5f) { teclas = new Key[0]; fase = 2; pararAte = t + 0.8f; if (a.prog < tr.L - 0.3f) tr.info += $" | PAROU em {a.prog:F2} de {tr.L:F1} m"; }
+      return;
+    }
+    if (fase == 2 && t >= pararAte) { Resumo(tr); Proximo(jog); }
+  }
+  static void Resumo(Trecho tr) {
+    System.IO.File.WriteAllText(PASTA + "med_" + tr.nome + ".txt", med.ToString());
+    var A = linhas; bool ok = true; var sb = new StringBuilder();
+    float chegou = A.Count > 0 ? A.Max(x => x.prog) : 0f;
+    sb.AppendLine($"== {tr.nome} ({tr.tipo}): {A.Count} quadros a 60 Hz, andou {chegou:F2} de {tr.L:F1} m; animações {string.Join(",", A.Select(x => x.anim).Distinct())}; " +
+      $"quadros com pose calculada da escada {A.Count(x => x.pose)}, com IK relativo (andar_jogador) {A.Count(x => x.rel)}; fotos {nFoto}");
+    if (chegou < tr.L - 0.3f) { ok = false; sb.AppendLine($"   FALHA: não chegou ao fim do trecho ({tr.info})"); }
+    // (1) nada dentro
+    foreach (var (nome, dentro, sem, onde) in new[] { ("esq", (System.Func<Amostra, float>)(x => x.dE), (System.Func<Amostra, int>)(x => x.sE), (System.Func<Amostra, Vector3>)(x => x.oE)),
+                                                       ("dir", (System.Func<Amostra, float>)(x => x.dD), (System.Func<Amostra, int>)(x => x.sD), (System.Func<Amostra, Vector3>)(x => x.oD)) }) {
+      var val = A.Where(x => !float.IsInfinity(dentro(x))).ToList();
+      if (val.Count == 0) { ok = false; sb.AppendLine($"   pé {nome}: SEM MALHA VISÍVEL do chão sob o pé — não medido"); continue; }
+      var pior = val.OrderByDescending(x => dentro(x)).First(); int ruins = val.Count(x => dentro(x) > TOL_DENTRO);
+      bool okd = ruins == 0; ok = ok && okd;
+      sb.AppendLine($"   pé {nome}: mais dentro do chão {Mathf.Max(0f, dentro(pior)) * 1000:F1} mm (t {pior.t:F2} s, prog {pior.prog:F2} m, anim {pior.anim}{(pior.pose ? ", pose da escada" : "")}, vértice {onde(pior).ToString("F3")}); " +
+        $"quadros com algo dentro > 1 mm: {ruins} {(okd ? "OK" : "FALHA")}; vértices sem malha visível embaixo: até {A.Max(x => sem(x))}");
+    }
+    // (2) apoio: sola ≤ 8 mm e deslize ≤ 1 cm
+    foreach (var (nome, tor, gap) in new[] { ("esq", (System.Func<Amostra, Vector3>)(x => x.tE), (System.Func<Amostra, float>)(x => x.gE)), ("dir", (System.Func<Amostra, Vector3>)(x => x.tD), (System.Func<Amostra, float>)(x => x.gD)) }) {
+      var par = new bool[A.Count];
+      for (int i = 1; i < A.Count; i++) { var d = tor(A[i]) - tor(A[i - 1]); d.y = 0f; par[i] = d.magnitude * 60f < 0.25f && gap(A[i]) < 0.03f; }
+      var aps = new List<string>(); bool okA = true; int i0 = 1, n = 0;
+      while (i0 < A.Count) {
+        if (!par[i0]) { i0++; continue; }
+        int j = i0; while (j < A.Count && par[j]) j++;
+        if (j - i0 >= 4 && A.Skip(i0).Take(j - i0).Any(x => x.tecla)) {
+          var w = A.Skip(i0).Take(j - i0).ToList(); var p0 = tor(w[0]); float desl = w.Max(x => { var d = tor(x) - p0; d.y = 0f; return d.magnitude; });
+          float gmin = w.Min(x => gap(x)), gmax = w.Max(x => gap(x));
+          bool okw = desl <= TOL_DESLIZE && gmin >= -TOL_DENTRO && gmax <= TOL_APOIO; okA = okA && okw; n++;
+          if (!okw || aps.Count < 6) aps.Add($"{(okw ? "" : "FORA ")}{w[0].t:F2}–{w[w.Count - 1].t:F2} s prog {w[0].prog:F2} m: deslize {desl * 100:F1} cm, sola {gmin * 1000:F1}…{gmax * 1000:F1} mm{(w[0].pose ? " (pose escada)" : w[0].rel ? " (IK relativo)" : "")}");
+        }
+        i0 = j;
+      }
+      if (n < 2) { okA = false; aps.Add($"só {n} apoio(s) achado(s)"); }
+      ok = ok && okA;
+      sb.AppendLine($"   pé {nome} — apoios andando ({n}): {string.Join("; ", aps)} {(okA ? "OK" : "FALHA")}");
+    }
+    // (3) quadril sem pulo
+    float dq = 0f; int iq = 0; for (int i = 1; i < A.Count; i++) { float d = Mathf.Abs(A[i].hq - A[i - 1].hq); if (d > dq) { dq = d; iq = i; } }
+    bool okq = dq <= TOL_QUADRIL; ok = ok && okq;
+    if (A.Count > 1) sb.AppendLine($"   quadril: maior Δy entre quadros {dq * 100:F1} cm (t {A[iq].t:F2} s, prog {A[iq].prog:F2} m, anim {A[iq].anim}) {(okq ? "OK" : "FALHA")}");
+    sb.AppendLine($"   => {tr.nome} {(ok ? "PASSOU" : "FALHOU")}");
+    res.Append(sb); veredito.Add(ok); Gravar();
+  }
+  static void Encerrar(PipaVerse.Jogador jog, string motivo) {
+    EditorApplication.update -= Q;
+    Time.captureDeltaTime = 0f; teclas = new Key[0]; encerrar = true;
+    var rg = Rig(); if (rg != null) { rg.retrato = null; rg.yaw = yaw0; rg.pitch = pitch0; rg.distancia = dist0; rg.primeiraPessoa = pp0; }
+    Cartao(false);
+    if (motivo != null) res.AppendLine(motivo);
+    bool tudo = motivo == null && faltou.Count == 0 && veredito.Count == TR.Count && veredito.All(x => x);
+    var tipos = new[] { "ESCADA", "DEGRAU", "RAMPA" }.Select(k => { var ts = TR.Select((t, i) => (t, i)).Where(x => x.t.tipo == k).ToList(); return ts.Count == 0 ? $"{k} não achado" : $"{k} {(ts.All(x => x.i < veredito.Count && veredito[x.i]) ? "PASSOU" : "FALHOU")}"; });
+    res.AppendLine($"T17_DEGRAUS={(tudo ? "PASSOU" : "FALHOU")} ({string.Join("; ", tipos)})");
+    res.AppendLine($"FIM {System.DateTime.Now:HH:mm:ss}: teclas soltas, relógio do jogo devolvido, câmera/cartão devolvidos; jogador parado no fim do último trecho.");
+    Gravar();
+  }
+  static void Gravar() { System.IO.File.WriteAllText(PASTA + "prova_degraus_resumo.txt", res.ToString()); }
+}

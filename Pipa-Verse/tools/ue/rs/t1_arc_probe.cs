@@ -1,0 +1,2 @@
+﻿using System.Reflection; using System.Text; using UnityEngine;
+public static class Script { public static string Run(){var j=Object.FindFirstObjectByType<PipaVerse.Jogo>();const BindingFlags f=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;var p=(PipaVerse.Pipa)typeof(PipaVerse.Jogo).GetField("pipa",f).GetValue(j);var a=new Vector3[33];int n=p.PontosLinha(a);float l=0;for(int i=1;i<n;i++)l+=Vector3.Distance(a[i-1],a[i]);return $"state={p.state} lineLength={p.lineLength:F2} drawnArc={l:F2} n={n} pos={p.position} anchor={p.Ancora}";}}

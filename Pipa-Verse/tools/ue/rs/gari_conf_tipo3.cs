@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "Envolver=" + (typeof(PipaVerse.VarredorPraca).GetMethod("Envolver", System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic) != null); }

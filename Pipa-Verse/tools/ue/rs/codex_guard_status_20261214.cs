@@ -1,0 +1,1 @@
+﻿using UnityEngine;using UnityEngine.SceneManagement;public static class CodexGuardStatus20261214{public static string Run(){return "play="+Application.isPlaying+" scene="+SceneManager.GetActiveScene().name+" safe="+PipaVerse.Demo.EstadoDemo.SemGravarTeste+" save="+Application.persistentDataPath;}}

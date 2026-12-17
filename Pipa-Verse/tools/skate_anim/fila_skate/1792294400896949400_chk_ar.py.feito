@@ -1,0 +1,19 @@
+_src = open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\skate_anim\ver_manobras.py", encoding="utf-8").read()
+exec(_src[:_src.index("trocar(); _tm.tick = tick")])
+_tm.acao = "medir"
+exec(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/skate_base.py", encoding="utf-8").read())
+from mathutils.bvhtree import BVHTree
+exec(open('C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/colisao.py', encoding='utf-8').read())
+DECK = bpy.data.objects['Skating_Board']
+_tm.i = -1; out = []
+for k in range(len(ORDEM)):
+    trocar(); tipo, it = ORDEM[_tm.i]
+    if tipo != "ar": continue
+    ruins = []
+    for f in range(0, 21):
+        sc.frame_set(f); bpy.context.view_layer.update(); aplicar(f); bpy.context.view_layer.update()
+        xs = corpo_x_obj(DECK)
+        if xs: ruins.append((f, sum(xs.values())))
+    out.append((it, ruins))
+G.matrix_world = G0
+for it, r in out: print("AR", it, "quadros cruzando:", r)

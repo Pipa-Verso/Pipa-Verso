@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var t = System.Type.GetType("PipaVerse.HorarioAnimais, Assembly-CSharp"); return "ContatoCorpo=" + (t != null) + " compilando=" + UnityEditor.EditorApplication.isCompiling; } }

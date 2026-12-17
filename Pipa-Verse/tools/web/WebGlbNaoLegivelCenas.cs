@@ -95,6 +95,8 @@ namespace PipaVerse.Web
                     foreach (var mf in r.GetComponentsInChildren<MeshFilter>(true))
                     {
                         var m = mf.sharedMesh; if (m == null || !m.isReadable) continue;
+                        // 03/12/2026 (item 01): fio (material Cabo_/CF_Fio) fica com a malha legível — FiosLod engrossa em runtime
+                        if (WebMalhasLegiveis.EhRendererDeFio(mf.GetComponent<MeshRenderer>())) continue;
                         var k = WebMalhasLegiveis.Chave(m);
                         if (k == null || !candidatas.ContainsKey(k) || precisaOriginal.Contains(k)) continue;
                         var arq = Arq(k);

@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { return $"isPlaying={UnityEditor.EditorApplication.isPlaying} compilando={UnityEditor.EditorApplication.isCompiling} t={UnityEngine.Time.realtimeSinceStartup:F0}"; } }

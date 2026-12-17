@@ -1,0 +1,1 @@
+using UnityEngine; public static class Script { public static string Run() => $"frame={Time.frameCount} t={Time.time:F2} real={Time.realtimeSinceStartup:F2} dt={Time.deltaTime:F3} scale={Time.timeScale}"; }

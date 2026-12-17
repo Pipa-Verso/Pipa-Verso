@@ -42,7 +42,9 @@ namespace PipaVerse.Web
         static int AlvoPipa(string arquivo) => arquivo.Contains("_LOD2") ? 150 : arquivo.Contains("_LOD1") ? 400 : 800;
         /// <summary>03/11/2026: nunca simplificados (nem pela regra do vilão genérico) — personagens e acessórios do jogador.</summary>
         static readonly string[] Protegidos = { "digo_novo", "Personagens/digo", "Mochila", "mochila_" };
-        static readonly string[] Chao ={ "MalhaViaria", "Chao", "Recortes", "Colisao", "Lago", "Calcada", "Terreno", "Rua_", "/Malhas/Quadra", "Escada", "Laje" };
+        // 01/12/2026 (bug 8, Pracinha da Vila): + Patamar/Praca_/Pracinha/_terra/Terraco/Morro_ (com _ para não pegar PlantasPraca/ nem terracota) (chão onde se pisa que não estava na lista)
+        static readonly string[] Chao ={ "MalhaViaria", "Chao", "Recortes", "Colisao", "Lago", "Calcada", "Terreno", "Rua_", "/Malhas/Quadra", "Escada", "Laje",
+                                         "Patamar", "Praca_", "Pracinha", "_terra", "Terraco", "Morro_" };
 
         static readonly Dictionary<Mesh, int> TrisCache = new Dictionary<Mesh, int>();
         static string Caminho(Mesh m) => m != null ? AssetDatabase.GetAssetPath(m) : "";
@@ -171,6 +173,14 @@ namespace PipaVerse.Web
         }
 
         [MenuItem("Pipa Verse/Web/4 Cirurgia de polígonos")]
+        /// <summary>18/11/2026: só os prefabs das pipas (PipaRealistaFonte/*.glb -> Resources/PipaRealista/*.prefab). Roda em toda
+        /// build do Windows: a pipa quadrada (fina/grossa/rasgada) entrou depois da última cirurgia (10/11) e ficava sem prefab.</summary>
+        public static int SoPipas()
+        {
+            var sb = new StringBuilder(); int n = Pipas(sb); AssetDatabase.SaveAssets();
+            Debug.Log($"[Web] prefabs de pipa: {n} | " + sb.ToString().Replace('\n', ' ')); return n;
+        }
+
         public static void Aplicar()
         {
             var sb = new StringBuilder();

@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var m = typeof(PipaVerse.GTA4.AtropelamentoTrafego).GetMethod("Empurrao", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); return "Empurrao=" + (m != null) + " RaspaoMin=" + PipaVerse.GTA4.AtropelamentoTrafego.RaspaoMin; } }

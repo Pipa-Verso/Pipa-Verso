@@ -1,0 +1,17 @@
+ACOES_D = []; GRAVAR = False
+exec(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/destorcer_pernas.py", encoding="utf-8").read())
+src = open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/destorcer_pernas.py", encoding="utf-8").read()
+# versão que devolve os termos
+src2 = src[src.index("def avaliar"):src.index("def melhor_perna")].replace("    return (c, Ru, Rl, t_, q_)", "    return dict(c=round(c), t_=round(t_), q_=round(q_), tor=round(tor), jr=round(jr), qr=round(qr), qf=round(qf), qa=round(qa), jf=round(jf), inv=round(inv))").replace("def avaliar", "def termos")
+exec(src2)
+G.animation_data.action = bpy.data.actions['mn_nosegrind']
+for f in (0, 40):
+    sc.frame_set(f); upd(); zerar_binds(); ctx = contexto()
+    for l in LADOS:
+        A, T, Rf, Rh, K0, quad = ctx[l]; best=None
+        for o in OFS:
+            for g in G1:
+                r = termos(l, P[l+'UpLeg'].head + o, A, T, Rf, Rh, K0, quad, g)
+                if r and (best is None or r['c'] < best[1]['c']): best = ((tuple(round(x,2) for x in o), g), r)
+        print(f, l, best)
+        r0 = termos(l, P[l+'UpLeg'].head, A, T, Rf, Rh, K0, quad, 0); print('   sem deslocar', r0)

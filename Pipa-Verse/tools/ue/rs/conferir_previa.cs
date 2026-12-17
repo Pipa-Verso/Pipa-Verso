@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var it = new PipaVerse.Demo.Catalogo.Item { oferta = "manobra", tipo = "bike", uid = "hop_360" }; return "ehManobra=" + PipaVerse.Demo.PreviaManobra.EhManobra(it) + " pipaJson=" + (UnityEngine.Resources.Load<UnityEngine.TextAsset>("ManobrasPipa/previa_oito") != null); } }

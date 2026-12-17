@@ -1,0 +1,3 @@
+import bpy
+b = bpy.data.collections.get("Bairro_LajeNova"); e = bpy.data.objects.get("Bairro_LajeNova")
+print(bpy.data.filepath, "objetos LN:", len(b.all_objects) if b else None, "empty:", e and tuple(e.location))

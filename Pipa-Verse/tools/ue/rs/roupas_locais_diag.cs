@@ -1,0 +1,1 @@
+using UnityEngine; using UnityEditor; using System.Linq; public static class Script { public static string Run() { var j = Object.FindFirstObjectByType<PipaVerse.Jogo>(FindObjectsInactive.Include); return string.Join(" | ", j.roupasGenies.Select(r => r.id + ":" + (r.modelo ? AssetDatabase.GetAssetPath(r.modelo) : "SEM MODELO") + (r.vitrine ? "" : " sem vitrine"))); } }

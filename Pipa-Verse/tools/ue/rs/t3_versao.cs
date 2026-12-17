@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "desviar=" + (typeof(PipaVerse.UI.InstrucaoLoja).GetMethod("DesviarNomeArea", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic) != null); }

@@ -1,0 +1,10 @@
+using UnityEngine; using UnityEngine.Rendering; using UnityEngine.Rendering.Universal; using System.Linq; using System.Text;
+public static class Script { static long T(Mesh m) { long t = 0; for (int s = 0; s < m.subMeshCount; s++) t += m.GetIndexCount(s) / 3; return t; }
+  public static string Run() { var sb = new StringBuilder();
+  var ln = GameObject.Find("ReeloCityBairros/MalhaViaria/LN_R1_Ruas"); sb.AppendLine("LN_R1_Ruas filhos=" + ln.transform.childCount);
+  foreach (Transform q in ln.transform.Cast<Transform>().Take(3)) { var lg = q.GetComponent<LODGroup>(); sb.AppendLine($"  {q.name} lg={(lg ? string.Join("/", lg.GetLODs().Select(l => l.screenRelativeTransitionHeight.ToString("F3") + ":" + l.renderers.Where(r => r).Sum(r => T(r.GetComponent<MeshFilter>().sharedMesh)))) + " size=" + lg.size.ToString("F0") : "-")}"); }
+  long tl = 0; foreach (var lg in ln.GetComponentsInChildren<LODGroup>()) { var L = lg.GetLODs(); tl += L[0].renderers.Where(r => r).Sum(r => T(r.GetComponent<MeshFilter>().sharedMesh)); } sb.AppendLine("  LN_R1 LOD0 total=" + tl);
+  foreach (var n in new[] { "ReeloCityBairros/RedeEletrica/RE_Postes", "ReeloCityBairros/Bairro_Arena/Estatua_Digo" }) { var g = GameObject.Find(n); var rs = g.GetComponentsInChildren<MeshRenderer>(); sb.AppendLine($"{n}: renderers={rs.Length} tris={rs.Sum(r => T(r.GetComponent<MeshFilter>().sharedMesh))} lodgroups={g.GetComponentsInChildren<LODGroup>().Length} maior={rs.OrderByDescending(r => T(r.GetComponent<MeshFilter>().sharedMesh)).Take(3).Select(r => r.name + ":" + T(r.GetComponent<MeshFilter>().sharedMesh) + " b=" + r.bounds.size.ToString("F0")).Aggregate((a, b) => a + ", " + b)}"); }
+  var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; if (urp) sb.AppendLine($"URP {urp.name}: shadowDistance={urp.shadowDistance} cascades={urp.shadowCascadeCount} shadowRes={urp.mainLightShadowmapResolution} additionalLights={urp.maxAdditionalLightsCount} srpBatcher={urp.useSRPBatcher}");
+  sb.AppendLine($"Quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} lodBias={QualitySettings.lodBias} staticBatching? (PlayerSettings)");
+  return sb.ToString(); } }

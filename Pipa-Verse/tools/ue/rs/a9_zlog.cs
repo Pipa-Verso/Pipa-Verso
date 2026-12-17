@@ -1,0 +1,6 @@
+using UnityEngine; using UnityEditor; using UnityEngine.InputSystem; using System.Reflection;
+public static class Script { static int n, z, a, reel, dyn, f; static double fim;
+ public static string Run(){ n=z=a=reel=dyn=f=0; fim=EditorApplication.timeSinceStartup+3; InputSystem.onAfterUpdate-=H; InputSystem.onAfterUpdate+=H; EditorApplication.update-=E; EditorApplication.update+=E; return "ok"; }
+ static void E(){ if(EditorApplication.timeSinceStartup<fim) return; EditorApplication.update-=E; InputSystem.onAfterUpdate-=H; System.IO.File.WriteAllText("D:/Pipa Verse/Pipa-Verse/tools/tarefas_11-11/zlog.txt",$"updates={n} dyn={dyn} z={z} a={a} reel={reel} f={f} zbits={(int)Key.Z} abits={(int)Key.A}"); }
+ static void H(){ n++; if(UnityEngine.InputSystem.LowLevel.InputState.currentUpdateType!=UnityEngine.InputSystem.LowLevel.InputUpdateType.Dynamic) return; dyn++; var kb=Keyboard.current; if(kb.zKey.isPressed) z++; if(kb.aKey.isPressed) a++; if(kb.fKey.isPressed) f++;
+  var j=Object.FindFirstObjectByType<PipaVerse.Jogo>(); var F=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public; var en=typeof(PipaVerse.Jogo).GetField("entrada",F).GetValue(j); var ac=en.GetType().GetField("acoes").GetValue(en); if((bool)ac.GetType().GetField("reel").GetValue(ac)) reel++; } }

@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "AjustePatas=" + (typeof(PipaVerse.ApoioNoChao).GetProperty("AjustePatas") != null) + " compilando=" + UnityEditor.EditorApplication.isCompiling; }

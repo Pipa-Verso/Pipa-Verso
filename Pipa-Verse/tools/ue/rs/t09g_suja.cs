@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "suja="+UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene().isDirty+" cena="+UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene().path; }

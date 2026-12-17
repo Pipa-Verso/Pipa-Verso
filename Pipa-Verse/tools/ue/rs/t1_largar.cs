@@ -1,0 +1,19 @@
+// T1 (teste): linha da mão e o "largar andando". Solta a pipa do jogador, dá linha 12 s, corta no meio (Cortar(0,5), o mesmo do
+// combate), espera a linha da mão pousar (10 s) e então anda para longe da ponta (Jogo.DirTeste) 10 s. A cada 0,5 s: comprimento,
+// presa, ponta no chão, distância mão→ponta. Saída: t1_linha_fatear/depois/largar.txt
+using UnityEngine; using UnityEditor; using System.Reflection;
+public static class Script { const BindingFlags F=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
+ static PipaVerse.Pipa pj; static PipaVerse.Jogador jog; static PipaVerse.Jogo j; static double t0, ult; static string fase; static System.Text.StringBuilder log=new System.Text.StringBuilder(); static PipaVerse.TrechoLinha tr; static Vector3 pos0;
+ const string ARQ="D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-12-12b/t1_linha_fatear/depois/largar.txt";
+ public static string Run(){ j=Object.FindFirstObjectByType<PipaVerse.Jogo>(); pj=(PipaVerse.Pipa)typeof(PipaVerse.Jogo).GetField("pipa",F).GetValue(j); jog=(PipaVerse.Jogador)typeof(PipaVerse.Jogo).GetField("jogador",F).GetValue(j);
+  if(pj.state==PipaVerse.EstadoPipa.Perdida) pj.Pegar(); if(!pj.Active){ pj.Lancar(jog.PosicaoMao()); typeof(PipaVerse.Jogo).GetField("empinando",F).SetValue(j,true); }
+  log.Clear(); fase="voar"; t0=EditorApplication.timeSinceStartup; ult=0; EditorApplication.update-=U; EditorApplication.update+=U; return "largar: voando"; }
+ static void U(){ if(!Application.isPlaying){ EditorApplication.update-=U; return; } double t=EditorApplication.timeSinceStartup-t0;
+  if(fase=="voar"){ if(!pj.Active&&pj.state!=PipaVerse.EstadoPipa.Cortada){ if(pj.state==PipaVerse.EstadoPipa.Perdida) pj.Pegar(); pj.Lancar(jog.PosicaoMao()); typeof(PipaVerse.Jogo).GetField("empinando",F).SetValue(j,true); }
+    if(pj.state==PipaVerse.EstadoPipa.Voando&&PipaVerse.Jogo.AlvoPilotoTeste==null){ var mi=typeof(PipaVerse.Jogo).GetField("missao",F).GetValue(j); var l=(System.Collections.IList)mi.GetType().GetField("praca_",F).GetValue(mi); foreach(var e in l){ var k=(PipaVerse.Pipa)e.GetType().GetField("kite").GetValue(e); if(k.state==PipaVerse.EstadoPipa.Voando){ PipaVerse.Jogo.AlvoPilotoTeste=k; PipaVerse.Jogo.PilotoTeste=true; break; } } }
+    if(!(pj.state==PipaVerse.EstadoPipa.Voando&&pj.lineLength>=15f)){ if(t>90){ PipaVerse.Jogo.PilotoTeste=false; PipaVerse.Jogo.AlvoPilotoTeste=null; log.AppendLine($"não chegou a 15 m: {pj.state} {pj.lineLength:F1}"); System.IO.File.WriteAllText(ARQ,log.ToString()); EditorApplication.update-=U; } return; }
+    PipaVerse.Jogo.PilotoTeste=false; PipaVerse.Jogo.AlvoPilotoTeste=null; float L=pj.lineLength; log.AppendLine($"estado no corte {pj.state}"); pj.Cortar(0.5f); tr=pj.TrechoMao; log.AppendLine($"cortou no meio: linha {L:F1} m, linha da mão {(tr!=null?tr.Comprimento:0):F1} m"); fase="pousar"; t0=EditorApplication.timeSinceStartup; return; }
+  if(t-ult>=0.5){ ult=t; var m=jog.PosicaoMao(); log.AppendLine($"{fase} t={t:F1} | linha da mão: {(pj.TrechoMao!=null?$"{pj.TrechoMao.Comprimento:F1} m presa={(pj.TrechoMao.Presa?1:0)} pontaNoChao={(pj.TrechoMao.PontaNoChao?1:0)} mão→ponta={Vector3.Distance(m,pj.TrechoMao.Ponta):F1} m":"nenhuma na mão")} | largada={(tr!=null&&!tr.Presa?$"sim, ponta {tr.Ponta} acabou={tr.Acabou}":"não")} | andou {Vector3.Distance(pos0,jog.Posicao):F1} m"); }
+  if(fase=="pousar"&&t>=10){ fase="andar"; t0=EditorApplication.timeSinceStartup; ult=0; pos0=jog.Posicao; var d=jog.Posicao-(tr!=null?tr.Ponta:jog.Posicao); d.y=0; PipaVerse.Jogo.DirTeste=d.sqrMagnitude>0.01f?d.normalized:jog.transform.forward; return; }
+  if(fase=="andar"&&t>=10){ PipaVerse.Jogo.DirTeste=null; fase="fim"; t0=EditorApplication.timeSinceStartup; ult=0; return; }
+  if(fase=="fim"&&t>=4){ EditorApplication.update-=U; System.IO.File.WriteAllText(ARQ,log.ToString()); } } }

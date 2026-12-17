@@ -1,0 +1,19 @@
+using UnityEngine; using UnityEditor; using System.Globalization; using System.Linq;
+public static class Script { public static string Run() {
+  if (EditorApplication.isPlaying) return "ERRO play";
+  // vistas em perspectiva (câmera temporária HideAndDontSave, apagada no fim) + tempo médio de render (10x, com leitura de pixels)
+  var partes = "depois|print_igual;578;3;126;584;2;30|vila_rua10;-101.75;1.8;80;-101.75;2.5;180|vila_rua11;-12.5;1.8;128;-12.5;2.5;188|vila_avenida;-80;1.8;62;-20;3;72|laje_rua;-60;30;300;-60;0;360".Split('|'); string pre = partes[0]; string saida = "";
+  var go = new GameObject("t07_cam_tmp"); go.hideFlags = HideFlags.HideAndDontSave; var c = go.AddComponent<Camera>();
+  var main = Camera.main; if (main) c.CopyFrom(main); c.fieldOfView = 60; c.nearClipPlane = 0.2f; c.farClipPlane = 1500; c.enabled = false;
+  var t = new Texture2D(1920, 1080, TextureFormat.RGB24, false); var rt = RenderTexture.GetTemporary(1920, 1080, 24); c.targetTexture = rt;
+  for (int k = 1; k < partes.Length; k++) { var v = partes[k].Split(';'); float F(int i) => float.Parse(v[i], CultureInfo.InvariantCulture);
+    go.transform.position = new Vector3(F(1), F(2), F(3)); go.transform.LookAt(new Vector3(F(4), F(5), F(6)));
+    c.Render(); RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); RenderTexture.active = null;
+    var sw = System.Diagnostics.Stopwatch.StartNew(); for (int r = 0; r < 10; r++) { c.Render(); RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, 4, 4), 0, 0); RenderTexture.active = null; } double ms = sw.Elapsed.TotalMilliseconds / 10;
+    c.Render(); RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); t.Apply(); RenderTexture.active = null;
+    var f = "D:/Pipa Verse/Pipa-Verse/tools/agentes_21-10/T07_quadra_vazia/v2/provas/" + pre + "_" + v[0] + ".jpg";
+    System.IO.File.WriteAllBytes(f, t.EncodeToJPG(90)); saida += $"{v[0]} render={ms:F1}ms\n"; }
+  c.targetTexture = null; RenderTexture.ReleaseTemporary(rt); Object.DestroyImmediate(t); Object.DestroyImmediate(go);
+  var rs = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None); saida += $"renderers_ativos_cena={rs.Count(r => r.enabled)}";
+  return saida;
+}}

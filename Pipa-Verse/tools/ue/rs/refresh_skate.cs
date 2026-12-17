@@ -1,0 +1,2 @@
+// 19/10/2026: reimporta os scripts do skate e da câmera (fora do Play) para compilar a versão nova
+public static class Script { public static string Run() { if (UnityEditor.EditorApplication.isPlaying) return "em Play: não"; foreach (var f in new[] { "Skate", "Skateboard", "PoseCalculadaGenies" }) UnityEditor.AssetDatabase.ImportAsset("Assets/PipaVerse/Scripts/" + f + ".cs"); return "importado"; } }

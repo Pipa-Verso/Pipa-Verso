@@ -1,0 +1,1 @@
+using System.Reflection; public static class Script { public static string Run() { var t = System.Type.GetType("PipaVerse.Demo.CriacaoGenies, Assembly-CSharp"); return "LinhaTraco=" + (t?.GetMethod("LinhaTraco", BindingFlags.NonPublic | BindingFlags.Instance) != null); } }

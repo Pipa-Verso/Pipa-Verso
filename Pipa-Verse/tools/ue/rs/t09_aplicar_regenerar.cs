@@ -1,0 +1,2 @@
+// 26/11 (sessão 0f182f76): roda o aplicador T09 (casas da vila + concreto + NavMesh da Vila) e regenera os setores se o NavMesh der 0 atravessável.
+public static class Script { public static string Run() { PipaVerse.EditorTools.T09PlatoVila.AplicarERegenerar(); var p = @"D:\Pipa Verse\Pipa-Verse\tools\pedidos_2026-11-26b\t09_plato_vila\aplicar_log.txt"; return System.IO.File.Exists(p) ? System.IO.File.ReadAllText(p) : "sem log"; } }

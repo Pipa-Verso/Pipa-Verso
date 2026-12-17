@@ -1,0 +1,1 @@
+using UnityEngine; public static class Script { public static string Run() => "Jogador=" + Object.FindObjectsByType<PipaVerse.Jogador>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length + " ativos=" + Object.FindObjectsByType<PipaVerse.Jogador>(FindObjectsSortMode.None).Length; }

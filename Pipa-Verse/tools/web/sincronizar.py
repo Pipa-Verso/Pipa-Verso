@@ -106,6 +106,11 @@ def main():
     for r, ds, fs in os.walk(os.path.join(ORIG, 'Assets', 'AddressableAssetsData')):
         for f in fs:
             if not f.endswith('.meta'): lista.add(os.path.relpath(os.path.join(r, f), ORIG).replace(os.sep, '/'))
+    # 29/11/2026 (i04, ícone do jogo): a textura do ícone só é citada pelo ProjectSettings (PlayerSettings.SetIcons), não por
+    # cena — não entra na dependencias.txt; sem isto a cópia não a recebia (e a apagava) e o .exe saía com o ícone do Unity
+    for r, ds, fs in os.walk(os.path.join(ORIG, 'Assets', 'PipaVerse', 'UI', 'Icone')):
+        for f in fs:
+            if not f.endswith('.meta'): lista.add(os.path.relpath(os.path.join(r, f), ORIG).replace(os.sep, '/'))
     # metas dos arquivos e de todas as pastas-mãe
     metas = set()
     for p in list(lista):
@@ -160,6 +165,36 @@ def main():
     print('copiados/atualizados:', n, 'apagados:', apag)
     lock_sem_genies()
     simbolos_web()
+    # 02/12/2026 (item 11, LEI do Eduardo: nenhuma regressão nas compilações): o código do pipeline vem SÓ do versionado
+    # (tools/web/*.cs); as malhas geradas de fonte velha são APAGADAS (derivados.py); as correções fixadas são conferidas.
+    codigo_pipeline()
+    sys.path.insert(0, AQUI)
+    import derivados, conferir_correcoes
+    derivados.limpar()
+    if conferir_correcoes.conferir() != 0: sys.exit('SINCRONIZAÇÃO FALHOU: correção fixada não confere (ver acima)')
+
+
+def codigo_pipeline(so_conferir=False):
+    # o código que monta a build (Assets/WebOtimizar/Editor da cópia) é o de tools/web (git do jogo). Se a cópia foi editada
+    # direto e é mais nova que o versionado, a sincronização FALHA (traga para tools/web primeiro) — nunca some uma correção do
+    # pipeline nem volta código velho.
+    ed = os.path.join(DEST, 'Assets', 'WebOtimizar', 'Editor'); os.makedirs(ed, exist_ok=True)
+    fontes = {f for f in os.listdir(AQUI) if f.endswith('.cs')}
+    erros, n = [], 0
+    for f in sorted(fontes):
+        o, d = os.path.join(AQUI, f), os.path.join(ed, f)
+        if os.path.isfile(d) and open(o, 'rb').read() == open(d, 'rb').read(): continue
+        if os.path.isfile(d) and os.path.getmtime(d) > os.path.getmtime(o):
+            erros.append(f + ' (a cópia é mais nova que tools/web)'); continue
+        if so_conferir: erros.append(f + ' (tools/web mais novo: o próximo sync copia)'); continue
+        shutil.copy2(o, d); n += 1; print('pipeline: copiado de tools/web:', f)
+    for f in os.listdir(ed):
+        if f.endswith('.cs') and f not in fontes: erros.append(f + ' (só existe na cópia)')
+    if so_conferir:
+        print('pipeline: ' + ('IGUAL ao versionado (tools/web)' if not erros else 'DIVERGE: ' + '; '.join(erros)))
+        return 1 if erros else 0
+    if erros: sys.exit('SINCRONIZAÇÃO FALHOU: código do pipeline fora do versionado: ' + '; '.join(erros))
+    print('pipeline: código igual ao versionado (tools/web);', n, 'atualizados')
 
 
 def refs_avatar():
@@ -226,13 +261,21 @@ def simbolos_web():
     base = 'GENIES_SDK;TOOLBOX_FORCE_DEFAULT_LISTS;UNITY_POST_PROCESSING_STACK_V2'
     quer = {'WebGL': base + ';PV_OTIMIZADO', 'Android': base + ';PV_OTIMIZADO', 'Standalone': base + ';PV_OTIMIZADO'}
     p = os.path.join(DEST, 'ProjectSettings', 'ProjectSettings.asset'); t = open(p, encoding='utf-8', newline='').read()
-    linhas = t.split('\n'); dentro = False
-    for i, l in enumerate(linhas):
-        if l.startswith('  scriptingDefineSymbols:'): dentro = True; continue
-        if dentro and not l.startswith('    '): break
+    linhas = t.split('\n')
+    inicio = next((i for i, l in enumerate(linhas) if l.startswith('  scriptingDefineSymbols:')), None)
+    if inicio is None: raise RuntimeError('ProjectSettings.asset sem scriptingDefineSymbols')
+    fim = inicio + 1
+    while fim < len(linhas) and linhas[fim].startswith('    '): fim += 1
+    eol = '\r' if '\r\n' in t else ''
+    presentes = set()
+    for i in range(inicio + 1, fim):
         for alvo, simb in quer.items():
-            if dentro and l.startswith('    ' + alvo + ': '):
-                linhas[i] = '    ' + alvo + ': ' + simb + ('\r' if l.endswith('\r') else '')
+            if linhas[i].startswith('    ' + alvo + ': '):
+                linhas[i] = '    ' + alvo + ': ' + simb + eol
+                presentes.add(alvo)
+                break
+    faltantes = ['    ' + alvo + ': ' + simb + eol for alvo, simb in quer.items() if alvo not in presentes]
+    linhas[fim:fim] = faltantes
     open(p, 'w', encoding='utf-8', newline='').write('\n'.join(linhas))
     print('símbolos gravados (Windows, Android e Web com PV_OTIMIZADO)')
 
@@ -251,4 +294,5 @@ def avatar_originais():
 
 
 if __name__ == '__main__':
+    if '--conferir-pipeline' in sys.argv: sys.exit(codigo_pipeline(True))   # só confere tools/web x cópia, sem copiar nada
     simbolos_web() if '--simbolos' in sys.argv else avatar_originais() if '--avatar' in sys.argv else main()

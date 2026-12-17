@@ -1,0 +1,3 @@
+using UnityEngine; using System.Reflection;
+public static class Script { public static string Run() { var j = Object.FindFirstObjectByType<PipaVerse.Jogo>(); var rig = (PipaVerse.CameraRig)typeof(PipaVerse.Jogo).GetField("rig", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(j);
+  return $"jogador {PipaVerse.Jogador.Atual.Posicao:F1} rigcam {rig.camera.transform.position:F1} main {Camera.main.name} {Camera.main.transform.position:F1} retrato {rig.retrato.HasValue} tela {typeof(PipaVerse.Jogo).GetField("tela", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)?.GetValue(j)} timeScale {Time.timeScale}"; } }

@@ -1,0 +1,1 @@
+public static class Script { public static string Run() => "Calibrar=" + (typeof(PipaVerse.VarredorPraca).GetMethod("Calibrar", System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic) != null); }

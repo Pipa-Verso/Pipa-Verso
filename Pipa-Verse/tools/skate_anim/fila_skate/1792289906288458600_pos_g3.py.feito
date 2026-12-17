@@ -1,0 +1,4 @@
+import bpy
+from mathutils import Matrix, Vector
+G = bpy.data.objects["Genies"]; G.parent = None; G.location = Vector((4.0, 48.09960174560547, 0.0)); G.rotation_euler = (0, 0, 0); G.scale = (1, 1, 1)
+bpy.context.view_layer.update(); bpy.ops.wm.save_mainfile(); print("Genies", tuple(G.matrix_world.translation))

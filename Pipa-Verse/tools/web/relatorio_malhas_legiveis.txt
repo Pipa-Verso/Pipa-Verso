@@ -1,41 +1,48 @@
-malhas legíveis DESLIGADAS em 1069 s — cenas 1305, raízes de runtime: Resources 3133 + Addressables 0 + campos de script 70
-ANTES: 4938 malhas legíveis na build, 803,7 MB de cópia na CPU (vértices+índices)
-DESLIGADAS: 1648 malhas, 84,8 MB (1648 em .asset, 0 modelos FBX/OBJ)
-DEPOIS: 3290 malhas continuam legíveis, 718,8 MB (exceções + glb)
-glb/gltf (glTFast sem opção de Read/Write; candidatas em malhas_glb_candidatas.txt para o WebGlbNaoLegivel): 414 malhas, 107,9 MB
+malhas legíveis DESLIGADAS em 1357 s — cenas 1304, raízes de runtime: Resources 3911 + Addressables 0 + campos de script 70
+ANTES: 5125 malhas legíveis na build, 740,4 MB de cópia na CPU (vértices+índices)
+DESLIGADAS: 1288 malhas, 18,4 MB (1288 em .asset, 0 modelos FBX/OBJ)
+DEPOIS: 3837 malhas continuam legíveis, 722,0 MB (exceções + glb)
+glb/gltf (glTFast sem opção de Read/Write; candidatas em malhas_glb_candidatas.txt para o WebGlbNaoLegivel): 263 malhas, 93,3 MB
 religadas (exceções que uma rodada anterior desligou): 0
-malhas da cena sem arquivo (embutidas na cena, não mexidas): 41, 0,4 MB; objetos de rua casados: 1099
-memória (Profiler.GetTotalAllocatedMemoryLong): início 2577 MB, sem a cena 2140 MB, pico medido 2577 MB; lotes de 48 arquivos/384 MB: 320; modelos já sem Read/Write (não carregados): 89
+malhas da cena sem arquivo (embutidas na cena, não mexidas): 41, 0,4 MB; objetos de rua casados: 711
+memória (Profiler.GetTotalAllocatedMemoryLong): início 2455 MB, sem a cena 1978 MB, pico medido 2455 MB; lotes de 48 arquivos/384 MB: 232; modelos já sem Read/Write (não carregados): 87
 
 EXCEÇÕES por motivo (qtd / MB):
-    1228     395,1 MB  malha com ossos/blend shapes
-     400      67,8 MB  pasta PipasModelos
+    1248     397,4 MB  malha com ossos/blend shapes
+     677      74,0 MB  pasta PipasModelos
       20      60,4 MB  SkinnedMeshRenderer na cena
       79      30,8 MB  pasta PipaRealista
+     373      17,7 MB  objeto "Calcadas"
      417      15,6 MB  pasta Veiculos
-     190       7,4 MB  objeto "carro_"
-     159       7,1 MB  objeto de rua "GradeMetal" (InstaladorObjetosRua.cs
-      48       6,6 MB  pasta Otimizado
+     154       6,9 MB  objeto de rua "GradeMetal" (InstaladorObjetosRua.cs
       18       3,8 MB  pasta Acessorios
+      14       3,6 MB  pasta Otimizado
        3       3,6 MB  objeto de rua "EngradadoPlastico" (InstaladorObjetosRua.cs
       35       3,2 MB  carregado/instanciado em runtime (Resources, Addressables ou campo de script na cena
-       6       2,4 MB  objeto de rua "Vaso" (InstaladorObjetosRua.cs
-       1       1,4 MB  objeto "Lago_agua"
+     148       1,7 MB  objeto "Canteiros_centrais"
+       2       1,4 MB  objeto "Lago_agua"
+       3       1,2 MB  objeto de rua "Vaso" (InstaladorObjetosRua.cs
+       6       1,1 MB  pasta Resources
      111       1,0 MB  pasta Lojas
+     104       0,9 MB  objeto "Quadras_novas_lotes"
        1       0,9 MB  objeto de rua "PlacaRua" (InstaladorObjetosRua.cs
-      15       0,7 MB  objeto de rua "ConesLinha" (InstaladorObjetosRua.cs
-      54       0,6 MB  objeto de rua "PosteLuz" (InstaladorObjetosRua.cs
-       3       0,5 MB  pasta Resources
+      16       0,8 MB  objeto de rua "ConesLinha" (InstaladorObjetosRua.cs
       34       0,5 MB  objeto de rua "Mesa" (InstaladorObjetosRua.cs
       29       0,4 MB  objeto de rua "BancoParque" (InstaladorObjetosRua.cs
-       4       0,3 MB  objeto de rua "BancoMadeira" (InstaladorObjetosRua.cs
-       3       0,2 MB  objeto de rua "BancoPraca" (InstaladorObjetosRua.cs
+       4       0,4 MB  objeto de rua "BancoPraca" (InstaladorObjetosRua.cs
       12       0,2 MB  pasta SkateBoard
+       2       0,2 MB  pasta Personagens
+       3       0,2 MB  objeto de rua "BancoMadeira" (InstaladorObjetosRua.cs
+      16       0,2 MB  objeto "Ilhas_rotatorias"
        1       0,2 MB  objeto "Riacho_agua"
+      22       0,1 MB  objeto "Toldo_"
+       7       0,1 MB  objeto "Pracas_novas"
        2       0,1 MB  objeto de rua "EngradadoMadeira" (InstaladorObjetosRua.cs
        1       0,1 MB  objeto "Quadra_piso_tabelas"
+       8       0,0 MB  objeto "Lotes_predios_removidos"
        1       0,0 MB  objeto "crate_1"
        1       0,0 MB  objeto de rua "Lixeira" (InstaladorObjetosRua.cs
+       2       0,0 MB  objeto "Toldos"
 
 maiores que CONTINUAM legíveis:
     41,2 MB  Mesh_0.001  Assets/PipaVerse/Personagens/digo_novo/digo_novo.glb  — SkinnedMeshRenderer na cena: BakeMesh/ossos (SemPenetracao.cs:102, ChuvaNoNpc.cs:354, PesNoChao.cs:159, AvatarJogador.cs:250)
@@ -120,66 +127,66 @@ maiores que CONTINUAM legíveis:
      1,1 MB  WardrobeGear_recgGV4co6fkT70mz_m_9  Assets/PipaVerse/AvatarProprio/Malhas/WardrobeGear_recgGV4co6fkT70mz_m_9.asset  — malha com ossos/blend shapes: BakeMesh, FormaCorpo.cs:258-300, CabeloSobChapeu.cs:202-211, JogoTrabalhoPipa.cs:387
 
 maiores DESLIGADAS:
-     8,4 MB  5d6ff9339af4b7c42a7567a5c0678aba_Preenchimento_frestas_t18_133527  Assets/WebGerado/Cirurgia/5d6ff9339af4b7c42a7567a5c0678aba_Preenchimento_frestas_t18_133527.asset
-     8,4 MB  f37be528f2904994783e5495802e65c8_5d6ff9339af4b7c42a7567a5c0678aba_Preench_105751_q20  Assets/WebGerado/Lod/f37be528f2904994783e5495802e65c8_5d6ff9339af4b7c42a7567a5c0678aba_Preench_105751_q20.asset
-     8,4 MB  f37be528f2904994783e5495802e65c8_5d6ff9339af4b7c42a7567a5c0678aba_Preench_105751_q50  Assets/WebGerado/Lod/f37be528f2904994783e5495802e65c8_5d6ff9339af4b7c42a7567a5c0678aba_Preench_105751_q50.asset
-     0,9 MB  B6_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,8 MB  B2_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,7 MB  Casa_G123_Pedras_semPlacas  Assets/PipaVerse/Cenario/ReeloCity/SemPlacasPedra/Casa_G123_Pedras_semPlacas.asset
-     0,7 MB  B1_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,7 MB  B3_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,6 MB  B5_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,6 MB  L11_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,6 MB  L19_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,6 MB  M18_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,6 MB  B7_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,5 MB  L5_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,5 MB  L12_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,5 MB  S8_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,4 MB  f3821f23f40d7c445aa350ec736d06e5_19c09d02c76e6a84093abe05ac1d91ad_Casa_G1_2961_q20  Assets/WebGerado/Lod/f3821f23f40d7c445aa350ec736d06e5_19c09d02c76e6a84093abe05ac1d91ad_Casa_G1_2961_q20.asset
-     0,4 MB  f3821f23f40d7c445aa350ec736d06e5_19c09d02c76e6a84093abe05ac1d91ad_Casa_G1_2961_q50  Assets/WebGerado/Lod/f3821f23f40d7c445aa350ec736d06e5_19c09d02c76e6a84093abe05ac1d91ad_Casa_G1_2961_q50.asset
-     0,4 MB  19c09d02c76e6a84093abe05ac1d91ad_Casa_G126_Pedras_semMolduras_2961_q60  Assets/WebGerado/Lod/19c09d02c76e6a84093abe05ac1d91ad_Casa_G126_Pedras_semMolduras_2961_q60.asset
-     0,4 MB  B4_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,4 MB  M4_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,4 MB  S7_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,4 MB  M13_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,4 MB  S4_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,4 MB  L4_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,4 MB  LD2_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,4 MB  L14_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,4 MB  M9_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,4 MB  AbGLB_porta_loja  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  L8_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  S11_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  a77021e1066ed2149986d4902620c9c0_0d5afc422d413694398c5ee92317dadb_Vila_Ca_2225_q50  Assets/WebGerado/Lod/a77021e1066ed2149986d4902620c9c0_0d5afc422d413694398c5ee92317dadb_Vila_Ca_2225_q50.asset
-     0,3 MB  a77021e1066ed2149986d4902620c9c0_0d5afc422d413694398c5ee92317dadb_Vila_Ca_2225_q20  Assets/WebGerado/Lod/a77021e1066ed2149986d4902620c9c0_0d5afc422d413694398c5ee92317dadb_Vila_Ca_2225_q20.asset
-     0,3 MB  0d5afc422d413694398c5ee92317dadb_Vila_Casas_Casa_G123_Paredes_1f74e9_roda_2225_q60  Assets/WebGerado/Lod/0d5afc422d413694398c5ee92317dadb_Vila_Casas_Casa_G123_Paredes_1f74e9_roda_2225_q60.asset
-     0,3 MB  S5_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  S1_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  M19_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  LD1_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  LE1_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  S9_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  M14_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  S10_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  M10_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  Casa_G131_Pedras_semMolduras  Assets/PipaVerse/Cenario/ReeloCity/SemPlacasPedra/Casa_G131_Pedras_semMolduras.asset
-     0,3 MB  S6_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  ML2_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
      0,3 MB  Casa_G21_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
-     0,3 MB  Loja_Materiais_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,3 MB  Casa_G21_Pedras_semMolduras  Assets/PipaVerse/Cenario/ReeloCity/SemPlacasPedra/Casa_G21_Pedras_semMolduras.asset
      0,3 MB  Casa_G4_Pedras_s  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
-     0,2 MB  P2_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,2 MB  Casa_G4_Pedras_semMolduras  Assets/PipaVerse/Cenario/ReeloCity/SemPlacasPedra/Casa_G4_Pedras_semMolduras.asset
-     0,2 MB  M16_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,2 MB  M17_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
      0,2 MB  AbGLB_janela_casa  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
-     0,2 MB  LajeNova_v2_LN_Predios  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
-     0,2 MB  L18_Corpo.001  Assets/PipaVerse/Cenario/ReeloCity/Malhas/LajeNova_v2_LN_Predios.asset
      0,2 MB  Casa_G44_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
      0,2 MB  Casa_G7_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
-     0,2 MB  Casa_G44_Pedras_semMolduras  Assets/PipaVerse/Cenario/ReeloCity/SemPlacasPedra/Casa_G44_Pedras_semMolduras.asset
+     0,2 MB  Casa_G39_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G80_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G14_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G5_Pedras_s  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G64_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G6_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G41_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G40_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G81_Pedras_s  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G109_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G79_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G45_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,2 MB  Casa_G38_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G34_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G107_Pedras_s  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G10_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G18_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G82_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G75_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G124_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G115_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G30_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G65_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G123_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G68_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G104_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G89_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G87_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G2_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G85_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G36_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G126_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G72_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G26_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G8_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G77_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G71_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G88_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4053  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G37_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G78_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4010  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4007  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4054  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4003  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G113_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4060  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4006  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4026  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4051  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4027  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4028  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  Casa_G47_Pedras  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4061  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
+     0,1 MB  EscadaMao_4029  Assets/PipaVerse/Cenario/ReeloCity/Malhas/Vila_Casas.asset
 
 glb que continuam legíveis (pendente):
      9,3 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
@@ -198,10 +205,8 @@ glb que continuam legíveis (pendente):
      2,3 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
      1,9 MB  Arbusto_A_LOD1  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_A.glb
      1,8 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
-     1,6 MB  Object_8  Assets/PipaVerse/Cenario/Prologo/Quarto_Adulto.glb
      1,3 MB  Arbusto_B_LOD0  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_B.glb
      1,3 MB  Arbusto_A_LOD0  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_A.glb
-     1,3 MB  Object_14  Assets/PipaVerse/Cenario/Prologo/Quarto_Adulto.glb
      1,2 MB  door_handle_0  Assets/PipaVerse/Cenario/Prologo/Quarto_Crianca.glb
      1,2 MB  PlasticCrate_Crate_0  Assets/PipaVerse/Cenario/Casa/Oficina_Quintal_G125.glb
      1,1 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
@@ -217,8 +222,10 @@ glb que continuam legíveis (pendente):
      0,8 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
      0,8 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
      0,7 MB  Arbusto_A_LOD2  Assets/PipaVerse/Cenario/PlantasPraca/Arbusto_A.glb
-     0,7 MB  Object_4.002  Assets/PipaVerse/Cenario/Prologo/Quarto_Adulto.glb
      0,7 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
      0,7 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
-     0,6 MB  Object_4  Assets/PipaVerse/Cenario/Prologo/Quarto_Adulto.glb
      0,6 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     0,5 MB  door_0  Assets/PipaVerse/Cenario/Prologo/Quarto_Crianca.glb
+     0,5 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf
+     0,5 MB  wooden_door_bar_0  Assets/PipaVerse/Cenario/Prologo/Quarto_Crianca.glb
+     0,5 MB    Assets/PipaVerse/Mundo/reelo_city/reelo_city.gltf

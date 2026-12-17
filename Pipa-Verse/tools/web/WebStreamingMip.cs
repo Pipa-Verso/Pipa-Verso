@@ -74,7 +74,36 @@ namespace PipaVerse.Web
             if (!noBundle && !Cenario.Any(o.Contains) && !Cenario.Any(caminho.Contains)) return false;
             if (Perto.Any(o.Contains) || Perto.Any(caminho.Contains)) return false;
             if (Fora.Any(x => l.Contains(x) || a.Contains(x))) return false;
+            if (UsadaSemUV().Contains(o) || UsadaSemUV().Contains(caminho)) return false;
             return true;
+        }
+
+        // 05/12/2026 (Eduardo: "grama sem textura" na compilação; chão do lago bege liso no .exe de 05/12 01:42): os chãos com
+        // textura projetada por coordenada de mundo (sem UV) — e os pedaços de piso por célula (WebSetoresCenas) nem têm UV0 — não
+        // dão ao streaming de mip como medir a resolução pedida: a textura que só eles usam (areia_cor, cascalho_cor do lago) fica
+        // no menor mip = uma cor só. As texturas dos materiais destes shaders ficam fora do streaming (mip inteiro sempre).
+        /// <summary>Shaders que leem textura por XZ de mundo, sem UV.</summary>
+        static readonly string[] ShadersSemUV = { "PipaVerse/TerrenoMistura", "PipaVerse/ChaoNatural", "PipaVerse/ChaoTerraGrama", "PipaVerse/PisoPraca" };
+        static HashSet<string> semUV;
+
+        /// <summary>Caminhos das texturas usadas por materiais de <see cref="ShadersSemUV"/> (calculado uma vez por sessão do editor).</summary>
+        public static HashSet<string> UsadaSemUV()
+        {
+            if (semUV != null) return semUV;
+            semUV = new HashSet<string>();
+            foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { "Assets" }))
+            {
+                var mp = AssetDatabase.GUIDToAssetPath(g);
+                var m = AssetDatabase.LoadAssetAtPath<Material>(mp);
+                if (m == null || m.shader == null || !ShadersSemUV.Contains(m.shader.name)) continue;
+                foreach (var nome in m.GetTexturePropertyNames())
+                {
+                    var t = m.GetTexture(nome); if (t == null) continue;
+                    var tp = AssetDatabase.GetAssetPath(t); if (!string.IsNullOrEmpty(tp)) semUV.Add(tp);
+                }
+            }
+            Debug.Log($"[WebStreamingMip] {semUV.Count} texturas de chão sem UV ficam fora do streaming: {string.Join(", ", semUV.Select(Path.GetFileName))}");
+            return semUV;
         }
 
         /// <summary>Passo do pipeline: aplica <see cref="Quer"/> em todas as texturas importadas das pastas de cenário (em lotes).</summary>
@@ -82,6 +111,7 @@ namespace PipaVerse.Web
         public static string Aplicar()
         {
             var relogio = System.Diagnostics.Stopwatch.StartNew();
+            semUV = null; UsadaSemUV();   // 05/12: calcula antes do StartAssetEditing (lê materiais)
             var pastas = new[] { "Assets" };
             // o que vai para os bundles: dependências das cenas e entradas do Addressables (cidade + 603 setores)
             var raizes = new List<string>();

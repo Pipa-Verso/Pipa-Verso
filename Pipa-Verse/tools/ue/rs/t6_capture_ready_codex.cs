@@ -1,0 +1,1 @@
+﻿using UnityEngine; using UnityEditor; public static class Script { public static string Run(){ var p="D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-12-12b/t6_pipas/cidade_ready_probe.png"; ScreenCapture.CaptureScreenshot(p); return "captured="+p+" scene="+UnityEngine.SceneManagement.SceneManager.GetActiveScene().name; } }

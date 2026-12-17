@@ -1,0 +1,1 @@
+UnityEditor.AssetDatabase.ImportAsset("Assets/WebOtimizar/Editor/WebSetoresV6.cs", UnityEditor.ImportAssetOptions.ForceUpdate); UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); return "ok";

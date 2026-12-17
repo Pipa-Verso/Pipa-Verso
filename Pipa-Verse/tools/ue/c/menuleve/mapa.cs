@@ -1,0 +1,1 @@
+var j = UnityEngine.Object.FindFirstObjectByType<PipaVerse.Jogo>(); typeof(PipaVerse.Jogo).GetMethod("PercursoMapa", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(j, null); return "mapa " + PipaVerse.UI.GpsMapa.MapaAberto;

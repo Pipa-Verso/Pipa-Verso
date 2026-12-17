@@ -1,0 +1,4 @@
+{
+  "Title": "Capturas da escadaria e folhagem",
+  "Code": "using UnityEngine;using UnityEditor;using PipaVerse.Editor;\ninternal class CommandScript:IRunCommand{public void Execute(ExecutionResult result){\nRevisaoDemo.Foto(\"escadaria\",new Vector3(4,2.6f,51),new Vector3(4,1.7f,45));\nvar v=GameObject.Find(\"Vasos\").transform.GetChild(0);RevisaoDemo.Foto(\"vaso\",v.position+new Vector3(1,1.2f,1.5f),v.position+Vector3.up*.6f);\nresult.Log(\"FOTOS_OK\");\n}}"
+}

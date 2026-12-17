@@ -1,0 +1,19 @@
+ACOES_D = []; GRAVAR = False
+exec(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/destorcer_pernas.py", encoding="utf-8").read())
+src = open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/skate_anim/destorcer_pernas.py", encoding="utf-8").read()
+src2 = src[src.index("def avaliar"):src.index("RFR = ")].replace("    return (c, Ru, Rl, t_, q_)", "    return dict(c=round(c), t_=round(t_), q_=round(q_), tor=round(tor), jr=round(jr), qr=round(qr), qf=round(qf), qa=round(qa), jf=round(jf), inv=round(inv), dist=round(dist,3))").replace("def avaliar", "def termos")
+exec(src2)
+G.animation_data.action = bpy.data.actions['mn_nosegrind']
+sc.frame_set(0); upd(); zerar_binds(); ctx = contexto(); best=None
+for o in OFS:
+    c = 400*o.length; ok=True; rr={}
+    for l in LADOS:
+        r = melhor_perna(l, P[l + 'UpLeg'].head + o, ctx, G1, ys=(0.0,)+YS)
+        if r is None: ok=False; break
+        c += r[0]; rr[l]=(r[1], r[-2])
+    if ok and (best is None or c<best[0]): best=(c,o,rr)
+print("melhor", round(best[0]), tuple(round(x,2) for x in best[1]), best[2])
+for l in LADOS:
+    A, T, Rf, Rh, K0, quad = ctx[l]; g,y = best[2][l]; Q = Quaternion(sola(l,Rf), math.radians(y)).to_matrix()
+    print(l, termos(l, P[l+'UpLeg'].head+best[1], A, A+Q@(T-A), Q@Rf, Rh, K0, quad, g), "alcance", round(LA[l]+LB[l],3))
+print("pés", [tuple(round(v,3) for v in P[l+'Foot'].head) for l in LADOS], "quadris", [tuple(round(v,3) for v in P[l+'UpLeg'].head) for l in LADOS])

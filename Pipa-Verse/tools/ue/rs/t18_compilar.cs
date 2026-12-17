@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { UnityEditor.AssetDatabase.ImportAsset("Assets/PipaVerse/Scripts/Mundo/VitrinesColisao.cs", UnityEditor.ImportAssetOptions.ForceUpdate); UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); return "pedido"; } }

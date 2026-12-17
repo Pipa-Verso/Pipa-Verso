@@ -1,0 +1,1 @@
+bool b = UnityEditor.EditorApplication.ExecuteMenuItem("Pipa Verse/Escadas/Planejar escadas das lajes"); bool a = UnityEditor.EditorApplication.ExecuteMenuItem("Pipa Verse/Escadas/Planejar escadas de ferro (prédios altos)"); return "play=" + UnityEditor.EditorApplication.isPlaying + " laje=" + b + " ferro=" + a;

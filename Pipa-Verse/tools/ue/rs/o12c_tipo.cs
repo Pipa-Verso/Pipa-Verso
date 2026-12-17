@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var t = System.Type.GetType("PipaVerse.EstacionadosPerto, Assembly-CSharp"); var md = PipaVerse.MedidasCarros.Todos; return $"tipo={(t!=null)} medidas={md.Count} 1o={md[0].nome} pecas={md[0].pecas.Length} play={UnityEditor.EditorApplication.isPlaying}"; } }

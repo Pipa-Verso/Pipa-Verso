@@ -1,0 +1,1 @@
+using UnityEngine; using UnityEditor; public static class Script { public static string Run() => $"frame={Time.frameCount} t={Time.unscaledTime:F0} pausado={EditorApplication.isPaused} runInBg={Application.runInBackground}"; }

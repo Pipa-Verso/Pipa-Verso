@@ -1,0 +1,2 @@
+﻿using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine.SceneManagement;
+public static class Script { public static string Run(){var parts=new System.Collections.Generic.List<string>(); for(int i=0;i<SceneManager.sceneCount;i++){var s=SceneManager.GetSceneAt(i); parts.Add($"{s.path} loaded={s.isLoaded} dirty={s.isDirty}");} return $"play={EditorApplication.isPlaying} compiling={EditorApplication.isCompiling}; scenes="+string.Join(" | ",parts);}}

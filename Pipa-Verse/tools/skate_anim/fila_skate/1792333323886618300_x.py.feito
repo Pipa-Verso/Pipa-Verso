@@ -1,0 +1,14 @@
+import bpy
+G=bpy.data.objects['Genies']; D=bpy.data.objects['Default']
+nm=[b.name for b in G.data.bones if 'Leg' in b.name or 'Foot' in b.name or 'Toe' in b.name]
+peso={n:0 for n in nm}
+for v in D.data.vertices:
+    for g in v.groups:
+        n=D.vertex_groups[g.group].name
+        if n in peso: peso[n]+=g.weight
+for n in nm:
+    b=G.data.bones[n]; pb=G.pose.bones[n]
+    print(n,'pai',b.parent.name if b.parent else None,'peso',round(peso[n],1),'rot',tuple(round(x,3) for x in pb.rotation_quaternion),'cons',[c.type for c in pb.constraints])
+for a in ['xl_andar_APROVADA','xl_ollie_APROVADA','mn_5050','mn_casper','mn_darkslide','mn_feeble']:
+    ac=bpy.data.actions[a]; print(a,'curvas Bind:',len([c for c in ac.fcurves if 'Bind' in c.data_path]),'total',len(ac.fcurves))
+print('drivers', len(G.animation_data.drivers) if G.animation_data else 0)

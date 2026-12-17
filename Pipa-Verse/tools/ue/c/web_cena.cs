@@ -1,0 +1,1 @@
+return UnityEngine.SceneManagement.SceneManager.GetActiveScene().path + " compilando=" + UnityEditor.EditorApplication.isCompiling + " tipos=" + (System.Type.GetType("PipaVerse.Web.WebSetoresCenas, Assembly-CSharp-Editor")!=null);

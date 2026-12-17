@@ -1,0 +1,1 @@
+using UnityEngine; public static class Script { public static string Run() { var j = Object.FindFirstObjectByType<PipaVerse.Jogador>(); return "pos=" + j.transform.position + " chao=" + Physics.Raycast(j.transform.position + Vector3.up * 50f, Vector3.down, out var h, 200f) + " " + h.point + " " + (h.collider ? h.collider.name : ""); } }

@@ -1,0 +1,316 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using PipaVerse.AvatarProprio;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace PipaVerse.Web
+{
+    /// <summary>
+    /// Versão Web (26–27/10/2026, Eduardo: "rodar em qualquer computador e na web… usando apenas 2 GB de RAM"). Roda SÓ na cópia
+    /// PipaVerse-Web; o projeto do Windows não é tocado. Ordem: Configurar → Texturas → TexturasAvatar → Animacoes → Audio →
+    /// Malhas → Compilar. Cada passo grava o relatório em tools/web/relatorio_*.txt.
+    /// </summary>
+    public static class WebOtimizar
+    {
+        const string Rel = "D:/Pipa Verse/Pipa-Verse/tools/web/";
+        static readonly string[] NaoReduzir = { "Multidao", "VAT", "Vat", "LUT", "Lut", "Fonte", "Font", "TextMesh Pro", "Cursor" };
+        // 27/10/2026 (plano do Eduardo, pilar 1): interface/logo/telas/céu/fotos 2048 (intactas), cenário e personagens 1024
+        static readonly string[] Max2048 = { "Resources/TelaInicial", "Resources/Prologo", "/UI/", "Hall/Fotos", "Fotos", "Interface", "Icones", "Logo", "logo", "Ceu", "ceu", "Sky", "sky" };
+
+        static void Log(string arq, string txt) { File.WriteAllText(Rel + arq, txt); Debug.Log("[Web] " + txt.Split('\n')[0]); }
+
+        static int Limite(string p) => NaoReduzir.Any(p.Contains) || Max2048.Any(p.Contains) ? 2048 : 1024;
+
+        /// <summary>Todas as texturas do importador: na Web até 1024 (cenário/personagem) / 2048 (interface, céu, fotos); DXT1/DXT5/BC5 puros, SEM Crunch (manchas), sem streaming.</summary>
+        [MenuItem("Pipa Verse/Web/1 Texturas")]
+        public static void Texturas()
+        {
+            int n = 0;
+            var caminhos = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets" }).Select(AssetDatabase.GUIDToAssetPath).Where(p => !p.EndsWith(".asset")).Distinct().ToList();
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var p in caminhos)
+                {
+                    if (!(AssetImporter.GetAtPath(p) is TextureImporter ti)) continue;
+                    int lim = Limite(p);
+                    var w = ti.GetPlatformTextureSettings("WebGL");
+                    bool ui = ti.textureType == TextureImporterType.Sprite || ti.textureType == TextureImporterType.GUI;
+                    var fmt = ti.textureType == TextureImporterType.NormalMap ? TextureImporterFormat.BC5 : (ti.DoesSourceTextureHaveAlpha() ? TextureImporterFormat.DXT5 : TextureImporterFormat.DXT1);
+                    if (ti.textureType == TextureImporterType.SingleChannel) fmt = TextureImporterFormat.Automatic;
+                    var novo = new TextureImporterPlatformSettings
+                    {
+                        name = "WebGL", overridden = true, maxTextureSize = Mathf.Min(lim, ti.maxTextureSize > 0 ? ti.maxTextureSize : lim),
+                        format = ui ? TextureImporterFormat.Automatic : fmt, textureCompression = TextureImporterCompression.Compressed,
+                        compressionQuality = 100, crunchedCompression = false, resizeAlgorithm = TextureResizeAlgorithm.Mitchell
+                    };
+                    if (ti.textureType == TextureImporterType.Lightmap || ti.textureType == TextureImporterType.Cookie)
+                    {
+                        novo.format = TextureImporterFormat.Automatic;
+                        novo.crunchedCompression = false;
+                    }
+                    bool muda = !w.overridden || w.maxTextureSize != novo.maxTextureSize || w.format != novo.format || w.crunchedCompression || ti.streamingMipmaps;
+                    if (!muda) continue;
+                    ti.SetPlatformTextureSettings(novo);
+                    ti.streamingMipmaps = false;
+                    ti.SaveAndReimport(); n++;
+                }
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+            Log("relatorio_texturas.txt", $"texturas ajustadas para a Web: {n} de {caminhos.Count}");
+        }
+
+        /// <summary>
+        /// Texturas .asset do catálogo próprio (roupa, cabelo, corpo; 2048 BC7): 512 na Web (plano do Eduardo, 27/10/2026), cor em
+        /// DXT1/DXT5 e normal em BC5. Sem cópia de CPU (o tingimento lê pela GPU). As malhas e os dois catálogos ficam como estão.
+        /// </summary>
+        [MenuItem("Pipa Verse/Web/2 Texturas do avatar")]
+        public static void TexturasAvatar()
+        {
+            const int Alvo = 512;
+            long antes = 0, depois = 0; int n = 0;
+            var lista = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/PipaVerse/AvatarProprio" })
+                .Select(AssetDatabase.GUIDToAssetPath).Where(p => p.EndsWith(".asset")).Distinct().ToList();
+            foreach (var p in lista)
+            {
+                var t = AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+                if (t == null) continue;
+                antes += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t);
+                bool normal = t.format == TextureFormat.BC5 || p.Contains("Normal") || p.Contains("normal");
+                if (Mathf.Max(t.width, t.height) > Alvo || t.format == TextureFormat.BC7 || t.format == TextureFormat.RGBA32)
+                {
+                    bool linear = GraphicsFormatLinear(t);
+                    float s = Mathf.Min(1f, (float)Alvo / Mathf.Max(t.width, t.height));
+                    int w = Mathf.Max(4, Mathf.RoundToInt(t.width * s)), h = Mathf.Max(4, Mathf.RoundToInt(t.height * s));
+                    var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, linear ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.sRGB);
+                    Graphics.Blit(t, rt);
+                    var ant = RenderTexture.active; RenderTexture.active = rt;
+                    var nova = new Texture2D(w, h, TextureFormat.RGBA32, true, linear) { name = t.name, wrapMode = t.wrapMode, filterMode = t.filterMode, anisoLevel = t.anisoLevel };
+                    nova.ReadPixels(new Rect(0, 0, w, h), 0, 0); nova.Apply(true, false);
+                    RenderTexture.active = ant; RenderTexture.ReleaseTemporary(rt);
+                    bool alfa = t.format == TextureFormat.BC7 || t.format == TextureFormat.DXT5 || t.format == TextureFormat.RGBA32;
+                    EditorUtility.CompressTexture(nova, normal ? TextureFormat.BC5 : alfa ? TextureFormat.DXT5 : TextureFormat.DXT1, TextureCompressionQuality.Best);
+                    EditorUtility.CopySerialized(nova, t);
+                    Object.DestroyImmediate(nova);
+                    n++;
+                }
+                using (var so = new SerializedObject(t))
+                {
+                    var prLeg = so.FindProperty("m_IsReadable"); if (prLeg != null) prLeg.boolValue = false;
+                    var prStr = so.FindProperty("m_StreamingMipmaps"); if (prStr != null) prStr.boolValue = false;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+                EditorUtility.SetDirty(t);
+                depois += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t);
+                if (n % 50 == 0) { AssetDatabase.SaveAssets(); Resources.UnloadUnusedAssets(); EditorUtility.UnloadUnusedAssetsImmediate(); }
+            }
+            AssetDatabase.SaveAssets();
+            Log("relatorio_texturas_avatar.txt", $"texturas .asset do avatar a {Alvo}: {n} de {lista.Count}; memória {antes / 1048576f:F0} MB -> {depois / 1048576f:F0} MB");
+        }
+
+        static void UnificarCatalogoAvatar()
+        {
+            var alta = AssetDatabase.LoadAssetAtPath<CatalogoAvatar>("Assets/PipaVerse/Resources/AvatarProprio/Catalogo.asset");
+            if (alta == null) return;
+            var idsCorpoBase = new HashSet<string> { MontadorAvatar.IdMasculino, MontadorAvatar.IdBaseFeminina };
+            var malhasCorpoBase = new HashSet<Mesh>();
+            int pecasTrocadas = 0;
+
+            foreach (var e in alta.entradas)
+            {
+                var pa = AssetDatabase.LoadAssetAtPath<PecaAvatar>("Assets/PipaVerse/Resources/" + e.caminho + ".asset");
+                if (pa == null) continue;
+                if (idsCorpoBase.Contains(e.id))
+                {
+                    foreach (var pt in pa.partes.Concat(pa.partesMasculino))
+                        if (pt.malha != null) malhasCorpoBase.Add(pt.malha);
+                    continue;
+                }
+                var camBaixo = "Assets/PipaVerse/Resources/" + e.caminho.Replace("AvatarProprio/Pecas/", "AvatarProprio/Baixo/Pecas/") + ".asset";
+                var pb = AssetDatabase.LoadAssetAtPath<PecaAvatar>(camBaixo);
+                if (pb == null) continue;
+                bool mudou = false;
+                for (int k = 0; k < pa.partes.Count && k < pb.partes.Count; k++)
+                {
+                    if (pb.partes[k].malha != null && pa.partes[k].malha != pb.partes[k].malha)
+                    {
+                        var pt = pa.partes[k]; pt.malha = pb.partes[k].malha; pa.partes[k] = pt; mudou = true;
+                    }
+                }
+                for (int k = 0; k < pa.partesMasculino.Count && k < pb.partesMasculino.Count; k++)
+                {
+                    if (pb.partesMasculino[k].malha != null && pa.partesMasculino[k].malha != pb.partesMasculino[k].malha)
+                    {
+                        var pt = pa.partesMasculino[k]; pt.malha = pb.partesMasculino[k].malha; pa.partesMasculino[k] = pt; mudou = true;
+                    }
+                }
+                if (mudou) { EditorUtility.SetDirty(pa); pecasTrocadas++; }
+            }
+
+            // Desliga m_IsReadable em todas as malhas de roupa/cabelo (mantém legíveis apenas as malhas de corpo base)
+            var todasMalhasAvatar = AssetDatabase.FindAssets("t:Mesh", new[] { "Assets/PipaVerse/AvatarProprio" }).Select(AssetDatabase.GUIDToAssetPath).Distinct().ToList();
+            foreach (var mp in todasMalhasAvatar)
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Mesh>(mp);
+                if (m == null) continue;
+                bool precisaLegivel = malhasCorpoBase.Contains(m);
+                using (var so = new SerializedObject(m))
+                {
+                    var pr = so.FindProperty("m_IsReadable");
+                    if (pr != null && pr.boolValue != precisaLegivel)
+                    {
+                        pr.boolValue = precisaLegivel;
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                        EditorUtility.SetDirty(m);
+                    }
+                }
+            }
+
+            // Remove a pasta duplicada Resources/AvatarProprio/Baixo (CatalogoAvatar.Carregar(true) cai automaticamente no principal)
+            if (AssetDatabase.IsValidFolder("Assets/PipaVerse/Resources/AvatarProprio/Baixo"))
+            {
+                AssetDatabase.DeleteAsset("Assets/PipaVerse/Resources/AvatarProprio/Baixo");
+            }
+            if (AssetDatabase.IsValidFolder("Assets/PipaVerse/AvatarProprio/Baixo/Texturas"))
+            {
+                AssetDatabase.DeleteAsset("Assets/PipaVerse/AvatarProprio/Baixo/Texturas");
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Web] catálogo do avatar unificado: {pecasTrocadas} peças apontadas para malhas leves; malhas de corpo base legíveis: {malhasCorpoBase.Count}");
+        }
+
+        static bool GraphicsFormatLinear(Texture2D t) => !UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsSRGBFormat(t.graphicsFormat);
+
+        /// <summary>Comprime os clipes de animação dos animais (Onça e cachorros: 75 MB -> ~6 MB).</summary>
+        [MenuItem("Pipa Verse/Web/2b Animacoes de animais")]
+        public static void Animacoes()
+        {
+            int n = 0;
+            var pastas = new[] { "Assets/PipaVerse/Animais", "Assets/Bublisher" };
+            var existentes = pastas.Where(AssetDatabase.IsValidFolder).ToArray();
+            if (existentes.Length == 0) return;
+            foreach (var g in AssetDatabase.FindAssets("t:Model", existentes))
+            {
+                var p = AssetDatabase.GUIDToAssetPath(g);
+                if (!(AssetImporter.GetAtPath(p) is ModelImporter mi)) continue;
+                if (mi.animationCompression != ModelImporterAnimationCompression.Optimal || !mi.removeConstantScaleCurves || mi.isReadable)
+                {
+                    mi.isReadable = false;
+                    mi.resampleCurves = true;
+                    mi.removeConstantScaleCurves = true;
+                    mi.animationCompression = ModelImporterAnimationCompression.Optimal;
+                    mi.animationRotationError = 1.0f;
+                    mi.animationPositionError = 1.0f;
+                    mi.animationScaleError = 1.0f;
+                    mi.SaveAndReimport();
+                    n++;
+                }
+            }
+            Debug.Log($"[Web] animações de animais comprimidas: {n}");
+        }
+
+        /// <summary>Áudio: na Web o navegador guarda o som decodificado (PCM). Mono, 22 kHz e sem pré-carga nos longos.</summary>
+        [MenuItem("Pipa Verse/Web/3 Audio")]
+        public static void Audio()
+        {
+            int n = 0;
+            var lista = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets" }).Select(AssetDatabase.GUIDToAssetPath).Distinct().ToList();
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var p in lista)
+                {
+                    if (!(AssetImporter.GetAtPath(p) is AudioImporter ai)) continue;
+                    var c = AssetDatabase.LoadAssetAtPath<AudioClip>(p);
+                    float dur = c ? c.length : 0;
+                    var w = ai.GetOverrideSampleSettings("WebGL");
+                    bool preload = dur <= 3f;
+                    var loadType = dur > 12f ? AudioClipLoadType.Streaming : AudioClipLoadType.CompressedInMemory;
+                    if (ai.forceToMono && ai.loadInBackground && ai.ContainsSampleSettingsOverride("WebGL") && w.sampleRateOverride == 22050 && w.preloadAudioData == preload && w.loadType == loadType)
+                        continue;
+                    ai.forceToMono = true;
+                    ai.loadInBackground = true;
+                    var ss = ai.defaultSampleSettings;
+                    ss.sampleRateSetting = AudioSampleRateSetting.OverrideSampleRate; ss.sampleRateOverride = 22050;
+                    ss.compressionFormat = AudioCompressionFormat.AAC; ss.quality = 0.4f;
+                    ss.preloadAudioData = preload;
+                    ss.loadType = loadType;
+                    ai.SetOverrideSampleSettings("WebGL", ss);
+                    ai.SaveAndReimport(); n++;
+                }
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+            Log("relatorio_audio.txt", $"áudios ajustados: {n}");
+        }
+
+        /// <summary>Configurações do player Web: WebGL 2, Brotli com descompressão no navegador, memória até 2 GB, sem lote estático.</summary>
+        [MenuItem("Pipa Verse/Web/5 Configurar")]
+        public static void Configurar()
+        {
+            var alvo = NamedBuildTarget.WebGL;
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WebGL, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.WebGL, new[] { GraphicsDeviceType.OpenGLES3 });
+            PlayerSettings.SetScriptingBackend(alvo, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetManagedStrippingLevel(alvo, ManagedStrippingLevel.Low);
+            PlayerSettings.SetIl2CppCodeGeneration(alvo, Il2CppCodeGeneration.OptimizeSize);
+            PlayerSettings.SetIl2CppCompilerConfiguration(alvo, Il2CppCompilerConfiguration.Release);
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            PlayerSettings.WebGL.nameFilesAsHashes = false;
+            PlayerSettings.WebGL.threadsSupport = false;
+            PlayerSettings.WebGL.initialMemorySize = 256;
+            PlayerSettings.WebGL.maximumMemorySize = 2048;
+            PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric;
+            PlayerSettings.WebGL.showDiagnostics = true;
+            PlayerSettings.stripUnusedMeshComponents = true;
+            PlayerSettings.bakeCollisionMeshes = true;
+            PlayerSettings.mipStripping = true;
+            PlayerSettings.SetStaticBatchingForPlatform(BuildTarget.WebGL, false);
+            PlayerSettings.SetDynamicBatchingForPlatform(BuildTarget.WebGL, false);
+            PlayerSettings.gpuSkinning = true;
+            PlayerSettings.runInBackground = true;
+            var psObj = new SerializedObject(Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings"));
+            var vc = psObj.FindProperty("VertexChannelCompressionMask");
+            if (vc != null) { vc.intValue = 4094; psObj.ApplyModifiedPropertiesWithoutUndo(); }
+            EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.DXT;
+            PlayerSettings.GetScriptingDefineSymbols(alvo, out var defs);
+            var l = defs.ToList(); if (!l.Contains("GENIES_SDK")) l.Add("GENIES_SDK"); l.Remove("GENIES_PACOTE");
+            PlayerSettings.SetScriptingDefineSymbols(alvo, l.ToArray());
+            AssetDatabase.SaveAssets();
+            Log("relatorio_config.txt", "configuração Web aplicada: WebGL2, IL2CPP tamanho, Brotli+fallback, memória 256→2048 MB, sem lote estático, compressão de vértices");
+        }
+
+        /// <summary>Compila para ..\PipaVerse-Web\Build\Web.</summary>
+        [MenuItem("Pipa Verse/Web/6 Compilar")]
+        public static void Compilar()
+        {
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL) EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
+            var cenas = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+            var op = new BuildPlayerOptions { scenes = cenas, target = BuildTarget.WebGL, locationPathName = "Build/Web", options = BuildOptions.None };
+            var r = BuildPipeline.BuildPlayer(op);
+            var sb = new StringBuilder();
+            sb.AppendLine($"resultado {r.summary.result}  erros {r.summary.totalErrors}  tamanho {r.summary.totalSize / 1048576f:F0} MB  tempo {r.summary.totalTime}");
+            foreach (var f in r.GetFiles().OrderByDescending(f => f.size).Take(15)) sb.AppendLine($"{f.size / 1048576f:F1} MB  {f.path}");
+            Log("relatorio_build.txt", sb.ToString());
+            WebRelatorio.Ler();
+            if (Application.isBatchMode) EditorApplication.Exit(r.summary.result == BuildResult.Succeeded ? 0 : 1);
+        }
+
+        /// <summary>
+        /// Tudo na ordem do plano de 27/10/2026 (linha de comando: -executeMethod PipaVerse.Web.WebOtimizar.Tudo): texturas (pilar 1),
+        /// cirurgia de polígonos (pilar 2), corte por camada e colisão decorativa (pilares 3 e 4), medição e build.
+        /// </summary>
+        public static void Tudo() { Configurar(); Texturas(); TexturasAvatar(); UnificarCatalogoAvatar(); Animacoes(); Audio(); WebCirurgia.Aplicar(); WebMalhas.Reduzir(); WebCorte.Aplicar(); WebMalhas.Medir(); Compilar(); }
+    }
+}
+#endif

@@ -1,0 +1,2 @@
+using UnityEngine;
+public static class Script { public static string Run() { if (!Application.isPlaying) return "fora do Play"; { var jj = Object.FindFirstObjectByType<PipaVerse.Jogo>(); typeof(PipaVerse.Jogo).GetField("revisaoFotos", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.SetValue(jj, false); } int n = 0; foreach (var h in Object.FindObjectsByType<PipaVerse.UI.HudUI>(FindObjectsSortMode.None)) { h.EsconderInicio = false; n++; } return $"cartão de volta em {n} HUD"; } }

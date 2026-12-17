@@ -1,0 +1,73 @@
+  // ---------- 14/10: o Genies agora entrega o avatar em VÁRIAS malhas (corpo "Default" + rosto "unified-face"). Juntamos tudo
+  // numa malha só, na ordem antiga das partes (rosto sem sobrancelha/cílios, depois o resto, depois sobrancelha/cílios), que é
+  // a ordem do corpo base do catálogo — assim os índices de "esconde" e as partes continuam batendo. ----------
+  static List<SkinnedMeshRenderer> Smrs(ManagedAvatar a) => a?.Root == null ? new List<SkinnedMeshRenderer>() : a.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.sharedMesh && r.enabled && r.gameObject.activeInHierarchy).ToList();
+  static int TotalV(ManagedAvatar a) => Smrs(a).Sum(r => r.sharedMesh.vertexCount);
+  static string Assin(ManagedAvatar a) => string.Join(",", Smrs(a).Select(r => r.sharedMesh.GetInstanceID()));
+  static bool EhFlair(Material m) => m && m.shader.name.Contains("MegaFlair");
+  static (Mesh malha, Material[] mats, Transform[] ossos, Matrix4x4 mr, string raiz) Juntar(ManagedAvatar a) {
+    var rs = Smrs(a); var rosto = rs.FirstOrDefault(r => r.name == "unified-face");
+    var corpo = rs.Where(r => r != rosto).OrderByDescending(r => r.sharedMesh.vertexCount).ToList();
+    var principal = corpo.FirstOrDefault() ?? rosto;
+    var ordem = new List<(SkinnedMeshRenderer r, int sub)>();
+    if (rosto) for (int s = 0; s < rosto.sharedMesh.subMeshCount; s++) if (!EhFlair(rosto.sharedMaterials.ElementAtOrDefault(s))) ordem.Add((rosto, s));
+    foreach (var r in corpo) for (int s = 0; s < r.sharedMesh.subMeshCount; s++) ordem.Add((r, s));
+    if (rosto) for (int s = 0; s < rosto.sharedMesh.subMeshCount; s++) if (EhFlair(rosto.sharedMaterials.ElementAtOrDefault(s))) ordem.Add((rosto, s));
+    var mr = principal.transform.localToWorldMatrix; var mrInv = mr.inverse;
+    var fontes = ordem.Select(o => o.r).Distinct().ToList();
+    var ossos = new List<Transform>(); var bind = new List<Matrix4x4>(); var idxOsso = new Dictionary<Transform, int>();
+    var inicioV = new Dictionary<SkinnedMeshRenderer, int>(); int total = 0;
+    var V = new List<Vector3>(); var N = new List<Vector3>(); var T = new List<Vector4>(); var C = new List<Color32>();
+    var uvs = Enumerable.Range(0, 8).Select(_ => new List<Vector4>()).ToArray(); var temUv = new bool[8];
+    var bpv = new List<byte>(); var pesos = new List<BoneWeight1>();
+    foreach (var r in fontes) for (int ch = 0; ch < 8; ch++) if (r.sharedMesh.HasVertexAttribute((UnityEngine.Rendering.VertexAttribute)((int)UnityEngine.Rendering.VertexAttribute.TexCoord0 + ch))) temUv[ch] = true;
+    foreach (var r in fontes) {
+      var m = r.sharedMesh; inicioV[r] = total; int n = m.vertexCount;
+      var M = mrInv * r.transform.localToWorldMatrix;   // espaço desta malha -> espaço da principal
+      var Mi = M.inverse;
+      foreach (var v in m.vertices) V.Add(M.MultiplyPoint3x4(v));
+      var nn = m.normals; for (int i = 0; i < n; i++) N.Add(nn.Length == n ? M.MultiplyVector(nn[i]).normalized : Vector3.up);
+      var tt = m.tangents; for (int i = 0; i < n; i++) { if (tt.Length == n) { var d = M.MultiplyVector(tt[i]).normalized; T.Add(new Vector4(d.x, d.y, d.z, tt[i].w)); } else T.Add(new Vector4(1, 0, 0, 1)); }
+      var cc = m.colors32; for (int i = 0; i < n; i++) C.Add(cc.Length == n ? cc[i] : new Color32(255, 255, 255, 255));
+      for (int ch = 0; ch < 8; ch++) { if (!temUv[ch]) continue; var l = new List<Vector4>(); m.GetUVs(ch, l); for (int i = 0; i < n; i++) uvs[ch].Add(l.Count == n ? l[i] : Vector4.zero); }
+      var bones = r.bones; var bp = m.bindposes; var mapa = new int[bones.Length];
+      for (int b = 0; b < bones.Length; b++) {
+        var tb = bones[b]; if (tb && idxOsso.TryGetValue(tb, out var ja)) { mapa[b] = ja; continue; }
+        mapa[b] = ossos.Count; if (tb) idxOsso[tb] = ossos.Count; ossos.Add(tb); bind.Add(bp[b] * Mi);
+      }
+      var bpv0 = m.GetBonesPerVertex(); var w0 = m.GetAllBoneWeights(); int k = 0;
+      for (int i = 0; i < n; i++) { bpv.Add(bpv0[i]); for (int j = 0; j < bpv0[i]; j++, k++) { var w = w0[k]; pesos.Add(new BoneWeight1 { boneIndex = mapa[w.boneIndex], weight = w.weight }); } }
+      total += n;
+    }
+    var nova = new Mesh { name = "juntada", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+    nova.SetVertices(V); nova.SetNormals(N); nova.SetTangents(T); nova.SetColors(C);
+    for (int ch = 0; ch < 8; ch++) if (temUv[ch]) nova.SetUVs(ch, uvs[ch]);
+    var nb = new Unity.Collections.NativeArray<byte>(bpv.ToArray(), Unity.Collections.Allocator.Temp); var nw = new Unity.Collections.NativeArray<BoneWeight1>(pesos.ToArray(), Unity.Collections.Allocator.Temp);
+    nova.SetBoneWeights(nb, nw); nb.Dispose(); nw.Dispose(); nova.bindposes = bind.ToArray();
+    nova.subMeshCount = ordem.Count;
+    for (int i = 0; i < ordem.Count; i++) { var (r, s) = ordem[i]; nova.SetTriangles(r.sharedMesh.GetTriangles(s).Select(x => x + inicioV[r]).ToArray(), i, false); }
+    // blendshapes: união por nome (zero onde a malha não tem)
+    var nomes = new List<string>(); foreach (var r in fontes) for (int s = 0; s < r.sharedMesh.blendShapeCount; s++) { var nm = r.sharedMesh.GetBlendShapeName(s); if (!nomes.Contains(nm)) nomes.Add(nm); }
+    foreach (var nm in nomes) {
+      int frames = fontes.Max(r => { int s = r.sharedMesh.GetBlendShapeIndex(nm); return s < 0 ? 0 : r.sharedMesh.GetBlendShapeFrameCount(s); });
+      for (int f = 0; f < frames; f++) {
+        var dv = new Vector3[total]; var dn = new Vector3[total]; var dt = new Vector3[total]; float peso = 100f;
+        foreach (var r in fontes) {
+          var m = r.sharedMesh; int s = m.GetBlendShapeIndex(nm); if (s < 0 || f >= m.GetBlendShapeFrameCount(s)) continue;
+          var M = mrInv * r.transform.localToWorldMatrix; var a1 = new Vector3[m.vertexCount]; var a2 = new Vector3[m.vertexCount]; var a3 = new Vector3[m.vertexCount];
+          m.GetBlendShapeFrameVertices(s, f, a1, a2, a3); peso = m.GetBlendShapeFrameWeight(s, f); int o = inicioV[r];
+          for (int i = 0; i < a1.Length; i++) { dv[o + i] = M.MultiplyVector(a1[i]); dn[o + i] = M.MultiplyVector(a2[i]); dt[o + i] = M.MultiplyVector(a3[i]); }
+        }
+        nova.AddBlendShapeFrame(nm, peso, dv, dn, dt);
+      }
+    }
+    nova.RecalculateBounds();
+    return (nova, ordem.Select(o => o.r.sharedMaterials.ElementAtOrDefault(o.sub)).ToArray(), ossos.ToArray(), mr, principal.rootBone ? principal.rootBone.name : null);
+  }
+  // pesos atuais dos blendshapes de todas as malhas, por nome
+  static Dictionary<string, float> PesosBlend(ManagedAvatar a) {
+    var d = new Dictionary<string, float>();
+    foreach (var r in Smrs(a)) for (int i = 0; i < r.sharedMesh.blendShapeCount; i++) { var nm = r.sharedMesh.GetBlendShapeName(i); if (!d.ContainsKey(nm)) d[nm] = r.GetBlendShapeWeight(i); }
+    return d;
+  }
+

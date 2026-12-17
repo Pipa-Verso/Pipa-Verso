@@ -1,0 +1,1 @@
+using UnityEngine; public static class Script { public static string Run() { var j = PipaVerse.Jogador.Atual; var c = Camera.main; return $"jog={j?.transform.position} cam={c?.transform.position} camFwd={c?.transform.forward}"; } }

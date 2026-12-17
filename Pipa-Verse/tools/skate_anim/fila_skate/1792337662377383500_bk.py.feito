@@ -1,0 +1,5 @@
+import bpy
+BK = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\Animacoes\Blender\skate_genies_antes_destorcer_2026-10-18.blend"
+with bpy.data.libraries.load(BK, link=False) as (src, dst):
+    dst.actions = ["mn_crooked"]
+dst.actions[0].name = "mn_crooked_BK"; print(dst.actions[0].name)

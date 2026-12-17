@@ -1,0 +1,13 @@
+import bpy
+G = bpy.data.objects['Genies']; P = G.pose.bones; sc = bpy.context.scene; W = G.matrix_world
+for nome in ('xl_ollie_APROVADA',):
+    G.animation_data.action = bpy.data.actions[nome]; n = int(bpy.data.actions[nome].frame_range[1]) + 1
+    tp = []
+    for f in range(n):
+        sc.frame_set(f); bpy.context.view_layer.update(); tp.append({b: W @ P[b].head for b in ('Hips', 'Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot')})
+    trem = []
+    for b in tp[0]:
+        acc = [((tp[min(k + 1, n - 1)][b] - tp[k][b]) - (tp[k][b] - tp[max(k - 1, 0)][b])) for k in range(n)]
+        for k in range(1, n - 1):
+            if min(acc[k].length, acc[k - 1].length, acc[k + 1].length) > 0.004 and acc[k].dot(acc[k - 1]) < 0 and acc[k].dot(acc[k + 1]) < 0: trem.append((b, k))
+    print(nome, n, "q tremor", len(trem), trem)

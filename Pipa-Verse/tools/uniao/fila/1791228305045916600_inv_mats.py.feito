@@ -1,0 +1,36 @@
+import bpy, collections
+vl=bpy.context.view_layer; excl=set()
+def walk(l):
+    if l.exclude: excl.add(l.collection.name)
+    for c in l.children: walk(c)
+walk(vl.layer_collection)
+usados=collections.Counter(); escondidos=collections.Counter()
+for o in bpy.data.objects:
+    if o.library or o.type!='MESH': continue
+    if any(c.name in excl for c in o.users_collection): continue
+    if not o.visible_get(): escondidos[o.users_collection[0].name if o.users_collection else '-']+=1; continue
+    for m in o.data.materials:
+        if m: usados[m.name]+=len(o.data.polygons)
+print("mats", len(usados), "objs escondidos por coleção:", dict(escondidos.most_common(15)))
+tipos=collections.Counter()
+for n,_ in usados.most_common():
+    m=bpy.data.materials[n]
+    if not m.use_nodes: tipos['sem_nodes']+=1; continue
+    out=next((x for x in m.node_tree.nodes if x.type=='OUTPUT_MATERIAL' and x.is_active_output),None)
+    sh=out.inputs['Surface'].links[0].from_node if out and out.inputs['Surface'].links else None
+    b=next((x for x in m.node_tree.nodes if x.type=='BSDF_PRINCIPLED'),None)
+    desc=[]
+    desc.append("sh="+(sh.type if sh else "none"))
+    if b:
+        for inp in ("Base Color","Alpha","Normal","Roughness","Emission Color"):
+            lk=b.inputs[inp].links
+            if lk: desc.append(f"{inp}<-{lk[0].from_node.type}")
+    t=" ".join(desc); tipos[t]+=1
+for t,c in tipos.most_common(): print(c, t)
+# exemplos de cadeias de base color não diretas
+k=0
+for n,_ in usados.most_common():
+    m=bpy.data.materials[n]; b=next((x for x in m.node_tree.nodes if x.type=='BSDF_PRINCIPLED'),None) if m.use_nodes else None
+    if b and b.inputs['Base Color'].links and b.inputs['Base Color'].links[0].from_node.type not in ('TEX_IMAGE',):
+        print("EX", n, [ (x.type, x.name) for x in m.node_tree.nodes][:10]); k+=1
+        if k>12: break

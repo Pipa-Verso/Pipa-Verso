@@ -1,0 +1,91 @@
+// t13 (12/11/2026) — PROVA dentro de um Play JÁ ABERTO com a cidade carregada (não entra/sai do Play, não grava .cs, não mexe no save).
+// Pipa do jogador no ar (lança e dá linha se não estiver), mouse REAL pelo Input System (delta do Mouse escrito no passo Dynamic,
+// como o a9_zb faz com o teclado), SEM clique: 4 s parado, 1,5 s mouse para a DIREITA, 3 s parado, 1,5 s para a ESQUERDA, 3 s parado.
+// Mede o lado da pipa (graus em volta da mão e metros no eixo direito da câmera), mão da linha e steer. Fotos ScreenCapture.
+// Saída: tools/agentes_12-11/t13_pipa_mouse/prova.txt e fotos/t13_*.png. Uso: bash rs.sh t13_prova.cs 60 (o teste segue ~30–50 s sozinho).
+using System.Collections; using System.Reflection; using System.Text; using UnityEngine;
+using UnityEngine.InputSystem; using UnityEngine.InputSystem.LowLevel;
+public static class Script {
+  const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+  const string D = "D:/Pipa Verse/Pipa-Verse/tools/agentes_12-11/t13_pipa_mouse/";
+  const float PX_S = 450f;   // px de mouse por segundo (gesto lateral normal)
+  static StringBuilder rel = new StringBuilder();
+  static float vx; static bool injetado; static int quadrosComDelta;
+  static void Log(string s) { rel.AppendLine(s); System.IO.File.WriteAllText(D + "prova.txt", rel.ToString()); }
+  static IEnumerator Esperar(float s) { for (float t = 0; t < s; t += Time.deltaTime) yield return null; }
+  static IEnumerator Foto(string nome) { yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(D + "fotos/" + nome + ".png"); yield return null; }
+  static float Rumo(PipaVerse.Pipa p) { var a = p.position - p.Ancora; return Mathf.Atan2(a.x, a.z) * Mathf.Rad2Deg; }
+  static float Direita(PipaVerse.Pipa p) { var c = Camera.main; if (c == null) return 0f; var r = c.transform.right; r.y = 0f; return Vector3.Dot(p.position - p.Ancora, r.normalized); }
+
+  // mouse real: no passo Dynamic do Input System o Mouse recebe o delta deste quadro (vx px/s · dt), sem botão apertado
+  static void AntesDoInput() {
+    var m = Mouse.current; if (m == null) return;
+    if (!Application.isPlaying) { InputSystem.onBeforeUpdate -= AntesDoInput; return; }
+    if (InputState.currentUpdateType != InputUpdateType.Dynamic) return;
+    var st = new MouseState { position = m.position.ReadValue(), delta = new Vector2(vx * Mathf.Max(Time.unscaledDeltaTime, 1f / 240f), 0f) };
+    InputState.Change(m, st, InputUpdateType.Dynamic);
+  }
+
+  public static string Run() {
+    if (!Application.isPlaying) return "fora do Play — a prova roda dentro do Play já aberto com a cidade";
+    var jogo = Object.FindFirstObjectByType<PipaVerse.Jogo>(); if (jogo == null) return "sem Jogo";
+    System.IO.Directory.CreateDirectory(D + "fotos");
+    InputSystem.onBeforeUpdate -= AntesDoInput; InputSystem.onBeforeUpdate += AntesDoInput;
+    jogo.StartCoroutine(Rot(jogo)); return "prova t13 começou (~30–50 s) → " + D + "prova.txt";
+  }
+
+  static IEnumerator Fase(PipaVerse.Jogo jogo, PipaVerse.Pipa p, object ent, float s, float px, string nome) {
+    var tj = typeof(PipaVerse.Jogo); var fMao = tj.GetField("maoLinha", F);
+    var fDx = ent.GetType().GetField("mouseLinhaDX"); var fLock = ent.GetType().GetField("pointerLocked");
+    float r0 = Rumo(p), d0 = Direita(p), maoMax = 0f, steerMax = 0f; int auto = 0, n = 0; bool lockOk = true;
+    vx = px;
+    for (float t = 0; t < s; t += Time.deltaTime) {
+      Cursor.lockState = CursorLockMode.Locked;                       // como no jogo (mouse travado); o Entrada lê o Cursor a cada quadro
+      if (px != 0f && Mouse.current != null && Mathf.Abs(Mouse.current.delta.ReadValue().x) > 0.01f) quadrosComDelta++;
+      float mao = (float)fMao.GetValue(jogo); if (Mathf.Abs(mao) > Mathf.Abs(maoMax)) maoMax = mao;
+      if (Mathf.Abs(p.direcaoPedida) > Mathf.Abs(steerMax)) steerMax = p.direcaoPedida;
+      if (p.segurandoAuto) auto++; n++;
+      lockOk &= (bool)fLock.GetValue(ent);
+      yield return null;
+    }
+    vx = 0f;
+    float dr = Mathf.DeltaAngle(r0, Rumo(p)), dd = Direita(p) - d0;
+    Log($"[{nome}] {s:0.0} s, mouse {px:+0;-0;0} px/s sem clique: lado {dr:+0.0;-0.0}° | {dd:+0.0;-0.0} m p/ a direita da câmera | mão da linha máx {maoMax:+0.00;-0.00} | steer máx {steerMax:+0.00;-0.00} | piloto segurando {100f * auto / Mathf.Max(1, n):0}% | mouse travado {(lockOk ? "sim" : "NÃO")} | estado {p.state}");
+    resultado[nome] = dd;
+  }
+  static readonly System.Collections.Generic.Dictionary<string, float> resultado = new System.Collections.Generic.Dictionary<string, float>();
+
+  static IEnumerator Rot(PipaVerse.Jogo jogo) {
+    rel.Clear(); resultado.Clear(); quadrosComDelta = 0;
+    var tj = typeof(PipaVerse.Jogo);
+    var pipa = (PipaVerse.Pipa)tj.GetField("pipa", F).GetValue(jogo);
+    var jog = (PipaVerse.Jogador)tj.GetField("jogador", F).GetValue(jogo);
+    var ent = tj.GetField("entrada", F).GetValue(jogo);
+    bool emp = (bool)tj.GetField("empinando", F).GetValue(jogo);
+    Log($"t13 prova {System.DateTime.Now:HH:mm:ss} — patch no Jogo.cs: {(tj.GetField("mouseParadoT", F) != null ? "SIM (depois)" : "NÃO (antes)")}");
+    if (!(emp && pipa.state == PipaVerse.EstadoPipa.Voando)) {
+      if (pipa.Active) pipa.Guardar(); tj.GetField("empinando", F).SetValue(jogo, false); yield return Esperar(0.5f);
+      pipa.Lancar(jog.PosicaoMao()); tj.GetField("empinando", F).SetValue(jogo, true);
+      PipaVerse.Jogo.SoltarTeste = true; yield return Esperar(8f); PipaVerse.Jogo.SoltarTeste = null;
+      yield return Esperar(10f);
+    }
+    Log($"pipa {pipa.state}, linha {pipa.lineLength:0.0} m, altura {pipa.AlturaAcimaDaMao():0.0} m, automatico={pipa.automatico}");
+    yield return Fase(jogo, pipa, ent, 4f, 0f, "parado (antes)");
+    yield return Foto("t13_1_antes_do_mouse");
+    yield return Fase(jogo, pipa, ent, 1.5f, PX_S, "mouse DIREITA");
+    yield return Fase(jogo, pipa, ent, 3f, 0f, "parado depois da direita");
+    yield return Foto("t13_2_depois_mouse_direita");
+    yield return Fase(jogo, pipa, ent, 1.5f, -PX_S, "mouse ESQUERDA");
+    yield return Fase(jogo, pipa, ent, 3f, 0f, "parado depois da esquerda");
+    yield return Foto("t13_3_depois_mouse_esquerda");
+    InputSystem.onBeforeUpdate -= AntesDoInput;
+    float dir = resultado["mouse DIREITA"] + resultado["parado depois da direita"];
+    float esq = resultado["mouse ESQUERDA"] + resultado["parado depois da esquerda"];
+    Log($"quadros com delta do mouse lido pelo Input System: {quadrosComDelta}");
+    bool ok = Mathf.Abs(dir) > 2f && Mathf.Abs(esq) > 2f && Mathf.Sign(dir) != Mathf.Sign(esq);
+    Log($"RESULTADO: direita {dir:+0.0;-0.0} m, esquerda {esq:+0.0;-0.0} m → {(ok ? "OK: a pipa muda de direção com o mouse (sem clique)" : "FALHOU: a pipa não seguiu o mouse")}"
+      + (ok ? (dir > 0f ? " — e vai para o mesmo lado do mouse na tela" : " — ATENÇÃO: lado da tela invertido") : ""));
+    Log("fotos: " + D + "fotos/t13_1_antes_do_mouse.png, t13_2_depois_mouse_direita.png, t13_3_depois_mouse_esquerda.png");
+    Log("FIM");
+  }
+}
