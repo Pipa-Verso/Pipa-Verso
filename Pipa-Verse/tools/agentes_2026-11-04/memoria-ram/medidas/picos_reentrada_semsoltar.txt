@@ -1,0 +1,1213 @@
+vigia on_reentrada_semsoltar 04/11/2026 21:50:32
+===== quadro 148: 110568,1 ms, PlayerLoop 264,0 ms  (t=112,8s, jogador , animados 0)
+108605,0 (self 108605,0, x4, gc 0 KB) EditorLoop
+  1698,1 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+    1678,0 (self 1678,0, x1, gc 0 KB) Profiler.FlushMemoryCounters
+      19,0 (self 0,0, x1, gc 0 KB) Profiler.CollectLegacyStats
+        18,9 (self 18,9, x2, gc 0 KB) Profiler.CollectAudioStats
+   264,0 (self 0,0, x3, gc 30 KB) PlayerLoop
+     261,3 (self 2,9, x1, gc 0 KB) RenderPlayModeViewCameras
+       254,4 (self 12,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+         242,4 (self 1,9, x1, gc 0 KB) Inl_UniversalRenderTotal
+           233,7 (self 10,9, x1, gc 0 KB) Inl_RenderCameraStack
+             158,3 (self 12,9, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+                51,9 (self 0,9, x1, gc 0 KB) CullScriptable
+                  49,5 (self 8,1, x1, gc 0 KB) SceneCulling
+                    39,1 (self 39,1, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::BatchRendererGroup.InvokeOnPerformCulling() [Invoke]
+                49,7 (self 0,6, x1, gc 0 KB) Inl_ExecuteRenderGraph
+                  31,6 (self 31,6, x15, gc 0 KB) Inl_NRPRGComp_ExecuteInitializeResources
+                   5,7 (self 0,0, x1, gc 0 KB) Inl_Setup Forward Lights
+                     5,7 (self 3,1, x1, gc 0 KB) Inl_Setup Light Constants
+                   4,8 (self 4,8, x3, gc 0 KB) Inl_NRPRGComp_ExecuteBeginRenderpassCommand
+                30,3 (self 4,3, x1, gc 0 KB) Inl_RecordRenderGraph
+                  25,9 (self 21,7, x1, gc 0 KB) Inl_On Record Render Graph
+                 4,1 (self 4,1, x1, gc 0 KB) Inl_UniversalRenderPipeline.SetupPerCameraShaderConstants
+                 2,8 (self 2,8, x1, gc 0 KB) Inl_ScriptableRenderer.SetupCullingParameters
+                 2,6 (self 2,6, x1, gc 0 KB) Inl_CompileRenderGraph
+              56,4 (self 4,4, x1, gc 0 KB) Inl_ScriptableRenderContext.Submit
+                51,4 (self 0,0, x1, gc 0 KB) UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+                  51,3 (self 7,8, x1, gc 0 KB) ExecuteRenderGraph
+                    15,8 (self 15,7, x1, gc 0 KB) BlitFinalToBackBuffer
+                    13,5 (self 13,5, x1, gc 0 KB) SSAO
+                    11,9 (self 4,1, x2, gc 0 KB) DrawScreenSpaceUI
+                       7,8 (self 0,0, x1, gc 0 KB) UI.RenderOverlays
+                         7,8 (self 3,9, x2, gc 0 KB) Canvas.RenderOverlays
+                           3,9 (self 3,9, x1, gc 0 KB) Material.SetPassFast
+               6,0 (self 2,3, x1, gc 0 KB) Inl_UpdateVolumeFramework
+                 3,7 (self 3,7, x1, gc 0 KB) VolumeManager.Update
+             5,5 (self 3,8, x1, gc 0 KB) Inl_RenderPipeline.EndContextRendering
+       2,7 (self 0,1, x1, gc 30 KB) UpdateScene
+===== quadro 149: 1690,6 ms, PlayerLoop 439,2 ms  (t=113,3s, jogador , animados 0)
+  1249,1 (self 1249,1, x4, gc 0 KB) EditorLoop
+   439,2 (self 0,0, x3, gc 33 KB) PlayerLoop
+     438,0 (self 9,3, x1, gc 33 KB) UpdateScene
+       240,2 (self 0,0, x1, gc 1 KB) Update.ScriptRunBehaviourUpdate
+         240,2 (self 16,9, x1, gc 1 KB) BehaviourUpdate
+           194,5 (self 194,5, x1, gc 0 KB) Assembly-CSharp.dll!PipaVerse::LodPersonagens.Update() [Invoke]
+            17,3 (self 17,3, x1, gc 0 KB) Assembly-CSharp.dll!PipaVerse.Demo::TelaCarregando.Update() [Invoke]
+             5,6 (self 5,6, x1, gc 0 KB) UnityEngine.UI.dll!UnityEngine.EventSystems::EventSystem.Update() [Invoke]
+             4,5 (self 4,5, x1, gc 0 KB) Assembly-CSharp.dll!PipaVerse::CabeloAposPose.Update() [Invoke]
+        67,5 (self 0,0, x1, gc 33 KB) PostLateUpdate.PlayerUpdateCanvases
+          67,5 (self 0,0, x1, gc 33 KB) UIEvents.WillRenderCanvases
+            67,5 (self 2,1, x1, gc 33 KB) UGUI.Rendering.UpdateBatches
+              63,6 (self 1,0, x1, gc 33 KB) UnityEngine.UIModule.dll!UnityEngine::Canvas.SendWillRenderCanvases() [Invoke]
+                39,7 (self 0,0, x1, gc 33 KB) Render
+                  39,7 (self 39,7, x1, gc 33 KB) CanvasUpdate.PreRender
+                22,8 (self 22,8, x1, gc 0 KB) Layout
+        22,3 (self 0,0, x1, gc 0 KB) PreLateUpdate.ScriptRunBehaviourLateUpdate
+          22,3 (self 0,1, x1, gc 0 KB) LateBehaviourUpdate
+            14,8 (self 14,8, x5, gc 0 KB) Unity.ResourceManager.dll!::MonoBehaviourCallbackHooks.LateUpdate() [Invoke]
+             7,3 (self 7,3, x1, gc 0 KB) Assembly-CSharp.dll!PipaVerse::EmbaixoDagua.LateUpdate() [Invoke]
+        17,0 (self 0,0, x1, gc 0 KB) GPUResidentDrawer
+          17,0 (self 5,3, x1, gc 0 KB) UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]
+             9,8 (self 4,6, x1, gc 0 KB) GPUResidentDrawer.DispatchChanges
+               4,9 (self 3,7, x1, gc 0 KB) ObjectDispatcher.CollectInstancesAndTransforms
+        15,7 (self 0,0, x1, gc 0 KB) Update.ScriptRunDelayedDynamicFrameRate
+          15,7 (self 12,0, x1, gc 0 KB) CoroutinesDelayedCalls
+             2,4 (self 2,4, x1, gc 0 KB) Assembly-CSharp.dll!PipaVerse.Avatares::StreamingTexturas.CustomYieldInstruction() [Coroutine: get_Current] [Invoke]
+        13,7 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdateTextureStreamingManager
+          13,7 (self 11,9, x1, gc 0 KB) TextureStreamingManager.Update
+         8,4 (self 0,0, x1, gc 0 KB) EarlyUpdate.PhysicsResetInterpolatedTransformPosition
+           7,2 (self 7,2, x1, gc 0 KB) Profiler.CollectPhysicsStats
+         4,2 (self 0,0, x1, gc 0 KB) PreLateUpdate.ParticleSystemBeginUpdateAll
+           4,2 (self 3,6, x1, gc 0 KB) ParticleSystem.Update
+         4,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,1 (self 4,1, x1, gc 0 KB) Preload Single Step
+         3,1 (self 0,0, x1, gc 0 KB) InputSystemPlayerLoopRunnerInitializationSystem
+           3,1 (self 3,1, x1, gc 0 KB) UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]
+         2,5 (self 1,2, x1, gc 0 KB) PreUpdate.AIUpdate
+     2,2 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+===== quadro 257: 8859,7 ms, PlayerLoop 8302,6 ms  (t=127,8s, jogador , animados 0)
+  8302,6 (self 0,0, x3, gc 0 KB) PlayerLoop
+    8298,2 (self 0,1, x1, gc 0 KB) UpdateScene
+      8292,2 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+        8292,2 (self 8292,2, x1, gc 0 KB) Semaphore.WaitForSignal
+         4,3 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,3 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,3 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,3 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,3 (self 2,9, x1, gc 0 KB) Preload Single Step
+       4,4 (self 1,0, x1, gc 0 KB) RenderPlayModeViewCameras
+         3,3 (self 0,1, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           3,2 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             3,1 (self 1,2, x1, gc 0 KB) Inl_RenderCameraStack
+   551,6 (self 551,6, x4, gc 0 KB) EditorLoop
+     5,4 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,3 (self 5,3, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 258: 3968,2 ms, PlayerLoop 2742,8 ms  (t=128,3s, jogador , animados 0)
+  2742,8 (self 0,0, x3, gc 36 KB) PlayerLoop
+    2736,6 (self 0,2, x1, gc 36 KB) UpdateScene
+      2675,3 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+        2675,3 (self 2675,3, x1, gc 0 KB) Semaphore.WaitForSignal
+        37,7 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          37,7 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            37,7 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              37,7 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                37,7 (self 0,1, x1, gc 0 KB) Preload Single Step
+                  37,6 (self 0,0, x15, gc 0 KB) Loading.AwakeFromLoad
+                    37,5 (self 0,0, x15, gc 0 KB) TextureStreamingManager.AddTexture
+                      37,5 (self 37,5, x1, gc 0 KB) TextureStreamingManager.CopyJobData
+        17,9 (self 0,0, x1, gc 35 KB) PostLateUpdate.PlayerUpdateCanvases
+          17,9 (self 0,0, x1, gc 35 KB) UIEvents.WillRenderCanvases
+            17,9 (self 0,0, x1, gc 35 KB) UGUI.Rendering.UpdateBatches
+              16,6 (self 0,0, x1, gc 35 KB) UnityEngine.UIModule.dll!UnityEngine::Canvas.SendWillRenderCanvases() [Invoke]
+                16,6 (self 0,0, x1, gc 35 KB) Render
+                  16,6 (self 16,6, x1, gc 35 KB) CanvasUpdate.PreRender
+         2,5 (self 0,0, x1, gc 0 KB) Update.ScriptRunDelayedDynamicFrameRate
+           2,5 (self 0,0, x1, gc 0 KB) CoroutinesDelayedCalls
+             2,4 (self 2,4, x1, gc 0 KB) Assembly-CSharp.dll!PipaVerse.Avatares::StreamingTexturas.Start() [Coroutine: MoveNext] [Invoke]
+       6,2 (self 0,9, x1, gc 0 KB) RenderPlayModeViewCameras
+         5,2 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           5,2 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             3,3 (self 0,1, x1, gc 0 KB) Inl_RenderCameraStack
+               2,9 (self 0,9, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+  1221,5 (self 1221,5, x4, gc 0 KB) EditorLoop
+     3,8 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       3,7 (self 3,7, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 259: 492,9 ms, PlayerLoop 471,7 ms  (t=131,7s, jogador , animados 0)
+   471,7 (self 0,0, x3, gc 0 KB) PlayerLoop
+     465,6 (self 0,1, x1, gc 0 KB) UpdateScene
+       456,4 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdateTextureStreamingManager
+         456,4 (self 0,0, x1, gc 0 KB) TextureStreamingManager.Update
+           456,3 (self 455,7, x1, gc 0 KB) TextureStreamingManager.LoadMipLevels
+         4,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,1 (self 2,2, x1, gc 0 KB) Preload Single Step
+         2,2 (self 0,0, x1, gc 0 KB) PostLateUpdate.PlayerUpdateCanvases
+           2,2 (self 0,0, x1, gc 0 KB) UIEvents.WillRenderCanvases
+             2,2 (self 0,0, x1, gc 0 KB) UGUI.Rendering.UpdateBatches
+               2,1 (self 2,1, x1, gc 0 KB) Canvas.BuildBatch
+       6,1 (self 1,3, x1, gc 0 KB) RenderPlayModeViewCameras
+         4,8 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           4,8 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             4,7 (self 2,2, x1, gc 0 KB) Inl_RenderCameraStack
+               2,2 (self 1,1, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+    19,0 (self 19,0, x4, gc 0 KB) EditorLoop
+     2,1 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+===== quadro 260: 3352,8 ms, PlayerLoop 3327,2 ms  (t=137,7s, jogador , animados 0)
+  3327,2 (self 0,0, x3, gc 0 KB) PlayerLoop
+    3321,1 (self 0,1, x1, gc 0 KB) UpdateScene
+      3305,7 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+        3305,7 (self 3305,7, x1, gc 0 KB) Semaphore.WaitForSignal
+         7,3 (self 7,3, x1, gc 0 KB) PostLateUpdate.MemoryFrameMaintenance
+         4,0 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,0 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,0 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,0 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,0 (self 2,6, x1, gc 0 KB) Preload Single Step
+       6,1 (self 1,2, x1, gc 0 KB) RenderPlayModeViewCameras
+         4,8 (self 0,1, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           4,7 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             4,6 (self 1,0, x1, gc 0 KB) Inl_RenderCameraStack
+               2,7 (self 0,8, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+    23,3 (self 23,3, x4, gc 0 KB) EditorLoop
+     2,2 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       2,1 (self 2,1, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 261: 6071,1 ms, PlayerLoop 5076,8 ms  (t=140,4s, jogador , animados 0)
+  5076,8 (self 0,0, x3, gc 0 KB) PlayerLoop
+    5071,4 (self 0,2, x1, gc 0 KB) UpdateScene
+      4579,1 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+        4579,1 (self 4579,1, x1, gc 0 KB) Semaphore.WaitForSignal
+       480,9 (self 0,0, x1, gc 0 KB) PostLateUpdate.PlayerUpdateCanvases
+         480,9 (self 0,0, x1, gc 0 KB) UIEvents.WillRenderCanvases
+           480,9 (self 0,0, x1, gc 0 KB) UGUI.Rendering.UpdateBatches
+             479,3 (self 0,0, x1, gc 0 KB) UnityEngine.UIModule.dll!UnityEngine::Canvas.SendWillRenderCanvases() [Invoke]
+               479,3 (self 0,0, x1, gc 0 KB) Render
+                 479,3 (self 479,3, x1, gc 0 KB) CanvasUpdate.PreRender
+         5,5 (self 0,0, x1, gc 0 KB) Update.ScriptRunBehaviourUpdate
+           5,5 (self 0,0, x1, gc 0 KB) BehaviourUpdate
+             3,2 (self 3,2, x1, gc 0 KB) Assembly-CSharp.dll!PipaVerse.GTA4::VeiculosGTA4.Update() [Invoke]
+         4,4 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,4 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,4 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,4 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,4 (self 3,2, x1, gc 0 KB) Preload Single Step
+       5,5 (self 1,1, x1, gc 0 KB) RenderPlayModeViewCameras
+         4,3 (self 0,1, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           4,3 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             3,4 (self 0,1, x1, gc 0 KB) Inl_RenderCameraStack
+               2,9 (self 0,6, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+   986,4 (self 986,4, x4, gc 0 KB) EditorLoop
+     7,7 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       7,5 (self 7,5, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 262: 2686,8 ms, PlayerLoop 2594,9 ms  (t=141,2s, jogador , animados 0)
+  2594,9 (self 0,0, x3, gc 0 KB) PlayerLoop
+    2586,5 (self 0,2, x1, gc 0 KB) UpdateScene
+      2445,8 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+        2445,8 (self 2445,8, x1, gc 0 KB) Semaphore.WaitForSignal
+       128,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         128,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           128,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             128,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               128,1 (self 127,7, x1, gc 0 KB) Preload Single Step
+         8,7 (self 0,0, x1, gc 0 KB) PostLateUpdate.PlayerUpdateCanvases
+           8,7 (self 0,0, x1, gc 0 KB) UIEvents.WillRenderCanvases
+             8,7 (self 0,0, x1, gc 0 KB) UGUI.Rendering.UpdateBatches
+               6,6 (self 6,6, x1, gc 0 KB) Canvas.BuildBatch
+               2,0 (self 0,0, x1, gc 0 KB) UnityEngine.UIModule.dll!UnityEngine::Canvas.SendWillRenderCanvases() [Invoke]
+                 2,0 (self 0,0, x1, gc 0 KB) Render
+                   2,0 (self 2,0, x1, gc 0 KB) CanvasUpdate.PreRender
+       8,4 (self 0,0, x1, gc 0 KB) RenderPlayModeViewCameras
+         8,3 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           8,3 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             7,1 (self 0,1, x1, gc 0 KB) Inl_RenderCameraStack
+               6,6 (self 0,9, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+                 4,9 (self 0,0, x1, gc 0 KB) CullScriptable
+                   3,9 (self 0,0, x1, gc 0 KB) SceneCulling
+                     3,8 (self 3,8, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::BatchRendererGroup.InvokeOnPerformCulling() [Invoke]
+    86,4 (self 86,4, x4, gc 0 KB) EditorLoop
+     5,3 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,1 (self 5,1, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 263: 772,3 ms, PlayerLoop 740,9 ms  (t=144,0s, jogador , animados 0)
+   740,9 (self 0,0, x3, gc 0 KB) PlayerLoop
+     736,3 (self 0,1, x1, gc 0 KB) UpdateScene
+       726,8 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+         726,8 (self 726,8, x1, gc 0 KB) Semaphore.WaitForSignal
+         4,0 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,0 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,0 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,0 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,0 (self 1,6, x1, gc 0 KB) Preload Single Step
+                   2,4 (self 0,0, x61, gc 0 KB) Loading.AwakeFromLoad
+                     2,0 (self 2,0, x61, gc 0 KB) TextureStreamingManager.AddTexture
+         3,6 (self 0,0, x1, gc 0 KB) PostLateUpdate.PlayerUpdateCanvases
+           3,6 (self 0,0, x1, gc 0 KB) UIEvents.WillRenderCanvases
+             3,6 (self 0,0, x1, gc 0 KB) UGUI.Rendering.UpdateBatches
+               3,5 (self 3,5, x1, gc 0 KB) Canvas.BuildBatch
+       4,7 (self 0,5, x1, gc 0 KB) RenderPlayModeViewCameras
+         4,1 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           4,1 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             4,0 (self 0,1, x1, gc 0 KB) Inl_RenderCameraStack
+               2,7 (self 0,1, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+                 2,1 (self 0,0, x1, gc 0 KB) CullScriptable
+    27,7 (self 27,7, x4, gc 0 KB) EditorLoop
+     3,6 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       3,4 (self 3,4, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 264: 2799,9 ms, PlayerLoop 2309,0 ms  (t=151,3s, jogador , animados 0)
+  2309,0 (self 0,0, x3, gc 0 KB) PlayerLoop
+    2287,8 (self 0,2, x1, gc 0 KB) UpdateScene
+      2282,0 (self 0,3, x1, gc 0 KB) WaitForLastPresentation
+        2281,7 (self 2281,7, x1, gc 0 KB) Semaphore.WaitForSignal
+         3,5 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,5 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,5 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,5 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,5 (self 2,1, x1, gc 0 KB) Preload Single Step
+      21,3 (self 2,0, x1, gc 0 KB) RenderPlayModeViewCameras
+        17,9 (self 3,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+          14,8 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+            10,2 (self 2,0, x1, gc 0 KB) Inl_RenderCameraStack
+               6,7 (self 0,1, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+                 5,3 (self 0,0, x1, gc 0 KB) CullScriptable
+                   4,2 (self 0,0, x1, gc 0 KB) SceneCulling
+                     3,1 (self 3,1, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::BatchRendererGroup.InvokeOnPerformCulling() [Invoke]
+             4,6 (self 2,4, x1, gc 0 KB) Inl_RenderPipeline.EndContextRendering
+               2,2 (self 0,8, x1, gc 0 KB) LowLevelPhysics2D.PhysicsWorld.RenderWorlds
+   457,9 (self 457,9, x4, gc 0 KB) EditorLoop
+    30,5 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+      25,8 (self 25,8, x1, gc 0 KB) Profiler.FlushMemoryCounters
+       4,1 (self 0,3, x1, gc 0 KB) Profiler.CollectLegacyStats
+         2,8 (self 2,8, x2, gc 0 KB) Profiler.CollectAudioStats
+     2,0 (self 0,0, x1, gc 0 KB) Profiler.CollectEditorStats
+       2,0 (self 2,0, x1, gc 0 KB) Profiler.CollectUIStats
+===== quadro 265: 7325,4 ms, PlayerLoop 6867,9 ms  (t=151,6s, jogador , animados 0)
+  6867,9 (self 0,0, x3, gc 0 KB) PlayerLoop
+    6807,6 (self 21,7, x1, gc 0 KB) UpdateScene
+      6711,5 (self 1,8, x1, gc 0 KB) WaitForLastPresentation
+        6709,7 (self 6709,7, x1, gc 0 KB) Semaphore.WaitForSignal
+        12,6 (self 0,0, x1, gc 0 KB) PostLateUpdate.PlayerUpdateCanvases
+          12,6 (self 0,0, x1, gc 0 KB) UIEvents.WillRenderCanvases
+            12,6 (self 0,8, x1, gc 0 KB) UGUI.Rendering.UpdateBatches
+               9,5 (self 0,0, x1, gc 0 KB) UnityEngine.UIModule.dll!UnityEngine::Canvas.SendWillRenderCanvases() [Invoke]
+                 9,4 (self 0,0, x1, gc 0 KB) Render
+                   9,4 (self 9,4, x1, gc 0 KB) CanvasUpdate.PreRender
+         4,7 (self 0,0, x1, gc 0 KB) Update.ScriptRunBehaviourUpdate
+           4,7 (self 1,1, x1, gc 0 KB) BehaviourUpdate
+         4,6 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,6 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,6 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,6 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,6 (self 2,9, x1, gc 0 KB) Preload Single Step
+         4,2 (self 0,0, x1, gc 0 KB) PreUpdate.SendMouseEvents
+           4,2 (self 0,0, x1, gc 0 KB) Monobehaviour.OnMouse_
+             4,1 (self 2,0, x1, gc 0 KB) UnityEngine.InputLegacyModule.dll!UnityEngine::SendMouseEvents.DoSendMouseEvents() [Invoke]
+         4,1 (self 0,5, x1, gc 0 KB) PreLateUpdate.ParticleSystemBeginUpdateAll
+           3,6 (self 2,8, x1, gc 0 KB) ParticleSystem.Update
+         3,8 (self 1,0, x6, gc 0 KB) FixedUpdate.Physics2DFixedUpdate
+           2,4 (self 0,7, x6, gc 0 KB) LowLevelPhysics2D.PhysicsWorld.SimulateBatch
+         3,4 (self 0,0, x1, gc 0 KB) GPUResidentDrawer
+           3,4 (self 0,1, x1, gc 0 KB) UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]
+             2,4 (self 0,6, x1, gc 0 KB) GPUResidentDrawer.DispatchChanges
+         3,1 (self 0,7, x1, gc 0 KB) PostLateUpdate.UpdateAudio
+           2,4 (self 1,6, x1, gc 0 KB) AudioManager.Update
+         2,7 (self 0,0, x1, gc 0 KB) EarlyUpdate.PhysicsResetInterpolatedTransformPosition
+           2,7 (self 2,7, x1, gc 0 KB) Profiler.CollectPhysicsStats
+         2,7 (self 0,0, x1, gc 0 KB) Update.ScriptRunDelayedDynamicFrameRate
+           2,7 (self 0,1, x1, gc 0 KB) CoroutinesDelayedCalls
+             2,5 (self 2,5, x1, gc 0 KB) Assembly-CSharp.dll!PipaVerse.Avatares::StreamingTexturas.Start() [Coroutine: MoveNext] [Invoke]
+         2,7 (self 1,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Experimental.Rendering::ScriptableRuntimeReflectionSystemWrapper.Internal_ScriptableRuntimeReflectionSystemWrapper_TickRealtimeProbes() [Invoke]
+         2,6 (self 0,9, x6, gc 0 KB) FixedUpdate.PhysicsFixedUpdate
+      60,3 (self 3,1, x1, gc 0 KB) RenderPlayModeViewCameras
+        53,8 (self 3,8, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+          50,0 (self 2,9, x1, gc 0 KB) Inl_UniversalRenderTotal
+            43,3 (self 4,0, x1, gc 0 KB) Inl_RenderCameraStack
+              30,5 (self 2,8, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+                18,4 (self 3,1, x1, gc 0 KB) CullScriptable
+                  10,4 (self 1,4, x1, gc 0 KB) SceneCulling
+                     6,0 (self 6,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::BatchRendererGroup.InvokeOnPerformCulling() [Invoke]
+                   3,0 (self 1,6, x1, gc 0 KB) CullResults.CreateSharedRendererScene
+                 4,6 (self 0,1, x1, gc 0 KB) Inl_ExecuteRenderGraph
+                 3,5 (self 0,0, x1, gc 0 KB) Inl_RecordRenderGraph
+                   3,5 (self 3,1, x1, gc 0 KB) Inl_On Record Render Graph
+               4,9 (self 0,8, x1, gc 0 KB) Inl_ScriptableRenderContext.Submit
+                 4,1 (self 0,9, x1, gc 0 KB) UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+                   3,2 (self 0,1, x1, gc 0 KB) ExecuteRenderGraph
+               2,4 (self 2,4, x1, gc 0 KB) Inl_UniversalRenderPipeline.InitializeAdditionalCameraData
+             3,8 (self 1,8, x1, gc 0 KB) Inl_RenderPipeline.EndContextRendering
+   427,7 (self 427,7, x4, gc 0 KB) EditorLoop
+    28,6 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+      26,5 (self 26,5, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 266: 265,4 ms, PlayerLoop 76,4 ms  (t=151,6s, jogador , animados 0)
+   186,7 (self 186,7, x4, gc 0 KB) EditorLoop
+    76,4 (self 0,0, x3, gc 47 KB) PlayerLoop
+      70,9 (self 9,0, x1, gc 47 KB) UpdateScene
+        17,8 (self 0,0, x1, gc 46 KB) PostLateUpdate.PlayerUpdateCanvases
+          17,8 (self 0,0, x1, gc 46 KB) UIEvents.WillRenderCanvases
+            17,8 (self 0,8, x1, gc 46 KB) UGUI.Rendering.UpdateBatches
+              16,2 (self 0,0, x1, gc 46 KB) UnityEngine.UIModule.dll!UnityEngine::Canvas.SendWillRenderCanvases() [Invoke]
+                16,2 (self 0,0, x1, gc 46 KB) Render
+                  16,2 (self 16,2, x1, gc 46 KB) CanvasUpdate.PreRender
+         5,2 (self 0,5, x1, gc 0 KB) PreLateUpdate.ParticleSystemBeginUpdateAll
+           4,6 (self 4,1, x1, gc 0 KB) ParticleSystem.Update
+         4,6 (self 0,0, x1, gc 0 KB) PreUpdate.SendMouseEvents
+           4,6 (self 0,0, x1, gc 0 KB) Monobehaviour.OnMouse_
+             4,6 (self 1,0, x1, gc 0 KB) UnityEngine.InputLegacyModule.dll!UnityEngine::SendMouseEvents.DoSendMouseEvents() [Invoke]
+               3,2 (self 3,2, x1, gc 0 KB) Physics.Raycast
+         3,9 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,9 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,9 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,9 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,9 (self 2,9, x1, gc 0 KB) Preload Single Step
+         3,6 (self 0,0, x1, gc 0 KB) EarlyUpdate.PhysicsResetInterpolatedTransformPosition
+           3,6 (self 3,6, x1, gc 0 KB) Profiler.CollectPhysicsStats
+         3,3 (self 0,9, x6, gc 0 KB) FixedUpdate.Physics2DFixedUpdate
+         3,0 (self 1,1, x6, gc 0 KB) FixedUpdate.PhysicsFixedUpdate
+         2,8 (self 0,0, x1, gc 1 KB) Update.ScriptRunBehaviourUpdate
+           2,8 (self 1,5, x1, gc 1 KB) BehaviourUpdate
+         2,1 (self 0,6, x1, gc 0 KB) PreUpdate.WindUpdate
+       5,5 (self 0,8, x1, gc 0 KB) RenderPlayModeViewCameras
+         4,6 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           4,6 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             4,4 (self 0,1, x1, gc 0 KB) Inl_RenderCameraStack
+               3,7 (self 0,1, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+                 2,3 (self 0,1, x1, gc 0 KB) CullScriptable
+     2,1 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+===== quadro 268: 1135,4 ms, PlayerLoop 1019,0 ms  (t=154,1s, jogador , animados 0)
+  1019,0 (self 0,0, x3, gc 1 KB) PlayerLoop
+    1013,5 (self 0,1, x1, gc 1 KB) UpdateScene
+      1008,4 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+        1008,4 (self 1008,4, x1, gc 0 KB) Semaphore.WaitForSignal
+         3,5 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,5 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,5 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,5 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,5 (self 2,0, x1, gc 0 KB) Preload Single Step
+       5,5 (self 0,1, x1, gc 0 KB) RenderPlayModeViewCameras
+         5,3 (self 0,1, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           5,3 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             5,1 (self 0,7, x1, gc 0 KB) Inl_RenderCameraStack
+               2,4 (self 0,0, x1, gc 0 KB) Inl_ScriptableRenderContext.Submit
+                 2,4 (self 0,1, x1, gc 0 KB) UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+                   2,3 (self 0,0, x1, gc 0 KB) ExecuteRenderGraph
+                     2,0 (self 0,0, x1, gc 0 KB) DrawOpaqueObjects
+                       2,0 (self 0,0, x2, gc 0 KB) RenderLoop.ScheduleDraw
+   113,1 (self 113,1, x4, gc 0 KB) EditorLoop
+     3,2 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       3,0 (self 3,0, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 269: 1343,3 ms, PlayerLoop 1311,0 ms  (t=155,7s, jogador , animados 0)
+  1311,0 (self 0,0, x3, gc 0 KB) PlayerLoop
+    1303,3 (self 0,2, x1, gc 0 KB) UpdateScene
+      1221,1 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+        1221,1 (self 1221,1, x1, gc 0 KB) Semaphore.WaitForSignal
+        80,2 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          80,2 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            80,2 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              80,2 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                80,2 (self 79,7, x1, gc 0 KB) Preload Single Step
+       7,7 (self 0,0, x1, gc 0 KB) RenderPlayModeViewCameras
+         7,6 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           7,6 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             6,8 (self 0,6, x1, gc 0 KB) Inl_RenderCameraStack
+               5,3 (self 1,3, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+                 2,8 (self 0,1, x1, gc 0 KB) CullScriptable
+                   2,4 (self 0,0, x1, gc 0 KB) SceneCulling
+                     2,2 (self 2,2, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::BatchRendererGroup.InvokeOnPerformCulling() [Invoke]
+    26,4 (self 26,4, x4, gc 0 KB) EditorLoop
+     5,8 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,6 (self 5,6, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 270: 1621,3 ms, PlayerLoop 1592,2 ms  (t=156,3s, jogador , animados 0)
+  1592,2 (self 0,0, x3, gc 0 KB) PlayerLoop
+    1586,7 (self 0,2, x1, gc 0 KB) UpdateScene
+      1581,0 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+        1581,0 (self 1581,0, x1, gc 0 KB) Semaphore.WaitForSignal
+         3,5 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,5 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,5 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,5 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,5 (self 2,9, x1, gc 0 KB) Preload Single Step
+       5,5 (self 0,0, x1, gc 0 KB) RenderPlayModeViewCameras
+         4,2 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           4,2 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             4,1 (self 1,3, x1, gc 0 KB) Inl_RenderCameraStack
+               2,5 (self 1,0, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+    23,0 (self 23,0, x4, gc 0 KB) EditorLoop
+     6,0 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,8 (self 5,8, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 271: 594,6 ms, PlayerLoop 577,5 ms  (t=158,2s, jogador , animados 0)
+   577,5 (self 0,0, x3, gc 0 KB) PlayerLoop
+     574,0 (self 0,2, x1, gc 0 KB) UpdateScene
+       568,1 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+         568,1 (self 568,1, x1, gc 0 KB) Semaphore.WaitForSignal
+         3,5 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,5 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,5 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,5 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,5 (self 2,2, x1, gc 0 KB) Preload Single Step
+       3,5 (self 0,7, x1, gc 0 KB) RenderPlayModeViewCameras
+         2,7 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           2,6 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             2,6 (self 0,5, x1, gc 0 KB) Inl_RenderCameraStack
+    13,8 (self 13,8, x4, gc 0 KB) EditorLoop
+     2,5 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       2,4 (self 2,4, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 272: 1873,6 ms, PlayerLoop 1707,6 ms  (t=158,3s, jogador , animados 0)
+  1707,6 (self 0,0, x3, gc 0 KB) PlayerLoop
+    1702,3 (self 0,2, x1, gc 0 KB) UpdateScene
+      1693,1 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+        1693,1 (self 1693,1, x1, gc 0 KB) Semaphore.WaitForSignal
+         6,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           6,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             6,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               6,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 6,1 (self 3,3, x1, gc 0 KB) Preload Single Step
+                   2,8 (self 2,7, x5, gc 0 KB) Loading.AwakeFromLoad
+       5,3 (self 0,9, x1, gc 0 KB) RenderPlayModeViewCameras
+         4,4 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           4,3 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             4,2 (self 0,6, x1, gc 0 KB) Inl_RenderCameraStack
+               3,2 (self 0,6, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+   161,8 (self 161,8, x4, gc 0 KB) EditorLoop
+     4,2 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,0 (self 4,0, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 442: 178,9 ms, PlayerLoop 8,7 ms  (t=161,4s, jogador , animados 0)
+   167,2 (self 167,2, x4, gc 0 KB) EditorLoop
+     8,7 (self 0,0, x3, gc 0 KB) PlayerLoop
+       5,5 (self 0,1, x1, gc 0 KB) UpdateScene
+         3,8 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,8 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,8 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,8 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,8 (self 2,1, x1, gc 0 KB) Preload Single Step
+       3,3 (self 0,5, x1, gc 0 KB) RenderPlayModeViewCameras
+         2,8 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           2,7 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             2,7 (self 0,1, x1, gc 0 KB) Inl_RenderCameraStack
+               2,3 (self 0,5, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+     2,9 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       2,8 (self 2,8, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 465: 106,2 ms, PlayerLoop 100,0 ms  (t=161,8s, jogador , animados 0)
+   100,0 (self 0,0, x3, gc 0 KB) PlayerLoop
+      98,2 (self 0,1, x1, gc 0 KB) UpdateScene
+        92,9 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+          92,9 (self 92,9, x1, gc 0 KB) Semaphore.WaitForSignal
+         4,2 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,2 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,2 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,2 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,2 (self 3,4, x1, gc 0 KB) Preload Single Step
+     3,7 (self 3,7, x4, gc 0 KB) EditorLoop
+     2,4 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       2,3 (self 2,3, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 830: 104,9 ms, PlayerLoop 95,8 ms  (t=167,7s, jogador , animados 0)
+    95,8 (self 0,0, x3, gc 0 KB) PlayerLoop
+      93,7 (self 0,1, x1, gc 0 KB) UpdateScene
+        88,2 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+          88,2 (self 88,2, x1, gc 0 KB) Semaphore.WaitForSignal
+         3,9 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,9 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,9 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,9 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,9 (self 1,8, x1, gc 0 KB) Preload Single Step
+                   2,1 (self 0,0, x27, gc 0 KB) Loading.AwakeFromLoad
+                     2,1 (self 0,1, x26, gc 0 KB) Mesh.AwakeFromLoad
+       2,1 (self 0,0, x1, gc 0 KB) RenderPlayModeViewCameras
+         2,0 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+     5,5 (self 5,5, x4, gc 0 KB) EditorLoop
+     3,4 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       3,3 (self 3,3, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 962: 115,9 ms, PlayerLoop 106,2 ms  (t=170,1s, jogador , animados 0)
+   106,2 (self 0,0, x3, gc 0 KB) PlayerLoop
+     105,1 (self 0,1, x1, gc 0 KB) UpdateScene
+        99,4 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+          99,4 (self 99,4, x1, gc 0 KB) Semaphore.WaitForSignal
+         4,6 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,6 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,6 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,6 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,6 (self 1,2, x1, gc 0 KB) Preload Single Step
+                   3,4 (self 0,0, x20, gc 0 KB) Loading.AwakeFromLoad
+                     3,4 (self 0,2, x20, gc 0 KB) Mesh.AwakeFromLoad
+                       3,2 (self 3,2, x20, gc 0 KB) Mesh.CreateMesh
+     6,1 (self 6,1, x4, gc 0 KB) EditorLoop
+     3,6 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       3,5 (self 3,5, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 978: 195,8 ms, PlayerLoop 6,9 ms  (t=170,6s, jogador , animados 0)
+   184,5 (self 184,5, x4, gc 0 KB) EditorLoop
+     6,9 (self 0,0, x3, gc 0 KB) PlayerLoop
+       5,8 (self 0,1, x1, gc 0 KB) UpdateScene
+         3,8 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,8 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,8 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,8 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,8 (self 1,4, x1, gc 0 KB) Preload Single Step
+                   2,4 (self 0,0, x14, gc 0 KB) Loading.AwakeFromLoad
+                     2,4 (self 0,1, x14, gc 0 KB) Mesh.AwakeFromLoad
+                       2,4 (self 2,4, x14, gc 0 KB) Mesh.CreateMesh
+     4,3 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,2 (self 4,2, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 989: 139,8 ms, PlayerLoop 126,3 ms  (t=171,0s, jogador , animados 0)
+   126,3 (self 0,0, x3, gc 0 KB) PlayerLoop
+     124,2 (self 0,1, x1, gc 0 KB) UpdateScene
+       118,9 (self 118,9, x1, gc 0 KB) TimeUpdate.WaitForLastPresentationAndUpdateTime
+         3,8 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,8 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,8 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,7 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,7 (self 1,9, x1, gc 0 KB) Preload Single Step
+       2,1 (self 0,7, x1, gc 0 KB) RenderPlayModeViewCameras
+     9,3 (self 9,3, x4, gc 0 KB) EditorLoop
+     4,2 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,0 (self 4,0, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1439: 158,3 ms, PlayerLoop 6,2 ms  (t=179,2s, jogador , animados 0)
+   147,9 (self 147,9, x4, gc 0 KB) EditorLoop
+     6,2 (self 0,0, x3, gc 0 KB) PlayerLoop
+       5,1 (self 0,1, x1, gc 0 KB) UpdateScene
+         4,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,1 (self 2,2, x1, gc 0 KB) Preload Single Step
+     4,1 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,0 (self 4,0, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1466: 271,6 ms, PlayerLoop 7,9 ms  (t=180,0s, jogador , animados 0)
+   258,8 (self 258,8, x4, gc 0 KB) EditorLoop
+     7,9 (self 0,0, x3, gc 0 KB) PlayerLoop
+       5,3 (self 0,1, x1, gc 0 KB) UpdateScene
+         4,2 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,2 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,2 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,2 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,2 (self 2,9, x1, gc 0 KB) Preload Single Step
+       2,6 (self 1,4, x1, gc 0 KB) RenderPlayModeViewCameras
+     4,8 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,7 (self 4,7, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1571: 172,1 ms, PlayerLoop 158,2 ms  (t=182,6s, jogador , animados 0)
+   158,2 (self 0,0, x3, gc 0 KB) PlayerLoop
+     152,2 (self 0,1, x1, gc 0 KB) UpdateScene
+       146,9 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+         146,9 (self 146,9, x1, gc 0 KB) Semaphore.WaitForSignal
+         4,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,1 (self 4,0, x1, gc 0 KB) Preload Single Step
+       6,0 (self 0,0, x1, gc 0 KB) RenderPlayModeViewCameras
+         6,0 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           5,9 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             5,9 (self 0,1, x1, gc 0 KB) Inl_RenderCameraStack
+               5,5 (self 4,6, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+     7,4 (self 7,4, x4, gc 0 KB) EditorLoop
+     6,3 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       6,2 (self 6,2, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1599: 200,2 ms, PlayerLoop 6,4 ms  (t=183,5s, jogador , animados 0)
+   189,0 (self 189,0, x4, gc 0 KB) EditorLoop
+     6,4 (self 0,0, x3, gc 0 KB) PlayerLoop
+       5,4 (self 0,1, x1, gc 0 KB) UpdateScene
+         4,4 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,4 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,4 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,4 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,4 (self 4,4, x1, gc 0 KB) Preload Single Step
+     4,7 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,6 (self 4,6, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1614: 117,6 ms, PlayerLoop 101,1 ms  (t=183,9s, jogador , animados 0)
+   101,1 (self 0,0, x3, gc 0 KB) PlayerLoop
+     100,2 (self 0,1, x1, gc 0 KB) UpdateScene
+        99,2 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          99,2 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            99,2 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              99,2 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                99,2 (self 99,1, x1, gc 0 KB) Preload Single Step
+    11,8 (self 11,8, x4, gc 0 KB) EditorLoop
+     4,6 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,4 (self 4,4, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1637: 395,9 ms, PlayerLoop 8,2 ms  (t=184,7s, jogador , animados 0)
+   383,3 (self 383,3, x4, gc 0 KB) EditorLoop
+     8,2 (self 0,0, x3, gc 0 KB) PlayerLoop
+       7,2 (self 0,1, x1, gc 0 KB) UpdateScene
+         6,3 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           6,3 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             6,3 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               6,3 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 6,3 (self 3,3, x1, gc 0 KB) Preload Single Step
+                   2,9 (self 0,0, x9, gc 0 KB) Loading.AwakeFromLoad
+                     2,9 (self 0,0, x9, gc 0 KB) Mesh.AwakeFromLoad
+                       2,9 (self 2,9, x9, gc 0 KB) Mesh.CreateMesh
+     4,4 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,3 (self 4,3, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1651: 466,8 ms, PlayerLoop 324,2 ms  (t=185,6s, jogador , animados 0)
+   324,2 (self 0,0, x3, gc 0 KB) PlayerLoop
+     323,2 (self 0,1, x1, gc 0 KB) UpdateScene
+       322,0 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         322,0 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           322,0 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             322,0 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               322,0 (self 322,0, x1, gc 0 KB) Preload Single Step
+   138,2 (self 138,2, x4, gc 0 KB) EditorLoop
+     4,3 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,2 (self 4,2, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1698: 176,9 ms, PlayerLoop 7,4 ms  (t=186,8s, jogador , animados 0)
+   165,1 (self 165,1, x4, gc 0 KB) EditorLoop
+     7,4 (self 0,0, x3, gc 0 KB) PlayerLoop
+       6,2 (self 0,1, x1, gc 0 KB) UpdateScene
+         5,2 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           5,2 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             5,2 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               5,2 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 5,2 (self 2,6, x1, gc 0 KB) Preload Single Step
+                   2,6 (self 0,0, x7, gc 0 KB) Loading.AwakeFromLoad
+                     2,6 (self 0,1, x7, gc 0 KB) Mesh.AwakeFromLoad
+                       2,5 (self 2,5, x7, gc 0 KB) Mesh.CreateMesh
+     4,4 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,3 (self 4,3, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1734: 241,3 ms, PlayerLoop 15,5 ms  (t=188,2s, jogador , animados 0)
+   217,6 (self 217,6, x4, gc 0 KB) EditorLoop
+    15,5 (self 0,0, x3, gc 0 KB) PlayerLoop
+      14,2 (self 0,1, x1, gc 0 KB) UpdateScene
+        12,7 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          12,7 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            12,7 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              12,7 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                12,7 (self 12,6, x1, gc 0 KB) Preload Single Step
+     8,1 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       8,0 (self 8,0, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1735: 241,4 ms, PlayerLoop 7,4 ms  (t=188,4s, jogador , animados 0)
+   228,2 (self 228,2, x4, gc 0 KB) EditorLoop
+     7,4 (self 0,0, x3, gc 0 KB) PlayerLoop
+       6,0 (self 0,1, x1, gc 0 KB) UpdateScene
+         4,4 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,4 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,4 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,4 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,4 (self 4,1, x1, gc 0 KB) Preload Single Step
+     5,7 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,5 (self 5,5, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1736: 212,2 ms, PlayerLoop 6,1 ms  (t=188,6s, jogador , animados 0)
+   200,0 (self 200,0, x4, gc 0 KB) EditorLoop
+     6,1 (self 0,0, x3, gc 0 KB) PlayerLoop
+       4,9 (self 0,1, x1, gc 0 KB) UpdateScene
+         3,5 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,5 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,5 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,5 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,5 (self 0,2, x1, gc 0 KB) Preload Single Step
+                   3,3 (self 0,0, x8, gc 0 KB) Loading.AwakeFromLoad
+                     3,3 (self 1,5, x8, gc 0 KB) Mesh.AwakeFromLoad
+     6,0 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,8 (self 5,8, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1737: 228,8 ms, PlayerLoop 10,3 ms  (t=188,7s, jogador , animados 0)
+   212,4 (self 212,4, x4, gc 0 KB) EditorLoop
+    10,3 (self 0,0, x3, gc 0 KB) PlayerLoop
+       9,1 (self 0,1, x1, gc 0 KB) UpdateScene
+         7,5 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           7,5 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             7,5 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               7,5 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 7,5 (self 4,1, x1, gc 0 KB) Preload Single Step
+                   3,5 (self 0,0, x16, gc 0 KB) Loading.AwakeFromLoad
+                     3,4 (self 0,1, x16, gc 0 KB) Mesh.AwakeFromLoad
+                       3,4 (self 3,4, x16, gc 0 KB) Mesh.CreateMesh
+     6,1 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       6,0 (self 6,0, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1741: 127,4 ms, PlayerLoop 103,0 ms  (t=188,9s, jogador , animados 0)
+   103,0 (self 0,0, x3, gc 0 KB) PlayerLoop
+      62,7 (self 61,5, x1, gc 0 KB) RenderPlayModeViewCameras
+      40,3 (self 0,1, x1, gc 0 KB) UpdateScene
+        38,8 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          38,8 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            38,8 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              38,8 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                38,8 (self 0,1, x1, gc 0 KB) Preload Single Step
+                  38,7 (self 0,0, x2, gc 0 KB) Loading.AwakeFromLoad
+                    38,7 (self 38,3, x1, gc 0 KB) GenerateMuscleClip
+    19,0 (self 19,0, x4, gc 0 KB) EditorLoop
+     5,4 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,2 (self 5,2, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1744: 143,7 ms, PlayerLoop 8,4 ms  (t=189,2s, jogador , animados 0)
+   126,7 (self 126,7, x4, gc 0 KB) EditorLoop
+     8,4 (self 0,0, x3, gc 0 KB) PlayerLoop
+       7,0 (self 0,1, x1, gc 0 KB) UpdateScene
+         5,2 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           5,2 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             5,2 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               5,2 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 5,2 (self 2,3, x1, gc 0 KB) Preload Single Step
+                   2,9 (self 0,0, x8, gc 0 KB) Loading.AwakeFromLoad
+                     2,9 (self 0,0, x8, gc 0 KB) Mesh.AwakeFromLoad
+                       2,8 (self 2,8, x8, gc 0 KB) Mesh.CreateMesh
+     8,4 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       8,3 (self 8,3, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1745: 121,0 ms, PlayerLoop 97,5 ms  (t=189,6s, jogador , animados 0)
+    97,5 (self 0,0, x3, gc 0 KB) PlayerLoop
+      95,9 (self 0,1, x1, gc 0 KB) UpdateScene
+        93,9 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          93,9 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            93,9 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              93,9 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                93,9 (self 93,8, x1, gc 0 KB) Preload Single Step
+    15,0 (self 15,0, x4, gc 0 KB) EditorLoop
+     8,4 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       8,3 (self 8,3, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1746: 430,4 ms, PlayerLoop 63,1 ms  (t=189,7s, jogador , animados 0)
+   360,8 (self 360,8, x4, gc 0 KB) EditorLoop
+    63,1 (self 0,0, x3, gc 0 KB) PlayerLoop
+      61,5 (self 0,1, x1, gc 0 KB) UpdateScene
+        60,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          60,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            60,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              60,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                60,1 (self 60,0, x1, gc 0 KB) Preload Single Step
+     6,4 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       6,3 (self 6,3, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1748: 200,7 ms, PlayerLoop 183,4 ms  (t=190,3s, jogador , animados 0)
+   183,4 (self 0,0, x3, gc 0 KB) PlayerLoop
+     181,2 (self 0,1, x1, gc 0 KB) UpdateScene
+       178,3 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         178,3 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           178,3 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             178,3 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               178,3 (self 178,2, x1, gc 0 KB) Preload Single Step
+       2,1 (self 0,0, x1, gc 0 KB) RenderPlayModeViewCameras
+         2,1 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           2,0 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+    10,8 (self 10,8, x4, gc 0 KB) EditorLoop
+     6,5 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       6,3 (self 6,3, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1749: 470,6 ms, PlayerLoop 10,5 ms  (t=192,0s, jogador , animados 0)
+   453,9 (self 453,9, x4, gc 0 KB) EditorLoop
+    10,5 (self 0,0, x3, gc 0 KB) PlayerLoop
+       5,5 (self 0,1, x1, gc 0 KB) UpdateScene
+         4,3 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,3 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,3 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,3 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,2 (self 3,4, x1, gc 0 KB) Preload Single Step
+       5,0 (self 0,0, x1, gc 0 KB) RenderPlayModeViewCameras
+         4,9 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           4,8 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             4,8 (self 0,1, x1, gc 0 KB) Inl_RenderCameraStack
+               4,4 (self 0,1, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+                 3,8 (self 0,0, x1, gc 0 KB) CullScriptable
+                   3,7 (self 0,0, x1, gc 0 KB) SceneCulling
+                     3,7 (self 3,7, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::BatchRendererGroup.InvokeOnPerformCulling() [Invoke]
+     6,1 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       6,0 (self 6,0, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1750: 1718,1 ms, PlayerLoop 8,2 ms  (t=192,1s, jogador , animados 0)
+  1704,7 (self 1704,7, x4, gc 0 KB) EditorLoop
+     8,2 (self 0,0, x3, gc 0 KB) PlayerLoop
+       5,5 (self 0,1, x1, gc 0 KB) UpdateScene
+         4,4 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,4 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,4 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,4 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,4 (self 3,3, x1, gc 0 KB) Preload Single Step
+       2,7 (self 0,0, x1, gc 0 KB) RenderPlayModeViewCameras
+         2,6 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           2,6 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             2,6 (self 0,0, x1, gc 0 KB) Inl_RenderCameraStack
+               2,3 (self 0,6, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+     5,1 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,9 (self 4,9, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1753: 545,9 ms, PlayerLoop 23,2 ms  (t=192,7s, jogador , animados 0)
+   517,9 (self 517,9, x4, gc 0 KB) EditorLoop
+    23,2 (self 0,0, x3, gc 0 KB) PlayerLoop
+      22,2 (self 0,1, x1, gc 0 KB) UpdateScene
+        21,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          21,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            21,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              21,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                21,1 (self 19,1, x1, gc 0 KB) Preload Single Step
+     4,7 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,6 (self 4,6, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1882: 137,5 ms, PlayerLoop 125,3 ms  (t=195,2s, jogador , animados 0)
+   125,3 (self 0,0, x3, gc 0 KB) PlayerLoop
+     124,5 (self 0,1, x1, gc 0 KB) UpdateScene
+       123,3 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         123,3 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           123,3 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             123,3 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               123,3 (self 123,3, x1, gc 0 KB) Preload Single Step
+     7,4 (self 7,4, x4, gc 0 KB) EditorLoop
+     4,7 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,6 (self 4,6, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1894: 293,6 ms, PlayerLoop 8,1 ms  (t=195,8s, jogador , animados 0)
+   275,4 (self 275,4, x4, gc 0 KB) EditorLoop
+    10,1 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       9,9 (self 9,9, x1, gc 0 KB) Profiler.FlushMemoryCounters
+     8,1 (self 0,0, x3, gc 0 KB) PlayerLoop
+       4,9 (self 0,1, x1, gc 0 KB) UpdateScene
+         4,0 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,0 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,0 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,0 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,0 (self 3,9, x1, gc 0 KB) Preload Single Step
+       3,2 (self 2,2, x1, gc 0 KB) RenderPlayModeViewCameras
+===== quadro 1921: 146,8 ms, PlayerLoop 135,8 ms  (t=196,4s, jogador , animados 0)
+   135,8 (self 0,0, x3, gc 0 KB) PlayerLoop
+     134,8 (self 0,1, x1, gc 0 KB) UpdateScene
+       130,1 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+         130,1 (self 130,1, x1, gc 0 KB) Semaphore.WaitForSignal
+         3,7 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,7 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,7 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,7 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,7 (self 1,5, x1, gc 0 KB) Preload Single Step
+                   2,2 (self 0,0, x8, gc 0 KB) Loading.AwakeFromLoad
+                     2,2 (self 2,1, x8, gc 0 KB) Mesh.AwakeFromLoad
+     6,3 (self 6,3, x4, gc 0 KB) EditorLoop
+     4,6 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,5 (self 4,5, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1930: 113,2 ms, PlayerLoop 68,6 ms  (t=196,7s, jogador , animados 0)
+    68,6 (self 0,0, x3, gc 0 KB) PlayerLoop
+      66,1 (self 0,1, x1, gc 0 KB) UpdateScene
+        65,2 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          65,2 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            65,2 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              65,2 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                65,2 (self 65,1, x1, gc 0 KB) Preload Single Step
+       2,5 (self 1,4, x1, gc 0 KB) RenderPlayModeViewCameras
+    39,4 (self 39,4, x4, gc 0 KB) EditorLoop
+     5,2 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,0 (self 5,0, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1959: 138,7 ms, PlayerLoop 124,2 ms  (t=197,3s, jogador , animados 0)
+   124,2 (self 0,0, x3, gc 0 KB) PlayerLoop
+     121,9 (self 0,1, x1, gc 0 KB) UpdateScene
+       120,4 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         120,4 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           120,4 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             120,4 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               120,4 (self 0,1, x1, gc 0 KB) Preload Single Step
+                 120,4 (self 0,0, x1, gc 0 KB) Loading.AwakeFromLoad
+                   120,4 (self 0,0, x1, gc 0 KB) Mesh.AwakeFromLoad
+                     120,3 (self 120,3, x1, gc 0 KB) Mesh.CreateMesh
+       2,3 (self 1,3, x1, gc 0 KB) RenderPlayModeViewCameras
+     9,7 (self 9,7, x4, gc 0 KB) EditorLoop
+     4,8 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,7 (self 4,7, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 1994: 146,9 ms, PlayerLoop 135,9 ms  (t=198,3s, jogador , animados 0)
+   135,9 (self 0,0, x3, gc 0 KB) PlayerLoop
+     131,7 (self 0,1, x1, gc 0 KB) UpdateScene
+       130,5 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         130,5 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           130,5 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             130,5 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               130,5 (self 0,0, x1, gc 0 KB) Preload Single Step
+                 130,5 (self 0,0, x1, gc 0 KB) Loading.AwakeFromLoad
+                   130,5 (self 0,0, x1, gc 0 KB) Mesh.AwakeFromLoad
+                     130,5 (self 130,5, x1, gc 0 KB) Mesh.CreateMesh
+       4,2 (self 3,0, x1, gc 0 KB) RenderPlayModeViewCameras
+     5,5 (self 5,5, x4, gc 0 KB) EditorLoop
+     5,4 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,3 (self 5,3, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2002: 146,3 ms, PlayerLoop 15,7 ms  (t=198,6s, jogador , animados 0)
+   124,8 (self 124,8, x4, gc 0 KB) EditorLoop
+    15,7 (self 0,0, x3, gc 0 KB) PlayerLoop
+       7,9 (self 0,1, x1, gc 0 KB) UpdateScene
+         3,5 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,5 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,5 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,5 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,5 (self 3,4, x1, gc 0 KB) Preload Single Step
+         3,5 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+           3,5 (self 3,5, x1, gc 0 KB) Semaphore.WaitForSignal
+       7,9 (self 0,0, x1, gc 0 KB) RenderPlayModeViewCameras
+         7,8 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+           7,8 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+             7,8 (self 0,0, x1, gc 0 KB) Inl_RenderCameraStack
+               7,5 (self 6,9, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+     5,7 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,6 (self 5,6, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2082: 546,3 ms, PlayerLoop 461,6 ms  (t=201,6s, jogador , animados 0)
+   461,6 (self 0,0, x3, gc 0 KB) PlayerLoop
+     365,9 (self 364,9, x1, gc 0 KB) RenderPlayModeViewCameras
+      95,7 (self 0,1, x1, gc 0 KB) UpdateScene
+        94,6 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          94,6 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            94,6 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              94,6 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                94,6 (self 94,4, x1, gc 0 KB) Preload Single Step
+    78,3 (self 78,3, x4, gc 0 KB) EditorLoop
+     6,2 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       6,1 (self 6,1, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2085: 102,8 ms, PlayerLoop 52,1 ms  (t=201,8s, jogador , animados 0)
+    52,1 (self 0,0, x3, gc 0 KB) PlayerLoop
+      42,2 (self 41,1, x1, gc 0 KB) RenderPlayModeViewCameras
+       9,9 (self 0,1, x1, gc 0 KB) UpdateScene
+         8,8 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           8,8 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             8,7 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               8,7 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 8,7 (self 8,7, x1, gc 0 KB) Preload Single Step
+    45,4 (self 45,4, x4, gc 0 KB) EditorLoop
+     5,1 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,0 (self 5,0, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2086: 104,5 ms, PlayerLoop 64,4 ms  (t=202,6s, jogador , animados 0)
+    64,4 (self 0,0, x3, gc 0 KB) PlayerLoop
+      63,2 (self 0,1, x1, gc 0 KB) UpdateScene
+        61,6 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          61,6 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            61,6 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              61,6 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                61,6 (self 61,6, x1, gc 0 KB) Preload Single Step
+    31,4 (self 31,4, x4, gc 0 KB) EditorLoop
+     8,5 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       8,4 (self 8,4, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2087: 803,8 ms, PlayerLoop 580,4 ms  (t=202,7s, jogador , animados 0)
+   580,4 (self 0,0, x3, gc 0 KB) PlayerLoop
+     579,4 (self 0,1, x1, gc 0 KB) UpdateScene
+       295,7 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         295,7 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           295,7 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             295,7 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               295,7 (self 295,6, x1, gc 0 KB) Preload Single Step
+       282,4 (self 0,0, x1, gc 0 KB) WaitForLastPresentation
+         282,4 (self 282,4, x1, gc 0 KB) Semaphore.WaitForSignal
+   217,6 (self 217,6, x4, gc 0 KB) EditorLoop
+     5,7 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,6 (self 5,6, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2116: 148,2 ms, PlayerLoop 6,0 ms  (t=203,3s, jogador , animados 0)
+   135,2 (self 135,2, x4, gc 0 KB) EditorLoop
+     6,4 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       6,2 (self 6,2, x1, gc 0 KB) Profiler.FlushMemoryCounters
+     6,0 (self 0,0, x3, gc 0 KB) PlayerLoop
+       4,8 (self 0,1, x1, gc 0 KB) UpdateScene
+         3,8 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           3,8 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             3,8 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               3,8 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 3,8 (self 0,1, x1, gc 0 KB) Preload Single Step
+                   3,7 (self 3,7, x4, gc 0 KB) Loading.AwakeFromLoad
+===== quadro 2127: 104,6 ms, PlayerLoop 89,3 ms  (t=203,7s, jogador , animados 0)
+    89,3 (self 0,0, x3, gc 0 KB) PlayerLoop
+      87,4 (self 0,1, x1, gc 0 KB) UpdateScene
+        85,9 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          85,9 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            85,8 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              85,8 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                85,8 (self 0,1, x1, gc 0 KB) Preload Single Step
+                  85,7 (self 85,7, x2, gc 0 KB) Loading.AwakeFromLoad
+     9,7 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       9,6 (self 9,6, x1, gc 0 KB) Profiler.FlushMemoryCounters
+     5,6 (self 5,6, x4, gc 0 KB) EditorLoop
+===== quadro 2129: 221,8 ms, PlayerLoop 7,5 ms  (t=204,2s, jogador , animados 0)
+   209,3 (self 209,3, x4, gc 0 KB) EditorLoop
+     7,5 (self 0,0, x3, gc 0 KB) PlayerLoop
+       5,6 (self 0,1, x1, gc 0 KB) UpdateScene
+         4,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,1 (self 0,9, x1, gc 0 KB) Preload Single Step
+                   3,3 (self 3,3, x6, gc 0 KB) Loading.AwakeFromLoad
+     5,0 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,9 (self 4,9, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2130: 217,7 ms, PlayerLoop 201,7 ms  (t=204,5s, jogador , animados 0)
+   201,7 (self 0,0, x3, gc 0 KB) PlayerLoop
+     200,4 (self 0,1, x1, gc 0 KB) UpdateScene
+       199,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         199,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           199,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             199,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               199,1 (self 0,0, x1, gc 0 KB) Preload Single Step
+                 199,0 (self 199,0, x1, gc 0 KB) Loading.AwakeFromLoad
+     9,0 (self 9,0, x4, gc 0 KB) EditorLoop
+     6,8 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       6,7 (self 6,7, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2131: 284,5 ms, PlayerLoop 20,5 ms  (t=204,5s, jogador , animados 0)
+   254,8 (self 254,8, x4, gc 0 KB) EditorLoop
+    20,5 (self 0,0, x3, gc 0 KB) PlayerLoop
+      19,0 (self 0,1, x1, gc 0 KB) UpdateScene
+        17,7 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          17,7 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            17,7 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              17,7 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                17,7 (self 17,6, x1, gc 0 KB) Preload Single Step
+     9,1 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       9,0 (self 9,0, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2187: 129,2 ms, PlayerLoop 8,3 ms  (t=206,2s, jogador , animados 0)
+   115,5 (self 115,5, x4, gc 0 KB) EditorLoop
+     8,3 (self 0,0, x3, gc 0 KB) PlayerLoop
+       7,3 (self 0,1, x1, gc 0 KB) UpdateScene
+         5,0 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           5,0 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             5,0 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               5,0 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 5,0 (self 0,1, x1, gc 0 KB) Preload Single Step
+                   4,9 (self 4,9, x4, gc 0 KB) Loading.AwakeFromLoad
+     5,3 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,2 (self 5,2, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2261: 188,9 ms, PlayerLoop 168,0 ms  (t=208,6s, jogador , animados 0)
+   168,0 (self 0,0, x3, gc 0 KB) PlayerLoop
+     166,6 (self 0,1, x1, gc 0 KB) UpdateScene
+       165,2 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         165,2 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           165,2 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             165,2 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               165,2 (self 0,0, x1, gc 0 KB) Preload Single Step
+                 165,2 (self 165,2, x1, gc 0 KB) Loading.AwakeFromLoad
+    10,6 (self 10,6, x4, gc 0 KB) EditorLoop
+     6,4 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       6,3 (self 6,3, x1, gc 0 KB) Profiler.FlushMemoryCounters
+     3,8 (self 0,0, x1, gc 0 KB) Profiler.CollectEditorStats
+       3,8 (self 3,8, x1, gc 0 KB) Profiler.CollectUIStats
+===== quadro 2275: 197,8 ms, PlayerLoop 36,4 ms  (t=209,2s, jogador , animados 0)
+   155,7 (self 155,7, x4, gc 0 KB) EditorLoop
+    36,4 (self 0,0, x3, gc 0 KB) PlayerLoop
+      35,3 (self 0,1, x1, gc 0 KB) UpdateScene
+        34,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          34,0 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            34,0 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              34,0 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                34,0 (self 0,0, x1, gc 0 KB) Preload Single Step
+                  34,0 (self 34,0, x1, gc 0 KB) Loading.AwakeFromLoad
+     5,0 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,9 (self 4,9, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2276: 123,7 ms, PlayerLoop 6,3 ms  (t=209,4s, jogador , animados 0)
+    96,9 (self 96,9, x4, gc 0 KB) EditorLoop
+    15,0 (self 0,0, x1, gc 0 KB) Profiler.CollectEditorStats
+      15,0 (self 15,0, x1, gc 0 KB) Profiler.CollectUIStats
+     6,3 (self 0,0, x3, gc 0 KB) PlayerLoop
+       5,3 (self 0,1, x1, gc 0 KB) UpdateScene
+         4,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,1 (self 0,8, x1, gc 0 KB) Preload Single Step
+                   3,3 (self 3,3, x3, gc 0 KB) Loading.AwakeFromLoad
+     5,5 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,3 (self 5,3, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2277: 206,4 ms, PlayerLoop 18,9 ms  (t=209,4s, jogador , animados 0)
+   182,1 (self 182,1, x4, gc 0 KB) EditorLoop
+    18,9 (self 0,0, x3, gc 0 KB) PlayerLoop
+      12,7 (self 0,0, x1, gc 0 KB) RenderPlayModeViewCameras
+        12,6 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+          12,6 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+            12,5 (self 0,0, x1, gc 0 KB) Inl_RenderCameraStack
+              11,8 (self 0,1, x1, gc 0 KB) Inl_ScriptableRenderContext.Submit
+                11,5 (self 0,0, x1, gc 0 KB) WaitForJobGroupID
+                  11,5 (self 11,5, x1, gc 0 KB) CompactVisibilityMasksJob (Burst)
+       6,2 (self 0,1, x1, gc 0 KB) UpdateScene
+         5,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           5,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             5,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               5,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 5,1 (self 5,1, x1, gc 0 KB) Preload Single Step
+     5,3 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,2 (self 5,2, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2282: 787,9 ms, PlayerLoop 271,0 ms  (t=210,3s, jogador , animados 0)
+   511,7 (self 511,7, x4, gc 0 KB) EditorLoop
+   271,0 (self 0,0, x3, gc 0 KB) PlayerLoop
+     243,7 (self 0,1, x1, gc 0 KB) UpdateScene
+       242,6 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         242,6 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           242,6 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             242,6 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               242,6 (self 242,5, x1, gc 0 KB) Preload Single Step
+      27,3 (self 0,0, x1, gc 0 KB) RenderPlayModeViewCameras
+        27,2 (self 0,0, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]
+          27,2 (self 0,0, x1, gc 0 KB) Inl_UniversalRenderTotal
+            27,1 (self 0,1, x1, gc 0 KB) Inl_RenderCameraStack
+              20,6 (self 0,1, x1, gc 0 KB) Inl_ScriptableRenderContext.Submit
+                20,3 (self 0,0, x1, gc 0 KB) WaitForJobGroupID
+                  20,2 (self 20,2, x1, gc 0 KB) CompactVisibilityMasksJob (Burst)
+               6,5 (self 0,1, x1, gc 0 KB) Inl_UniversalRenderPipeline.RenderSingleCameraInternal: camera_menu
+                 5,9 (self 0,0, x1, gc 0 KB) CullScriptable
+                   5,9 (self 0,0, x1, gc 0 KB) SceneCulling
+                     5,8 (self 5,8, x1, gc 0 KB) UnityEngine.CoreModule.dll!UnityEngine.Rendering::BatchRendererGroup.InvokeOnPerformCulling() [Invoke]
+     5,1 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,0 (self 5,0, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2396: 276,6 ms, PlayerLoop 9,9 ms  (t=212,7s, jogador , animados 0)
+   261,1 (self 261,1, x4, gc 0 KB) EditorLoop
+     9,9 (self 0,0, x3, gc 0 KB) PlayerLoop
+       8,7 (self 0,1, x1, gc 0 KB) UpdateScene
+         4,5 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+           4,5 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+             4,5 (self 0,0, x1, gc 0 KB) UpdatePreloading
+               4,5 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                 4,5 (self 1,2, x1, gc 0 KB) Preload Single Step
+                   3,3 (self 3,3, x7, gc 0 KB) Loading.AwakeFromLoad
+         2,7 (self 0,0, x1, gc 0 KB) PreLateUpdate.ScriptRunBehaviourLateUpdate
+           2,7 (self 0,0, x1, gc 0 KB) LateBehaviourUpdate
+             2,7 (self 2,7, x1, gc 0 KB) Assembly-CSharp.dll!PipaVerse::EmbaixoDagua.LateUpdate() [Invoke]
+     5,5 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,4 (self 5,4, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2473: 127,6 ms, PlayerLoop 18,8 ms  (t=214,4s, jogador , animados 0)
+   103,7 (self 103,7, x4, gc 0 KB) EditorLoop
+    18,8 (self 0,0, x3, gc 0 KB) PlayerLoop
+      17,8 (self 0,1, x1, gc 0 KB) UpdateScene
+        16,7 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          16,7 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            16,7 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              16,7 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                16,7 (self 0,1, x1, gc 0 KB) Preload Single Step
+                  16,7 (self 16,7, x1, gc 0 KB) Loading.AwakeFromLoad
+     5,0 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       4,9 (self 4,9, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2474: 153,1 ms, PlayerLoop 125,8 ms  (t=214,4s, jogador , animados 0)
+   125,8 (self 0,0, x3, gc 0 KB) PlayerLoop
+     124,6 (self 0,1, x1, gc 0 KB) UpdateScene
+       123,2 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         123,2 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           123,2 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             123,2 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               123,2 (self 41,0, x1, gc 0 KB) Preload Single Step
+                  82,3 (self 82,3, x1, gc 0 KB) Loading.AwakeFromLoad
+    21,3 (self 21,3, x4, gc 0 KB) EditorLoop
+     5,9 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,7 (self 5,7, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2475: 130,9 ms, PlayerLoop 12,2 ms  (t=214,6s, jogador , animados 0)
+   113,0 (self 113,0, x4, gc 0 KB) EditorLoop
+    12,2 (self 0,0, x3, gc 0 KB) PlayerLoop
+      11,3 (self 0,1, x1, gc 0 KB) UpdateScene
+        10,2 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          10,2 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            10,2 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              10,2 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                10,2 (self 10,2, x1, gc 0 KB) Preload Single Step
+     5,6 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,4 (self 5,4, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2476: 151,8 ms, PlayerLoop 136,0 ms  (t=214,8s, jogador , animados 0)
+   136,0 (self 0,0, x3, gc 0 KB) PlayerLoop
+     134,9 (self 0,1, x1, gc 0 KB) UpdateScene
+       133,6 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         133,6 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           133,6 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             133,6 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               133,6 (self 0,0, x1, gc 0 KB) Preload Single Step
+                 133,5 (self 133,5, x5, gc 0 KB) Loading.AwakeFromLoad
+     9,9 (self 9,9, x4, gc 0 KB) EditorLoop
+     5,8 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       5,7 (self 5,7, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2477: 1057,9 ms, PlayerLoop 47,8 ms  (t=215,8s, jogador , animados 0)
+   999,3 (self 999,3, x4, gc 0 KB) EditorLoop
+    47,8 (self 0,0, x3, gc 0 KB) PlayerLoop
+      46,8 (self 0,1, x1, gc 0 KB) UpdateScene
+        45,7 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          45,7 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            45,7 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              45,7 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                45,7 (self 0,0, x1, gc 0 KB) Preload Single Step
+                  45,7 (self 45,7, x2, gc 0 KB) Loading.AwakeFromLoad
+    10,7 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+      10,5 (self 10,5, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2478: 128,5 ms, PlayerLoop 23,5 ms  (t=215,9s, jogador , animados 0)
+    98,8 (self 98,8, x4, gc 0 KB) EditorLoop
+    23,5 (self 0,0, x3, gc 0 KB) PlayerLoop
+      22,5 (self 0,1, x1, gc 0 KB) UpdateScene
+        21,1 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+          21,1 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+            21,1 (self 0,0, x1, gc 0 KB) UpdatePreloading
+              21,1 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+                21,1 (self 0,0, x1, gc 0 KB) Preload Single Step
+                  21,0 (self 21,0, x4, gc 0 KB) Loading.AwakeFromLoad
+     6,2 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       6,1 (self 6,1, x1, gc 0 KB) Profiler.FlushMemoryCounters
+===== quadro 2627: 346,6 ms, PlayerLoop 119,3 ms  (t=218,8s, jogador , animados 0)
+   218,2 (self 218,2, x4, gc 0 KB) EditorLoop
+   119,3 (self 0,0, x3, gc 0 KB) PlayerLoop
+     118,1 (self 0,1, x1, gc 0 KB) UpdateScene
+       117,0 (self 0,0, x1, gc 0 KB) EarlyUpdate.UpdatePreloading
+         117,0 (self 0,0, x1, gc 0 KB) Loading.UpdatePreloading
+           117,0 (self 0,0, x1, gc 0 KB) UpdatePreloading
+             117,0 (self 0,0, x1, gc 0 KB) Application.Integrate Assets in Background
+               117,0 (self 116,9, x1, gc 0 KB) Preload Single Step
+     9,0 (self 0,0, x1, gc 0 KB) Profiler.FlushCounters
+       8,9 (self 8,9, x1, gc 0 KB) Profiler.FlushMemoryCounters
+
+RESUMO: 2824 quadros, p50 16,2 p95 46,3 p99 276,6 máx 110568,1 ms; >100 ms: 73; >300 ms: 27
+PLAYERLOOP: p50 6,6 p95 20,5 p99 125,3 máx 8302,6 ms; >=100 ms: 35; >300 ms: 18

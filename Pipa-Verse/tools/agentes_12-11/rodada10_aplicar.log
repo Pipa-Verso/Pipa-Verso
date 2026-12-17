@@ -1,0 +1,42 @@
+==== 15:28:16 rodada10
+== t17_andar/rodada7_andar/aplicar.sh
+play=False compilando=False
+pose padrão no FBX NOVO (graus, Lcl):
+  Hips        novo [91.44, -0.0, 0.0]   (rodada6: [101.44, 0.56, -12.0])
+  LeftUpLeg   novo [1.44, 0.0, -180.0]   (rodada6: [44.83, -7.04, -175.32])
+  RightUpLeg  novo [1.44, -0.0, 180.0]   (rodada6: [6.52, -18.38, -179.87])
+  LeftLeg     novo [-2.36, -0.0, 0.0]   (rodada6: [-15.26, -0.0, 0.0])
+  RightLeg    novo [-2.36, 0.0, -0.0]   (rodada6: [-54.12, 0.0, -0.0])
+  LeftFoot    novo [67.22, 0.0, 0.0]   (rodada6: [66.26, -1.72, -5.11])
+  RightFoot   novo [67.22, -0.0, -0.0]   (rodada6: [84.68, 2.71, -1.65])
+  LeftArm     novo [21.76, -0.23, 4.99]   (rodada6: [63.32, 21.89, -4.95])
+  RightArm    novo [21.76, 0.23, -4.99]   (rodada6: [62.67, 27.88, -19.29])
+curvas: 1296 listas de chaves em Euler (não se comparam valor a valor: a mesma rotação sai com outro trio quando a pose padrão muda; o movimento foi conferido no Blender reimportando os 2 FBX: ossos do corpo iguais)
+PERNAS SIMÉTRICAS NA POSE PADRÃO: OK
+PERNAS_SIMETRICAS=OK
+ok FBX copiado
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":73,"executeMs":1798,"assemblyName":"PipelineRunScript_t17_andar_importar_9975e663628c4cbc85403a2ba3df7f50","success":true,"result":"IMPORTADO Assets/PipaVerse/Resources/AnimacoesJogadorGenies/andar_jogador.anim: avatar humano=True humanMotion=True dur=0,5667s loop=True averageSpeed=0,000"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_andar_importar.cs","entry":"Script.Run","timeout_ms":"300000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+IMPORTADO Assets/PipaVerse/Resources/AnimacoesJogadorGenies/andar_jogador.anim: avatar humano=True humanMotion=True dur=0,5667s loop=True averageSpeed=0,000
+Upper Leg Front-Back   E[+0.09 +1.16] D[-0.13 +0.90] maior diferença E × D(meia passada) 0.401
+Upper Leg In-Out       E[-0.23 +0.10] D[-0.04 +0.31] maior diferença E × D(meia passada) 0.348
+Lower Leg Stretch      E[+0.19 +1.00] D[+0.28 +1.08] maior diferença E × D(meia passada) 0.190
+Foot Up-Down           E[-0.01 +0.65] D[-0.65 -0.03] maior diferença E × D(meia passada) 0.685
+Toes Up-Down           E[-0.78 +0.00] D[-0.01 +0.77] maior diferença E × D(meia passada) 0.837
+SIMETRIA FALHOU (0.837, limite 0.080)
+SIMETRIA_ANIM=FALHOU
+pernas ainda assimétricas no .anim — desfazendo
+play=False compilando=False
+erros CS: 0
+saida=5
+== t02_manobras_bike1/rodada10/aplicar.sh
+ok
+3
+erros CS: 0
+ M PipaVerse-Unity63/ProjectSettings/NavMeshAreas.asset
+ M PipaVerse-Unity63/ProjectSettings/ProjectSettings.asset
+ M PipaVerse-Unity63/ProjectSettings/QualitySettings.asset
+ M PipaVerse-Unity63/ProjectSettings/TimelineSettings.asset
+ M PipaVerse-Unity63/ProjectSettings/VersionControlSettings.asset
+APLICADO t02 rodada10 (agachar 30 q/s + entrada 0,133 s, sola parada medida na malha) 15:30
+saida=0

@@ -1,0 +1,10 @@
+t06 rodada2 — ORDEM (a partir de D:/Pipa Verse/Pipa-Verse/tools). Sem aplicar: JanelasNoite.cs e Resources/Noite/janelas_noite.bytes
+(bake das 14:34, 26.253 vidros) já estão no projeto e o componente carregou na Fase B (medidos 26253, sorteados 4064).
+O que faltou foi só a prova: spots.txt estava VAZIO (aplicar.sh rodou spots.py de tools/ e o CSV não foi achado) → "sem ponto".
+Já corrigido fora do Unity: spots.py agora entra na própria pasta; spots.txt regenerado (vila -28.9;9.8;-8.2 → janela -28.9;7.8;5.8;
+centro 268.6;16.5;278.7 → 268.6;14.5;264.7); a prova2 também tem esses pontos fixos de reserva.
+
+1) Play JÁ aberto com a cidade:  bash agentes_12-11/t06_janelas_noite/rodada2/prova.sh
+   (db_modo_livre.cs + fechar_dialogo.cs → aborta se aberto; bash rs.sh t06_prova2_r.cs 60; espera ≤ 300 s; cat prova2.txt)
+   Critério: 21h COM "acesos agora" > 0 e "desenhados na tela" > 0; foto t06p2_vila_21h_depois.png com janelas amarelas/brancas
+   acesas e t06p2_vila_21h_antes.png escura; 03h com menos acesas que 21h; 12h = 0 acesas. Jogador termina em chão seco (372; 300).

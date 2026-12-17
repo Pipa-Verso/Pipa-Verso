@@ -1,0 +1,167 @@
+--- antes/QualidadeAuto.cs	2026-11-12 11:12:28.737523600 -0300
++++ novo/QualidadeAuto.cs	2026-11-12 11:12:47.900405000 -0300
+@@ -77,6 +77,28 @@
+ 
+         public static void GravarSeguro(int q) { if (EstadoDemo.SemGravar || SoTeste) return; PlayerPrefs.SetInt(CHAVE_SEGURO, q); PlayerPrefs.Save(); }
+ 
++        // 12/11/2026 (t36, Eduardo: "do nada tá baixando a resolução do jogo"): o Automático descia Média → Baixa no meio do jogo
++        // (Centro pesado, p95 > 28 ms) e a Baixa punha o render interno em 70–80% (até 720p) + FXAA — imagem borrada sem ele mexer.
++        // Agora a NITIDEZ (escala do render interno e antisserrilhado) é a do nível escolhido por ele (manual) ou, no Automático,
++        // a da máquina, fixa a sessão inteira; o Automático só troca sombras, distância e densidade. Exceção: ele escolher
++        // "Automático" no menu (explícito) — aí a escala acompanha o nível e toda troca aparece na tela.
++        public const string CHAVE_AUTO_EXPLICITO = "pipaverse.qual.auto_explicito";
++        static int autoExplicitoSessao = -1;
++        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
++        static void ZerarSessao() => autoExplicitoSessao = -1;   // Play sem recarregar o domínio
++
++        /// <summary>O jogador escolheu "Automático" no menu: só então o automático pode mexer na escala do render (com aviso na tela).</summary>
++        public static bool AutoExplicito => autoExplicitoSessao >= 0 ? autoExplicitoSessao == 1 : (!SoTeste && PlayerPrefs.GetInt(CHAVE_AUTO_EXPLICITO, 0) == 1);
++
++        public static void MarcarAutoExplicito(bool v)
++        {
++            autoExplicitoSessao = v ? 1 : 0;
++            if (!EstadoDemo.SemGravar && !SoTeste) PlayerPrefs.SetInt(CHAVE_AUTO_EXPLICITO, v ? 1 : 0);
++        }
++
++        /// <summary>Nível que decide a nitidez para o nível <paramref name="nivel"/>: ele mesmo (manual ou Automático explícito) ou o da máquina.</summary>
++        public static int Nitidez(int nivel, bool manual) => manual || AutoExplicito ? nivel : MenuInicial.NivelDaMaquina();
++
+         /// <summary>Decide, quadro a quadro, se o Automático deve descer (−1) ou subir (+1) um nível.</summary>
+         public sealed class Controlador
+         {
+--- antes/PerfilGrafico.cs	2026-11-12 11:12:28.755344100 -0300
++++ novo/PerfilGrafico.cs	2026-11-12 11:14:10.079865000 -0300
+@@ -18,6 +18,8 @@
+         static void AntesDoMundo()
+         {
+             int q = Demo.QualidadeAuto.NivelInicial();
++            NivelNitidez = Demo.QualidadeAuto.Nitidez(q, Demo.QualidadeAuto.Manual);
++            ultimaEscala = -1f; ultimaTela = Vector2Int.zero;
+             AplicarUrp(q);
+             ArgumentosDeTeste();
+             Debug.Log($"[PerfilGrafico] antes do mundo: nível {q} ({Demo.QualidadeAuto.Descricao})");
+@@ -49,10 +51,40 @@
+             return Mathf.Min(Demo.MenuInicial.MaquinaFraca ? 0.7f : 0.8f, teto);
+         }
+ 
++        /// <summary>
++        /// Nível que decide a nitidez (escala do render interno e antisserrilhado) — 12/11/2026 (t36): o escolhido pelo jogador ou, no
++        /// Automático, o da máquina, fixo na sessão (<see cref="Demo.QualidadeAuto.Nitidez"/>). −1 = ainda não decidido (usa o nível).
++        /// </summary>
++        public static int NivelNitidez { get; private set; } = -1;
++        public static void DefinirNitidez(int n) => NivelNitidez = Mathf.Clamp(n, 0, 2);
++
++        static float ultimaEscala = -1f; static Vector2Int ultimaTela;
++        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
++        static void ZerarSessao() { NivelNitidez = -1; ultimaEscala = -1f; ultimaTela = Vector2Int.zero; }
++
++        /// <summary>Escala atual do render interno no asset URP (−1 sem URP).</summary>
++        public static float EscalaAtual => UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset u ? u.renderScale : -1f;
++
++        /// <summary>
++        /// 12/11/2026 (t36): registra no log QUALQUER troca da escala do render ou do tamanho da tela, venha de onde vier. Chamado a
++        /// cada quadro de jogo (JogoDemo.AjusteAutomatico) e no fim de <see cref="AplicarUrp"/>.
++        /// </summary>
++        public static void Vigiar(string motivo = "")
++        {
++            float e = EscalaAtual;
++            var tela = new Vector2Int(Screen.width, Screen.height);
++            if (ultimaEscala >= 0f && Mathf.Abs(e - ultimaEscala) > 0.001f)
++                Debug.Log($"[Resolucao] render interno {ultimaEscala:F2} → {e:F2} ({Mathf.RoundToInt(tela.y * e)}p) — {(motivo.Length > 0 ? motivo : "trocado fora do PerfilGrafico")}");
++            if (ultimaTela != Vector2Int.zero && tela != ultimaTela)
++                Debug.Log($"[Resolucao] tela {ultimaTela.x}x{ultimaTela.y} → {tela.x}x{tela.y} ({Screen.fullScreenMode})");
++            ultimaEscala = e; ultimaTela = tela;
++        }
++
+         public static void AplicarUrp(int q)
+         {
+             if (!(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)) return;
+-            urp.renderScale = EscalaRender(q);
++            int n = NivelNitidez >= 0 ? NivelNitidez : q;
++            urp.renderScale = EscalaRender(n);
+             urp.upscalingFilter = UpscalingFilterSelection.FSR;
+             // Sombras: a câmera fica a 5,5 m (até 10 m) do jogador; a primeira cascata cobre 12 m para ele estar sempre na mais
+             // nítida. 20/10/2026 (60 fps): cada cascata redesenha todos os objetos com sombra; alta 4→2 cascatas (90→70 m), média 3→2
+@@ -70,6 +102,8 @@
+             if (LodBiasTeste > 0f) QualitySettings.lodBias = LodBiasTeste;   // teste A/B (-lodbias): o PcFraco/qualidade não sobrescrevem
+             OrcamentoVideo.AplicarUrp(urp);   // 06/11/2026 (agente RR): perfil mínimo (placa até 1 GB / RAM até 6 GB) por cima do nível
+             Horizonte.Aplicar(q);   // 05/11/2026 (agente DD): corte distante, névoa, oclusão e tamanho mínimo da GPU por perfil
++            if (ultimaEscala < 0f) Debug.Log($"[Resolucao] início: render interno {urp.renderScale:F2} ({Mathf.RoundToInt(Screen.height * urp.renderScale)}p), tela {Screen.width}x{Screen.height}, nível {q}, nitidez {n}");
++            Vigiar($"nível {q}, nitidez {n}");
+         }
+     }
+ }
+--- antes/JogoDemo.cs	2026-11-12 11:12:28.766423400 -0300
++++ novo/JogoDemo.cs	2026-11-12 11:15:35.325437600 -0300
+@@ -295,12 +295,14 @@
+             if (cam != null)
+             {
+                 var d = cam.GetUniversalAdditionalCameraData();
++                // 12/11/2026 (t36): o antisserrilhado segue a nitidez (escolha dele / máquina), não o nível do Automático — FXAA borra
++                int nit = Mundo.PerfilGrafico.NivelNitidez >= 0 ? Mundo.PerfilGrafico.NivelNitidez : q;
+ #if (UNITY_WEBGL || PV_OTIMIZADO) && !UNITY_EDITOR
+                 d.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;   // 27/10/2026 (Web): SMAA em toda qualidade (FXAA borrava)
+ #else
+-                d.antialiasing = q == 0 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
++                d.antialiasing = nit == 0 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+ #endif
+-                d.antialiasingQuality = q == 2 ? AntialiasingQuality.High : AntialiasingQuality.Medium;
++                d.antialiasingQuality = nit == 2 ? AntialiasingQuality.High : AntialiasingQuality.Medium;
+                 d.renderPostProcessing = true;
+             }
+             // oclusão de ambiente (contato dos pés, cantos, debaixo dos carros): média e alta usam o
+@@ -376,16 +378,34 @@
+         readonly QualidadeAuto.Controlador autoQual = new QualidadeAuto.Controlador();
+         void AjusteAutomatico()
+         {
+-            if (menu == null || Time.timeScale == 0f) return;
++            if (menu == null) return;
++            Mundo.PerfilGrafico.Vigiar();   // 12/11/2026 (t36): toda troca da escala do render/tamanho da tela vai para o log
++            if (Time.timeScale == 0f) return;
+             float dt = Time.unscaledDeltaTime;
+             emJogo += dt;
+             if (emJogo > QualidadeAuto.CONFIRMAR_APOS) QualidadeAuto.Confirmar();   // abriu e rodou: a próxima abertura não recupera
+             if (menu.escolhaManual) return;
+             if (fpsEspera > 0f) { fpsEspera -= dt; autoQual.Zerar(); return; }   // deixa o carregamento/troca assentar
+             int d = autoQual.Quadro(dt, menu.Qualidade, 2);
++            float escAntes = Mundo.PerfilGrafico.EscalaAtual;
+             if (d < 0) { Debug.Log("[Qualidade] Automático desce: " + autoQual.UltimoMotivo); menu.BaixarQualidade(); fpsEspera = 3f; seguroGravado = false; }
+             else if (d > 0) { Debug.Log("[Qualidade] Automático sobe: " + autoQual.UltimoMotivo); menu.SubirQualidade(); fpsEspera = 3f; seguroGravado = false; }
+             else if (!seguroGravado && autoQual.DesdeTroca > QualidadeAuto.ESTAVEL_GRAVAR) { QualidadeAuto.GravarSeguro(menu.Qualidade); seguroGravado = true; }
++            if (d != 0) AvisarResolucao(escAntes);
++        }
++
++        /// <summary>
++        /// 12/11/2026 (t36): depois de uma troca do Automático, registra o que ficou e — se a escala do render mudou (só no "Automático"
++        /// escolhido por ele no menu) — avisa na tela. No Automático padrão a escala não muda: só sombras, distância e densidade.
++        /// </summary>
++        void AvisarResolucao(float antes)
++        {
++            float agora = Mundo.PerfilGrafico.EscalaAtual;
++            string[] nomes = { "Baixa", "Média", "Alta" };
++            bool mudou = Mathf.Abs(agora - antes) >= 0.001f;
++            Debug.Log($"[Qualidade] agora {nomes[Mathf.Clamp(menu.Qualidade, 0, 2)]}: render interno {antes:F2} → {agora:F2}{(mudou ? "" : " (resolução mantida)")}");
++            if (mudou && hud != null)
++                hud.Toast($"Qualidade automática: resolução interna {Mathf.RoundToInt(antes * 100)}% → {Mathf.RoundToInt(agora * 100)}%. Para fixar, escolha a qualidade em Configurações.", "neutro", 5f);
+         }
+ 
+         void OnApplicationQuit() => QualidadeAuto.Confirmar();   // fechou normalmente
+--- antes/MenuInicial.cs	2026-11-12 11:12:28.784567800 -0300
++++ novo/MenuInicial.cs	2026-11-12 11:13:42.209045100 -0300
+@@ -233,6 +233,7 @@
+             sel = Mathf.Clamp(sel + passo, 0, 3);
+             escolhaManual = sel > 0;
+             if (escolhaManual) qual = sel - 1;
++            QualidadeAuto.MarcarAutoExplicito(!escolhaManual);   // 12/11/2026 (t36): "Automático" escolhido por ele = pode mexer na resolução, com aviso
+             if (!EstadoDemo.SemGravar && !QualidadeAuto.SoTeste) PlayerPrefs.SetInt(QualidadeAuto.CHAVE_MANUAL, escolhaManual ? 1 : 0);
+             Atualizar();
+         }
+@@ -253,6 +254,8 @@
+                 PlayerPrefs.SetInt("pipaverse.qual", qual);
+             }
+             aoMudarSensibilidade?.Invoke(sens);
++            // 12/11/2026 (t36): a nitidez (escala do render/antisserrilhado) segue o nível só na escolha dele; no Automático é a da máquina
++            Mundo.PerfilGrafico.DefinirNitidez(QualidadeAuto.Nitidez(qual, escolhaManual));
+             aoMudarQualidade?.Invoke(qual);
+         }
+ 

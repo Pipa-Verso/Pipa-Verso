@@ -1,0 +1,2 @@
+FOTOS = [("pegar_foto_chao", 24, "LeftHand", (0.6, -0.3, 0.2), "C:/Users/USURIO~2/AppData/Local/Temp/claude/9755f735e9a4ba49/0dc3cc47-62cc-461a-a86b-bb97af942136/scratchpad/q24_a.png"), ("pegar_foto_chao", 24, "LeftHand", (-0.5, -0.4, 0.1), "C:/Users/USURIO~2/AppData/Local/Temp/claude/9755f735e9a4ba49/0dc3cc47-62cc-461a-a86b-bb97af942136/scratchpad/q24_b.png")]
+exec(open("D:/Pipa Verse/Pipa-Verse/tools/agentes_2026-11-05/BB_braco/foto_bl.py", encoding="utf-8").read())

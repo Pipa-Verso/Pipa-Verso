@@ -1,0 +1,9 @@
+# t20_sombra_chao — rodada 2 (12/11) — veredito da fase B: PROVA INVÁLIDA (só as fotos; os números passaram)
+Pré-condição: Play aberto com a cidade carregada (não entrar/sair do Play). A rodada2/prova.sh já faz tudo, nesta ordem:
+  (a partir de tools/)
+  1) bash rs.sh db_modo_livre.cs 50
+  2) bash rs.sh fechar_dialogo.cs 50          -> tem que voltar "aberto=False" ou "sem diálogo"; se "aberto=True", PARE
+  3) bash rs.sh t20_prova2.cs 60 ; espera 40 s ; cat agentes_12-11/t20_sombra_chao/fotos/prova2.txt
+CRITÉRIO: 12/12 malhas, topo para baixo = 0; 4 fotos r2_*.png sem "FORA DO QUADRO", sem mancha escura contornando a trilha na Alameda
+(comparar com videos/malha_em_cima_da_outra_parecendo_sombra_bugada_no_chao/quadros/q_0008, q_0015). Sem aplicar.sh.
+(Tudo isto = bash agentes_12-11/t20_sombra_chao/rodada2/prova.sh)

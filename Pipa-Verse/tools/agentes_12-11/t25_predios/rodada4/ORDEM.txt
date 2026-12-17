@@ -1,0 +1,11 @@
+t25 rodada4 — ORDEM (a partir de D:/Pipa Verse/Pipa-Verse/tools). Defeito à parte do print (93_mega vazado); só aplicar se o coordenador quiser.
+1) FORA do Play, trava do Unity:  bash agentes_12-11/t25_predios/rodada4/aplicar.sh
+   (simular → só grava com "placa na frente de parede: 0" em 8/8, "ainda abertas 0" em 4/4 e "OK"; mostra por lado a parede mais comum,
+    os buracos pulados por placa funda e os retângulos cortados; copia a cena para t25_predios/antes/; aplica; confere 0 !u!115)
+   Desfazer: sed "s#@ARG@#desfazer#" ue/rs/t25_fundo93.cs > ue/rs/t25_fundo93_r.cs; bash rs.sh t25_fundo93_r.cs 280
+2) Prova (Play NOVO): bash agentes_12-11/t25_predios/rodada2/prova.sh depois  → fotos/raio/depois2_Predio_93_*.png e prova2_depois_*.png
+
+PROVA DO PRINT (independente das placas):
+3) Play com a cidade JÁ carregada:  bash agentes_12-11/t25_predios/rodada4/prova.sh
+   (t25_prova4.cs espera a câmera seguir o jogador por 3 s — a prova3 da Fase D fotografou a tela de carregamento a 87%)
+   Fotos fotos/prova4_depois_print_*.png no enquadramento do print; critério como em rodada3/ORDEM.txt.

@@ -1,0 +1,866 @@
+﻿using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
+using PipaVerse.UI;
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Laço do jogo (Game.ts): entrada, passo fixo (jogador, moradores, pipa,
+    /// rival, corte de linha), câmera, animações, ambiente (biruta, panorama),
+    /// HUD, mapa e marcadores.
+    /// </summary>
+    public partial class Jogo : MonoBehaviour
+    {
+        const float FIXED_DT = 1f / 60f;
+        const int MAX_STEPS = 3;   // 20/10/2026 (60 fps): com 5, quadro lento → mais passos no mesmo quadro → mais lento (espiral)
+
+        [Header("Recursos (preenchidos por Pipa Verse → Configurar cena)")]
+        public TextAsset manifesto;
+        public GameObject prefabVassoura, prefabLata, prefabCelular, prefabCadeira;
+        public Texture2D amarelinha;
+        public Texture2D[] icones = new Texture2D[0];
+        public ModeloJogavel[] jogaveis = new ModeloJogavel[0];
+        public ModeloJogavel cachorro;
+        public GameObject prefabCarretel;
+        public Demo.AcessorioDef[] acessorios = new Demo.AcessorioDef[0];
+        /// <summary>roupas Genies da loja de roupas (preenchido pelo MontarTudo)</summary>
+        public Demo.RoupaGeniesDef[] roupasGenies = new Demo.RoupaGeniesDef[0];
+
+        [Header("Ajustes")]
+        public float rivalAgressividade = 0.5f;
+        public bool moradoresLigados = true;
+        public bool marcadores = true;
+
+        Entrada entrada;
+        readonly Vento vento = new Vento();
+        Jogador jogador;
+        CameraRig rig;
+        Pipa pipa;
+        Personagem npcDigo;
+        Rival rival;
+        readonly List<Morador> moradores = new List<Morador>();
+        readonly CombateLinha combate = new CombateLinha();
+        HudUI hud;
+        FotoAerea foto;
+        GpsMapa gps;
+        RotulosMundo rotulos;
+        RotulosMundo.Rotulo rotuloRota, rotuloPipa;
+        Transform beacon, beaconAnel;
+        Transform biruta;
+        Transform panorama;
+        Vector3 spawn, praca, digoPos, birutaPos;
+        readonly Intencao intent = new Intencao();
+        /// <summary>Teste no editor: direção de andar forçada (null = controles normais).</summary>
+        public static Vector3? DirTeste;
+        /// <summary>Testes automáticos da pipa (combate): quando definidos, valem no lugar dos botões do mouse.</summary>
+        public static bool? PuxarTeste, SoltarTeste;
+        /// <summary>Teste do combate: a IA que empina as pipas dos NPCs (Rival) pilota a pipa do jogador contra AlvoPilotoTeste.</summary>
+        public static bool PilotoTeste; public static Pipa AlvoPilotoTeste;
+        Rival pilotoTeste;
+        public static bool CorrerTeste, PularTeste;     // PularTeste: um pulo (teste automático), depois desliga
+        readonly ControlesPipa controles = new ControlesPipa();
+        bool empinando;
+        Planador planador;
+        Pedalar pedalar; Skate skate; SkateCarregar carregarSkate; BikeEmpurrar empurrarBike;
+        float accumulator;
+        bool jumpQueued, everLocked, rolarQueued, socoQueued, chuteQueued, mergulharQueued;
+        public static bool RolarTeste, SocoTeste, ChuteTeste, MergulharTeste;
+        int mapCaptures;
+        float mapCaptureAt = 1f;
+        float npcWaveStart;
+        Material beaconAnelMat;
+
+        void Start()
+        {
+            Time.fixedDeltaTime = FIXED_DT;
+            Time.maximumDeltaTime = 0.1f;   // 20/10/2026 (60 fps): no máximo 0,1 s de física acumulada por quadro (era 0,33: espiral de travada)
+            Application.targetFrameRate = -1;
+            IniciarPercursoSePedido();   // 04/11/2026: -percurso = teste de desempenho repetível (JogoPercurso.cs)
+            // 05/11/2026 (agente FF): partes do Jogo.Start no Player.log ([Ativacao] sistema Jogo.Start.<parte>, só ≥ 15 ms)
+            float tParte = Time.realtimeSinceStartup;
+            void Parte(string nome) { float agora = Time.realtimeSinceStartup; MedidorAtivacao.Sistema("Jogo.Start." + nome, (agora - tParte) * 1000f); tParte = agora; }
+            // (RevisaoVisual.Aplicar, 30/09: repintava escadas e campo com cores chapadas e achatava a grama — desligado)
+            var m = JObject.Parse(manifesto.text);
+            var pontos = (JObject)m["pontos"];
+            spawn = Pos(pontos["spawn"]);
+            praca = Pos(pontos["praca"]);
+            digoPos = Pos(pontos["digo"]);
+            birutaPos = Pos(pontos["windsock"]);
+
+            entrada = new Entrada();
+            rig = new CameraRig(Camera.main);
+
+            // ------------------------------------------------ jogador
+            var jgo = GameObject.Find("Jogador");
+            jogador = jgo.GetComponent<Jogador>() ?? jgo.AddComponent<Jogador>();
+            RemoverModeloLegadoDoPlayer();
+            jogador.Configurar();
+            if (jgo.GetComponent<EscadaMaoControle>() == null) jgo.AddComponent<EscadaMaoControle>();   // escada de agarrar
+            if (jgo.GetComponent<EscaladaLaje>() == null) jgo.AddComponent<EscaladaLaje>();               // laje de um andar (05/10)
+            if (jgo.GetComponent<Rolamento>() == null) jgo.AddComponent<Rolamento>();                     // rolar (05/10)
+            if (jgo.GetComponent<Afundar>() == null) jgo.AddComponent<Afundar>();                         // afundar nadando (06/10)
+            if (jgo.GetComponent<Mergulho>() == null) jgo.AddComponent<Mergulho>();                       // mergulho: borda, submerso, subir (06/10)
+            if (Camera.main != null && Camera.main.GetComponent<VisualSubmerso>() == null) Camera.main.gameObject.AddComponent<VisualSubmerso>();   // câmera e névoa embaixo d'água (06/10)
+            if (jgo.GetComponent<Golpes>() == null) jgo.AddComponent<Golpes>();                           // socos (05/10)
+            planador = jgo.GetComponent<Planador>() ?? jgo.AddComponent<Planador>();                     // planar com a pipa (05/10)
+            pedalar = jgo.GetComponent<Pedalar>() ?? jgo.AddComponent<Pedalar>();                        // andar de bike (05/10)
+            skate = jgo.GetComponent<Skate>() ?? jgo.AddComponent<Skate>();                              // andar de skate (14/10)
+            carregarSkate = jgo.GetComponent<SkateCarregar>() ?? jgo.AddComponent<SkateCarregar>();      // pegar/carregar/largar o skate (16/10)
+            empurrarBike = jgo.GetComponent<BikeEmpurrar>() ?? jgo.AddComponent<BikeEmpurrar>();        // empurrar a bike pelo guidão (16/10)
+            basquete = jgo.GetComponent<Basquete>() ?? jgo.AddComponent<Basquete>(); LigarBasquete();   // basquete na quadra (16/10)
+            jogador.Teleportar(spawn);
+            Parte("jogador");
+
+            // ------------------------------------------------ pipa e rival
+            pipa = new Pipa(vento, Color.white);
+            // 29/10/2026 (item 6): era 4,5 cm e brilho 1,0 (entrava no joelho do bloom e engrossava). Agora 1,2 cm (a das crianças
+            // é 2 cm, escura), ciano um pouco menos claro (sem halo do bloom) e 1,2 px na tela do começo ao fim (fina embaixo, visível longe).
+            pipa.SetCorLinha(new Color(0.10f, 0.80f, 0.85f, 1f), 0.012f);
+            pipa.LinhaPx = 1.2f;
+            var digo = GameObject.Find("Digo");
+            if (digo != null)
+            {
+                npcDigo = digo.GetComponent<Personagem>();
+                digo.layer = Tri.CamadaMoradores;
+                CorpoParado(digo, 0.3f, 0.55f);
+                // 30/10/2026: Digo novo aprovado (corpo Genies + cabeça, roupa do dia); o modelo antigo fica de motor, invisível
+                if (digo.GetComponent<Avatares.DigoNovoVisual>() == null) digo.AddComponent<Avatares.DigoNovoVisual>();
+            }
+            var rivalGo = GameObject.Find("Rival");
+            if (rivalGo != null) rivalGo.SetActive(false); // na demo quem disputa é o Digo
+            if (false)
+            {
+                rivalGo.layer = Tri.CamadaMoradores;
+                CorpoParado(rivalGo, 0.3f, 0.55f);
+                var rk = new Pipa(vento, new Color(0.9f, 0.22f, 0.27f));
+                rival = new Rival(rivalGo.GetComponent<Personagem>(), rk, vento) { aggression = rivalAgressividade };
+            }
+
+            Parte("pipa e Digo");
+            // ------------------------------------------------ moradores
+            int seed = 7;
+            float Rand() { seed = (int)((seed * 16807L) % 2147483647L); return seed / 2147483647f; }
+            var grupoObjetos = new GameObject("ObjetosMoradores").transform;
+            foreach (var info in FindObjectsByType<MoradorInfo>(FindObjectsSortMode.None))
+            {
+                var mo = info.gameObject.AddComponent<Morador>();
+                mo.Configurar(Rand);
+                info.gameObject.AddComponent<AndarGenies>(); // caminhada do Blender no avatar Genies
+                moradores.Add(mo);
+                foreach (var prop in info.props)
+                {
+                    GameObject modelo = prop == "amarelinha_chao" ? Objetos.Amarelinha(amarelinha) : InstanciarObjeto(prop);
+                    var preso = Objetos.Prender(mo, prop, modelo, grupoObjetos);
+                    if (preso != null) mo.props.Add(preso);
+                }
+                mo.SincronizarVisual();
+            }
+
+            Parte("moradores");
+            // ------------------------------------------------ ambiente
+            panorama = GameObject.Find("Panorama")?.transform;
+            if (panorama != null) panorama.gameObject.layer = Tri.CamadaPanorama;
+            ConstruirBiruta();
+            ConstruirBeacon();
+            gameObject.AddComponent<AnimaisCidade>(); // cães de rua (kit Bublisher, 05/10)
+
+            Parte("ambiente");
+            // ------------------------------------------------ interface
+            hud = gameObject.AddComponent<HudUI>();
+            hud.Configurar(entrada);
+            rotulos = gameObject.AddComponent<RotulosMundo>();
+            rotulos.Configurar(hud.canvas);
+            // Reelo City inteira (Vila + 5 bairros, 05/10/2026): Unity x -210..962, z -140..615 (x do Three = -x da Unity)
+            foto = new FotoAerea(-1030, 235, -330, 615, 4096, transform);   // 07/10: malha viária nova (perimetral até x 1025); 08/10: até z −330 (lago da cidade)
+            var pois = new List<GpsMapa.Poi>();
+            foreach (JObject p in (JArray)pontos["pois"]) pois.Add(new GpsMapa.Poi { id = (string)p["id"], nome = (string)p["name"], tipo = (string)p["tipo"], pos = Pos(p["pos"]) });
+            var sprites = new Dictionary<string, Sprite>();
+            foreach (var t in icones) if (t != null) sprites[t.name] = UIUtil.SpriteDe(t);
+            gps = gameObject.AddComponent<GpsMapa>();
+            gps.Configurar(hud.canvas, foto, pois, AlturaChao, sprites);
+            gps.aoMudarRota = AoMudarRota;
+            mapCaptureAt = 1f;
+            Parte("interface e GPS");
+            IniciarDemo();
+            Parte("IniciarDemo");
+        }
+
+        static Vector3 Pos(JToken t) => new Vector3(-(float)t[0], (float)t[1], (float)t[2]);
+
+        GameObject InstanciarObjeto(string prop)
+        {
+            GameObject prefab = prop == "vassoura" ? prefabVassoura : prop == "lata" ? prefabLata : prop == "celular" ? prefabCelular : prop == "banquinho" ? prefabCadeira : null;
+            if (prefab == null) return null;
+            var go = Instantiate(prefab);
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            return go;
+        }
+
+        /// <summary>Corpo parado (cápsula) para personagens que não andam: não dá para atravessá-los.</summary>
+        static void CorpoParado(GameObject go, float raio, float meiaAltura)
+        {
+            var c = go.AddComponent<CapsuleCollider>();
+            c.radius = raio;
+            c.height = 2f * (meiaAltura + raio);
+            c.center = new Vector3(0, meiaAltura + raio, 0);
+        }
+
+        void ConstruirBiruta()
+        {
+            // esconde a biruta estática exportada (mastro e cone perto do ponto)
+            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                var c = r.bounds.center;
+                if (r.gameObject.isStatic && Mathf.Abs(c.x - birutaPos.x) < 1.2f && Mathf.Abs(c.z - birutaPos.z) < 1.2f && c.y - birutaPos.y < 7f && r.bounds.size.y < 7f && r.bounds.size.x < 3f)
+                    r.enabled = false;
+            }
+            var g = new GameObject("Biruta");
+            g.transform.position = birutaPos;
+            var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(pole.GetComponent<Collider>());
+            pole.transform.SetParent(g.transform, false);
+            pole.transform.localScale = new Vector3(0.16f, 3f, 0.16f);
+            pole.transform.localPosition = new Vector3(0, 3, 0);
+            pole.GetComponent<MeshRenderer>().material = Pipa.MaterialLit(new Color(0.87f, 0.87f, 0.87f), 0.3f);
+            biruta = new GameObject("pivo").transform;
+            biruta.SetParent(g.transform, false);
+            biruta.localPosition = new Vector3(0, 5.9f, 0);
+            var sock = new GameObject("cone");
+            sock.transform.SetParent(biruta, false);
+            sock.AddComponent<MeshFilter>().mesh = Cone(0.35f, 1.8f, 12);
+            sock.AddComponent<MeshRenderer>().material = Pipa.MaterialLit(new Color(1f, 0.48f, 0.15f), 0.3f);
+        }
+
+        static Mesh Cone(float r, float h, int seg)
+        {
+            var m = new Mesh();
+            var v = new List<Vector3>();
+            var tr = new List<int>();
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i / (float)seg * Mathf.PI * 2f;
+                v.Add(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0f)); // base em z=0
+                v.Add(new Vector3(0, 0, h)); // ponta em +Z
+            }
+            for (int i = 0; i < seg; i++)
+            {
+                int a = i * 2, b = i * 2 + 2;
+                tr.Add(a); tr.Add(b); tr.Add(a + 1);
+            }
+            m.SetVertices(v);
+            m.SetTriangles(tr, 0);
+            m.RecalculateNormals();
+            return m;
+        }
+
+        void ConstruirBeacon()
+        {
+            var g = new GameObject("Beacon");
+            var col = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(col.GetComponent<Collider>());
+            col.transform.SetParent(g.transform, false);
+            col.transform.localScale = new Vector3(0.44f, 30f, 0.44f);
+            col.transform.localPosition = new Vector3(0, 30, 0);
+            var mc = MaterialAditivo(new Color(1f, 0.82f, 0.4f, 0.22f));
+            col.GetComponent<MeshRenderer>().material = mc;
+            var anel = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(anel.GetComponent<Collider>());
+            anel.transform.SetParent(g.transform, false);
+            anel.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            anel.transform.localPosition = new Vector3(0, 0.08f, 0);
+            anel.transform.localScale = Vector3.one * 2.3f;
+            beaconAnelMat = MaterialAditivo(new Color(1f, 0.82f, 0.4f, 0.6f));
+            beaconAnelMat.SetTexture("_BaseMap", AnelTextura());
+            anel.GetComponent<MeshRenderer>().material = beaconAnelMat;
+            beaconAnel = anel.transform;
+            beacon = g.transform;
+            g.SetActive(false);
+        }
+
+        static Texture2D AnelTextura()
+        {
+            var t = new Texture2D(128, 128, TextureFormat.RGBA32, false);
+            var px = new Color[128 * 128];
+            for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++)
+            {
+                float d = new Vector2(x - 63.5f, y - 63.5f).magnitude / 64f;
+                px[y * 128 + x] = d > 0.78f && d < 1f ? Color.white : Color.clear;
+            }
+            t.SetPixels(px);
+            t.Apply();
+            return t;
+        }
+
+        static Material MaterialAditivo(Color c) => MateriaisBase.Unlit(c, true, true);
+
+        // ==================================================================== laço
+        // 20/10/2026: marcadores do Profiler (só medem) — onde vão os ms do Jogo.Update
+        static readonly Unity.Profiling.ProfilerMarker PM_PipaChuva = new Unity.Profiling.ProfilerMarker("PV.PipaChuva");
+        static readonly Unity.Profiling.ProfilerMarker PM_PassosFixos = new Unity.Profiling.ProfilerMarker("PV.PassosFixos");
+        static readonly Unity.Profiling.ProfilerMarker PM_Camera = new Unity.Profiling.ProfilerMarker("PV.Camera");
+        static readonly Unity.Profiling.ProfilerMarker PM_PosePipa = new Unity.Profiling.ProfilerMarker("PV.PosePipa");
+        static readonly Unity.Profiling.ProfilerMarker PM_JogadorAnimar = new Unity.Profiling.ProfilerMarker("PV.JogadorAnimar");
+        static readonly Unity.Profiling.ProfilerMarker PM_DemoQuadro = new Unity.Profiling.ProfilerMarker("PV.DemoQuadro");
+        static readonly Unity.Profiling.ProfilerMarker PM_MoradoresAtualizar = new Unity.Profiling.ProfilerMarker("PV.MoradoresAtualizar");
+        static readonly Unity.Profiling.ProfilerMarker PM_Ambiente = new Unity.Profiling.ProfilerMarker("PV.Ambiente");
+        static readonly Unity.Profiling.ProfilerMarker PM_Hud = new Unity.Profiling.ProfilerMarker("PV.Hud");
+        static readonly Unity.Profiling.ProfilerMarker PM_Mapa = new Unity.Profiling.ProfilerMarker("PV.Mapa");
+        static readonly Unity.Profiling.ProfilerMarker PM_Atalhos = new Unity.Profiling.ProfilerMarker("PV.Atalhos");
+        static readonly Unity.Profiling.ProfilerMarker PM_Manobras = new Unity.Profiling.ProfilerMarker("PV.Manobras");
+        static readonly Unity.Profiling.ProfilerMarker PM_DepoisEntrada = new Unity.Profiling.ProfilerMarker("PV.DepoisEntrada");
+        static readonly Unity.Profiling.ProfilerMarker PM_JogadorFixo = new Unity.Profiling.ProfilerMarker("PV.JogadorFixo");
+        static readonly Unity.Profiling.ProfilerMarker PM_EmpinadoresFixo = new Unity.Profiling.ProfilerMarker("PV.EmpinadoresFixo");
+        static readonly Unity.Profiling.ProfilerMarker PM_MoradoresFixo = new Unity.Profiling.ProfilerMarker("PV.MoradoresFixo");
+        static readonly Unity.Profiling.ProfilerMarker PM_MoradoresVisual = new Unity.Profiling.ProfilerMarker("PV.MoradoresVisual");
+        static readonly Unity.Profiling.ProfilerMarker PM_PipaJogador = new Unity.Profiling.ProfilerMarker("PV.PipaJogador");
+        static readonly Unity.Profiling.ProfilerMarker PM_Vento = new Unity.Profiling.ProfilerMarker("PV.Vento");
+
+        void Update()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            if (entrada.pointerLocked || entrada.touchMode) everLocked = true;
+            bool travouAgora = false;                                   // o clique que só trava o mouse não vale como ação
+            if (!entrada.pointerLocked && !entrada.touchMode && UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame && PodeTravarMouse())
+            { entrada.TravarMouse(); travouAgora = true; }
+
+            entrada.Ler(dt, empinando);
+            var a = entrada.acoes;
+            if (DemoAntesDoJogo(dt)) return;
+            if (a.mapToggle) AlternarMapa();
+            if (gps.open)
+            {
+                gps.MoverCursor(entrada.padStick.x * dt * 0.6f, -entrada.padStick.y * dt * 0.6f);
+                if (entrada.PadPressionado(0)) gps.CursorConfirmar();
+                if (entrada.PadPressionado(2)) gps.Limpar();
+                if (entrada.PadPressionado(1) || entrada.TeclaPressionada(UnityEngine.InputSystem.Key.Escape)) AlternarMapa();
+                entrada.Neutralizar();
+            }
+            if (pedalar != null) { pedalar.frente = Pedalar.FrenteTeste ?? a.moveY; pedalar.lado = Pedalar.LadoTeste ?? a.moveX; pedalar.correr = a.run; if (a.jump) pedalar.pular = true;
+                pedalar.empinar = (entrada.Tecla(UnityEngine.InputSystem.Key.C) || entrada.Tecla(UnityEngine.InputSystem.Key.LeftCtrl)) && PipaVerse.Demo.Bike.Equipada(estado.bike, "wheelie") || WheelieSegurado(); }   // 17/10: ou a tecla da vaga do Empinar (JogoManobras; 20/10/2026: J I K L)   // empinar ocupa uma das 4 vagas (Bíblia P1)   // C segurado = empinar (14/10)
+            if (skate != null) { skate.frente = Skate.FrenteTeste ?? a.moveY; skate.lado = Skate.LadoTeste ?? a.moveX; skate.correr = a.run; if (a.jump) skate.pular = true; }
+            // 20/10/2026: as 4 vagas do skate saíram das teclas 1–4; agora J I K L em AtualizarManobras (JogoManobras.cs → skate.vaga)
+            PM_Atalhos.Begin();
+            Atalhos();
+            PM_Atalhos.End();
+            PM_Manobras.Begin();
+            AtualizarManobras();   // 17/10/2026: botões de manobra em cima do minimapa (JogoManobras.cs)
+            PM_Manobras.End();
+            PM_DepoisEntrada.Begin();
+            DemoDepoisDaEntrada();
+            PM_DepoisEntrada.End();
+
+            rig.AplicarMouse(a.lookDX, a.lookDY);
+            if (entrada.wheel != 0f) rig.Zoom(entrada.wheel);
+            if (a.jump && !EsporteControla) jumpQueued = true;                  // na quadra o Espaço é do basquete (toco/rebote)
+            if (entrada.TeclaPressionada(UnityEngine.InputSystem.Key.C) || entrada.TeclaPressionada(UnityEngine.InputSystem.Key.LeftCtrl) || entrada.PadPressionado(1)) { if (!EsporteControla) rolarQueued = true; }
+            // nadando: clique esquerdo (com o mouse já travado) ou botão 1 do controle = mergulhar (afundar, 06/10)
+            // em pé na quina de frente para água funda, ou andando dentro do lago: o mesmo clique faz o mergulho de cabeça
+            if (jogador != null && !gps.open && !empinando &&
+                ((entrada.pointerLocked && !travouAgora && UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame) || entrada.PadPressionado(1)) &&
+                (jogador.Nadando || (jogador.GetComponent<Mergulho>() is Mergulho mgb && mgb.PodeMergulharEmPe())))
+                mergulharQueued = true;
+            if (!gps.open && !EsporteControla && (entrada.TeclaPressionada(UnityEngine.InputSystem.Key.G) || entrada.PadPressionado(2))) socoQueued = true;
+            if (!gps.open && !EsporteControla && (entrada.TeclaPressionada(UnityEngine.InputSystem.Key.B) || entrada.PadPressionado(3))) chuteQueued = true;
+            // clique esquerdo = SOCOS (07/10/2026): jab → direto → gancho → uppercut (Golpes.Bater).
+            // Fica de fora tudo que já usa o clique: pipa (empinando, no ar, caída ou recolhendo), planador, bike, água
+            // (nadar/mergulhar) e o clique que só trava o mouse.
+            if (jogador != null && !gps.open && !empinando && !pipa.Active && !(planador != null && planador.Ativo) &&
+                !(pedalar != null && pedalar.Ativo) && !(skate != null && skate.Ativo) && !jogador.Nadando && !mergulharQueued && !DentroDeLoja && !EsporteControla &&
+                entrada.pointerLocked && !travouAgora && jogador.grounded &&
+                UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame &&
+                jogador.GetComponent<Golpes>() is Golpes golpesClique)
+                golpesClique.Bater();
+            // clique DIREITO = CHUTES (07/10/2026): circular → teep → joelhada (Golpes.Chutar). Mesmas exceções do clique
+            // esquerdo; com a pipa no ar o direito continua dando linha (Entrada.release).
+            if (jogador != null && !gps.open && !empinando && !pipa.Active && !(planador != null && planador.Ativo) &&
+                !(pedalar != null && pedalar.Ativo) && !(skate != null && skate.Ativo) && !jogador.Nadando && !DentroDeLoja && !EsporteControla &&
+                entrada.pointerLocked && !travouAgora && jogador.grounded &&
+                UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.rightButton.wasPressedThisFrame &&
+                jogador.GetComponent<Golpes>() is Golpes golpesChute)
+                golpesChute.Chutar();
+
+            PM_PipaChuva.Begin();
+            AtualizarPipaChuva(dt);   // chuva etapa 5: vento da chuva e pipa de papel molhando (JogoPipaChuva)
+            PM_PipaChuva.End();
+            accumulator += dt;
+            int steps = 0;
+            PM_PassosFixos.Begin();
+            while (accumulator >= FIXED_DT && steps < MAX_STEPS)
+            {
+                PassoFixo(FIXED_DT);
+                accumulator -= FIXED_DT;
+                steps++;
+            }
+            PM_PassosFixos.End();
+            if (steps == MAX_STEPS) accumulator = 0f;
+
+            var ks = pipa.state;
+            Vector3? focus = ks == EstadoPipa.Voando || ks == EstadoPipa.Caida || ks == EstadoPipa.Cortada ? pipa.position : (Vector3?)null;
+            if (skate != null && skate.EmManobra) rig.Enquadrar(skate.BaixoManobra, skate.CimaManobra);   // 19/10: corpo inteiro + skate na manobra
+            PM_Camera.Begin();
+            // 03/11/2026: primeira pessoa nos olhos do avatar (medidos no LateUpdate dele, no espaço do jogador)
+            rig.olhoPrimeiraPessoa = avatarJogador != null && avatarJogador.Pronto && avatarJogador.OlhoLocal.HasValue
+                ? jogador.transform.TransformPoint(avatarJogador.OlhoLocal.Value) : (Vector3?)null;
+            rig.Update(dt, jogador.Posicao, focus);
+            PM_Camera.End();
+            CameraCena(dt);
+            // Visibilidade do único corpo do player, incluindo primeira pessoa.
+            // 16/10/2026: com a criação aberta (espelho/guarda-roupa do prólogo, que é em primeira pessoa) o corpo aparece sempre —
+            // antes a prévia mostrava só a mochila e os controles pareciam não mudar nada
+            bool corpoVisivel = cenaLoja != null || !rig.primeiraPessoa || tela == TelaDemo.Criacao || CorpoNaFoto;   // 16/10: segurando a foto do Prólogo, o braço aparece
+            if (avatarJogador != null && avatarJogador.Pronto)
+            {
+                // 03/11/2026 (primeira pessoa com braços): o avatar fica SEMPRE visível; em primeira pessoa só a cabeça (cabelo,
+                // chapéu, óculos, olhos) sai da câmera e continua fazendo sombra
+                avatarJogador.Visivel(true);
+                avatarJogador.EsconderCabeca(!corpoVisivel);
+            }
+            else jogador.Visivel(corpoVisivel);
+            if (planador != null) { planador.podePlanar = !empinando && !pipa.InWorld && PlanarLiberado() && !DentroDeLoja && !(pedalar != null && pedalar.Ativo) && !(skate != null && skate.Ativo); planador.corVela = pipa.CorVela; planador.materialVela = pipa.MaterialAtual; planador.corRabiolaA = pipa.CorRabiolaA; planador.corRabiolaB = pipa.CorRabiolaB; planador.vento = vento; planador.frente = a.moveY; planador.lado = a.moveX; }
+            PM_PosePipa.Begin();
+            PosePipa(dt);
+            PM_PosePipa.End();
+            PM_JogadorAnimar.Begin();
+            jogador.Animar(dt, AcaoPipa(), focus);
+            PM_JogadorAnimar.End();
+            if (missao == null || missao.fase == Demo.Missao.Fase.Inativa) AtualizarDigo(dt);
+            PM_DemoQuadro.Begin();
+            DemoQuadro(dt);
+            PM_DemoQuadro.End();
+            PM_MoradoresAtualizar.Begin();
+            foreach (var mo in moradores) if (moradoresLigados) mo.Atualizar(dt, rig.camera.transform.position, jogador.Posicao);
+            PM_MoradoresAtualizar.End();
+
+            PM_Ambiente.Begin();
+            AtualizarAmbiente();
+            PM_Ambiente.End();
+            PM_Hud.Begin();
+            AtualizarHud();
+            PM_Hud.End();
+            PM_Mapa.Begin();
+            AtualizarMapa(dt);
+            PM_Mapa.End();
+            // 04/11/2026 (etapa 3): a pipa no ar (mesmo cruzando para outro bairro) e o destino do GPS mantêm a cidade com detalhe em volta
+            if (pipa != null && pipa.InWorld) Mundo.StreamingSetores.Fixar(pipa, pipa.position, 40f);
+            if (gps != null && gps.Alvo.HasValue) Mundo.StreamingSetores.Fixar(gps, gps.Alvo.Value, 40f);
+            entrada.FimDoQuadro();
+        }
+
+        void PassoFixo(float dt)
+        {
+            var a = entrada.acoes;
+            PM_Vento.Begin();
+            vento.Update(dt);
+            PM_Vento.End();
+
+            intent.dir = Vector3.zero;
+            intent.faceYaw = null;
+            intent.jump = false;
+            intent.rolar = false;
+            intent.soco = false;
+            intent.chute = false;
+            intent.mergulhar = false;
+            intent.run = false;
+            if (!empinando)
+            {
+                var md = rig.Frente() * a.moveY + rig.Direita() * a.moveX;
+                if (md.sqrMagnitude > 1f) md.Normalize();
+                intent.dir = md;
+                intent.run = a.run;
+                intent.jump = jumpQueued;
+                intent.rolar = rolarQueued;
+                intent.soco = socoQueued;
+                intent.chute = chuteQueued;
+                intent.mergulhar = mergulharQueued;
+            }
+            // recolhendo: o corpo fica parado girando a manivela (a pipa passa por cima da cabeça e não pode girá-lo)
+            else if (pipa.Active && pipa.state != EstadoPipa.Recolhendo)
+            {
+                // 03/11/2026 (Eduardo: "o WASD precisa fazer ele andar empinando a pipa"): WASD anda pela câmera (que segue a pipa:
+                // W = para a pipa, S = para trás dando tensão); sem correr nem pular. Andando, o corpo vira para onde anda (as pernas
+                // da caminhada nunca escorregam) e a mão da linha vai para o lado da pipa (Jogo.PosePipa); parado, vira para a pipa.
+                var md = rig.Frente() * a.moveY + rig.Direita() * a.moveX;
+                if (md.sqrMagnitude > 1f) md.Normalize();
+                intent.dir = md;
+                if (md.sqrMagnitude < 0.0004f)
+                {
+                    var d = pipa.position - jogador.Posicao;
+                    intent.faceYaw = Tri.YawDe(new Vector3(d.x, 0f, d.z));
+                }
+            }
+            jogador.comPipaNoAr = empinando && pipa.Active;
+            if (DirTeste.HasValue) { intent.dir = DirTeste.Value; intent.run = CorrerTeste; if (PularTeste) { intent.jump = true; PularTeste = false; } }
+            if (RolarTeste) { intent.rolar = true; RolarTeste = false; }
+            if (SocoTeste) { intent.soco = true; SocoTeste = false; }
+            if (ChuteTeste) { intent.chute = true; ChuteTeste = false; }
+            if (MergulharTeste) { intent.mergulhar = true; MergulharTeste = false; }
+            // durante o soco o jogador fica congelado: o próximo toque vai direto para o Golpes (vira o cruzado)
+            if (intent.soco && jogador.GetComponent<Golpes>() is Golpes gs && gs.Ativo) gs.Socar();
+            jumpQueued = false; rolarQueued = false; socoQueued = false; chuteQueued = false; mergulharQueued = false;
+
+            EscadaMaoControle.intencao = intent;
+            PM_JogadorFixo.Begin();
+            jogador.PassoFixo(dt, intent);
+            PM_JogadorFixo.End();
+            PM_EmpinadoresFixo.Begin();
+            missao?.PassoFixo(dt);
+            PM_EmpinadoresFixo.End();
+            if (moradoresLigados)
+            {
+                PM_MoradoresFixo.Begin();
+                foreach (var mo in moradores) mo.PassoFixo(dt, jogador.Posicao);
+                PM_MoradoresFixo.End();
+                PM_MoradoresVisual.Begin();
+                foreach (var mo in moradores) mo.SincronizarVisual();
+                PM_MoradoresVisual.End();
+            }
+
+            // 13/10/2026 (Eduardo): Z recolhe a linha; o clique esquerdo só dá a puxada que baixa a pipa para cortar
+            controles.pull = PuxarTeste ?? a.reel;
+            controles.baixar = BaixarTeste || a.pull;   // BaixarTeste: gancho da missão 2.5 (JogoCapitulo2Desafio)
+            controles.release = SoltarTeste ?? a.release;
+            controles.steer = Mathf.Clamp(a.steer + maoLinha, -1f, 1f);
+            // curva fácil com a pipa longe: o bico vira mais rápido quanto mais linha (antes, longe, precisava arrastar muito o mouse)
+            pipa.steerSpeed = GIRO_BICO * Mathf.Lerp(1.6f, 3.2f, Mathf.Clamp01(pipa.lineLength / pipa.maxLine));
+            manobraPipa.Aplicar(dt, pipa, controles);   // 17/10/2026: manobra comprada — o roteiro dá os comandos (JogoManobras)
+            if (PilotoTeste && pipa.Active && jogador.personagem != null)
+            {
+                if (pilotoTeste == null) pilotoTeste = new Rival(jogador.personagem, pipa, vento) { aggression = 1f, assist = 10f };
+                pilotoTeste.Update(dt, AlvoPilotoTeste);
+                controles.pull = pilotoTeste.controls.pull; controles.baixar = false; controles.release = pilotoTeste.controls.release; controles.steer = pilotoTeste.controls.steer;
+            }
+            // item 5 (29/10/2026, PILOTO AUTOMATICO): a pipa do jogador se segura sozinha; a manobra e o piloto de teste comandam tudo
+            pipa.automatico = !manobraPipa.Ativa && !(PilotoTeste && pilotoTeste != null);
+            PM_PipaJogador.Begin();
+            pipa.Update(dt, jogador.PosicaoMao(), controles);
+            PM_PipaJogador.End();
+            if (pipa.EnroscouEm > enroscouVisto) { enroscouVisto = pipa.EnroscouEm; AoEnroscarMinhaPipa(); }   // 30/10/2026: prendeu no poste/fio
+
+            if (rival != null)
+            {
+                rival.contact = combate.EmContato(rival.kite);
+                rival.Update(dt, pipa);
+                rival.kite.Update(dt, rival.hand, rival.controls);
+                foreach (var ev in combate.Update(dt, new[] { pipa, rival.kite }))
+                {
+                    if (!ev.corte || ev.loser == null) continue;
+                    if (ev.loser == pipa)
+                    {
+                        hud.Toast("Cortaram sua pipa!", "ruim");
+                        AoCortaremMinhaPipa();
+                        rival.AoCortar(false);
+                    }
+                    else
+                    {
+                        RecompensaCorte();
+                        hud.Toast($"Cortou! {TextoRecompensaCorte}", "bom");
+                        rival.AoCortar(true);
+                        jogador.personagem?.Tocar("comemorar");
+                    }
+                }
+            }
+            if (empinando && !pipa.Active) empinando = false;
+        }
+
+        // ---------------------------------------------------------------- pipa no ar: mão da linha e poses do Blender
+        /// <summary>Mão da linha (-1 esquerda .. +1 direita): o movimento lateral do mouse a leva; parada, volta ao centro.</summary>
+        float maoLinha, maoLinhaVista;
+        // 13/10/2026 (Eduardo: "a sensibilidade do cursor precisa ser alta"): 1/260 → 1/90 de curso por px
+        const float MOUSE_LINHA = 1f / 90f, VOLTA_LINHA = 1.2f, GIRO_BICO = 2.4f;
+        string poseAnt; float poseAntQ, poseTrocaT = 99f, puxaT, poseT;
+        const float TROCA_POSE = 0.3f;
+        /// <summary>Puxada na linha agora (0..1 dos 6 cm do empinar_parado_APROVADA) e o quadro da varredura (para o carretel).</summary>
+        public static float PuxadaLinha;
+
+        void MaoDaLinha(float dt)
+        {
+            var a = entrada.acoes;
+            bool noAr = empinando && (pipa.state == EstadoPipa.Voando || pipa.state == EstadoPipa.Caida);
+            if (!noAr) { maoLinha = Mathf.MoveTowards(maoLinha, 0f, dt * 3f); return; }
+            // item 5 (29/10/2026): no piloto automático o mouse só leva a pipa com o clique (puxada) segurado — mexer o mouse
+            // sem clicar não tira a pipa do lugar; clicou, ela vai para o lado em que o mouse vai e fica lá ao soltar
+            float dxMouse = pipa.automatico && !a.pull ? 0f : entrada.mouseLinhaDX;
+            maoLinha = Mathf.Clamp(maoLinha + dxMouse * MOUSE_LINHA, -1f, 1f);
+            maoLinha *= Mathf.Exp(-VOLTA_LINHA * dt);
+            // item 5 (30/10): no automático, soltou o clique = a mão volta ao centro em ~0,15 s (senão o bico seguia virando ~2 s e o piloto não pegava)
+            if (pipa.automatico && !a.pull) maoLinha = Mathf.MoveTowards(maoLinha, 0f, dt * 6f);
+            // a mão que se vê segue a direção pedida (mouse + controle/toque), sem tranco
+            float pedido = manobraPipa.Ativa ? controles.steer : Mathf.Clamp(maoLinha + a.steer, -1f, 1f);   // na manobra a mão segue o roteiro
+            maoLinhaVista = Mathf.MoveTowards(maoLinhaVista, pedido, dt * 4f);
+        }
+
+        /// <summary>Toque na linha do empinar_parado_APROVADA: sobe rápido (0,06 do ciclo) e volta devagar (0,22).</summary>
+        static float Toque(float t, float t0)
+        {
+            const float sobe = 0.06f, desce = 0.22f;
+            float x = t - t0;
+            if (x < 0f || x > sobe + desce) return 0f;
+            return x < sobe ? Mathf.SmoothStep(0f, 1f, x / sobe) : 1f - Mathf.SmoothStep(0f, 1f, (x - sobe) / desce);
+        }
+
+        /// <summary>
+        /// Poses do Blender aplicadas direto nos ossos com a pipa na mão (Resources/pose_*.json):
+        /// empinando → empinar_lados_APROVADA no ponto da varredura da mão da linha (quadro 0 = direita, 15 = centro,
+        /// 30 = esquerda) e, segurando o botão de puxar, os toques do empinar_parado_APROVADA por cima (CarretelNaMao);
+        /// recolhendo → recolher_pipa_APROVADA em laço. Troca de uma para outra em 0,3 s.
+        /// </summary>
+        void PosePipa(float dt)
+        {
+            MaoDaLinha(dt);
+            if (carretelJogador != null) carretelJogador.linhaPipa = pipa.Linha;
+            string clipe = null; float q = 0f;
+            bool noChao = jogador.grounded && !jogador.Escalando;
+            if (noChao && pipa.state == EstadoPipa.Recolhendo && PoseCalculadaGenies.Quadros(CarretelNaMao.ClipeRecolher) > 1)
+            {
+                clipe = CarretelNaMao.ClipeRecolher;
+                if (poseAnt != clipe) poseT = 0f;
+                poseT += dt;
+                q = Mathf.Repeat(poseT * 30f, PoseCalculadaGenies.Quadros(clipe) - 1);
+            }
+            else if (noChao && empinando && (pipa.state == EstadoPipa.Voando || pipa.state == EstadoPipa.Caida)
+                && PoseCalculadaGenies.Quadros(CarretelNaMao.ClipeEmpinar) > 1)
+            {
+                clipe = CarretelNaMao.ClipeEmpinar;
+                // 03/11/2026: andando, a mão da linha também vai para o lado da pipa (o corpo vira para onde anda); parado é
+                // exatamente como antes (andando = 0). Só quadros da varredura aprovada (0…30): nenhuma junta fora da pose.
+                float andando = 1f - pernasPipa;
+                float lado = 0f;
+                if (andando > 0.001f)
+                {
+                    var dk = pipa.position - jogador.Posicao; dk.y = 0f;
+                    var fr = jogador.transform.forward; fr.y = 0f;
+                    if (dk.sqrMagnitude > 0.01f && fr.sqrMagnitude > 1e-4f)
+                        lado = Mathf.Clamp(Vector3.SignedAngle(fr, dk, Vector3.up) / Mathf.Max(1f, jogador.arcoVarreduraPipa), -1f, 1f) * andando;
+                }
+                q = Mathf.Clamp(15f - 15f * Mathf.Clamp(maoLinhaVista + lado, -1f, 1f), 0f, PoseCalculadaGenies.Quadros(clipe) - 1);
+            }
+            // 03/11/2026: andando com a pipa no ar, quadril e pernas da caminhada e o tronco na pose (PesoPernas, como o soco andando)
+            bool pernasAndam = clipe == CarretelNaMao.ClipeEmpinar && jogador.speed > 0.3f;
+            pernasPipa = Mathf.MoveTowards(pernasPipa, pernasAndam ? 0f : 1f, dt / Mathf.Max(0.01f, jogador.misturaPernasPipa));
+            // toques na linha (botão de puxar): o ciclo de 2 s do empinar_parado; ao soltar, o toque em curso termina
+            float u = Mathf.Repeat(puxaT / 2f, 1f);
+            float toque = Toque(u, 0.12f) + Toque(u, 0.58f);
+            if (clipe == CarretelNaMao.ClipeEmpinar && (PuxandoLinha() || toque > 0.001f)) puxaT += dt;   // 17/10: os puxões da manobra também
+            else puxaT = 0.2f;                                              // próximo toque começa logo
+            PuxadaLinha = clipe == CarretelNaMao.ClipeEmpinar ? toque : 0f;
+
+            if (clipe != null)
+            {
+                bool entrando = poseAnt == null;
+                // troca de pose (empinar <-> recolher): a anterior fica no último quadro e some em 0,3 s
+                if (!entrando && poseAnt != clipe) { trocaDe = poseAnt; trocaDeQ = poseAntQ; poseTrocaT = 0f; }
+                poseTrocaT += dt;
+                float mistura = trocaDe != null && poseTrocaT < TROCA_POSE ? 1f - Mathf.SmoothStep(0f, 1f, poseTrocaT / TROCA_POSE) : 0f;
+                if (mistura <= 0f) trocaDe = null;
+                // entrada (sem pose antes): a pose cresce sobre a animação normal em 0,25 s
+                entradaT = entrando ? 0f : entradaT + dt;
+                jogador.PesoCena = Mathf.Clamp01(entradaT / 0.25f);
+                jogador.PesoPernas = pernasPipa;
+                jogador.PoseCenaTransicao(clipe, q, jogador.transform.position, jogador.transform.rotation, trocaDe, trocaDeQ, mistura);
+                poseAnt = clipe; poseAntQ = q;
+            }
+            else if (poseAnt != null)
+            {
+                poseAnt = null; trocaDe = null; pernasPipa = 1f;
+                jogador.FimPoseCena(); jogador.PesoCena = 1f; jogador.PesoPernas = 1f;
+            }
+        }
+        string trocaDe; float trocaDeQ, entradaT;
+        /// <summary>Fração da pose de empinar nas pernas (1 parado; 0 andando: as pernas fazem a caminhada).</summary>
+        float pernasPipa = 1f;
+
+        AcaoPipa AcaoPipa()
+        {
+            if (!pipa.Active) return PipaVerse.AcaoPipa.Nenhuma;
+            if (pipa.state == EstadoPipa.Recolhendo) return PipaVerse.AcaoPipa.Recolher;
+            if (PuxandoLinha()) return PipaVerse.AcaoPipa.Puxar;
+            return PipaVerse.AcaoPipa.Segurar;
+        }
+
+        void Atalhos()
+        {
+            var a = entrada.acoes;
+            // na bike o F não solta a pipa (subir e descer da bike é só no E: JogoDemo.DemoDepoisDaEntrada)
+            bool fBike = (pedalar != null && pedalar.Ativo) || (skate != null && skate.Ativo);
+            if (a.kiteToggle && !fBike)
+            {
+                if (pipa.state == EstadoPipa.Perdida)
+                {
+                    if (PertoDaPipa()) { pipa.Pegar(); hud.Toast("Pipa recuperada!", "bom"); }
+                }
+                else if (!empinando && !pipa.InWorld && !PipaLiberada())
+                {
+                    hud.Toast("Guarda a pipa! O Digo vai te ensinar na praça.", "neutro", 2f);
+                }
+                else if (!empinando && !pipa.InWorld && !(planador != null && planador.Ativo))
+                {
+                    if (jogador.grounded && PodeSoltarPipa())
+                    {
+                        pipa.Lancar(jogador.PosicaoMao());
+                        empinando = true;
+                        if (!estado.Tem(JA_SOLTOU_PIPA)) { estado.Adicionar(JA_SOLTOU_PIPA); estado.Salvar(); }   // a partir daqui o aviso do F aparece
+                    }
+                }
+                else if (pipa.Active) { pipa.Recolher(); recolhendoPeloF = true; }
+            }
+            // 30/10/2026 (Eduardo: "quando apertarmos F a linha só deve ser recolhida se ficar apertado F, se soltar a linha para até
+            // onde ela foi recolhida"): soltou o F, a pipa para de vir e volta a voar com a linha do tamanho em que parou
+            if (recolhendoPeloF && pipa.state == EstadoPipa.Recolhendo && !a.kiteHeld && !(RecolherSegurandoTeste ?? false)) pipa.PararRecolher();
+            if (pipa.state != EstadoPipa.Recolhendo) recolhendoPeloF = false;
+            if (a.cameraToggle) rig.AlternarModo();
+            if (entrada.TeclaPressionada(UnityEngine.InputSystem.Key.O)) PipaVerse.GTA4.CameraCinema.AlternarCinema();   // GTA4 CAM-05 (tecla O: o N ficou com o Ataque2 da luta)
+            var K = UnityEngine.InputSystem.Key.H;
+            if (entrada.TeclaPressionada(UnityEngine.InputSystem.Key.H)) hud.AlternarAjuda();
+            string[] emotes = { "acenar", "falar", "comemorar", "frustrado", "olhar", "duvida", "cumprimentar", "espreguicar", "indicar" };
+            UnityEngine.InputSystem.Key[] digitos = { UnityEngine.InputSystem.Key.Digit1, UnityEngine.InputSystem.Key.Digit2, UnityEngine.InputSystem.Key.Digit3, UnityEngine.InputSystem.Key.Digit4, UnityEngine.InputSystem.Key.Digit5, UnityEngine.InputSystem.Key.Digit6, UnityEngine.InputSystem.Key.Digit7, UnityEngine.InputSystem.Key.Digit8, UnityEngine.InputSystem.Key.Digit9 };
+            for (int i = 0; i < emotes.Length; i++)
+                if (entrada.TeclaPressionada(digitos[i]) && !empinando && !pipa.Active && !(skate != null && skate.Ativo) && ModoManobras() == null)   // gestos só a pé, como antes (20/10/2026: as manobras foram para J I K L; a regra dos gestos não mudou)
+                    jogador.emote = jogador.emote == emotes[i] ? null : emotes[i];
+            _ = K;
+        }
+
+        bool recolhendoPeloF;
+        /// <summary>Gancho de teste: true = o F está "segurado" (o teste não aperta tecla); nulo = vale o teclado.</summary>
+        public static bool? RecolherSegurandoTeste;
+        /// <summary>Última vez (Time.time) em que a pipa do jogador enroscada já foi tratada.</summary>
+        float enroscouVisto = -999f;
+
+        bool PertoDaPipa() => pipa.state == EstadoPipa.Perdida && Vector3.Distance(pipa.position, jogador.Posicao) < 3f;
+
+        void AtualizarDigo(float dt)
+        {
+            var npc = npcDigo;
+            if (npc == null) return;
+            float d = Vector3.Distance(npc.transform.position, jogador.Posicao);
+            npc.alvoOlhar = d < 12f ? jogador.Posicao + Vector3.up * 1.6f : (Vector3?)null;
+            // 20/10/2026 (Eduardo: "quando o Digo fica parado ele fica travado parecendo estátua"): com a missão da demo apagada, a
+            // fase fica Inativa durante todo o Prólogo, e aqui se trocava a animação do Digo TODO quadro brigando com o PersonagemMovel
+            // dele (perto: aqui "acenar", lá "idle_peso"; longe: aqui "idle_peso", lá "correr"). Cada troca recria o clipe no instante 0,
+            // então o corpo ficava preso no 1º quadro: estátua parado e deslizando sem passos correndo. Quem anima o Digo (parado, andando,
+            // correndo) é o PersonagemMovel; aqui fica só o olhar.
+            if (missao != null && missao.digo != null) return;
+            if (d < 5f)
+            {
+                if (npc.Animacao == "idle" || npc.Animacao == "idle_peso")
+                {
+                    npc.Tocar("acenar");
+                    npcWaveStart = Time.time;
+                }
+                else if (npc.Animacao == "acenar" && Time.time - npcWaveStart > 2.5f) npc.Tocar("falar");
+            }
+            else npc.Tocar(npc.Tem("idle_peso") ? "idle_peso" : "idle");
+        }
+
+        void AtualizarAmbiente()
+        {
+            var w = vento.Amostra(new Vector3(birutaPos.x, 6f, birutaPos.z));
+            if (biruta != null)
+            {
+                float yaw = Tri.YawDe(new Vector3(w.x, 0f, w.z));
+                float strength = Mathf.Clamp01(w.magnitude / 10f);
+                biruta.rotation = Tri.Rot(yaw) * Quaternion.Euler((1f - strength) * 0.9f * Mathf.Rad2Deg, 0, 0);
+            }
+        }
+
+        // 04/11/2026 (etapa 2): ao sair da cena (Começar de novo recarrega a ReeloCity) a foto do mapa solta textura, câmera e eventos
+        void OnDestroy()
+        {
+            foto?.Liberar();
+            // 05/11/2026 (agente P, sobras ao sair da cidade): o retrato do HUD (retrato_jogador 256x256) ficava vivo no menu
+            if (rtRetrato != null) { if (camRetrato != null) camRetrato.targetTexture = null; rtRetrato.Release(); Destroy(rtRetrato); rtRetrato = null; }
+        }
+
+        void AlternarMapa()
+        {
+            gps.Alternar();
+            if (gps.open) entrada.SoltarMouse();
+            else if (!entrada.touchMode && everLocked) entrada.TravarMouse();
+        }
+
+        float AlturaChao(float x, float z)
+        {
+            return Physics.Raycast(new Vector3(x, 80f, z), Vector3.down, out var hit, 200f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) ? hit.point.y : 0f;
+        }
+
+        void AoMudarRota()
+        {
+            var t = gps.Alvo;
+            if (rotuloRota != null) { rotulos.Remove(rotuloRota); rotuloRota = null; }
+            beacon.gameObject.SetActive(t.HasValue);
+            if (t.HasValue)
+            {
+                beacon.position = t.Value;
+                rotuloRota = rotulos.Add("rota", gps.RotuloDoAlvo, t.Value, 2.4f);   // item 4 (29/10/2026): "Cachorro" na perseguição
+                rotulos.SetVisible(rotuloRota, true);
+            }
+        }
+
+        void AtualizarMapa(float dt)
+        {
+            foto.Update();
+            if (!foto.pronto && mapCaptures < 2)
+            {
+                mapCaptureAt -= dt;
+                if (mapCaptureAt <= 0f)
+                {
+                    foto.Capturar();
+                    mapCaptures++;
+                    mapCaptureAt = 6f;
+                }
+            }
+            var ks = pipa.state;
+            gps.Atualizar(new GpsMapa.Estado
+            {
+                player = jogador.Posicao,
+                yaw = rig.yaw,
+                kite = pipa.InWorld ? pipa.position : (Vector3?)null,
+                rival = rival != null && rival.kite.InWorld ? rival.kite.position : (Vector3?)null,
+            });
+            bool showKite = ks == EstadoPipa.Cortada || ks == EstadoPipa.Perdida || ks == EstadoPipa.Caida;
+            if (showKite && rotuloPipa == null)
+            {
+                rotuloPipa = rotulos.Add("pipa", "Sua pipa", pipa.position, 0.6f);
+                rotulos.SetVisible(rotuloPipa, true);
+            }
+            else if (!showKite && rotuloPipa != null)
+            {
+                rotulos.Remove(rotuloPipa);
+                rotuloPipa = null;
+            }
+            if (rotuloPipa != null) rotuloPipa.position = pipa.position;
+            if (beacon.gameObject.activeSelf)
+            {
+                float t = (Time.time % 1.6f) / 1.6f;
+                beaconAnel.localScale = Vector3.one * 2.3f * (1f + t * 0.9f);
+                var c = beaconAnelMat.GetColor("_BaseColor");
+                c.a = 0.6f * (1f - t);
+                beaconAnelMat.SetColor("_BaseColor", c);
+            }
+            rotulos.enabled_ = marcadores;
+            rotulos.Atualizar(rig.camera, jogador.Posicao);
+        }
+
+        void AtualizarHud()
+        {
+            var windDir = vento.DirecaoBase();
+            float angle = Mathf.Atan2(Vector3.Dot(windDir, rig.Direita()), Vector3.Dot(windDir, rig.Frente()));
+            var probe = pipa.Active ? pipa.position : jogador.PosicaoMao();
+            float speed = vento.Amostra(probe).magnitude;
+            hud.Atualizar(new HudUI.Estado
+            {
+                showStart = tela == TelaDemo.Jogo && !entrada.pointerLocked && !everLocked && !entrada.touchMode,
+                empinando = empinando,
+                kite = pipa,
+                pickupNear = PertoDaPipa(),
+                pipaLiberada = PipaLiberada() && !DentroDeLoja && !LojaVitrineRodas.JogadorDentro && !(inventario != null && inventario.Aberto) && !(pedalar != null && pedalar.Ativo) && !(skate != null && skate.Ativo) // na loja e na bike não se solta pipa
+                               // 16/10/2026 (Eduardo): o aviso "F soltar a pipa" só na hora da primeira pipa e depois que ela já foi solta
+                               && estado.Tem(JA_SOLTOU_PIPA),
+                dicaBike = "",                                    // a bike usa o aviso do E (hud.Prompt)
+                contact = combate.EmContato(pipa) || (missao != null && missao.EmContato(pipa)),
+                windScreenAngle = angle,
+                windSpeed = speed,
+            });
+        }
+    }
+}

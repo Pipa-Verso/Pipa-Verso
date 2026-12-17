@@ -1,0 +1,21 @@
+t02 — rodada 9 (13/11, preparada pelo t02). Proibido aos agentes: o coordenador roda.
+1) Editor FORA do Play, trava do Unity, a partir de tools/:  bash agentes_12-11/t02_manobras_bike1/rodada9/aplicar.sh
+   (trava de arquivo Pedalar.cs, cópia em rodada9/antes/, 0 error CS ou desfaz sozinho; desfazer à mão: bash aplicar.sh desfazer)
+   Pedalar.cs (patch9.py, trechos únicos; rodada8 da linha 640 intacta):
+   a) TOQUE do bunny hop: o clipe não anda no quadro do toque; no ar segura em q30,5 (era q30); q30,5→q33 a 30 q/s (ritmo do clipe aprovado),
+      depois 60 q/s (aj.qpsPouso) — amortecer total ~0,23 s (era ~0,17). Entre q30,5 e q31 no chão, corpo e bike descem juntos a altura
+      da roda mais baixa do clipe (roda de trás ≤ 4,5 mm acima, nenhuma dentro).
+   b) DECOLAGEM (pop q11→q16) a 30 q/s (era 75 = 2,5×) — do soltar o Espaço até sair do chão: 0,17 s (era 0,07). DegrauNaHora no mesmo ritmo.
+   c) POSE PARADA: a pose vai no chão da LINHA DAS RODAS; os pés ficam ao lado, onde a rua pode ser mais alta (Play: sola esq 1,8 mm dentro,
+      dir 0,2 mm; Blender plano: 0,4 mm acima). Sobe o corpo inteiro o que o chão sob os pés estiver acima (≤ 2 cm), antes do IK das mãos.
+   Resources/pose_pedalar_bmx.json: pé ESQ +0,55 mm (Blender, só LeftUpLeg/LeftLeg mudam).
+   Compila: Pedalar_rodada9.cs + ManobraBmx.cs + ue/rs/t02_prova9.cs = 0 erros (nevoa_altura/compilar.py).
+2) Play NOVO com a cidade (terceira_pessoa.cs antes):  bash agentes_12-11/t02_manobras_bike1/rodada9/prova.sh   (~25 s de jogo)
+CRITÉRIO (conferir_pulo.py, nos 2 pulos):
+   DECOLAGEM: ΔqP ≤ 0,51/quadro no chão, Δcotovelo ≤ 20°/q, Δjoelho ≤ 10°/q, Δquadril ≤ 30 mm/q   (Fase H: 32–36°/q)
+   TOQUE: clipe não anda no quadro do toque, ΔqP ≤ 0,51/q, Δcotovelo ≤ 15°/q, Δjoelho ≤ 10°/q, Δquadril ≤ 30 mm/q, rodas×chão −1…8 mm
+          (Fase H/I: 174→116°, −58/59°/q, quadril −10 cm)
+   FIM DO CLIPE (rodada8): Δguidão ≤ 3,4°/q, Δcotovelo ≤ 15°/q
+   + contato: parado SOLA×CHÃO folga ≤ 8 mm e nada dentro > 1 mm (linha "montado" traz também chão sob cada pé − chão da bike, para
+     confirmar a causa); pé×pedal devagar/rápido/sprint/no ar ≤ 8 mm e nada dentro > 1 mm; mão×manopla ≤ 8 mm.
+   O NO AR (q16→q31) segue o tempo real do voo e roda a ~50–65 q/s: informativo, NÃO mexido nesta rodada.

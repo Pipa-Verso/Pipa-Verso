@@ -1,0 +1,8 @@
+t32 rodada3 (Fase C: sol/lua fixos = PASSOU de novo; "ir sumindo" melhorou mas ainda FALHA: disco 225 às 17h15 = igual ao meio-dia,
+some só entre 17h15 e 17h45; lua não medida — ficou atrás de um prédio do Centro)
+A partir de tools/:
+1) FORA do Play, com a .trava_unity:  bash agentes_12-11/t32_sol_lua/rodada3/aplicar.sh
+2) No Play único:                       bash agentes_12-11/t32_sol_lua/rodada3/prova.sh   (~65 s; termina com cat de rodada3/prova3.txt)
+3) Conferir em prova3.txt: "disco=" do sol caindo aos poucos 225 (12h00) → ~200 (17h00) → ~180 (17h15) → ~160 (17h30) → ~140
+   (17h45) → ≈ céu (17h55), e a LUA com contraste > 0 às 22h00, mais fraca às 18h45/05h15. Fotos em rodada3/fotos/.
+Desfazer: cp agentes_12-11/t32_sol_lua/rodada3/antes_CeuNublado_<hora>.shader PipaVerse-Unity63/Assets/PipaVerse/Shaders/CeuNublado.shader

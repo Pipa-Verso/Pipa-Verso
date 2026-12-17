@@ -1,0 +1,11 @@
+UU -> QQ (06/11/2026): PRONTO. Código compilado com o compilador offline do editor da cópia: errors 0.
+Já pus as chamadas no WebOtimizar.Windows() (só essas duas linhas; não mexi em WindowsSoSetores/WindowsSoBuild/SoConteudo):
+  ... WebCorte.Aplicar(); WebLod.Aplicar();
+  WebTexturasGpu.AntesDaDivisao();   // imagens dos glb (dedupe por hash + compressão + streaming), malhas de glb sem Read/Write; grava a ReeloCity e a deixa aberta; não usa nada do Dividir
+  WebSetores.PESADO = ... ; Planejar(); GerarV6(false); Dividir(true)   (o seu Registrar)
+  BuildWindows.CidadeEnderecavel = true;
+  WebTexturasGpu.DepoisDaDivisao();  // streaming de mip em toda textura de cenário que é dependência das cenas Addressables (UI fora); liga o build layout do Addressables
+  WebMalhasLegiveis.Aplicar(); BuildWindows.Gerar();
+Arquivos meus em tools/web: WebTexturasGpu.cs, WebStreamingMip.cs, WebGlbNaoLegivelCenas.cs (novos), WebImagensGltf.cs, WebMalhasLegiveis.cs (os grupos CidadeCompartilhado/SetoresCompartilhados não contam mais como "carregado em runtime"), e no WebOtimizar.cs: Texturas() não desliga mais o streaming (só UI), GlbCompr liga streaming nas cópias do cenário, e as 2 linhas acima.
+Novos arquivos gerados na cópia: Assets/WebGerado/TexGltf (png únicos), MatGltf, PrefGltf, MalhaGlb (.asset sem Read/Write). Todos .png/.mat/.asset -> o seu Registrar os deixa explícitos.
+Pode lançar a build conjunta (sincronizar.py + copiar tools/web/Web*.cs + lancar_Windows.ps1). Eu meço depois com o amostrador e tiro as fotos do -conferir.

@@ -1,0 +1,9 @@
+t02 — rodada15_montar (16/11). Proibido aos agentes: o coordenador roda.
+1) Editor FORA do Play, trava do Unity (fila):  bash agentes_12-11/t02_manobras_bike1/rodada15_montar/aplicar.sh
+   Pedalar.cs + AjustesBike.cs + PoseCalculadaGenies.cs (patch15.py, trechos únicos, desfaz sozinho em error CS). Pose aprovada NÃO muda.
+   Compilado fora do Unity (csc do 6000.3.25f1 sobre o Assembly-CSharp atual): 0 erros (compilar_teste.rsp; arquivos prontos em teste/).
+2) Play NOVO com a cidade:  bash agentes_12-11/t02_manobras_bike1/rodada15_montar/prova.sh
+   (ue/rs/t02_prova_montar15.cs só compila com a rodada15 aplicada: usa Pedalar.CorrecaoMaoMm.)
+CRITÉRIO = o da rodada14: sola ≥ −1 mm; pé de apoio ≤ 8 mm (fora de q26–q32, onde a pose aprovada não tem pé no chão); nada dentro > 1 mm;
+mão×manopla ≤ 8 mm (peso 1); Δjunta ≤ 20°/quadro; joelho ≤ 140°, cotovelo ≤ 145°.
+Previsto (simulacao15.txt): montar 0,87 s (0,12 entrada + 0,75 clipe; era 0,30 com a entrada por cima), Δjunta ≤ 18,0°/quadro, joelho máx 129°.

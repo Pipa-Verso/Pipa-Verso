@@ -1,0 +1,24 @@
+t25 rodada2 — ORDEM (comandos a partir de D:/Pipa Verse/Pipa-Verse/tools)
+
+A) PROVA "antes" (Play JÁ aberto, cidade carregada; não entra/sai do Play) — identifica os prédios da foto e mede de novo
+   bash agentes_12-11/t25_predios/rodada2/prova.sh antes
+   (faz: bash rs.sh db_modo_livre.cs 50 ; bash rs.sh fechar_dialogo.cs 50 → ABORTA se "aberto=True";
+    sed ARG antes → bash rs.sh t25_prova2_r.cs 60 ; espera até 300 s pela linha FIM ; cat fotos/prova2_antes.txt)
+   Conferir: as 20 fotos fotos/prova2_antes_*.png mostram a AVENIDA (não o Digo/diálogo); cada linha do txt lista
+   os prédios na tela [lado E/D, % da tela, distância]. Jogador termina em chão seco (372; 300).
+
+B) APLICAR v2 (fora do Play, trava do Unity; o .cs abre a ReeloCity em aditivo; ~2–4 min)
+   bash agentes_12-11/t25_predios/rodada2/aplicar.sh
+   v1 (caixa única) RECUSADA às 23:53 pela própria simulação (sacadas/reentrâncias: 176/1076/1586/1586). v2 = UMA PLACA ESCURA ATRÁS DE
+   CADA VÃO, medida por raio célula a célula. Simulação fora do Unity no .glb (rodada2/sim93.py → sim93_final.txt, imagens sim93_*.png):
+   104 retângulos = 208 triângulos; 18+18+30+38 vãos fechados; "placa na frente de parede" 0 nas 8 conferências (4 lados × grade normal e
+   deslocada 0,125 m); "vão/avesso visível" cai para o número dos que passam fora do contorno do prédio (céu em volta do telhado/laterais,
+   azul nas imagens) — dentro dos vãos fechados sobra 0.
+   O aplicar.sh só grava se o simular do Unity der: placas > 0, "placa na frente de parede: 0" em 8/8 linhas, "ainda abertas 0" em 4/4 e
+   "OK: 0 placas na frente de parede"; copia a cena para t25_predios/antes/; confere 0 blocos !u!115 e ProjectSettings.
+   Desfazer: sed "s#@ARG@#desfazer#" ue/rs/t25_fundo93.cs > ue/rs/t25_fundo93_r.cs; bash rs.sh t25_fundo93_r.cs 280
+
+C) PROVA "depois" — num Play NOVO (a caixa é objeto de cena; só aparece em Play iniciado depois do B)
+   bash agentes_12-11/t25_predios/rodada2/prova.sh depois
+   Critério: fotos/raio/depois2_Predio_93_*_de*.png sem azul (atravessa) abaixo da cornija; fotos prova2_depois_* com as janelas
+   do 93 escuras (fundo de cômodo), não céu/rua do outro lado.

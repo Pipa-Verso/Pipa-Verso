@@ -1,0 +1,231 @@
+﻿using UnityEngine;
+
+namespace PipaVerse.Avatares
+{
+    /// <summary>
+    /// Pés dos moradores colados no chão (05/10/2026, Eduardo: "flutuando nunca").
+    ///
+    /// Depois de todas as poses do quadro (cópia do motor, caminhada do Blender, IK de
+    /// objetos), mede a sola de cada pé do avatar visível — dedos e tornozelo menos a
+    /// espessura medida no carregamento — e o chão embaixo de cada um (raio na
+    /// MascaraCenario). O pé mais baixo é o de apoio: o quadril sobe ou desce para essa
+    /// sola ficar exatamente no chão. A pose é reescrita a cada quadro, então o ajuste
+    /// não acumula; ele só é suavizado para não dar trancos em degraus.
+    /// </summary>
+    [DefaultExecutionOrder(10050)] // depois de EspelhoHumanoide (10000), AndarGenies (10001) e IKs
+    public class PesNoChaoNpc : MonoBehaviour
+    {
+        Animator anim;
+        Transform quadril, peE, peD, dedoE, dedoD;
+        Transform quadrilMotor;   // quadril do modelo Meshy invisível (onde o morador está de fato)
+        float solaDedo = -1f, solaPe = -1f;   // altura do osso acima da sola, com o pé apoiado
+        float ajuste;
+        bool primeiro = true;
+
+        /// <summary>Liga ao Animator humanoide visível (avatar Genies ou modelo do morador).</summary>
+        public void Usar(Animator a)
+        {
+            anim = a;
+            quadrilDeixado = null;
+            quadril = peE = peD = dedoE = dedoD = null;
+            solaDedo = solaPe = -1f;
+            primeiro = true;
+            usadoEm = Time.time;
+            if (anim == null || !anim.isHuman) { anim = null; return; }
+            quadril = anim.GetBoneTransform(HumanBodyBones.Hips);
+            peE = anim.GetBoneTransform(HumanBodyBones.LeftFoot);
+            peD = anim.GetBoneTransform(HumanBodyBones.RightFoot);
+            dedoE = anim.GetBoneTransform(HumanBodyBones.LeftToes);
+            dedoD = anim.GetBoneTransform(HumanBodyBones.RightToes);
+            quadrilMotor = null;
+            var p = GetComponent<Personagem>();
+            if (p != null && p.Animator != null && p.Animator.transform != anim.transform)
+                foreach (var t in p.Animator.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "Hips") { quadrilMotor = t; break; }
+        }
+
+        /// <summary>Espessura da sola pela anatomia (07/10/2026): pela malha (caixa ou vértices) as do Genies têm pontos bem abaixo
+        /// da sola visível e a "sola" saía com 22 cm sob o tornozelo -> morador flutuando 14–20 cm. Agora: tornozelo a 11 % e
+        /// dedos a 3,5 % do comprimento da perna (quadril→tornozelo) medido no próprio avatar, em pé.</summary>
+        bool Calibrar()
+        {
+            if (peE == null || peD == null || quadril == null) return false;
+            float perna;
+            // 08/10/2026: quem anda o tempo todo nunca ficava "em pé com os pés nivelados" e não calibrava (moradores 5–12 cm no
+            // ar). Agora a perna vem do comprimento dos ossos (coxa + canela + quadril→coxa), igual em qualquer pose.
+            var coxa = anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg); var joelho = anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+            if (coxa != null && joelho != null)
+                perna = Vector3.Distance(coxa.position, joelho.position) + Vector3.Distance(joelho.position, peE.position) + Mathf.Abs(quadril.position.y - coxa.position.y);
+            else
+            {
+                if (Mathf.Abs(peE.position.y - peD.position.y) > 0.04f) return false;          // em pé, não no meio do passo
+                perna = quadril.position.y - Mathf.Min(peE.position.y, peD.position.y);
+            }
+            if (perna < 0.3f || perna > 1.3f) return false;
+            solaPe = 0.11f * perna;
+            if (dedoE != null && dedoD != null) solaDedo = 0.035f * perna;
+            return true;
+        }
+
+        // 31/10/2026 (60 fps: eram 196 raios por quadro, 0,7 ms): o chão do cenário é fixo, então a altura do chão embaixo de cada
+        // pé fica guardada e o raio só é refeito quando o pé anda mais de 1 cm (para o lado ou para cima — elevador, rampa) ou a
+        // cada 30 quadros. Erro máximo de poucos milímetros, dentro da LEI do contato (≤ 8 mm).
+        const float Tolerancia = 0.01f; const int IdadeMax = 30;
+        readonly Vector3[] raioDe = new Vector3[4]; readonly float[] chaoY = new float[4]; readonly int[] raioQuadro = { -999, -999, -999, -999 };
+
+        float Folga(Transform osso, float sola, int i)
+        {
+            if (osso == null || sola < 0f) return float.MaxValue;
+            var p = osso.position;
+            int q = Time.frameCount;
+            if (q - raioQuadro[i] > IdadeMax || Mathf.Abs(p.x - raioDe[i].x) > Tolerancia || Mathf.Abs(p.z - raioDe[i].z) > Tolerancia || Mathf.Abs(p.y - raioDe[i].y) > Tolerancia)
+            {
+                raioDe[i] = p; raioQuadro[i] = q;
+                chaoY[i] = ChaoSemMovel(p);
+            }
+            if (float.IsNaN(chaoY[i])) return float.MaxValue;
+            return (p.y - sola) - chaoY[i];   // >0 sola acima do chão, <0 enterrada
+        }
+
+        /// <summary>
+        /// 12/11/2026 (t16, Eduardo: "os cara em pé em cima do banco"): o raio do pé pegava o assento do banco (e mesa, lixeira) como
+        /// chão — medido no Play: 4 de 4 sentados com o corpo 0,41–0,81 m acima, em cima do banco. Móvel mais de
+        /// <see cref="MOVEL_ACIMA"/> m acima da base do morador (o motor está no chão de verdade) não é chão: o raio segue por baixo dele.
+        /// </summary>
+        float ChaoSemMovel(Vector3 p)
+        {
+            var de = p + Vector3.up * 1.2f; float falta = 61.2f;
+            for (int k = 0; k < 4; k++)
+            {
+                if (!Physics.Raycast(de, Vector3.down, out var h, falta, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) return float.NaN;
+                if (h.point.y - transform.position.y <= MOVEL_ACIMA || !Movel(h.collider)) return h.point.y;
+                falta -= h.distance + 0.01f; de = h.point + Vector3.down * 0.01f;
+            }
+            return float.NaN;
+        }
+
+        /// <summary>m acima da base do morador a partir dos quais um móvel (banco, mesa, lixeira) deixa de valer como chão.</summary>
+        public static float MOVEL_ACIMA = 0.2f;
+        static readonly System.Collections.Generic.Dictionary<int, bool> moveis = new System.Collections.Generic.Dictionary<int, bool>();
+
+        /// <summary>O colisor é de banco/mesa/lixeira (nome dele ou de até 2 pais), guardado por colisor.</summary>
+        static bool Movel(Collider c)
+        {
+            int id = c.GetInstanceID();
+            if (moveis.TryGetValue(id, out var m)) return m;
+            var t = c.transform;
+            for (int i = 0; i < 3 && t != null && !m; i++, t = t.parent)
+            {
+                var n = t.name.ToLowerInvariant();
+                m = n.StartsWith("banco") || n.Contains("_banco") || n.Contains("bench") || n.Contains("mesa") || n.Contains("lixeira");
+            }
+            moveis[id] = m;
+            return m;
+        }
+
+        float proximaBusca;
+
+        void LateUpdate()
+        {
+            if (anim == null || quadril == null)
+            {
+                // o avatar Genies pode ser remontado (LOD, roupa): pega o visível de novo
+                if (Time.time < proximaBusca) return;
+                proximaBusca = Time.time + 1f;
+                var av = GetComponent<AvatarJogador>();
+                if (av != null && av.AnimatorVisivel != null) Usar(av.AnimatorVisivel);
+                return;
+            }
+            if (!anim.gameObject.activeInHierarchy) return;
+            // 12/11/2026 (build b7, Praça do Vento: pai e mãe do piquenique 2 a 15–62 m de altura): tudo aqui SOMA no quadril (ajuste
+            // dos pés + elevação da cadeira) e conta que o Animator refez a pose no quadro. Fora da tela (culling do Animator; no
+            // editor a janela Scene sempre "vê" e escondia o defeito) a pose não é refeita e a soma acumulava a cada quadro. Se o
+            // quadril está exatamente como foi deixado no quadro anterior, o Animator não escreveu: não mexe.
+            if (quadrilDeixado.HasValue && quadril.localPosition == quadrilDeixado.Value && quadril.localRotation == rotDeixada) return;
+            var antes = quadril.localPosition;
+            Ajustar();
+            // só vale como marca se este quadro mexeu (sem mexer, um clipe parado escreve o mesmo valor e pareceria "não animou")
+            if (quadril.localPosition != antes) { quadrilDeixado = quadril.localPosition; rotDeixada = quadril.localRotation; }
+            else quadrilDeixado = null;
+        }
+
+        Vector3? quadrilDeixado; Quaternion rotDeixada;
+
+        void Ajustar()
+        {
+            // o avatar visível tem de estar onde o morador está: no plano, o quadril dele
+            // segue o do motor (05/10: avatares iam parar fora do mapa, a quilômetros)
+            if (quadrilMotor != null)
+            {
+                // em 3D: o quadril do motor está no chão de verdade (CharacterController);
+                // a altura fina vem logo abaixo, pela sola (pernas Genies ≠ pernas do motor)
+                var d = quadrilMotor.position - quadril.position;
+                if (d.sqrMagnitude > 1e-6f) quadril.position += d;
+            }
+            ElevacaoAplicada = 0f;
+            // 11/11/2026 (item 4, menino sentado dentro da cadeira, voltou): avatar montado JÁ sentado (1ª montagem ou remontagem da
+            // desmontagem por distância de 06/11) nunca teve o ajuste dos pés (primeiro = true) e o quadril ficava na altura do quadril
+            // do motor antigo — corpo sem base, e a elevação medida/guardada da cadeira não batia. Agora, no 1º quadro com pés
+            // calibrados, os pés vão ao chão (pose sentada no chão) durante ASSENTAR_S s — a pose do avatar recém-montado ainda está
+            // misturando (medido: ajuste +4,1 cm no 1º quadro x −5,1 cm na pose sentada) — e esse ajuste é que fica congelado; a
+            // elevação vem por cima.
+            if (suspenso && !primeiro && Time.time - usadoEm > ASSENTAR_S)
+            {
+                // 03/11/2026: sentado na cadeira os pés ficam pendurados: o ajuste fica congelado (o pé não puxa o quadril para o chão)
+                if (!primeiro) quadril.position += Vector3.up * ajuste;
+                congelado = ajuste; soltando = SOLTAR_S;
+                Elevar();
+                return;
+            }
+            if (solaPe < 0f && !Calibrar()) { Elevar(); return; }
+            float f = Mathf.Min(Folga(peE, solaPe, 0), Folga(peD, solaPe, 1), Folga(dedoE, solaDedo, 2), Folga(dedoD, solaDedo, 3));
+            if (f == float.MaxValue) { Elevar(); return; }
+            float alvo = -f;
+            // exato a cada quadro: a pose é refeita todo quadro, e qualquer suavização deixava
+            // o pé fora do chão enquanto o morador anda (05/10: até 2 m de diferença entre quadros)
+            ajuste = alvo;
+            // 03/11/2026: ao soltar (levantar da cadeira) o ajuste congelado vai ao do chão em SOLTAR_S s, sem tranco
+            if (soltando > 0f && !primeiro)
+            {
+                soltando = Mathf.Max(0f, soltando - Time.deltaTime);
+                ajuste = Mathf.Lerp(alvo, congelado, SOLTAR_S > 0f ? soltando / SOLTAR_S : 0f);
+            }
+            else soltando = 0f;
+            primeiro = false;
+            quadril.position += Vector3.up * ajuste;
+            Residuo = f + ajuste;
+            if (suspenso) { congelado = ajuste; soltando = SOLTAR_S; }   // 11/11/2026: sentado já na montagem — congela daqui
+            Elevar();
+        }
+
+        /// <summary>03/11/2026: sobe o corpo inteiro (raiz da pose = quadril) <see cref="elevacao"/> m, depois do ajuste dos pés.</summary>
+        void Elevar()
+        {
+            if (Mathf.Abs(elevacao) < 1e-5f) return;
+            quadril.position += Vector3.up * elevacao;
+            ElevacaoAplicada = elevacao;
+        }
+
+        /// <summary>
+        /// 03/11/2026 (morador sentado na cadeira de adulto): true = pés soltos do chão, o ajuste do quadril fica congelado no último
+        /// valor (os pés ficam pendurados). Quem liga/desliga é o Morador; ao desligar, o ajuste volta ao do chão em SOLTAR_S s.
+        /// </summary>
+        [System.NonSerialized] public bool suspenso;
+        /// <summary>03/11/2026: elevação (m) do corpo somada depois dos pés (bumbum no assento). O Morador já manda misturada.</summary>
+        [System.NonSerialized] public float elevacao;
+        /// <summary>s para o ajuste congelado voltar ao ajuste com os pés no chão.</summary>
+        public static float SOLTAR_S = 0.3f;
+        float congelado, soltando;
+        /// <summary>11/11/2026: s depois do <see cref="Usar"/> em que o sentado ainda segue o chão antes de congelar o ajuste.</summary>
+        public static float ASSENTAR_S = 1.0f;
+        float usadoEm;
+        /// <summary>11/11/2026: a altura do corpo já está assentada (pés calibrados e passado ASSENTAR_S do Usar): a cadeira pode ser medida.</summary>
+        public bool Assentado => anim != null && !primeiro && Time.time - usadoEm > ASSENTAR_S;
+
+        /// <summary>Elevação (m) de fato aplicada no último LateUpdate (a medida da cadeira desconta).</summary>
+        public float ElevacaoAplicada { get; private set; }
+        /// <summary>Sola mais baixa menos o chão depois do ajuste (m): para conferência.</summary>
+        public float Residuo { get; private set; } = float.NaN;
+        public float Ajuste => ajuste;
+    }
+}

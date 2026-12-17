@@ -1,0 +1,10 @@
+# t01_rampa — rodada 2 (12/11) — veredito da fase B: PROVA INVÁLIDA
+Pré-condição: Play aberto com a cidade carregada (não entrar/sair do Play). A rodada2/prova.sh já faz tudo, nesta ordem:
+  (a partir de tools/)
+  1) bash rs.sh db_modo_livre.cs 50
+  2) bash rs.sh fechar_dialogo.cs 50          -> tem que voltar "aberto=False" ou "sem diálogo"; se "aberto=True", PARE
+  3) bash rs.sh t01_prova2.cs 60 ; espera 80 s ; cat agentes_12-11/t01_rampa/prova2.txt (linha FIM)
+CRITÉRIO: nos 6 quarters, ANTES "ATRAVESSA" e DEPOIS "BATEU NA LATERAL"; arestas abertas DEPOIS ≤ 2 no LOD0 (lasca do chanfro
+escondida no piso) e 0 no LOD1/LOD2; "câmera na foto anterior" ≤ 0,05 m; fotos t01_rampa/fotos/t01_r2_*.png mostrando a lateral fechada.
+Não precisa de aplicar.sh (correção já aplicada: as 3 pistas usam SM_Concreto_PISTA_SkateReelo_lateral).
+(Tudo isto = bash agentes_12-11/t01_rampa/rodada2/prova.sh)

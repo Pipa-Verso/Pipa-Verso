@@ -1,0 +1,11 @@
+t14 rodada5 — ORDEM (a partir de D:/Pipa Verse/Pipa-Verse/tools). Só prova (nada a apagar ainda: culpado NÃO provado).
+1) Play JÁ aberto com a cidade:  bash agentes_12-11/t14_sombra_V/rodada5/prova.sh   (~1,5 min; cat t14_sombra_V/prova5.txt, linha FIM)
+   - igual à prova3/rodada4, mas o cartão "Clique para jogar" fica escondido (na Fase E ele tapou a base do poste nas 12 fotos);
+   - novo bloco "sombra das pipas no ar": para cada renderer com sombra sob raiz "Pipa" (LOD0: Linha=cabresto, Varetas, VelaRef, Cauda)
+     projeta no chão pela luz do sol antigo 17h30 e do atual e diz o Poste_praca mais perto ("CANDIDATO" = ≤ 15 m);
+   - se houver candidato, a 1ª foto é t14_v5_PIPA_sol_{antigo,atual}.png mirando a sombra dessa pipa.
+2) Ler: fotos t14_v5_P*_sol_antigo/_sol_atual LUGAR_OK, agora com a base do poste visível.
+   - V na foto e a sombra é de uma peça de PIPA (t14_v5_PIPA mostra o V) → NÃO é t14_apagar (pipa nasce em tempo de jogo):
+     a correção é no código da pipa (sombra do cabresto/varetas), tópico pipa (11/13/29) com o coordenador.
+   - V na foto e o culpado é objeto de cena da lista OUTROS → sed "s#@ARG@#<caminho;...>#" ue/rs/t14_apagar.cs > ue/rs/t14_apagar_x.cs && bash rs.sh t14_apagar_x.cs 120 (FORA do Play, trava).
+   - Sem V em nenhuma foto LUGAR_OK com a base visível (sol antigo e atual) = prova de que não existe mais (o sol de hoje é o do t32, 50°).

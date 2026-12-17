@@ -1,0 +1,47 @@
+#!/bin/bash
+# t17 rodada7 — troca o FBX do andar do jogador pelo REEXPORTADO com a pose padrão = repouso (exportar_andar_repouso.py) e reimporta
+# o andar_jogador.anim. O movimento é o MESMO aprovado (conferido no Blender reimportando os 2 FBX); muda só a referência do avatar Humanoid
+# que o Unity monta do FBX (antes era a pose do quadro 0, meio do passo → pernas esq./dir. deslocadas no jogador → pé escorregando).
+# Só o coordenador roda, COM a trava do Unity. Uso: bash aplicar.sh      Desfazer: bash aplicar.sh desfazer
+# Não mexe em .cs (o Jogador.cs da rodada 6 já toca "andar_jogador" a speed/2,6).
+set -u
+cd "D:/Pipa Verse/Pipa-Verse/tools" || exit 1
+D=agentes_12-11/t17_andar/rodada7_andar
+A=../PipaVerse-Unity63/Assets/PipaVerse
+FBX=$A/Animacoes/Genies/genies_andar_jogador.fbx
+ANIM=$A/Resources/AnimacoesJogadorGenies/andar_jogador.anim
+L="$LOCALAPPDATA/Unity/Editor/Editor.log"
+r=$(bash rs.sh so_play.cs 50); echo "$r" | grep -o 'play=[A-Za-z]* compilando=[A-Za-z]*'
+[[ "$r" == *"play=False compilando=False"* ]] || { echo "NAO: editor em Play/compilando — nada feito"; exit 1; }
+esperar() { for i in $(seq 1 45); do s=$(bash rs.sh so_play.cs 50 | grep -o 'compilando=[A-Za-z]*'); [[ "$s" == "compilando=False" ]] && [ $i -gt 1 ] && return 0; sleep 4; done; return 1; }
+compilar() {
+  n0=$(wc -l < "$L"); bash rs.sh estado.cs 120 | grep -o 'play=[A-Za-z]* compilando=[A-Za-z]*'; esperar || echo "AVISO: compilação demorou"
+  ERR=$(tail -n +$n0 "$L" | grep "error CS" | sort -u); echo "erros CS: $(echo -n "$ERR" | grep -c 'error CS')"; [ -z "$ERR" ] || { echo "$ERR" | head -10; return 1; }
+}
+voltar() {   # devolve FBX/.anim de antes e reimporta
+  cp "$D/antes/genies_andar_jogador.fbx" "$FBX"; cp "$D/antes/genies_andar_jogador.fbx.meta" "$FBX.meta"
+  cp "$D/antes/andar_jogador.anim" "$ANIM"; cp "$D/antes/andar_jogador.anim.meta" "$ANIM.meta"
+  bash rs.sh estado.cs 120 >/dev/null 2>&1; compilar
+}
+if [ "${1:-}" = "desfazer" ]; then
+  [ -f "$D/antes/andar_jogador.anim" ] || { echo "sem cópia em $D/antes"; exit 1; }
+  voltar; echo "DESFEITO (volta o andar_jogador da rodada 6)"; exit 0
+fi
+[ -f "$D/export/genies_andar_jogador.fbx" ] || { echo "falta $D/export/genies_andar_jogador.fbx (rodar exportar_andar_repouso.py no Blender)"; exit 1; }
+PYTHONIOENCODING=utf-8 python -I "$D/verificar_fbx.py" "$D/export/genies_andar_jogador.fbx" agentes_12-11/t17_andar/rodada6_andar/export/genies_andar_jogador.fbx | tee "$D/verificar_fbx.txt"
+grep -q "PERNAS_SIMETRICAS=OK" "$D/verificar_fbx.txt" || { echo "FBX novo sem a pose padrão simétrica — nada feito"; exit 2; }
+# (curvas: o FBX guarda ângulos de Euler — com outra pose padrão o mesmo giro sai com outro trio; a igualdade do movimento foi
+#  conferida no Blender reimportando os 2 FBX: ossos do corpo idênticos ao aprovado, mesmo desvio de importação nos 2 — ver relatório)
+# cópia do antes (só na 1ª vez)
+mkdir -p "$D/antes"
+[ -f "$D/antes/andar_jogador.anim" ] || { cp "$FBX" "$FBX.meta" "$ANIM" "$ANIM.meta" "$D/antes/"; }
+cp "$D/export/genies_andar_jogador.fbx" "$FBX"; cmp -s "$D/export/genies_andar_jogador.fbx" "$FBX" && echo "ok FBX copiado" || { echo "FALHOU cópia"; voltar; exit 3; }
+cp agentes_12-11/t17_andar/rodada6_andar/t17_andar_importar.cs ue/rs/t17_andar_importar.cs
+rm -f agentes_12-11/t17_andar/rodada6_andar/unity_importar.txt
+bash rs.sh t17_andar_importar.cs 300; cat agentes_12-11/t17_andar/rodada6_andar/unity_importar.txt 2>/dev/null; echo
+grep -q "IMPORTADO.*humanMotion=True.*loop=True" agentes_12-11/t17_andar/rodada6_andar/unity_importar.txt 2>/dev/null || { echo "importação falhou — desfazendo"; voltar; exit 4; }
+PYTHONIOENCODING=utf-8 python "$D/simetria.py" "$ANIM" 0.08 > "$D/simetria_depois.txt"; cat "$D/simetria_depois.txt"
+grep -q "SIMETRIA_ANIM=OK" "$D/simetria_depois.txt" || { echo "pernas ainda assimétricas no .anim — desfazendo"; voltar; exit 5; }
+compilar || { echo "erro CS — desfazendo"; voltar; exit 6; }
+git -C .. status --short PipaVerse-Unity63/ProjectSettings
+echo "APLICADO: andar_jogador.anim reimportado do FBX com pose padrão = repouso (pernas simétricas). Prova: bash $D/prova.sh (Play da cidade)."

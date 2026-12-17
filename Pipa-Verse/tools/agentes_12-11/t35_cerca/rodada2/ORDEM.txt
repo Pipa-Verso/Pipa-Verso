@@ -1,0 +1,10 @@
+# t35_cerca — rodada 2 (12/11) — veredito da fase B: PROVA INVÁLIDA (fotos) — números ainda com 116 pontos sem apoio
+Pré-condição: Play aberto com a cidade carregada (não entrar/sair do Play). A rodada2/prova.sh já faz tudo, nesta ordem:
+  (a partir de tools/)
+  1) bash rs.sh db_modo_livre.cs 50
+  2) bash rs.sh fechar_dialogo.cs 50          -> tem que voltar "aberto=False" ou "sem diálogo"; se "aberto=True", PARE
+  3) bash rs.sh t35_prova2.cs 60 ; espera 60 s ; cat agentes_12-11/t35_cerca/prova2.txt (linha FIM)
+CRITÉRIO: DEPOIS "VÃO DE VERDADE 0" (o resto "só quina" é a balaustrada passando 1–5 cm da borda do muro, invisível); raios x−85/−75,7/−65
+batem em Laje_Principal_Base; jogador em pé na laje (pés ≈ 15,27); 4 fotos r2_play_*.png sem "FORA DO QUADRO".
+Se der VÃO DE VERDADE > 0: a linha "trechos de 1 m com vão de verdade" diz onde; me chamar com ela. Sem aplicar.sh.
+(Tudo isto = bash agentes_12-11/t35_cerca/rodada2/prova.sh)

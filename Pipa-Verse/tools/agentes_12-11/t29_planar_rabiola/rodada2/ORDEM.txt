@@ -1,0 +1,11 @@
+# PREPARO (uma vez, antes das provas deste grupo; Play já aberto com a cidade): na Fase B o diálogo do Digo ("Esse é o Marreco")
+# ficou aberto o tempo todo e a câmera presa nele; o jogador ficou no lago depois do t04. Fechar e pôr em modo livre:
+cd "D:/Pipa Verse/Pipa-Verse/tools"
+bash rs.sh db_modo_livre.cs 50          # fecha o diálogo, tira a missão/Prólogo, Missao em Livre (SemGravar=true)
+bash rs.sh fechar_dialogo.cs 50         # deve responder "aberto=False" ou "sem diálogo"
+# (a própria prova2 também fecha o diálogo e aborta se continuar aberto)
+bash rs.sh t29_prova2.cs 60             # ~45 s (praça seca 385,8;65,3, 11 h, sobe 28 m, planador começa sozinho)
+# esperar 50 s e ler até "FIM":
+cat agentes_12-11/t29_planar_rabiola/fotos/prova2_log.txt
+# fotos: agentes_12-11/t29_planar_rabiola/fotos/prova2_depois_{1_pegando,2_planando,3_planando}_sem_rabiola.png e prova2_depois_4_pipa_normal_com_rabiola.png
+# Esperado: "PLANAR: ... máximo de rabiolas ... = 0 → OK" e "PIPA NORMAL: ... OK (rabiola de volta)" (ou pipa-modelo com CaudaFisica).

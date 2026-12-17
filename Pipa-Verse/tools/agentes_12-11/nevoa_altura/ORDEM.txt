@@ -1,0 +1,14 @@
+nevoa_altura (13/11; Eduardo: "pode fazer esse negocio da nevoa sim") — na Baixa/mínimo, de telhado alto só se via névoa.
+Muda 2 .cs por edição pontual: Scripts/Mundo/Horizonte.cs (corte e névoa sobem com a altura da câmera, só na Baixa, idêntico até 25 m)
+e Scripts/Mundo/StreamingSetores.cs (1 linha: o anel médio sobe junto — sem isso o corte maior mostraria chão sem prédios).
+
+1) FASE A (fora do Play, com a trava do Unity pega; ≤ 3 min): a partir de tools/
+     bash agentes_12-11/nevoa_altura/aplicar.sh
+   Tem que terminar com "erros CS: 0" e "APLICADO ...". Se o erro for destes arquivos ele desfaz sozinho (antes/*_no_aplicar.cs).
+   Se disser "trecho ... achado 0x no disco": alguém mexeu nas mesmas linhas — chamar o nevoa_altura (nada foi gravado).
+2) FASE B (no Play único, cidade carregada; ~60 s): a partir de tools/
+     bash agentes_12-11/nevoa_altura/prova.sh
+   Conferir no resumo: [rua_antes] e [rua_depois] com o MESMO farClip (115) e a MESMA névoa (…–108 m); [topo_depois] farClip ~156,
+   névoa até ~147, "VISTA OK"; [topo_antes] farClip 115 e "SÓ NÉVOA". Fotos fotos/nevoa_topo_antes.png (só névoa) × nevoa_topo_depois.png
+   (cidade de cima), nevoa_rua_antes.png = nevoa_rua_depois.png. Termina com o jogador na rua ao lado do T3_Recepcao (chão seco).
+Desfazer à mão (fora do Play): cp antes/Horizonte_no_aplicar.cs e antes/StreamingSetores_no_aplicar.cs de volta para Scripts/Mundo/.

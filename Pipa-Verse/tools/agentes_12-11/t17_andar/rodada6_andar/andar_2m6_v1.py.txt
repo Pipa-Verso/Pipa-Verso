@@ -1,0 +1,334 @@
+# t17 rodada6 (13/11/2026) — GERADOR do andar NOVO do jogador a 2,6 m/s (Eduardo: "Sim, pode fazer o andar").
+# Ciclo calculado (sem Mixamo, sem captura): pés pelo contato no chão (calcanhar → pé chapado → rola na bola do pé com os dedos
+# chapados → sai), pernas por IK de 2 ossos com o joelho no plano da perna (sem torção), pelve/tronco/braços/cabeça por curvas
+# periódicas suaves (laço perfeito: quadro N = quadro 0). Pesquisa: design/research/biomecanica_andar_rapido.md.
+# O ciclo é NO LUGAR (o jogo desloca o jogador); para a prévia, o "Esteira" (pai do Genies) anda 2,6 m/s.
+# Sola: o jogador usa o tênis Tenis_T2_M (sola 21 mm abaixo do pé descalço) → o corpo inteiro sobe para a MALHA do tênis encostar
+# em z = 0 (0–1 mm) no apoio.
+# Uso (MCP, no genies_andar_2m6_APROVAR_2026-11-13.blend): exec(open(ESTE, encoding="utf-8").read()); result = gerar()
+import bpy, math
+from mathutils import Vector, Matrix, Quaternion
+
+PAR = dict(
+    V=2.6,            # m/s
+    FPS=60, N=36,     # 36 quadros a 60 fps = 0,6 s por passada → 3,33 passos/s (200/min), passo 0,78 m — a perna do avatar
+                      # (quadril–tornozelo 0,668 m) não alcança passo maior sem dobrar demais o joelho (explorar(), relatório)
+    BETA=0.53,        # apoio = 53 % da passada (duplo apoio 3 % em cada troca: andar bem acelerado, ainda sem voo)
+    FF=0.075,         # pé chapado (fim do rolamento do calcanhar)
+    HO=0.33,          # calcanhar começa a subir
+    TH_HS=20.0,       # ponta do pé para cima no contato do calcanhar (graus)
+    TH_TO=38.0,       # calcanhar para cima na saída (dedos chapados: dobra dos dedos = isto, ≤ 40)
+    U_MID=0.30,       # fase em que o tornozelo de apoio passa embaixo do quadril
+    U_OFF=-0.10,       # deslocamento do pé (m, para a frente) em relação a isso
+    LARG=0.050,       # meia largura do passo (centro do pé à linha do meio, m)
+    YAW_PE=6.0,       # ponta do pé para fora (graus)
+    LIFT=0.075,       # quanto a bola do pé sobe no balanço (m, curva assimétrica, pico no começo do balanço)
+    LIFT_TH=10.0,     # ponta do pé um pouco mais para cima no meio do balanço (graus)
+    PEL_Z=0.035,      # sobe/desce do quadril (± m; 2 por passada, alto no meio do apoio)
+    PEL_LAT=0.016,    # balanço lateral do quadril para o pé de apoio (± m)
+    PEL_YAW=12.0,      # giro da pelve (±, quadril da perna da frente à frente)
+    PEL_ROLL=4.5,     # queda da pelve do lado do balanço (±)
+    PEL_TILT=10.0,     # anteversão fixa (graus, frente para baixo)
+    KNEE_MIN=4.0,     # joelho de apoio nunca mais reto que isto (graus) — define a altura do quadril
+    TR_LEAN=4.5,      # tronco inclinado à frente no mundo (graus)
+    TR_YAW=0.55,      # tronco gira ao contrário da pelve (fração do giro da pelve, no mundo)
+    OMB=30.0, OMB0=6.0, OMB_LAG=0.03,   # braço: ±30° em volta de +6° (à frente), atraso de fase
+    COT=48.0, COT_A=16.0,               # cotovelo 48 ± 16° (mais dobrado com o braço à frente)
+    ABD=11.0,                           # braço afastado do tronco (graus)
+    NOD=1.5,                            # cabeça acompanha um pouco o passo (±)
+)
+
+G = bpy.data.objects["Genies"]; sc = bpy.context.scene
+UP = Vector((0, 0, 1)); FWD = Vector((0, -1, 0)); RIGHT = Vector((-1, 0, 0))   # Genies olha para −Y; o lado esquerdo dele é +X
+ACAO = "andar_2m6"
+
+def upd(): bpy.context.view_layer.update()
+def Wm(b): return G.matrix_world @ G.pose.bones[b].matrix
+def Pw(b): return Wm(b).translation.copy()
+def R0(b): return (G.matrix_world @ G.data.bones[b].matrix_local)
+def H0(b): return R0(b).translation.copy()
+def setW(b, M): G.pose.bones[b].matrix = G.matrix_world.inverted() @ M; upd()
+def rot(eixo, graus): return Matrix.Rotation(math.radians(graus), 4, eixo)
+def rot3(eixo, graus): return Matrix.Rotation(math.radians(graus), 3, eixo)
+def about(p, M3):   # rotação 4x4 em volta do ponto p
+    return Matrix.Translation(p) @ M3.to_4x4() @ Matrix.Translation(-p)
+def setRot(b, R3, cabeca=None):
+    """osso b com rotação no mundo = R3 · (rotação de repouso), cabeça onde está (ou em `cabeca`)."""
+    M0 = R0(b); h = cabeca if cabeca is not None else Pw(b)
+    M = Matrix.Translation(h) @ (R3 @ M0.to_3x3()).to_4x4(); setW(b, M)
+def base(d, ref):
+    d = d.normalized(); r = (ref - d * ref.dot(d)).normalized(); return Matrix((d, r, d.cross(r))).transposed()
+def suave(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
+def herm(p0, p1, m0, m1, s, d):
+    s2, s3 = s * s, s * s * s
+    return (2 * s3 - 3 * s2 + 1) * p0 + (s3 - 2 * s2 + s) * d * m0 + (-2 * s3 + 3 * s2) * p1 + (s3 - s2) * d * m1
+
+# ---------------- geometria de repouso (o Genies na origem, sem ação)
+def repouso():
+    G.animation_data_create(); G.animation_data.action = None
+    for pb in G.pose.bones: pb.matrix_basis.identity()
+    upd()
+    T = bpy.data.objects["Tenis_T2_M_unity"]; grp = {g.index: g.name for g in T.vertex_groups}
+    dg = bpy.context.evaluated_depsgraph_get(); me = T.evaluated_get(dg).to_mesh(); M = T.matrix_world
+    pts = {"Left": [], "Right": []}
+    for v, v2 in zip(T.data.vertices, me.vertices):
+        if not v.groups: continue
+        n = grp[max(v.groups, key=lambda x: x.weight).group]
+        for l in pts:
+            if n.startswith(l): pts[l].append(M @ v2.co)
+    T.evaluated_get(dg).to_mesh_clear()
+    geo = {}
+    zmin = min(p.z for l in pts for p in pts[l])
+    for l, ps in pts.items():
+        a0 = H0(l + "Foot"); j0 = H0(l + "ToeBase")
+        tras = [p for p in ps if (p - a0).dot(FWD) < -0.02]           # parte de trás do tênis (calcanhar)
+        # pivô do calcanhar: o ponto da sola de trás que fica mais baixo com a ponta TH_HS para cima
+        Rh = rot3(RIGHT, PAR["TH_HS"])
+        hp = min(tras, key=lambda p: (Rh @ (p - a0)).z)
+        geo[l] = dict(a0=a0, j0=j0, h0=hp.copy(), pts=ps)
+    return geo, zmin
+
+# ---------------- pé: transformação rígida aplicada à geometria de repouso, por fase do próprio pé (0 = contato do calcanhar)
+class Pe:
+    def __init__(s, l, geo, dz0, S):
+        s.l = l; g = geo[l]; s.a0, s.j0, s.h0 = g["a0"], g["j0"], g["h0"]; s.dz0 = dz0; s.S = S
+        lado = -1.0 if l == "Right" else 1.0                            # +X = esquerda dele
+        s.w = Vector((lado * PAR["LARG"] - s.a0.x, 0, 0))              # leva o centro do pé à largura do passo
+        s.yaw = -lado * PAR["YAW_PE"]                                   # ponta para fora
+        s.Rz = rot3(UP, s.yaw); s.c0 = s.a0.copy()
+        # posição do tornozelo de apoio no meio do apoio: embaixo do quadril (u=0) + U_OFF
+        s.u_hs = PAR["U_MID"] * S + PAR["U_OFF"] - s.a0.dot(FWD) + H0("Hips").dot(FWD)
+    def theta(s, f):   # inclinação no apoio (+ = ponta para cima), f em [0, BETA]
+        if f < PAR["FF"]: return PAR["TH_HS"] * (1 - suave(f / PAR["FF"]))
+        if f < PAR["HO"]: return 0.0
+        x = (f - PAR["HO"]) / (PAR["BETA"] - PAR["HO"]); return -PAR["TH_TO"] * (x * x * (2 - x) if x < 1 else 1.0)  # acelera e chega com velocidade
+    def chao(s, f): return Matrix.Translation(FWD * (s.u_hs - s.S * f) + s.w + UP * s.dz0) @ about(s.c0, s.Rz)
+    def apoio(s, f):
+        th = s.theta(f); C = s.chao(f)
+        if th > 0: return C @ about(s.h0, rot3(RIGHT, th))
+        if th < 0: return C @ about(s.j0, rot3(RIGHT, th))
+        return C
+    def t_j(s, f):     # forma "pivô na bola": (translação t, θ) com  F = T(t)·Rz_c0·Rot_j0(θ)  (para emendar o balanço)
+        F = s.apoio(f); th = s.theta(f)
+        base_ = about(s.c0, s.Rz) @ about(s.j0, rot3(RIGHT, th))
+        return (F @ base_.inverted()).translation, th
+    def F(s, f):
+        f = f % 1.0; B = PAR["BETA"]
+        if f <= B: return s.apoio(f)
+        d = 1.0 - B; x = (f - B) / d; e = 1e-4
+        t0, th0 = s.t_j(B); t0b, th0b = s.t_j(B - e); m0 = (t0 - t0b) / e; mt0 = (th0 - th0b) / e
+        t1, th1 = s.t_j(0.0); t1b, th1b = s.t_j(e); m1 = (t1b - t1) / e; mt1 = (th1b - th1) / e   # no lugar: o contato seguinte é no mesmo u_hs
+        t = Vector([herm(t0[i], t1[i], m0[i], m1[i], x, d) for i in range(3)])
+        lift = PAR["LIFT"] * (x ** 1.6) * ((1 - x) ** 2.6) / (((1.6 / 4.2) ** 1.6) * ((2.6 / 4.2) ** 2.6))
+        t = t + UP * lift
+        th = herm(th0, th1, mt0, mt1, x, d) + PAR["LIFT_TH"] * math.sin(math.pi * x) ** 2
+        return Matrix.Translation(t) @ about(s.c0, s.Rz) @ about(s.j0, rot3(RIGHT, th))
+    def toe(s, f):     # inclinação dos dedos no mundo (graus): chapados no apoio; voltam ao pé no começo do balanço
+        f = f % 1.0; B = PAR["BETA"]
+        if f <= B: return max(0.0, s.theta(f))          # rolando no calcanhar os dedos seguem o pé; depois ficam chapados
+        x = (f - B) / (1.0 - B); thf = s.ang_pe(f)
+        return thf * suave(x / 0.35)
+    def ang_pe(s, f):
+        F = s.F(f); R = (F.to_3x3() @ s.Rz.inverted()); v = R @ FWD
+        return math.degrees(math.atan2(v.z, v.dot(FWD)))
+
+# ---------------- pose de um quadro
+def fase_corpo(phi):
+    P = PAR; tau = 2 * math.pi
+    z = P["PEL_Z"] * math.cos(2 * tau * (phi - P["U_MID"] + 0.03))
+    lat = P["PEL_LAT"] * math.cos(tau * (phi - P["U_MID"]))           # para a esquerda (+X) no apoio esquerdo
+    yaw = P["PEL_YAW"] * math.cos(tau * phi)                          # φ=0: perna esquerda à frente → quadril esq. à frente
+    roll = P["PEL_ROLL"] * math.sin(tau * (phi - 0.02))               # apoio esq.: lado direito (balanço) cai
+    return z, lat, yaw, roll
+
+def pose(phi, pes, z0, dedos):
+    for pb in G.pose.bones: pb.matrix_basis.identity()
+    for n, mb in dedos.items(): G.pose.bones[n].matrix_basis = mb.copy()
+    upd()
+    z, lat, yaw, roll = fase_corpo(phi)
+    # pelve: yaw em volta do vertical; + = vira para a esquerda dele (quadril esq. à frente quando a perna esq. está à frente)
+    # quadril esquerdo (+X) à frente (−Y) = rotação de −yaw em volta de Z? (+X → −Y é rotação de −90° em Z) → usar −yaw
+    Rp = rot3(UP, -yaw) @ rot3(FWD, roll) @ rot3(RIGHT, -PAR["PEL_TILT"])
+    h0 = H0("Hips"); hn = h0 + Vector((lat, 0, z0 + z))
+    setRot("Hips", Rp, hn)
+    # coluna: desfaz a queda da pelve e gira ao contrário; inclina o tronco à frente
+    alvo_tr = rot3(UP, yaw * PAR["TR_YAW"]) @ rot3(RIGHT, -PAR["TR_LEAN"])
+    atual = Rp
+    for i, b in enumerate(("Spine", "Spine1", "Spine2")):
+        Rb = Wm(b).to_3x3().normalized() @ R0(b).to_3x3().inverted()
+        falta = alvo_tr @ Rb.inverted()
+        q = falta.to_quaternion(); q = Quaternion().slerp(q, 1.0 / (3 - i))
+        setRot(b, q.to_matrix() @ Rb)
+    # cabeça: olha à frente, nivelada, com um aceno leve no passo
+    alvo_cab = rot3(RIGHT, PAR["NOD"] * math.cos(2 * 2 * math.pi * (phi - 0.05)))
+    for i, b in enumerate(("Neck", "Head")):
+        Rb = Wm(b).to_3x3().normalized() @ R0(b).to_3x3().inverted()
+        q = (alvo_cab @ Rb.inverted()).to_quaternion(); q = Quaternion().slerp(q, 0.5 if i == 0 else 1.0)
+        setRot(b, q.to_matrix() @ Rb)
+    # pernas
+    info = {}
+    for l, pe in pes.items():
+        f = (phi - (0.0 if l == "Left" else 0.5)) % 1.0
+        F = pe.F(f); A = F @ pe.a0
+        hip = Pw(l + "UpLeg"); k0 = H0(l + "Leg"); lt = (k0 - H0(l + "UpLeg")).length; ls = (pe.a0 - k0).length
+        dvec = A - hip; dist = dvec.length; d = dvec.normalized()
+        fwd_pe = (F.to_3x3() @ FWD); fwd_pe.z = 0; fwd_pe.normalize()
+        n = d.cross(fwd_pe).normalized()                      # lateral do plano da perna (≈ direita dele)
+        m = n.cross(d).normalized()                           # para a frente no plano da perna (o joelho vai para cá)
+        alcance = lt + ls; dd = min(dist, alcance * 0.99999)
+        ca = max(-1, min(1, (lt * lt + dd * dd - ls * ls) / (2 * lt * dd))); sa = math.sqrt(max(0, 1 - ca * ca))
+        knee = hip + d * lt * ca + m * lt * sa
+        Rt = base(knee - hip, n) @ base(k0 - H0(l + "UpLeg"), RIGHT).inverted()
+        setRot(l + "UpLeg", Rt, hip)
+        kn = Pw(l + "Leg")
+        Rs = base(A - kn, n) @ base(pe.a0 - k0, RIGHT).inverted()
+        setRot(l + "Leg", Rs)
+        Rf = F.to_3x3(); setRot(l + "Foot", Rf)
+        setRot(l + "ToeBase", pe.Rz @ rot3(RIGHT, pe.toe(f)))
+        info[l] = dict(falta_mm=max(0.0, (dist - alcance * 0.99999) * 1000), f=f)
+    # braços: oposição às pernas (φ=0 perna esquerda à frente → braço direito à frente)
+    Rtr = Wm("Spine2").to_3x3().normalized() @ R0("Spine2").to_3x3().inverted()
+    up_t, fw_t, rt_t = Rtr @ UP, Rtr @ FWD, Rtr @ RIGHT
+    for l in ("Left", "Right"):
+        sgn = 1.0 if l == "Right" else -1.0
+        c = math.cos(2 * math.pi * (phi - PAR["OMB_LAG"]))
+        flex = PAR["OMB0"] + sgn * PAR["OMB"] * c
+        cot = PAR["COT"] + PAR["COT_A"] * (sgn * c)
+        out = rt_t if l == "Right" else -rt_t
+        dwn = -up_t
+        du = (rot3(dwn.cross(out), PAR["ABD"]) @ dwn)
+        du = (rot3(du.cross(fw_t), flex) @ du).normalized()
+        sh = Pw(l + "Arm"); e0 = H0(l + "ForeArm"); w0 = H0(l + "Hand"); la = (e0 - H0(l + "Arm")).length
+        dir0 = (e0 - H0(l + "Arm")).normalized()
+        # referência de giro do braço: a frente do tronco (o "lado da frente" do braço continua à frente)
+        Ra = base(du, fw_t) @ base(dir0, FWD).inverted()
+        setRot(l + "Arm", Ra, sh)
+        el = Pw(l + "ForeArm")
+        hinge = du.cross(fw_t).normalized()                  # dobra o cotovelo para a frente (para a palma)
+        df = (rot3(hinge, cot) @ du).normalized()
+        dirf0 = (w0 - e0).normalized()
+        # antebraço: só a dobra do cotovelo em volta da dobradiça, a partir do braço (sem giro novo no eixo)
+        Rua = Wm(l + "Arm").to_3x3().normalized() @ R0(l + "Arm").to_3x3().inverted()
+        cur = (Rua @ dirf0).normalized()
+        q = cur.rotation_difference(df)
+        setRot(l + "ForeArm", q.to_matrix() @ Rua, el)
+        Rfa = Wm(l + "ForeArm").to_3x3().normalized() @ R0(l + "ForeArm").to_3x3().inverted()
+        setRot(l + "Hand", rot3(hinge, 8.0) @ Rfa)        # mão solta, punho levemente dobrado
+    return info
+
+def curvas(a):
+    out = []
+    for ly in getattr(a, "layers", []):
+        for st in ly.strips:
+            for cb in st.channelbags: out += list(cb.fcurves)
+    if not out and hasattr(a, "fcurves"): out = list(a.fcurves)
+    return out
+
+def chaves(f, ossos):
+    for b in ossos:
+        pb = G.pose.bones[b]; pb.keyframe_insert("location", frame=f); pb.keyframe_insert("rotation_quaternion", frame=f)
+
+def altura_quadril(pes, N, dz0):
+    """a maior altura do quadril (m, em relação ao repouso) em que nenhum joelho de apoio/balanço fica mais reto que KNEE_MIN."""
+    P = PAR
+    lt = (H0("LeftLeg") - H0("LeftUpLeg")).length; ls = (H0("LeftFoot") - H0("LeftLeg")).length
+    km = math.radians(P["KNEE_MIN"]); dmax = math.sqrt(lt * lt + ls * ls + 2 * lt * ls * math.cos(km))
+    lo, hi = -0.25, dz0 + 0.02
+    for _ in range(22):
+        mid = (lo + hi) / 2; ok = True
+        for i in range(N):
+            phi = i / N; z, lat, yaw, roll = fase_corpo(phi)
+            Rp = rot3(UP, -yaw) @ rot3(FWD, roll) @ rot3(RIGHT, -P["PEL_TILT"])
+            h0 = H0("Hips"); hn = h0 + Vector((lat, 0, mid + z))
+            for l, pe in pes.items():
+                hip = hn + Rp @ (H0(l + "UpLeg") - h0)
+                A = pe.F((phi - (0.0 if l == "Left" else 0.5)) % 1.0) @ pe.a0
+                if (A - hip).length > dmax: ok = False; break
+            if not ok: break
+        if ok: lo = mid
+        else: hi = mid
+    return lo
+
+def explorar(combos):
+    """[(dict de PAR), ...] → altura do quadril (mm) de cada combinação (só conta, nada é gravado)."""
+    geo, zmin = repouso(); dz0 = -zmin + 0.0005; out = []; guard = dict(PAR)
+    for c in combos:
+        PAR.update(c); N = PAR["N"]; S = PAR["V"] * N / PAR["FPS"]
+        pes = {l: Pe(l, geo, dz0, S) for l in ("Left", "Right")}
+        out.append((c, round((altura_quadril(pes, N, dz0) - dz0) * 1000, 1)))
+        PAR.clear(); PAR.update(guard)
+    return out
+
+def angulos_ciclo(pes, N, z0):
+    """sem mexer no esqueleto: IK analítico do ciclo → (ext. máx do quadril, flex. máx do quadril, joelho máx, joelho no meio do apoio),
+    graus, no referencial da pelve (como o biomecanica.py)."""
+    P = PAR; lt = (H0("LeftLeg") - H0("LeftUpLeg")).length; ls = (H0("LeftFoot") - H0("LeftLeg")).length
+    ext = flex = jmax = 0.0; jmid = 0.0; h0 = H0("Hips"); tz = [99.0, -99.0]
+    rest_tz = math.degrees((H0("LeftFoot") - H0("LeftLeg")).angle(H0("LeftToeBase") - H0("LeftFoot")))
+    for i in range(N):
+        phi = i / N; z, lat, yaw, roll = fase_corpo(phi)
+        Rp = rot3(UP, -yaw) @ rot3(FWD, roll) @ rot3(RIGHT, -P["PEL_TILT"]); hn = h0 + Vector((lat, 0, z0 + z))
+        fp = Rp @ FWD; upp = Rp @ UP
+        for l, pe in pes.items():
+            f = (phi - (0.0 if l == "Left" else 0.5)) % 1.0
+            hip = hn + Rp @ (H0(l + "UpLeg") - h0); F = pe.F(f); A = F @ pe.a0
+            dvec = A - hip; dist = min(dvec.length, (lt + ls) * 0.99999); d = dvec.normalized()
+            fwd_pe = F.to_3x3() @ FWD; fwd_pe.z = 0; fwd_pe.normalize(); n = d.cross(fwd_pe).normalized(); m = n.cross(d).normalized()
+            ca = max(-1, min(1, (lt * lt + dist * dist - ls * ls) / (2 * lt * dist))); sa = math.sqrt(max(0, 1 - ca * ca))
+            knee = hip + d * lt * ca + m * lt * sa; t = (knee - hip).normalized(); sv = (A - knee).normalized()
+            a = math.degrees(math.atan2(t.dot(fp), -t.dot(upp))); ext = min(ext, a); flex = max(flex, a)
+            j = math.degrees(t.angle(sv)); jmax = max(jmax, j)
+            fv = F @ H0(l + "ToeBase") - A; tq = -(math.degrees(sv.angle(fv)) - rest_tz); tz[0] = min(tz[0], tq); tz[1] = max(tz[1], tq)
+            if abs(f - P["U_MID"]) < 0.5 / N + 1e-9: jmid = max(jmid, j)
+    return ext, flex, jmax, jmid, tz
+
+def explorar2(combos):
+    geo, zmin = repouso(); dz0 = -zmin + 0.0005; out = []; guard = dict(PAR)
+    for c in combos:
+        PAR.update(c); N = PAR["N"]; S = PAR["V"] * N / PAR["FPS"]
+        pes = {l: Pe(l, geo, dz0, S) for l in ("Left", "Right")}
+        z0 = altura_quadril(pes, N, dz0) - PAR.get("DROP", 0.0)
+        e, fl, jm, jmid, tz = angulos_ciclo(pes, N, z0)
+        out.append((c, dict(quadril_mm=round((z0 - dz0) * 1000, 1), ext=round(e, 1), flex=round(fl, 1), joelho_max=round(jm, 1), joelho_meio=round(jmid, 1),
+                            tornozelo=(round(tz[0], 1), round(tz[1], 1)))))
+        PAR.clear(); PAR.update(guard)
+    return out
+
+def gerar(q0=0):
+    P = PAR; sc.render.fps = P["FPS"]; sc.render.fps_base = 1.0
+    E = bpy.data.objects.get("Esteira")
+    if E: E.animation_data_clear(); E.location = (0, 0, 0); upd()          # gera no lugar (a prévia anda depois: montar.preview)
+    N = P["N"]; S = P["V"] * N / P["FPS"]
+    geo, zmin = repouso()
+    dz0 = -zmin + 0.0005                                # sola do tênis 0,5 mm acima do chão no pé chapado
+    pes = {l: Pe(l, geo, dz0, S) for l in ("Left", "Right")}
+    # dedos (e o resto que não é calculado) vêm do andar aprovado antigo (andar_natural, quadro 0): mão relaxada
+    dedos = {}
+    an = bpy.data.actions.get("andar_natural")
+    if an:
+        G.animation_data.action = an
+        if G.animation_data.action_slot is None and len(an.slots): G.animation_data.action_slot = an.slots[0]
+        sc.frame_set(0); upd()
+        for pb in G.pose.bones:
+            if any(k in pb.name for k in ("HandThumb", "HandIndex", "HandMiddle", "HandRing", "HandPinky")): dedos[pb.name] = pb.matrix_basis.copy()
+        G.animation_data.action = None
+    z0 = altura_quadril(pes, N, dz0) - P.get("DROP", 0.0)
+    # ação
+    if ACAO in bpy.data.actions: bpy.data.actions.remove(bpy.data.actions[ACAO])
+    a = bpy.data.actions.new(ACAO); a.use_fake_user = True
+    G.animation_data.action = a
+    ossos = [pb.name for pb in G.pose.bones if pb.name in ("Root", "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head") or
+             any(pb.name == l + b for l in ("Left", "Right") for b in ("UpLeg", "Leg", "Foot", "ToeBase", "Shoulder", "Arm", "ForeArm", "Hand"))] + list(dedos)
+    falta = 0.0
+    for i in range(N + 1):
+        phi = (i % N) / N
+        info = pose(phi, pes, z0, dedos)
+        falta = max(falta, max(v["falta_mm"] for v in info.values()))
+        chaves(q0 + i, ossos)
+    for fc in curvas(a):
+        for k in fc.keyframe_points: k.interpolation = 'LINEAR'
+    a["q0"] = q0; a["n"] = N; a["vel"] = P["V"]; a["passada_m"] = S
+    a.use_frame_range = True; a.frame_start = q0; a.frame_end = q0 + N; a.use_cyclic = True
+    return dict(acao=ACAO, N=N, fps=P["FPS"], dur=N / P["FPS"], passada_m=round(S, 4), passo_m=round(S / 2, 4),
+                cadencia_passos_s=round(2 * P["FPS"] / N, 3), dz0_mm=round(dz0 * 1000, 2), z0_quadril_mm=round(z0 * 1000, 1),
+                ik_faltou_mm=round(falta, 2))

@@ -1,0 +1,9 @@
+t02_manobras_bike1 — rodada 2 (preparada 12/11 23:35). Só PROVA nova; nenhuma correção em Assets (sem aplicar.sh).
+Pré-requisito: Play JÁ aberto, cidade carregada, sem_gravar ligado (save não muda). Não entra/sai do Play.
+A partir de tools/:
+  bash agentes_12-11/t02_manobras_bike1/rodada2/prova.sh
+(o prova.sh faz, na ordem: bash rs.sh db_modo_livre.cs 50 → bash rs.sh fechar_dialogo.cs 50 [aborta se "aberto=True"] →
+ bash rs.sh t02_prova2.cs <timeout> → espera em laços de sleep 10 até o arquivo de resultado ter FIM → cat do resultado)
+O script de prova compila sem erro contra o Assembly-CSharp atual (conferido com o csc do Unity 6000.3.25f1 fora do editor, 23:29).
+Relógio: a prova põe Time.captureDeltaTime = 1/60 (tempo de JOGO, como um PC a 60 fps) e devolve 0 no fim — por isso leva ~4–5× o
+tempo de jogo em relógio com o editor a ~13 fps.

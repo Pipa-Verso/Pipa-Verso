@@ -1,0 +1,28 @@
+modo=listar MeshColliders=19031 MonoBehaviours lidos=233 (12361 ms)
+box=1 (das quais 5 caixas em objetos de várias peças) remover=0 fica=19030 falhas=0 -> MeshColliders depois=19030
+tri de colisão (por uso) antes=31.570.743 depois=31.564.887
+malhas distintas de colisão antes=9649 (9.886.236 tri)  depois=9648 (9.880.320 tri; 0 delas simplificadas com 0)
+simplificadas até agora: 40 malhas ok (1.468.186 → 694.145 tri), 305 ficam como estão; candidatas 325 (7.003.959 tri), sem decisão 20
+usos com a simplificada: 0 MeshColliders, 0 malhas distintas (0 tri)
+por motivo:
+    7330  fica: malha pequena
+    2956  fica: chão/anda/escala (nome)
+    2623  fica: tem piso abaixo do topo
+    2508  fica: forma vazada/L
+    1170  fica: volume com topo alcançável
+     904  fica: convexo
+     637  fica: objeto de rua
+     366  fica: escala negativa
+     213  fica: grande/plataforma
+     105  fica: script
+      96  fica: perto de escada
+      48  fica: interior
+      31  fica: nome em script
+      17  fica: folhagem
+      16  fica: chão/anda/escala (caminho: malhaviaria)
+       6  fica: inclinado
+       2  fica: sem malha
+       2  fica: chão/anda/escala (caminho: patamar)
+       1  boxes: peças finas
+trocados por categoria (box / removidos / tri):
+  predio            1      0       5.916

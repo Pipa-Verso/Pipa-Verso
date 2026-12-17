@@ -1,0 +1,9 @@
+# t21_asfalto — rodada 2 (12/11) — veredito da fase B: PROVA INVÁLIDA (só as fotos; os números passaram)
+Pré-condição: Play aberto com a cidade carregada (não entrar/sair do Play). A rodada2/prova.sh já faz tudo, nesta ordem:
+  (a partir de tools/)
+  1) bash rs.sh db_modo_livre.cs 50
+  2) bash rs.sh fechar_dialogo.cs 50          -> tem que voltar "aberto=False" ou "sem diálogo"; se "aberto=True", PARE
+  3) bash rs.sh t21_prova2.cs 60 ; espera 35 s ; cat agentes_12-11/t21_asfalto/prova2.txt (linha FIM)
+CRITÉRIO: renderers restantes 0; buracos 0 nas 4 áreas; "placas sem colisor cobrindo a área" = 0 em cada local; 4 fotos r2_*.png sem
+"FORA DO QUADRO", jogador com y perto de 0 (não no telhado); r2_beiramar.png comparada com imagens/t21_objeto_asfalto.png. Sem aplicar.sh.
+(Tudo isto = bash agentes_12-11/t21_asfalto/rodada2/prova.sh)

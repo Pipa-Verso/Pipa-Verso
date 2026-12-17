@@ -1,0 +1,1 @@
+public static class Script { public static string Run() { var a = "D:/Pipa Verse/Pipa-Verse/production/qa/evidence/cpu-2026-11-05/play_depois_" + System.DateTime.Now.ToString("HHmmss") + ".png"; UnityEngine.ScreenCapture.CaptureScreenshot(a); return a + " pos " + PipaVerse.Jogador.Atual.transform.position; } }

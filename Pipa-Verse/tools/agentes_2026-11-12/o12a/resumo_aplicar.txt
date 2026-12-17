@@ -1,0 +1,55 @@
+modo=aplicar MeshColliders=24438 MonoBehaviours lidos=233 (85622 ms)
+box=5407 (das quais 3222 caixas em objetos de várias peças) remover=0 fica=19031 falhas=0 -> MeshColliders depois=19031
+tri de colisão (por uso) antes=38.388.789 depois=31.663.562
+malhas distintas de colisão antes=13585 (11.977.413 tri)  depois=9649 (9.886.247 tri; 40 delas simplificadas com 694.145)
+aplicar: 155 MeshColliders com a malha simplificada; 0 sem o arquivo (não trocados)
+simplificadas até agora: 40 malhas ok (1.468.186 → 694.145 tri), 305 ficam como estão; candidatas 345 (7.840.047 tri), sem decisão 0
+usos com a simplificada: 155 MeshColliders, 40 malhas distintas (694.145 tri)
+por motivo:
+    7330  fica: malha pequena
+    3630  box: pequeno
+    2942  fica: chão/anda/escala (nome)
+    2623  fica: tem piso abaixo do topo
+    2508  fica: forma vazada/L
+    1170  fica: volume com topo alcançável
+     904  fica: convexo
+     895  boxes: peças finas
+     882  box: parede/caixa
+     637  fica: objeto de rua
+     366  fica: escala negativa
+     212  fica: grande/plataforma
+     105  fica: script
+      95  fica: perto de escada
+      48  fica: interior
+      31  fica: nome em script
+      17  fica: folhagem
+      16  fica: chão/anda/escala (caminho: malhaviaria)
+       6  fica: inclinado
+       2  fica: sem malha
+       1  fica: perto de escada → simplificada 3024
+       1  fica: chão/anda/escala (nome) → simplificada 12344
+       1  fica: chão/anda/escala (nome) → simplificada 2292
+       1  fica: chão/anda/escala (nome) → simplificada 5916
+       1  fica: grande/plataforma → simplificada 4282
+       1  fica: chão/anda/escala (caminho: patamar)
+       1  fica: chão/anda/escala (nome) → simplificada 196740
+       1  fica: chão/anda/escala (nome) → simplificada 35404
+       1  fica: chão/anda/escala (nome) → simplificada 1252
+       1  fica: chão/anda/escala (caminho: patamar) → simplificada 4461
+       1  fica: chão/anda/escala (nome) → simplificada 7586
+       1  fica: chão/anda/escala (nome) → simplificada 83322
+       1  fica: chão/anda/escala (nome) → simplificada 5548
+       1  fica: chão/anda/escala (nome) → simplificada 27928
+       1  fica: chão/anda/escala (nome) → simplificada 7432
+       1  fica: chão/anda/escala (nome) → simplificada 80923
+       1  fica: chão/anda/escala (nome) → simplificada 844
+       1  fica: chão/anda/escala (nome) → simplificada 474
+       1  fica: chão/anda/escala (nome) → simplificada 14037
+trocados por categoria (box / removidos / tri):
+  casa           1222      0   3.175.359
+  predio         3732      0   2.141.111
+  prop            183      0     226.490
+  fachada          81      0      17.820
+  grade/ferro     177      0       8.068
+  poste/fio        12      0       2.940
+gravou=True

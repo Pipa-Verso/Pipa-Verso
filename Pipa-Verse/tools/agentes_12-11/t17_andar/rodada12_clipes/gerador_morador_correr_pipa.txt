@@ -1,0 +1,36 @@
+t17 rodada12 gerar morador_correr_pipa (Assets/PipaVerse/Animacoes/Genies/genies_morador_correr_pipa.fbx) 16/11 02:20:03
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+clipe atual: laço=True, loop pose=True, raiz assada na pose: giro=True Y=True XZ=True
+FBX generic: clipe 'Scene' 0,7667 s = 92 quadros a 120/s; clipe atual 0,7667 s; quadros medidos 92 (laço: o último = o primeiro no jogo)
+esqueleto FBX × avatar real (quadro 0): maior diferença de comprimento de osso 0,00 mm (LeftShoulder)
+cópia só-rotação Blender → esqueleto real: diferença máx. dos pontos da perna 0,02 mm
+deriva do ciclo no Blender (quadril do último − do primeiro quadro): (0.000, 0.000, 2.300) m (2,300 m) → tirada linearmente: o clipe fica no lugar
+costura do laço no Blender (último × primeiro quadro, referencial do quadril): pernas 0,7 mm, mãos 0,0 mm — no jogo o último quadro = o primeiro (fica fora das medidas)
+frente do ciclo (mundo do Unity, sem a deriva): (0.00, 0.00, 1.00); velocidade natural do ciclo no Blender (pé apoiado × quadril): 3,018 m/s
+   BLENDER (FBX generic) pé esq: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: +0,3 cm (18 q, ponta)
+   BLENDER (FBX generic) pé dir: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: -0,1 cm (8 q)
+   BLENDER (FBX generic) quadril: altura média 0,705 m
+   ATUAL no avatar real pé esq: centro do vaivém +0.016 m, amplitude 0,778 m; deslize por apoio a 3,02 m/s: nenhum apoio achado
+   ATUAL no avatar real pé dir: centro do vaivém +0.023 m, amplitude 0,764 m; deslize por apoio a 3,02 m/s: nenhum apoio achado
+   ATUAL no avatar real quadril: altura média 0,693 m
+   ATUAL no avatar real × Blender: pernas 318,6 mm, mãos 129,9 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX pé dir: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX quadril: altura média 0,680 m
+   ATUAL no avatar do FBX × Blender: pernas 46,7 mm, mãos 3,4 mm
+alcance do humanoide (SetHumanPose × Blender, volta 0): pernas 24,0 mm (contato 0,2 mm), mãos 0,6 mm
+volta 0: erro dos pontos da perna (SetHumanPose × alvo corrigido) 24,0 mm; no clipe tocado × Blender 24,0 mm
+volta 1: erro dos pontos da perna (SetHumanPose × alvo corrigido) 24,0 mm; no clipe tocado × Blender 24,0 mm
+volta 2: erro dos pontos da perna (SetHumanPose × alvo corrigido) 24,0 mm; no clipe tocado × Blender 24,0 mm
+volta 3: erro dos pontos da perna (SetHumanPose × alvo corrigido) 24,0 mm; no clipe tocado × Blender 24,0 mm
+   NOVO pé esq: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: +0,3 cm (18 q, ponta)
+   NOVO pé dir: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: -0,1 cm (8 q)
+   NOVO quadril: altura média 0,705 m
+NOVO: pernas × Blender 24,0 mm (contato tornozelo/ponta 0,2 mm); mãos 0,6 mm (antes 129,9); quadril × Blender sem a deriva 0,0 mm; músculos fora de ±1: 489
+curvas que mais mudaram (atual → novo, diferença máx.): Left Foot Twist In-Out 3,065, RootT.z 2,834, RightHand.Thumb.2 Stretched 2,341, LeftHand.Thumb.1 Stretched 2,312, Left Lower Leg Twist In-Out 2,308, Left Toes Up-Down 2,279, Left Foot Up-Down 1,843, RightHand.Thumb.Spread 1,710, RightHand.Thumb.1 Stretched 1,249, RightHand.Little.3 Stretched 1,209
+BIOMECÂNICA (clipe novo no avatar real, 92 quadros): nenhuma junta fora; pior de cada: Left_cotovelo_flex +121°, Left_joelho_flex +121°, Left_joelho_hiperext +0°, Left_joelho_rot -3°, Left_ombro_abd -24°, Left_ombro_flex -42°, Left_punho -4°, Left_punho_lat -1°, Left_quadril_abd -13°, Left_quadril_flex +66°, Left_quadril_rot +8°, Left_tornozelo +24°, Right_cotovelo_flex +7°, Right_joelho_flex +121°, Right_joelho_hiperext +0°, Right_joelho_rot -3°, Right_ombro_abd -49°, Right_ombro_flex +122°, Right_punho +12°, Right_punho_lat +3°, Right_quadril_abd -7°, Right_quadril_flex +65°, Right_quadril_rot +11°, Right_tornozelo +32°
+portões: contato ≤ 10 mm; pernas ≤ 27,0 mm; mãos ≤ 15,0 mm; quadril ≤ 10 mm; alcance ≤ 30 mm; centros ≤ 15 mm; deslize ≤ 1,0 cm
+   GRAVADO pé esq: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: +0,3 cm (18 q, ponta)
+   GRAVADO pé dir: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: -0,1 cm (8 q)
+   GRAVADO quadril: altura média 0,705 m
+T17_GERADOR=OK morador_correr_pipa.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 24,0 mm (contato 0,2; antes 318,6), mãos 0,6 mm (antes 129,9), quadril 0,0 mm, biomecânica ok, centros -0.008/-0.008 m (Blender -0.008/-0.008; antes +0.016/+0.023), deslize máx 0,3 cm a 3,02 m/s (antes 900,0)

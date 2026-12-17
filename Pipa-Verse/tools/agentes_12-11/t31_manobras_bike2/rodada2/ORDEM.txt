@@ -1,0 +1,24 @@
+t31_manobras_bike2 — rodada 2 (preparada 12/11 23:50). CORREÇÃO + PROVA. Comandos a partir de tools/.
+
+O QUE CORRIGE: Bicicleta.cs + Bike/GuidaoBike.cs (edição mínima, patch_pecas.py, 3 trechos). As BMX Vermelha/Lilás/Preta têm as peças
+com sufixo (Grip.002, Peg.004, Bars.001…) e o GuidaoBike e os clipes de barspin procuram os nomes da Azul ("Grip", "Grip.001", "Bars"…)
+→ nelas o guidão não esterçava, as mãos não seguiam a manopla e o barspin não girava o guidão. Agora a Bicicleta reconhece cada peça
+pelo nome-base + posição (esq./dir., frente/trás). Simulado com os 4 prefabs (Objetos/BMX/*.prefab): 11 de 11 nomes nas 4 cores
+(desvio 0–2 mm); a Azul não muda (todos os nomes já existem nela). Compila fora do editor (csc do Unity 6000.3.25f1, 23:38) junto com
+ManobraBmx.cs e contra o Assembly-CSharp atual; o desfazer volta os arquivos byte a byte ao original (testado na cópia).
+
+1) (opcional, Play aberto agora, cidade carregada) ANTES:
+     bash agentes_12-11/t31_manobras_bike2/rodada2/prova.sh
+     cp -r agentes_12-11/t31_manobras_bike2/prova2 agentes_12-11/t31_manobras_bike2/prova2_antes
+   → esperado: "BMX_Vermelha_*/Lilas_*/Preta_*: GuidaoBike achou 0 de 9", Azul "9 de 9".
+2) Parar o Play (parar_play.cs, devolver save como de costume). Com a trava do Unity, editor FORA do Play:
+     bash agentes_12-11/t31_manobras_bike2/rodada2/aplicar.sh
+   (confere play=False, pega travas/Bicicleta.cs e travas/GuidaoBike.cs, relê Assets, cópia em rodada2/antes/, confere os 3 trechos,
+    grava, espera compilar, conta error CS; erro nos meus arquivos = roda desfazer.sh sozinho). Soltar a trava.
+3) Play novo com a cidade (Bicicleta.Awake roda ao carregar) → DEPOIS:
+     bash agentes_12-11/t31_manobras_bike2/rodada2/prova.sh
+   (db_modo_livre + fechar_dialogo [aborta se aberto] → t31_prova2.cs: lista "GuidaoBike achou N de 9" de CADA BMX do mapa, depois 9
+    voltas no campo do parque com a BMX mais perto (Vermelha), mão×manopla medida → cat prova2/resumo.txt)
+   CRITÉRIO: 9 de 9 (temE=True temD=True) nas 8 BMX; mão×manopla ≤ 3 cm antes/entrada/1 s depois (one_hander/superman/seat_grab
+   soltam a mão durante a manobra por definição); hop_barspin com o guidão girando (fotos prova2/t31_hop_barspin_*.png).
+Desfazer: bash agentes_12-11/t31_manobras_bike2/rodada2/desfazer.sh (fora do Play; troca de volta só os 3 trechos).

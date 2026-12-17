@@ -1,0 +1,13 @@
+# t35_cerca — rodada 4 (13/11): COMPLETAR A BASE sob a balaustrada (a rodada 3, mover a cerca, foi recusada pela própria simulação)
+FORA DO PLAY (com a trava):
+  A) bash agentes_12-11/t35_cerca/rodada4/aplicar.sh
+     - roda t35_base4_sim.cs: confere que a laje e a cerca são as mesmas da simulação feita fora do Unity, mede o chão, testa interpenetração
+       (colisores e malhas sem colisor), faces para fora, fresta no pé, e a MESMA medida da prova com a base nova como colisor;
+     - só segue com "CRITÉRIO OK" (vão 0, interpenetração 0, faces para dentro 0, fresta ≤ 10 mm, nenhum chão de asfalto); senão PARA;
+     - roda t35_base4_apl.cs: cria Bairro_LajeNova/T35_Base_Cerca (+ MeshCollider), malha Recortes/T35/T35_Base_Cerca.asset, SaveScene.
+     esperado: "PROVA SIMULADA: base da cerca 849 pontos, sem apoio 0" e "APLICADO: ... cena salva=True, blocos !u!115=0"
+DEPOIS, Play NOVO com a cidade carregada:
+  B) bash agentes_12-11/t35_cerca/rodada4/prova.sh   (db_modo_livre + fechar_dialogo + t35_prova4.cs; espera 80 s; cat prova4.txt)
+CRITÉRIO: "base nova T35_Base_Cerca: ... colisor sim"; DEPOIS "sem apoio (>5 cm) 0" e "VÃO DE VERDADE 0"; fotos fotos/r4_play_*.png sem
+"FORA DO QUADRO": muro contínuo até debaixo da balaustrada em toda a frente sul e a mureta sob os 3 trechos (x −78, −73, −70).
+Desfazer: apagar Bairro_LajeNova/T35_Base_Cerca (ou voltar rodada4/ReeloCity_antes_r4.unity) e o asset Recortes/T35/T35_Base_Cerca.asset.

@@ -1,0 +1,16 @@
+t14 rodada2 (PROVA INVÁLIDA na Fase B: a sonda das 21:44 rodou com o sol NOVO do t32 — fixo a 50° — e não com o sol baixo do
+fim de tarde da foto do Eduardo (~8°); sem foto; só achou árvore/cerca/barraca/fio/poste. O objeto do "V" NÃO foi identificado.)
+A partir de tools/:
+1) No Play único (cidade carregada):  bash agentes_12-11/t14_sombra_V/rodada2/prova.sh
+   = db_modo_livre.cs, fechar_dialogo.cs (aborta se aberto), tel.sh para o Campão (chão seco), espera 10 s, t14_prova2.cs,
+     espera 70 s, cat t14_sombra_V/prova2.txt (linha FIM).
+2) Ler no prova2.txt, nas seções "sol ANTIGO 17h00/17h30": a lista OUTROS (candidatos), "ShadowsOnly", "camada fora da câmera" e
+   "dinâmicos"; olhar as fotos t14_sombra_V/fotos/t14_v2_P<NN>_sol_antigo.png (deve repetir o "V" da imagens/t14_sombra_V.png) e
+   _sol_atual.png (o sol de hoje, fixo a 50°).
+3) Se o culpado for objeto da CENA: parar o Play, pegar a .trava_unity e rodar o apagar com os caminhos exatos da lista:
+     sed "s#@ARG@#<caminho1>;<caminho2>#" ue/rs/t14_apagar.cs > ue/rs/t14_apagar_x.cs && bash rs.sh t14_apagar_x.cs 120
+   (aborta sem apagar nada se um caminho não existir 1 vez ou for peça interna de prefab; grava rodada2/apagados.txt; SaveScene;
+   informa os blocos !u!115). Depois repetir o prova.sh: o "V" não pode aparecer na foto _sol_antigo do mesmo poste.
+   Se o culpado nascer em tempo de jogo (não está na cena / "achado 0 vezes"): edição mínima no .cs que o cria (rodada3).
+4) Se NENHUMA foto com o sol antigo repetir o "V" e a lista OUTROS vier vazia: com o sol fixo a 50° do t32 o "V" não se forma
+   mais; registrar com as fotos _sol_atual como prova (o Eduardo confere o mesmo lugar).

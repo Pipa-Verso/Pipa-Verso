@@ -1,0 +1,12 @@
+t14 rodada6 — ORDEM (a partir de D:/Pipa Verse/Pipa-Verse/tools). Só prova (nada a apagar: culpado NÃO provado).
+Fase F (rodada5): 12 fotos LUGAR_OK, cartão escondido, base do poste visível, 6 postes (P03/05/08/11/14/17), sol antigo 8,1° e atual 50°: NENHUM V.
+Faltou: a foto t14_v5_PIPA não saiu porque o candidato só era escolhido pelo sol ANTIGO (nenhuma pipa a ≤ 15 m: a mais perto a 57 m),
+mas com o sol ATUAL (o do jogo) a prova5 listou CANDIDATOS de pipa (Varetas/Linha=cabresto/VelaRef) a 4,8–12 m dos Poste_praca_017/018/026/028/029.
+1) Play JÁ aberto com a cidade:  bash agentes_12-11/t14_sombra_V/rodada6/prova.sh  (~2 min; compila o .cs fora do Unity antes)
+   Saída agentes_12-11/t14_sombra_V/prova6.txt (linha FIM) + fotos t14_v6_PIPA1/PIPA2_sol_{antigo,atual}.png (mira a sombra da pipa
+   mais perto de um poste COM O SOL ATUAL) + t14_v6_P*_sol_*.png (mesmos 6 postes).
+2) Ler:
+   - V na foto t14_v6_PIPA*_sol_atual → a sombra é de peça de PIPA (nasce em tempo de jogo, NÃO é t14_apagar): correção no código da pipa
+     (sombra Off nas peças finas Linha/Varetas do LOD0, tópico pipa 11/13/29 com o coordenador).
+   - Sem V nas fotos PIPA nem nos postes = o V não existe mais com o sol atual (t32) → PROVADO, nada a apagar.
+Compilação conferida fora do Unity (Roslyn + Assembly-CSharp, agentes_12-11/nevoa_altura/compilar.py): t14_prova6.cs 0 erros.

@@ -1,0 +1,235 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Nível de simulação dos personagens por distância (07/10/2026, Eduardo: "em vez de reduzir quantidade ... tudo vai
+    /// carregando conforme o local que estamos"). Ninguém é apagado: moradores, motoristas e cães continuam andando e fazendo
+    /// o que fazem; só o acabamento caro é ligado conforme a câmera chega perto.
+    ///  • Perto (até <see cref="Perto"/> m e na tela): tudo ligado.
+    ///  • Médio (até <see cref="Medio"/> m e na tela): sem rosto animado e sem correção de braço no corpo (o pé colado no chão
+    ///    fica ligado até o Médio: desligado, o pé flutuava 15–28 cm).
+    ///  • Longe ou fora da tela: também sem cópia de pose para o avatar visível e animador só calcula o necessário
+    ///    (Animator.cullingMode = CullCompletely); quando volta à tela, tudo religa no mesmo quadro de verificação (0,2 s).
+    /// O jogador e a tela de criação de personagem nunca entram.
+    /// </summary>
+    public class LodPersonagens : MonoBehaviour
+    {
+        public float Perto = 35f;
+        public float Medio = 90f;
+        public float Intervalo = 0.2f;
+
+        // PesNoChaoNpc na camada de pose (07/10): desligado a 35–90 m o pé flutuava 15–28 cm, visível
+        static readonly string[] Acabamento = { "ExpressaoFacial", "SemPenetracao", "TingirRoupas" };
+        // 08/10/2026: PesNoChaoNpc saiu da lista — desligado a mais de 90 m (ainda na tela) deixava morador afundado/flutuando
+        static readonly string[] Pose = { "EspelhoHumanoide", "AndarGenies", "ObjetosNoVisual", "PoseCalculadaGenies" };
+
+        // âncora = onde o personagem REALMENTE está (o motor/Morador). A raiz do avatar Genies não tem pai e só segue o motor
+        // enquanto a cópia de pose (EspelhoHumanoide) está ligada; medir pela raiz desligada usava a posição velha e ela nunca
+        // religava -> boneco congelado longe do NPC (bug de 07/10, "NPCs sem animação, fantasmas"). Todos os componentes de um
+        // personagem decidem juntos pela âncora.
+        // 20/10/2026 (Digo flutuando na 1.1): "fixo" = personagem de roteiro (Digo, Marreco, quem o roteiro move pelo PersonagemMovel)
+        // — nunca entra no nível por distância nem na animação por distância; fica sempre completo, como o jogador.
+        // 20/10/2026 (build: os 115 empinadores têm PersonagemMovel e ficavam todos "fixos" — 122 animados, −10 fps): fixo é o Digo
+        // sempre e quem o roteiro move SÓ enquanto anda (movel.Andando); parado no lugar volta à animação por distância.
+        class Item { public Behaviour b; public Transform ancora; public Avatares.AvatarJogador av; public int nivel; public bool digo; public Demo.PersonagemMovel movel; public bool fixo => Fixo(digo, movel); }
+        // p/clipe (20/10/2026): o Personagem que toca neste Animator e o último clipe aplicado — troca de clipe em modo manual aplica na hora
+        class Anim { public Animator a; public AnimatorCullingMode original; public int cada = 1, fase; public float acc; public bool meu, digo; public Demo.PersonagemMovel movel; public Personagem p; public string clipe; public bool fixo => Fixo(digo, movel); }
+        readonly List<Item> acab = new List<Item>(), pose = new List<Item>();
+        readonly List<Anim> anims = new List<Anim>();
+        // quem EU desliguei (a lista é refeita a cada 5 s; sem isto, o que eu desliguei parecia "desligado por outro" e nunca
+        // mais voltava: moradores em pose T e deslizando — bug de 07/10)
+        readonly HashSet<Behaviour> desligadosPorMim = new HashSet<Behaviour>();
+        float proximo, proximaBusca;
+        Camera cam;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Criar()
+        {
+            if (FindFirstObjectByType<LodPersonagens>() != null) return;
+            var go = new GameObject("LodPersonagens"); DontDestroyOnLoad(go); go.AddComponent<LodPersonagens>();
+        }
+
+        static bool DoJogador(Transform t)
+        {
+            var r = t.root.name;
+            return r == "Jogador" || r.Contains("Criacao") || r.Contains("CameraPrincipal") || t.GetComponentInParent<AvatarJogadorMarca>() != null;
+        }
+
+        /// <summary>
+        /// 20/10/2026 (Eduardo: "na 1.1 o Digo está flutuando em vez de caminhar"): personagem de cena/missão. O Digo (objeto "Digo",
+        /// com PersonagemMovel desde o JogoDemo) e todo NPC que o roteiro move (PersonagemMovel: Marreco, quem corre atrás da pipa,
+        /// os do Cap. 2) entravam na animação por distância — o Animator dele era desligado e só andava pelo Animator.Update manual.
+        /// </summary>
+        static bool EDigo(Transform t) => t != null && t.root.name.StartsWith("Digo", StringComparison.Ordinal);   // 29/10 T30: ordinal (sem o collator de cultura)
+        static Demo.PersonagemMovel MovelDe(Transform t) => t != null ? t.GetComponentInParent<Demo.PersonagemMovel>(true) : null;
+        static bool Fixo(bool digo, Demo.PersonagemMovel m) => digo || (m != null && m.isActiveAndEnabled && m.Andando);
+
+        // 29/10/2026 (60 fps no PC fraco): a busca de 5 em 5 s fazia 10 varreduras da cena num quadro só (pico de 33 ms, engasgo
+        // visível). Agora é a mesma busca, um tipo por quadro (~12 quadros), montando listas novas; só no fim troca pelas velhas.
+        // Enquanto isso o LOD segue com as listas antigas — o resultado é o mesmo de antes.
+        System.Collections.IEnumerator busca;
+        System.Collections.IEnumerator Buscar()
+        {
+            var nAcab = new List<Item>(); var nPose = new List<Item>(); var nAnims = new List<Anim>();
+            var raizes = new Dictionary<Transform, Transform>();          // raiz visível (Genies) -> motor (onde o NPC está)
+            var avPorRaiz = new Dictionary<Transform, Avatares.AvatarJogador>();
+            foreach (var av in FindObjectsByType<Avatares.AvatarJogador>(FindObjectsSortMode.None))
+                if (av != null && av.Raiz != null && av.Raiz != av.transform && !DoJogador(av.transform)) { raizes[av.Raiz] = av.transform; avPorRaiz[av.Raiz] = av; }
+            yield return null;
+            Transform Ancora(Transform t)
+            {
+                for (var x = t; x != null; x = x.parent) if (raizes.TryGetValue(x, out var m)) return m;
+                return t;
+            }
+            ResolverTipos();
+            foreach (var tp in tipos)
+            {
+                foreach (var o in FindObjectsByType(tp, FindObjectsSortMode.None))
+                {
+                    var b = o as Behaviour;
+                    if (b == null || DoJogador(b.transform)) continue;
+                    var n = b.GetType().Name;
+                    var anc = Ancora(b.transform);
+                    bool digoB = EDigo(b.transform) || EDigo(anc); var movB = MovelDe(b.transform) ?? MovelDe(anc);   // roteiro: nível 0 (Aplicar)
+                    // 29/10/2026: o gari da praça anda e varre pela pose do Blender (VarredorPraca → PoseCalculadaGenies): sem ela, longe ou fora
+                    // da tela ele deslizaria parado pela rota — fica sempre completo, como o Digo
+                    if (anc != null && anc.TryGetComponent<VarredorPraca>(out _)) digoB = true;   // 29/10 T30: TryGetComponent (GetComponent nulo no editor montava a mensagem de erro: ~5 ms no Deep Profile)
+                    if (Array.IndexOf(Acabamento, n) >= 0) nAcab.Add(new Item { b = b, ancora = anc, nivel = -1, digo = digoB, movel = movB });
+                    else if (Array.IndexOf(Pose, n) >= 0)
+                    {
+                        // a cópia de pose da raiz visível também esconde/mostra o avatar: parado longe do motor seria estátua congelada
+                        Avatares.AvatarJogador dono = null;
+                        if (n == "EspelhoHumanoide") avPorRaiz.TryGetValue(b.transform, out dono);
+                        nPose.Add(new Item { b = b, ancora = anc, av = dono, nivel = -1, digo = digoB, movel = movB });
+                    }
+                }
+                yield return null;
+            }
+            // 20/10/2026: quem toca em cada Animator (Personagem.Animator) — para a troca de clipe em modo manual e para achar o roteiro
+            var donoAnim = new Dictionary<Animator, Personagem>();
+            foreach (var p in FindObjectsByType<Personagem>(FindObjectsSortMode.None))
+                if (p != null && p.Animator != null) donoAnim[p.Animator] = p;
+            yield return null;
+            // a troca: devolve os Animators que eu desliguei (a lista nova recomeça) e só então lista os Animators, como antes
+            foreach (var an in anims) if (an.meu && an.a != null) an.a.enabled = true;
+            foreach (var a in FindObjectsByType<Animator>(FindObjectsSortMode.None))
+                if (a != null && !DoJogador(a.transform))
+                {
+                    donoAnim.TryGetValue(a, out var dp);
+                    var ancA = Ancora(a.transform);
+                    bool digoA = EDigo(a.transform) || EDigo(ancA) || (dp != null && EDigo(dp.transform));
+                    var movA = MovelDe(a.transform) ?? MovelDe(ancA) ?? (dp != null ? MovelDe(dp.transform) : null);
+                    nAnims.Add(new Anim { a = a, original = a.cullingMode, fase = nAnims.Count, digo = digoA, movel = movA, p = dp, clipe = dp != null ? dp.Animacao : null });
+                }
+            acab.Clear(); acab.AddRange(nAcab); pose.Clear(); pose.AddRange(nPose); anims.Clear(); anims.AddRange(nAnims);
+            proximo = 0f;   // como antes: a decisão de nível roda logo depois da busca, no quadro seguinte
+        }
+
+        // os 7 tipos de Acabamento/Pose, resolvidos pelo nome uma vez (podem estar em assemblies diferentes)
+        static Type[] tipos;
+        static void ResolverTipos()
+        {
+            if (tipos != null) return;
+            var achados = new List<Type>();
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type[] ts; try { ts = asm.GetTypes(); } catch (System.Reflection.ReflectionTypeLoadException e) { ts = e.Types; }
+                foreach (var t in ts)
+                    if (t != null && typeof(Behaviour).IsAssignableFrom(t) && (Array.IndexOf(Acabamento, t.Name) >= 0 || Array.IndexOf(Pose, t.Name) >= 0)) achados.Add(t);
+            }
+            tipos = achados.ToArray();
+        }
+
+        // 20/10/2026 (60 fps na alta, sem tirar ninguém da cidade): animação por distância, como nos jogos de mundo aberto. Até Perto a
+        // pose é calculada todo quadro; de Perto a Medio na tela a cada 2; mais longe na tela a cada 3; fora da tela a cada 4 — com o
+        // tempo somado (ninguém fica mais lento, só a pose de longe atualiza menos vezes). O Animator fica desligado e é avançado à mão.
+        void AnimarPorDistancia()
+        {
+            float dt = Time.deltaTime; int q = Time.frameCount;
+            for (int i = 0; i < anims.Count; i++)
+            {
+                var an = anims[i]; if (an.a == null || an.cada <= 1 || !an.meu) continue;
+                // 03/11/2026: morador desligado (interior aberto, LOD fora) — Animator.Update nele grava um erro com pilha por quadro
+                if (!an.a.gameObject.activeInHierarchy) continue;
+                an.acc += dt;
+                // 20/10/2026: o Personagem trocou de clipe (andar/parado/correr) enquanto este Animator está em modo manual — aplica no
+                // mesmo quadro, sem esperar a vez dele (antes a troca só aparecia 2–4 quadros depois, ou nunca se o Update manual falhasse)
+                var clipeAgora = an.p != null ? an.p.Animacao : null;
+                bool trocou = an.p != null && clipeAgora != an.clipe;
+                if (!trocou && (q + an.fase) % an.cada != 0) continue;
+                an.clipe = clipeAgora;
+                an.a.Update(an.acc); an.acc = 0f;
+            }
+        }
+
+        void DecidirAnimacao(Vector3 olho)
+        {
+            foreach (var an in anims)
+            {
+                if (an.a == null) continue;
+                if (!an.a.enabled && !an.meu) { an.cada = 1; continue; }             // desligado por outro sistema: não mexo
+                var p = an.a.transform.position; float d = (p - olho).magnitude;
+                var v = cam.WorldToViewportPoint(p + Vector3.up);
+                bool naTela = v.z > -2f && v.x > -0.25f && v.x < 1.25f && v.y > -0.4f && v.y < 1.4f;
+                // 20/10/2026: personagem de cena/missão (Digo e quem o roteiro move) é sempre "perto": Animator sempre ligado, todo quadro
+                int cada = an.fixo || d < Perto ? 1 : !naTela ? 4 : d < Medio ? 2 : 3;
+                if (cada == an.cada) continue;
+                an.cada = cada;
+                if (cada == 1) { if (an.meu) { an.a.enabled = true; an.meu = false; } an.acc = 0f; }
+                else if (!an.meu) { an.a.enabled = false; an.meu = true; an.acc = 0f; }
+            }
+        }
+
+        void Update()
+        {
+            AnimarPorDistancia();
+            // NPCs nascem/mudam aos poucos: a cada 5 s a lista é refeita, um pedaço por quadro (29/10/2026)
+            if (busca == null && Time.unscaledTime >= proximaBusca) { busca = Buscar(); proximaBusca = Time.unscaledTime + 5f; }
+            if (busca != null && !busca.MoveNext()) busca = null;
+            if (Time.unscaledTime < proximo) return;
+            proximo = Time.unscaledTime + Intervalo;
+            if (cam == null) cam = Camera.main; if (cam == null) return;
+            var olho = cam.transform.position;
+            foreach (var it in acab) Aplicar(it, olho, false);
+            foreach (var it in pose) Aplicar(it, olho, true);
+            DecidirAnimacao(olho);
+            // Animator NÃO é mexido: o "motor" dos moradores é invisível, e com CullCompletely ele parava de animar mesmo perto
+        }
+
+        int Nivel(Vector3 p, Vector3 olho)
+        {
+            float d = (p - olho).magnitude;
+            var v = cam.WorldToViewportPoint(p + Vector3.up);
+            bool naTela = v.z > -2f && v.x > -0.25f && v.x < 1.25f && v.y > -0.4f && v.y < 1.4f;
+            if (d < 8f) return 0;                                            // colado na câmera: sempre completo
+            if (!naTela || d > Medio) return 2;
+            return d > Perto ? 1 : 0;
+        }
+
+        void Aplicar(Item it, Vector3 olho, bool ePose)
+        {
+            if (it.b == null) return;
+            // 20/10/2026: roteiro (Digo etc.) sempre nível 0 — cópia de pose, rosto e sombra nunca desligam por distância/fora da tela
+            int nv = it.fixo ? 0 : Nivel((it.ancora != null ? it.ancora : it.b.transform).position, olho);
+            if (nv == it.nivel) return;
+            bool ligado = ePose ? nv < 2 : nv == 0;
+            if (!it.b.enabled && !desligadosPorMim.Contains(it.b)) { it.nivel = nv; return; }   // desligado por outro sistema: não mexo
+            it.b.enabled = ligado; it.nivel = nv;
+            if (it.av != null) it.av.Visivel(ligado);
+            // 20/10/2026 (60 fps): sombra só de perto (até Perto). De 35 a 90 m a sombra do personagem quase não se vê, mas cada
+            // um (~10 partes) era redesenhado em cada cascata de sombra — milhares de chamadas de desenho por quadro
+            if (ePose && it.av != null && it.av.Raiz != null)
+            {
+                var modo = nv == 0 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+                foreach (var r in it.av.Raiz.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = modo;
+            }
+            if (ligado) desligadosPorMim.Remove(it.b); else desligadosPorMim.Add(it.b);
+        }
+    }
+
+    /// <summary>Marca opcional para excluir um objeto (e filhos) do <see cref="LodPersonagens"/>.</summary>
+    public class AvatarJogadorMarca : MonoBehaviour { }
+}

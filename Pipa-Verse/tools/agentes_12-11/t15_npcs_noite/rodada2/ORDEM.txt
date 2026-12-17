@@ -1,0 +1,18 @@
+t15 rodada 2 — comandos na ordem (a partir de D:/Pipa Verse/Pipa-Verse/tools), com a trava do Unity e a fila.
+
+1) Editor FORA do Play (aplica a correção do código):
+   bash agentes_12-11/t15_npcs_noite/rodada2/aplicar.sh
+   -> tem que imprimir "APLICADO hh:mm:ss". Se imprimir "patch falhou", alguém mudou o RecolherNoite.cs: chamar o agente t15.
+2) Compilar (esperas de 10 s):
+   bash rs.sh estado.cs 50          (repetir até compilando=False)
+   tail -c +$(( $(cat agentes_12-11/t15_npcs_noite/rodada2/log_ini.txt) + 1 )) "$LOCALAPPDATA/Unity/Editor/Editor.log" | grep "error CS"
+   -> 0 linhas. Se houver erro do RecolherNoite.cs: bash agentes_12-11/t15_npcs_noite/rodada2/desfazer.sh (e avisar o t15).
+3) Play com a cidade (save do Eduardo copiado antes, como sempre): sem_gravar.cs, play_on.cs, fundo_on.cs,
+   continuar_sem_gravar.cs, fundo_on.cs, db_entrar_cidade.cs (repetir até jogo=True), esperar 60 s a cidade assentar.
+4) bash agentes_12-11/t15_npcs_noite/rodada2/prova.sh
+   (faz: db_modo_livre.cs; fechar_dialogo.cs — aborta se aberto=True; t15_prova2.cs; espera 300 s + até 3 min pelo FIM; cat).
+   A prova liga MotorHistoria.EmMissao=True durante o teste (estado real do save do Eduardo, cap01/1.2) e devolve no fim.
+   NENHUMA outra prova ao mesmo tempo (a prova 1 foi atropelada pela t32, que mexe na hora, e pela t36, que leva o jogador ao Centro).
+5) Resultado: agentes_12-11/t15_npcs_noite/rodada2/prova2.txt (linha RESUMO) e fotos em
+   agentes_12-11/t15_npcs_noite/rodada2/fotos/t15r2_1_dia.png … t15r2_6_dia_volta.png. O jogador termina no Campão (chão seco).
+   Chamar o agente t15 para julgar.

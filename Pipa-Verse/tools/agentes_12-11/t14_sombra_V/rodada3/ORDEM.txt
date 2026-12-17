@@ -1,0 +1,12 @@
+t14 rodada3 (Fase C: PROVA INVÁLIDA — a prova2 rodou nos Poste_contorno do Bairro_Parque, que são LANTERNAS; o poste de GLOBO da foto
+do Eduardo é o LIB_Poste_globo = Poste_praca_001..036 em volta do Campao_grama_terra (771; 0; 40), Praça do Vento. Além disso as fotos
+P07–P13 saíram com o jogador fora do lugar. Nas fotos válidas (P03, P05, sol antigo e atual) não há V — mas era o lugar errado.)
+A partir de tools/, no Play único (cidade carregada):
+1) bash agentes_12-11/t14_sombra_V/rodada3/prova.sh   (~2 min; cat de t14_sombra_V/prova3.txt, linha FIM)
+2) Ler prova3.txt: OUTROS (sol antigo 17h00/17h30), ShadowsOnly, camada fora da câmera, dinâmicos. Cada foto vem marcada
+   LUGAR_OK ou FORA_DO_LUGAR (esta não vale). Olhar t14_sombra_V/fotos/t14_v3_P<NN>_sol_antigo.png (tem que repetir o V da
+   imagens/t14_sombra_V.png se ele ainda existir) e _sol_atual.png.
+3) Culpado na CENA → o avaliador escreve rodada3/aplicar.sh com os caminhos; o coordenador roda FORA do Play com a trava:
+     sed "s#@ARG@#<caminhos separados por ;>#" ue/rs/t14_apagar.cs > ue/rs/t14_apagar_x.cs && bash rs.sh t14_apagar_x.cs 120
+   e repete o prova.sh (o V não pode aparecer na foto _sol_antigo do mesmo poste).
+4) Nenhum V nas fotos LUGAR_OK com o sol antigo nem com o atual e OUTROS vazio = prova de que não existe (fechar com as fotos).

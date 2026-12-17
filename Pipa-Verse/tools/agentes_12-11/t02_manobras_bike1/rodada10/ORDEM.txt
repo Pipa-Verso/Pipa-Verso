@@ -1,0 +1,18 @@
+t02 — rodada 10 (13/11). Proibido aos agentes: o coordenador roda.
+1) Editor FORA do Play, trava do Unity, a partir de tools/:  bash agentes_12-11/t02_manobras_bike1/rodada10/aplicar.sh
+   (em cima da rodada9; trava de arquivo, cópia em rodada10/antes/, 0 error CS ou desfaz sozinho; desfazer: bash aplicar.sh desfazer)
+   Pedalar.cs (patch10.py, trechos únicos): agachar q7→q11 a 30 q/s (era 60) e mistura pedalar→pulo durante o agachar inteiro (0,133 s;
+   era 0,08); SolaNoChao da rodada9 APAGADO e refeito medindo a MALHA do pé (vértice mais baixo × chão a cada 10 quadros) na pose parada.
+   Compila: Pedalar_rodada10.cs + ManobraBmx.cs + ue/rs/t02_prova10.cs = 0 erros.
+2) Play NOVO com a cidade (terceira_pessoa.cs antes):  bash agentes_12-11/t02_manobras_bike1/rodada10/prova.sh
+CRITÉRIO (rodada10/conferir_pulo.py, nos 2 pulos): ENTRADA+DECOLAGEM e TOQUE "SEM ESTALO", FIM DO CLIPE "SEM ESTALO"; linha "montado":
+   sola esq e dir × chão folga 0–8 mm, nada dentro > 1 mm (sobeSola mostra quanto o corpo subiu, esperado ~2 mm).
+O que mudou na CONFERÊNCIA (a rodada9 tinha 3 erros de régua, não de código — o 30 q/s ENTROU: pop e toque andam 0,50/quadro):
+   - ΔqP 1,00 vinha de q10→11 (agachar, ainda a 60 q/s → corrigido agora) e de q33→34 (60 q/s de propósito depois do q33; fora da janela).
+   - Δquadril 97 mm (decolagem) e 36 mm (toque) eram o PULO FÍSICO (quadril sobre o chão); agora quadB = quadril − raiz da bike.
+   - rodas×chão 16–23 mm: as rodas ficam ~18 mm acima do chão do colisor em TODO quadro no chão (pedalando também); o toque soma
+     só −1,4…+4,3 mm a isso. Critério agora: ≤ +8 mm sobre a mesma roda no chão e nunca dentro.
+   - Toque: Δcotovelo 18°/q = o clipe aprovado a 30 q/s (q30→31 = 19,6° e q31→32 = 23,4° por quadro do clipe) → limite 20 (igual à decolagem).
+Na Fase J já passavam pela régua nova: TOQUE (29,82→30,50, ΔqP 0,50, Δcot 18, Δjoe 7) e FIM DO CLIPE.
+ACHADO PARA O COORDENADOR (fora desta tarefa): BMX com as rodas ~18 mm acima do chão do colisor em todo quadro no chão (rodaT/rodaF da
+prova9); conferir se o chão visível = colisor naquele ponto (770,75; 38,08) antes de mexer.

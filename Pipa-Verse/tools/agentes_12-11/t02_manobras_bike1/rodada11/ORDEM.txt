@@ -1,0 +1,9 @@
+t02 — rodada 11 (13/11). Proibido aos agentes: o coordenador roda.
+1) Editor FORA do Play, trava do Unity:  bash agentes_12-11/t02_manobras_bike1/rodada11/aplicar.sh   (em cima da rodada10; desfaz sozinho em error CS)
+   Pedalar.cs (patch11.py): na entrada do bunny hop o pedivela vai à horizontal na cadência máx. do pedalar (CADENCIA_MAX 11,5 rad/s;
+   era π·1,05/0,08 s = 41 rad/s = 39°/quadro) e a mistura pedalar→pulo dura o caminho do pedivela (mín. 0,133 s, máx. ~0,55 s).
+   Compila: Pedalar_rodada11.cs + ManobraBmx.cs + ue/rs/t02_prova11.cs = 0 erros.
+2) Play NOVO com a cidade (terceira_pessoa.cs antes):  bash agentes_12-11/t02_manobras_bike1/rodada11/prova.sh
+CRITÉRIO: o mesmo da rodada10 (conferir_pulo.py): ENTRADA+DECOLAGEM, TOQUE e FIM "SEM ESTALO"; contato na malha OK.
+Fase L: Δjoelho 29°/q NÃO é do clipe aprovado (q7→q11: joelho 1,7–3,3° por quadro do clipe = ≤ 1,7°/q a 30 q/s); é a pose do pedalar
+seguindo o pedivela que girava 39°/quadro durante a mistura.

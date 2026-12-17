@@ -1,0 +1,64 @@
+== modo livre + fechar diálogo
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":38,"executeMs":5,"assemblyName":"PipelineRunScript_db_modo_livre_51af924aa5484befb15561af4b34162b","success":true,"result":"antes emPrologo=False EmMissao=False EmCena=False dialogo=False | depois livre=True caes=True fase=Livre"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/db_modo_livre.cs","entry":"Script.Run","timeout_ms":"50000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":36,"executeMs":4,"assemblyName":"PipelineRunScript_fechar_dialogo_51d15daa9f624ad5ad152002ad78bbde","success":true,"result":"aberto=False"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/fechar_dialogo.cs","entry":"Script.Run","timeout_ms":"50000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":549,"executeMs":1,"assemblyName":"PipelineRunScript_t02_prova7_f30881cfc3ab4c29b2c1028f27a37d75","success":true,"result":"t02 prova7 iniciada (~16 s de jogo; relógio 1/60) → D:/Pipa Verse/Pipa-Verse/tools/agentes_12-11/t02_manobras_bike1/rodada7/play_prova7_pronto.txt"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t02_prova7.cs","entry":"Script.Run","timeout_ms":"60000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+=== t02 prova7 13:56:50: ok
+PULO D: no ar=True | inclinação máx 11,3° | roll bike máx 12,4° | roll corpo máx 11,7° | DESVIO corpo×bike máx 3,0° | mão×manopla varia até 8 mm | yaw no pulo -112,4→-139,6 (-27,1°) | ANTES (corpo sem a inclinação) o desvio seria 11,3°
+PULO A: no ar=True | inclinação máx 11,3° | roll bike máx 12,4° | roll corpo máx 11,7° | DESVIO corpo×bike máx 3,9° | mão×manopla varia até 8 mm | yaw no pulo -207,9→-180,7 (27,1°) | ANTES (corpo sem a inclinação) o desvio seria 11,3°
+VELOCIDADES: devagar 4,5 m/s (10 amostras) | rápido 5,0–6,5 m/s: 5/5 amostras | sprint: 5/5 amostras | v máx 11,0 m/s
+MÃO×MANOPLA (pulso×centro da manopla) no chão: devagar 124–127 mm | rápido 121–125 mm | sprint 124–134 mm
+CONTATO NA MALHA (Lei do Eduardo: folga ≤ 8 mm, nada dentro > 1 mm): pose parada (o pé do pedal): pé a 28,2 mm do pedal (> 8 mm); rápido v=5,2 (amostra 2/5): pé 1,0 mm DENTRO do pedal (> 1 mm)
+CRITÉRIO: no ar=True nos 2; inclinação máx > 5°; DESVIO ≤ 1° (fora o 1º 0,15 s da decolagem, ver quadro a quadro); mão×manopla varia ≤ 8 mm; contato acima.
+PULO D: no ar=True | inclinação máx 11,3° | roll bike máx 12,4° | roll corpo máx 11,7° | DESVIO corpo×bike máx 3,0° | mão×manopla varia até 8 mm | yaw no pulo -112,4→-139,6 (-27,1°) | ANTES (corpo sem a inclinação) o desvio seria 11,3°
+PULO A: no ar=True | inclinação máx 11,3° | roll bike máx 12,4° | roll corpo máx 11,7° | DESVIO corpo×bike máx 3,9° | mão×manopla varia até 8 mm | yaw no pulo -207,9→-180,7 (27,1°) | ANTES (corpo sem a inclinação) o desvio seria 11,3°
+CONTATO NA MALHA (Lei do Eduardo: folga ≤ 8 mm, nada dentro > 1 mm): pose parada (o pé do pedal): pé a 28,2 mm do pedal (> 8 mm); rápido v=5,2 (amostra 2/5): pé 1,0 mm DENTRO do pedal (> 1 mm)
+CRITÉRIO: no ar=True nos 2; inclinação máx > 5°; DESVIO ≤ 1° (fora o 1º 0,15 s da decolagem, ver quadro a quadro); mão×manopla varia ≤ 8 mm; contato acima.
+montado em 1,2 s (tentativas 1) — pose parada (o pé do pedal): esq×Pedal.002 (95×17×77 mm): folga 28,2 mm [4530 vért. do pé] | dir×Pedal.002 (95×17×77 mm): folga 242,7 mm [4469 vért. do pé]
+  pedalando (amostra 1/10): esq×Pedal.002 (95×17×77 mm): folga 3,5 mm [4588 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 1,0 mm [4601 vért. do pé]
+  pedalando (amostra 2/10): esq×Pedal.002 (95×17×77 mm): folga 4,1 mm [4525 vért. do pé] | dir×Pedal.003 (95×17×77 mm): DENTRO 0,0 mm (2 vért.) [5079 vért. do pé]
+  pedalando (amostra 3/10): esq×Pedal.002 (95×17×77 mm): folga 1,8 mm [4510 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 1,8 mm [4611 vért. do pé]
+  pedalando (amostra 4/10): esq×Pedal.002 (95×17×77 mm): folga 1,1 mm [4569 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 1,0 mm [4467 vért. do pé]
+  pedalando (amostra 5/10): esq×Pedal.002 (95×17×77 mm): folga 1,2 mm [5010 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 1,0 mm [4498 vért. do pé]
+  pedalando (amostra 6/10): esq×Pedal.002 (95×17×77 mm): DENTRO 0,2 mm (1 vért.) [4797 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 0,8 mm [4459 vért. do pé]
+  pedalando (amostra 7/10): esq×Pedal.002 (95×17×77 mm): folga 2,2 mm [4534 vért. do pé] | dir×Pedal.003 (95×17×77 mm): DENTRO 0,2 mm (1 vért.) [4461 vért. do pé]
+  pedalando (amostra 8/10): esq×Pedal.002 (95×17×77 mm): folga 3,2 mm [4586 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 1,1 mm [4540 vért. do pé]
+  pedalando (amostra 9/10): esq×Pedal.002 (95×17×77 mm): folga 4,0 mm [4527 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 1,3 mm [5141 vért. do pé]
+  pedalando (amostra 10/10): esq×Pedal.002 (95×17×77 mm): folga 4,3 mm [4512 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 1,1 mm [4630 vért. do pé]
+  -> Espaço do pulo D (tentativa 1) com man=- parado=0,00 chão=1 fase=Andando
+  -- pulo D: base corpo−bike 1,1°, pé(osso)×pedal 256 mm, mão×manopla 125 mm
+  no ar, pulo D: esq×Pedal.002 (95×17×77 mm): folga 1,4 mm [4586 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 3,3 mm [4466 vért. do pé]
+  [foto t02_prova7_pulo_D.png]
+  -> Espaço do pulo A (tentativa 1) com man=- parado=0,00 chão=1 fase=Andando
+  -- pulo A: base corpo−bike -0,2°, pé(osso)×pedal 253 mm, mão×manopla 125 mm
+  no ar, pulo A: esq×Pedal.002 (95×17×77 mm): folga 1,4 mm [4587 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 3,4 mm [4466 vért. do pé]
+  [foto t02_prova7_pulo_A.png]
+  no ar, pulo A: esq×Pedal.002 (95×17×77 mm): folga 1,3 mm [4584 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 3,4 mm [4465 vért. do pé]
+  [foto t02_prova7_pulo_A.png]
+  rápido v=5,0 (amostra 1/5): esq×Pedal.002 (95×17×77 mm): folga 1,3 mm [5026 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 0,9 mm [4497 vért. do pé]
+  rápido v=5,2 (amostra 2/5): esq×Pedal.002 (95×17×77 mm): DENTRO 1,0 mm (2 vért.) [5122 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 1,2 mm [4462 vért. do pé]
+  rápido v=5,5 (amostra 3/5): esq×Pedal.002 (95×17×77 mm): folga 0,5 mm [4743 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 0,6 mm [4458 vért. do pé]
+  [foto t02_prova7_rapido.png]
+  rápido v=5,7 (amostra 4/5): esq×Pedal.002 (95×17×77 mm): folga 3,3 mm [4572 vért. do pé] | dir×Pedal.003 (95×17×77 mm): DENTRO 0,1 mm (2 vért.) [4452 vért. do pé]
+  rápido v=5,9 (amostra 5/5): esq×Pedal.002 (95×17×77 mm): folga 2,3 mm [4524 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 0,9 mm [4500 vért. do pé]
+  sprint v=9,3 (amostra 1/5): esq×Pedal.002 (95×17×77 mm): folga 3,2 mm [4518 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 1,2 mm [4598 vért. do pé]
+  sprint v=9,7 (amostra 2/5): esq×Pedal.002 (95×17×77 mm): folga 1,8 mm [4519 vért. do pé] | dir×Pedal.003 (95×17×77 mm): DENTRO 0,3 mm (1 vért.) [4534 vért. do pé]
+  sprint v=10,2 (amostra 3/5): esq×Pedal.002 (95×17×77 mm): DENTRO 0,1 mm (1 vért.) [5144 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 1,5 mm [4465 vért. do pé]
+  [foto t02_prova7_sprint.png]
+  sprint v=10,6 (amostra 4/5): esq×Pedal.002 (95×17×77 mm): folga 1,9 mm [4531 vért. do pé] | dir×Pedal.003 (95×17×77 mm): DENTRO 0,1 mm (2 vért.) [4463 vért. do pé]
+  sprint v=11,0 (amostra 5/5): esq×Pedal.002 (95×17×77 mm): folga 3,4 mm [4586 vért. do pé] | dir×Pedal.003 (95×17×77 mm): folga 2,0 mm [4547 vért. do pé]
+== POUSO (estalo do guidão)
+pouso 1 em 2,667 s (tecla W+D): guidão 0,0 3,3 6,7 10,0 10,7 10,7 10,7 10,7 10,7 10,7 10,7 10,7
+   Δguidão máx/quadro 3.4° (≤ 3.4) | Δcotovelo máx/quadro 17° (≤ 15) | mão×manopla 124–128 mm → ESTALO
+pouso 2 em 5,233 s (tecla W+A): guidão 0,0 -3,3 -6,7 -10,0 -10,7 -10,7 -10,7 -10,7 -10,7 -10,7 -10,7 -10,7
+   Δguidão máx/quadro 3.4° (≤ 3.4) | Δcotovelo máx/quadro 16° (≤ 15) | mão×manopla 124–124 mm → ESTALO
+ESTALO NO POUSO
+total 5632
+drwxr-xr-x 1 Usuário 197121       0 Nov 13 13:56 .
+drwxr-xr-x 1 Usuário 197121       0 Nov 13 13:56 ..
+-rw-r--r-- 1 Usuário 197121 1491578 Nov 13 13:56 t02_prova7_pulo_A.png
+-rw-r--r-- 1 Usuário 197121 1406751 Nov 13 13:56 t02_prova7_pulo_D.png
+-rw-r--r-- 1 Usuário 197121 1435427 Nov 13 13:56 t02_prova7_rapido.png
+-rw-r--r-- 1 Usuário 197121 1418972 Nov 13 13:56 t02_prova7_sprint.png

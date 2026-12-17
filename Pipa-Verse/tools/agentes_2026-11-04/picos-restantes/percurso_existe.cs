@@ -1,0 +1,1 @@
+if (!UnityEditor.EditorApplication.isPlaying) return "parado"; var g = UnityEngine.GameObject.Find("PercursoTeste"); var j = UnityEngine.Object.FindFirstObjectByType<PipaVerse.Jogador>(); return "percurso=" + (g != null) + " pos=" + (j != null ? j.Posicao.ToString("F0") : "");

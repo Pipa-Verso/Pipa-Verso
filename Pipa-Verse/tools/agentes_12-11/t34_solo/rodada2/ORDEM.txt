@@ -1,0 +1,13 @@
+# t34_solo — rodada 2 (12/11) — veredito da fase B: PROVA INVÁLIDA (e a aplicação não prova o pedido)
+Pré-condição: Play aberto com a cidade carregada (não entrar/sair do Play). A rodada2/prova.sh já faz tudo, nesta ordem:
+  (a partir de tools/)
+  1) bash rs.sh db_modo_livre.cs 50
+  2) bash rs.sh fechar_dialogo.cs 50          -> tem que voltar "aberto=False" ou "sem diálogo"; se "aberto=True", PARE
+  3) bash rs.sh t34_prova2.cs 150 ; espera 40 s ; cat agentes_12-11/t34_solo/prova2.txt (linha FIM)
+     (a 1ª parte mede os ~283 mil tufos de uma vez: o comando pode levar até ~1 min para voltar)
+CRITÉRIO para PASSOU: VOANDO 0, SEM CHÃO 0, "sobre piso que NÃO é terra" 0 (ou só tufos soltos < 20 por grupo); as fotos r2_*.png
+(sem "FORA DO QUADRO") — em especial r2_grupo1034_apagado_58_315.png — mostrando chão sem grama no ar e sem vão.
+Se aparecer grupo grande "sobre piso que NÃO é terra" (calçada/laje bege) ou VOANDO: é o caso do print; me chamar com o prova2.txt e as
+fotos para preparar o conserto daquele lugar (encher de terra se for canteiro cortado pelo R1, ou apagar o tufo se for calçada).
+Sem aplicar.sh nesta rodada (não há correção a aplicar antes de saber o lugar).
+(Tudo isto = bash agentes_12-11/t34_solo/rodada2/prova.sh)

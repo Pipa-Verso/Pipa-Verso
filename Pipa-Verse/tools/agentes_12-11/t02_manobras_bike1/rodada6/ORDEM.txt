@@ -1,0 +1,17 @@
+t02 — rodada 6 (13/11, preparada pelo avaliador da Fase F). Proibido aos agentes: o coordenador roda.
+1) Editor FORA do Play, a partir de tools/:  bash agentes_12-11/t02_manobras_bike1/rodada6/aplicar.sh   (trava de arquivo + 0 error CS, desfaz sozinho se quebrar)
+   Muda SÓ Pedalar.cs, ramo "pulando" (linha ~716): AplicarGuidao() → guidão volta a reto em 0,15 s durante o pulo.
+   Por quê: prova5 — com A/D no pulo o guidão esterça 15° e a manopla de fora sai do alcance do braço (cotovelo do clipe 177° = reto);
+   pulso 124 → 145/147 mm da manopla (22/21 mm; critério ≤ 8). Pulo D = braço esq., pulo A = braço dir. (mesma regra da t31 nas manobras).
+   Desfazer: bash aplicar.sh desfazer.
+2) Play com a cidade:  bash agentes_12-11/t02_manobras_bike1/rodada6/prova.sh   (~25 s de jogo)
+   t02_prova6.cs = prova5 + câmera DO JOGO de lado (CameraRig.retrato, como t17) + W+Shift: 5 amostras RÁPIDO (5–6,5 m/s) e 5 SPRINT
+   (sprint ≥ 0,95) + 2 fotos por pulo (+0,22 s e +0,30 s) + fotos parado/rápido/sprint. Compila (csc do Unity 6000.3.25f1 contra o
+   Assembly-CSharp de 13/11 12:49).
+CRITÉRIO: mão×manopla varia ≤ 8 mm nos 2 pulos; DESVIO ≤ 1° depois de 0,15 s; pé×pedal folga ≤ 8 mm e nada dentro > 1 mm em
+devagar/rápido/sprint/no ar; fotos mostrando o ciclista inteiro de lado. Olhar também o 1º quadro depois do pouso (o guidão volta ao
+esterço do pedalar de uma vez — se aparecer um "estalo" no guidão, avisar).
+NÃO resolvido aqui (precisa de Blender + aprovação do Eduardo): POSE PARADA com o pé 22,1 mm ACIMA do pedal (lei: ≤ 8 mm).
+pose_parado_bmx não passou pela correção do tênis (rodada5_pose corrigiu só em pé, sprint e bunny; o próprio relatório de lá avisa que
+poses feitas descalço ficam 21 mm fora com o tênis). Correção: rodar o corrigir_pe_pedal.py da rodada5_pose no parado_bmx_APROVADA
+(e conferir o montar), no Blender visível, arquivo ..._APROVAR, e mostrar ao Eduardo.

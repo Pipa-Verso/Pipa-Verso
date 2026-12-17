@@ -1,0 +1,79 @@
+# Local tools and credentials
+/.mcp.json
+/.claude/settings.local.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+.aws/
+.codex/
+.agents/
+
+# Previous Unity migration, backups and downloaded caches
+/PipaVerse-Unity/*
+!/PipaVerse-Unity/.gitignore
+!/PipaVerse-Unity/Build/
+/Backups/
+/cache/
+/x/
+
+# Generated Unity data (packages are restored from their manifests)
+/PipaVerse-Unity63/[Ll]ibrary/
+/PipaVerse-Unity63/[Tt]emp/
+/PipaVerse-Unity63/[Oo]bj/
+/PipaVerse-Unity63/[Ll]ogs/
+/PipaVerse-Unity63/[Uu]ser[Ss]ettings/
+/PipaVerse-Unity63/cache/
+/PipaVerse-Unity63/Assets/Capturas/
+/PipaVerse-Unity63/Assets/Capturas.meta
+/PipaVerse-Unity63/Assets/Temp/
+/PipaVerse-Unity63/Assets/Temp.meta
+/PipaVerse-Unity63/Assets/_Recovery/
+/PipaVerse-Unity63/Assets/_Recovery.meta
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.booproj
+*.svd
+*.opendb
+*.VC.db
+.vs/
+.idea/
+
+# Reproducible web output and local temporary files
+node_modules/
+dist/
+!/jogo-pipa/dist/
+dist-ssr/
+__pycache__/
+*.pyc
+*.log
+*.blend1
+*.blend2
+Thumbs.db
+.DS_Store
+/tools/revisao_pedido.txt
+/tools/revisao_resultado.txt
+/tools/.git-publish-*
+
+# Runtime caches and diagnostic output inside compiled games
+/PipaVerse-Unity63/Build/**/cache/
+/PipaVerse-Unity63/Build/**/*_BurstDebugInformation_DoNotShip/
+/PipaVerse-Unity63/Build/**/TesteGenies*/
+
+# Saídas locais do build (12/10/2026): versões antigas tiradas da pasta do jogo, registro de desempenho e depuração do Burst
+/PipaVerse-Unity63/Build/Fora_do_jogo_1210/
+/PipaVerse-Unity63/Build/**/desempenho.txt
+/PipaVerse-Unity63/Build/**/*_DoNotShip/
+/PipaVerse-Unity63/Build/WindowsDev/
+# Perfil de análise de desempenho (12/10/2026, 2,4 GB) e ambientes Python locais
+/tools/ue/perfil.raw
+**/venv/
+
+# acima do limite de 2 GB por arquivo do GitHub LFS (fica só no disco)
+/cenarios/Mapa Relo City/Reelo_City.blend

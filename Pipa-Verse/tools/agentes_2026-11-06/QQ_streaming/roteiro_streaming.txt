@@ -1,0 +1,26 @@
+# Roteiro do agente QQ (06/11/2026, streaming em anéis) para: PipaVerse.exe -conferir "<este arquivo>" -pc-fraco -screen-fullscreen 0 -screen-width 1600 -screen-height 900
+# foto NOME peX peY peZ olhaX olhaY olhaZ [espera_s] [dist_camera; 0 = 1a pessoa]   ("-" no y = no chão)
+# Confere: perto (até 50 m) com detalhe, 50-150 m com o LOD do próprio modelo, depois a versão distante até a névoa; nada faltando
+# na frente; virar a câmera (fotos logo depois de virar: 0,5 s e 3 s).
+esperar 15
+# ---- 1) Vila do Alto (spawn): 4 direções, rua
+foto h01_vila_norte -4 - 60 -4 1.6 -60 6
+foto h02_vila_sul -4 - 60 -4 1.6 200 4
+foto h03_vila_leste -4 - 60 200 1.6 60 4
+foto h04_vila_oeste -4 - 60 -200 1.6 60 4
+# ---- 2) virar a câmera de repente (mesmo lugar): logo depois e 3 s depois
+foto h05_vila_virou_0s5 -4 - 60 -4 1.6 -60 0.5
+foto h06_vila_virou_3s -4 - 60 -4 1.6 -60 3
+# ---- 3) Centro Reelo: prédios altos a 50, 100, 200 m
+foto h07_centro_rua 371 - 300 371 8 420 8
+foto h08_centro_longe 371 - 250 371 20 500 4
+# ---- 4) Laje Nova do alto (laje): horizonte com névoa
+foto h09_lajenova_alto -10 12 323 300 10 323 8
+foto h10_lajenova_alto_virou_0s5 -10 12 323 -300 10 323 0.5
+foto h11_lajenova_alto_virou_3s -10 12 323 -300 10 323 3
+# ---- 5) Praça do Vento e Arena
+foto h12_praca 771 - 40 600 3 40 8
+foto h13_arena 371 - 0 371 10 49 8
+# ---- 6) volta à Vila: o que saiu da memória volta sem buraco
+foto h14_vila_volta_0s5 -4 - 60 -4 1.6 -60 0.5
+foto h15_vila_volta_4s -4 - 60 -4 1.6 -60 4

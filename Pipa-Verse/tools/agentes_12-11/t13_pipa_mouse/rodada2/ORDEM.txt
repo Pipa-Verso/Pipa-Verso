@@ -1,0 +1,11 @@
+# PREPARO (uma vez, antes das provas deste grupo; Play já aberto com a cidade): na Fase B o diálogo do Digo ("Esse é o Marreco")
+# ficou aberto o tempo todo e a câmera presa nele; o jogador ficou no lago depois do t04. Fechar e pôr em modo livre:
+cd "D:/Pipa Verse/Pipa-Verse/tools"
+bash rs.sh db_modo_livre.cs 50          # fecha o diálogo, tira a missão/Prólogo, Missao em Livre (SemGravar=true)
+bash rs.sh fechar_dialogo.cs 50         # deve responder "aberto=False" ou "sem diálogo"
+# (a própria prova2 também fecha o diálogo e aborta se continuar aberto)
+bash rs.sh t13_prova2.cs 60             # ~45–70 s (leva o jogador à praça seca 385,8;65,3, 11 h, pipa no ar >= 8 m, depois o mouse)
+# esperar 75 s e ler até "FIM":
+cat agentes_12-11/t13_pipa_mouse/prova2.txt
+# fotos: agentes_12-11/t13_pipa_mouse/fotos/t13_r2_{1_antes_do_mouse,2_depois_mouse_direita,3_depois_mouse_esquerda}.png
+# Esperado: "RESULTADO: direita +X m, esquerda -Y m → OK" com |X|,|Y| > 2 m e a pipa Voando nas 5 fases.

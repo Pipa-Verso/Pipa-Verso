@@ -1,0 +1,10 @@
+t23 rodada8 — ORDEM (a partir de D:/Pipa Verse/Pipa-Verse/tools). Só prova; nada a aplicar (o .mat já está fosco no disco).
+Fase H (rodada7, 13:57): "metal_G125: sem lugar livre a 1,2/2/3 m", 0 fotos. Causa: Lugar() achava o chão com UM raio de cima e embaixo
+do telhado ele bate sempre na telha (2,26–2,61 m) → descartado pelo filtro "chão ≤ peça + 0,6"; fora do telhado a peça fica a ≥ 3,1 m.
+Peça: tesoura deitada na bancada (tampo 0,74–0,78 m) em (−25,49; 0,78; 46,95), encostada na parede do fundo; oficina = telheiro aberto
+na frente (postes em z ≈ 44,4). Lugar de foto esperado a 1,2 m: (−24,9; 0; 45,9), em pé no chão da oficina, de frente para a bancada.
+1) Play JÁ aberto com a cidade:  bash agentes_12-11/t23_texturas/rodada8/prova.sh   (~1,5 min; gera e COMPILA o .cs; volta a 3ª pessoa)
+   t23_prova8.cs = prova7 com chão por RaycastAll (o acerto mais alto entre peça −1,5 m e peça −0,3 m: telha e tampo ignorados) e direção
+   base da peça para o centro da oficina. Câmera do jogo em 1ª pessoa (ConferirOlhar dist 0), sem câmera temporária. Compila: 0 erros.
+Critério: prova8.txt com "lugar a 1,2 m = ..." (≥ 1 lugar), "com o .mat do asset: 3", "metallicFactor=0,00 roughnessFactor=0,60",
+≥ 1 par antes/depois com "VISTA OK" nas duas fases; nas fotos prova8_antes_* a lâmina espelhada e em prova8_depois_* fosca (mesma vista).

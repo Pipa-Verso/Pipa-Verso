@@ -1,0 +1,22 @@
+[
+ [
+  "replace",
+  "                var contatoE = noChao + rotCaimento * (Vector3.forward * bike.ZTras);\n                var rotE = rotCaimento * Quaternion.AngleAxis(-PitchPulo(qE), Vector3.right) * Quaternion.AngleAxis(inclina, Vector3.forward);",
+  "                // 12/11/2026 (t02): a inclinação da curva vale para a bike E o corpo (como no pedalar), não só para a bike\n                var baseE = rotCaimento * Quaternion.AngleAxis(inclina, Vector3.forward);\n                var contatoE = noChao + baseE * (Vector3.forward * bike.ZTras);\n                var rotE = baseE * Quaternion.AngleAxis(-PitchPulo(qE), Vector3.right);"
+ ],
+ [
+  "replace",
+  "                if (qE < MISTURA_PULO) j.PoseCenaTransicao(PULO, qE, noChao, rotCaimento, pedE, qPedE, 1f - qE / MISTURA_PULO);\n                else j.PoseCena(PULO, qE, noChao, rotCaimento);",
+  "                if (qE < MISTURA_PULO) j.PoseCenaTransicao(PULO, qE, noChao, baseE, pedE, qPedE, 1f - qE / MISTURA_PULO);\n                else j.PoseCena(PULO, qE, noChao, baseE);"
+ ],
+ [
+  "replace",
+  "                var contato = noChao + rotCaimento * (Vector3.forward * bike.ZTras);\n                var rotPulo = rotCaimento * Quaternion.AngleAxis(-PitchPulo(qP), Vector3.right) * Quaternion.AngleAxis(inclina, Vector3.forward);\n                bike.transform.SetPositionAndRotation(contato + rotPulo * (Vector3.forward * -bike.ZTras) + Vector3.up * AlturaPulo(qP), rotPulo);",
+  "                // 12/11/2026 (t02, Eduardo: \"aperto para pular e dou o aperto para o lado, a bike vai para o lado, mas o carinha não\n                // mexe\"): a inclinação da curva (até 40°) entrava SÓ na bike e o corpo ficava reto, com pés e mãos soltos. Agora bike e\n                // corpo inclinam juntos, como um bloco, em volta do chão embaixo (igual ao pedalar: rotPedal).\n                var basePulo = rotCaimento * Quaternion.AngleAxis(inclina, Vector3.forward);\n                var contato = noChao + basePulo * (Vector3.forward * bike.ZTras);\n                var rotPulo = basePulo * Quaternion.AngleAxis(-PitchPulo(qP), Vector3.right);\n                bike.transform.SetPositionAndRotation(contato + rotPulo * (Vector3.forward * -bike.ZTras) + basePulo * (Vector3.up * AlturaPulo(qP)), rotPulo);"
+ ],
+ [
+  "replace",
+  "                if (entP < 1f) j.PoseCenaTransicao(PULO, qP, noChao, rotCaimento, ped, qPed, 1f - entP);\n                else j.PoseCena(PULO, qP, noChao, rotCaimento);",
+  "                if (entP < 1f) j.PoseCenaTransicao(PULO, qP, noChao, basePulo, ped, qPed, 1f - entP);\n                else j.PoseCena(PULO, qP, noChao, basePulo);"
+ ]
+]

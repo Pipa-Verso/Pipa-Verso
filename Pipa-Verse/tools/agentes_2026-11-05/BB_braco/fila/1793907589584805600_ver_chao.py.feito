@@ -1,0 +1,7 @@
+ETAPA = "nada"
+_src = open("D:/Pipa Verse/Pipa-Verse/tools/agentes_2026-11-05/BB_braco/pegar_cima.py", encoding="utf-8").read()
+exec(_src)
+import time; t0 = time.time()
+for th in (150.0, 180.0, 210.0):
+    REL = hrel_novo(th, 0.0, SOBE_CHAO).inverted()
+    n, d = avaliar(PRM, True); print("TH_CHAO", th, round(n, 2), d, "%.0fs" % (time.time() - t0))

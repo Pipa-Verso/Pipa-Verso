@@ -1,0 +1,11 @@
+# PREPARO (uma vez, antes das provas deste grupo; Play já aberto com a cidade): na Fase B o diálogo do Digo ("Esse é o Marreco")
+# ficou aberto o tempo todo e a câmera presa nele; o jogador ficou no lago depois do t04. Fechar e pôr em modo livre:
+cd "D:/Pipa Verse/Pipa-Verse/tools"
+bash rs.sh db_modo_livre.cs 50          # fecha o diálogo, tira a missão/Prólogo, Missao em Livre (SemGravar=true)
+bash rs.sh fechar_dialogo.cs 50         # deve responder "aberto=False" ou "sem diálogo"
+# (a própria prova2 também fecha o diálogo e aborta se continuar aberto)
+bash rs.sh t30_prova2.cs 60             # ~35 s (5 medidas: 1920x1080, 1920x1200, 2560x1080, 1280x720 T11 e T3)
+# esperar 40 s e ler até "FIM":
+cat agentes_12-11/t30_texto_area/prova2_resumo.txt
+# fotos: agentes_12-11/t30_texto_area/fotos/t30_r2_<W>x<H>_<zona>.png (nome da área visível no alto à esquerda, abaixo do Réelo Coin)
+# Esperado: em cada resolução "alfa do nome na medida = 1,00" e "sobreposições com o nome NOVO: 0".

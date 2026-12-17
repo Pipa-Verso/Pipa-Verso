@@ -1,0 +1,27 @@
+if (!UnityEditor.EditorApplication.isPlaying) return "parado";
+System.Func<System.Type,int> N = t => UnityEngine.Object.FindObjectsByType(t, UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None).Length;
+var asm = typeof(PipaVerse.MoradorInfo).Assembly;
+System.Func<string,int> NT = n => { var t = asm.GetType(n); return t == null ? -1 : N(t); };
+var sb = new System.Text.StringBuilder();
+var cena = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+sb.Append("cena=" + cena.name + "#" + cena.handle);
+sb.Append(" morInfo=" + N(typeof(PipaVerse.MoradorInfo)) + " morador=" + NT("PipaVerse.Morador"));
+sb.Append(" caoRua=" + NT("PipaVerse.CaoDeRua") + " caoDono=" + NT("PipaVerse.CaoDoDono") + " galinha=" + NT("PipaVerse.Galinha") + " gato=" + NT("PipaVerse.Gato") + " bicho=" + NT("PipaVerse.BichoMata"));
+sb.Append(" motorista=" + NT("PipaVerse.Motorista") + " objRua=" + NT("PipaVerse.GTA4.ObjetoDeRua"));
+int carrosPov = 0; var pv = UnityEngine.GameObject.Find("PovoamentoCidade"); if (pv != null) foreach (UnityEngine.Transform c in pv.transform) if (c.name.StartsWith("carro_")) carrosPov++;
+sb.Append(" carrosPov=" + carrosPov);
+var raizes = new System.Collections.Generic.Dictionary<string,int>();
+for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++) foreach (var g in UnityEngine.SceneManagement.SceneManager.GetSceneAt(i).GetRootGameObjects()) { raizes.TryGetValue(g.name, out var k); raizes[g.name] = k + 1; }
+var ddol = new System.Collections.Generic.List<string>();
+var tmp = new UnityEngine.GameObject("tmp_ddol"); UnityEngine.Object.DontDestroyOnLoad(tmp); foreach (var g in tmp.scene.GetRootGameObjects()) if (g != tmp) ddol.Add(g.name); UnityEngine.Object.DestroyImmediate(tmp);
+sb.Append(" raizesDup="); foreach (var kv in raizes) if (kv.Value > 1) sb.Append(kv.Key + "x" + kv.Value + ",");
+sb.Append(" ddol=" + ddol.Count + "[" + string.Join(",", ddol) + "]");
+sb.Append(" A.caes=" + PipaVerse.AnimaisCidade.caes.Count + " A.pontos=" + PipaVerse.AnimaisCidade.pontosRua.Count);
+var tri = UnityEngine.AI.NavMesh.CalculateTriangulation(); sb.Append(" navTri=" + tri.indices.Length / 3);
+var ev = typeof(UnityEngine.SceneManagement.SceneManager).GetField("sceneLoaded", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+var del = ev != null ? ev.GetValue(null) as System.Delegate : null; sb.Append(" sceneLoadedSubs=" + (del == null ? 0 : del.GetInvocationList().Length));
+System.GC.Collect(); System.GC.WaitForPendingFinalizers(); System.GC.Collect();
+sb.Append(" gcMB=" + (System.GC.GetTotalMemory(true) / 1048576));
+sb.Append(" usedMB=" + (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576) + " monoMB=" + (UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576));
+sb.Append(" mesh=" + UnityEngine.Resources.FindObjectsOfTypeAll<UnityEngine.Mesh>().Length + " tex=" + UnityEngine.Resources.FindObjectsOfTypeAll<UnityEngine.Texture>().Length + " mat=" + UnityEngine.Resources.FindObjectsOfTypeAll<UnityEngine.Material>().Length + " go=" + UnityEngine.Resources.FindObjectsOfTypeAll<UnityEngine.GameObject>().Length);
+return sb.ToString();

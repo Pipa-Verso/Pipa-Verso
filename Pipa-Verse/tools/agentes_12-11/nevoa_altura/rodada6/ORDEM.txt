@@ -1,0 +1,21 @@
+nevoa_altura RODADA 6 (avaliador da Fase F, 13/11). Fase F: "TELHADO DEPOIS: SEM CIDADE" por DUAS causas:
+ 1) a câmera do jogo estava em PRIMEIRA PESSOA no Play inteiro da Fase F (distCamJog 1,3 m em t14, t27, nevoa — Jogo.cs:784 AlternarModo;
+    a prova não forçava terceira pessoa): do olho, a 1,5 m da borda, a foto só mostrou o chão do telhado e o PARAPEITO (cinza-escuro);
+ 2) mesmo com a câmera certa a conta da rodada 1 não bastava: mantinha o alcance HORIZONTAL da rua (~110 m) → de 110 m de altura só o chão
+    a mais de 45° abaixo do horizonte entrava no corte (156 m) — exatamente o que o telhado/parapeito tapa.
+Correção (Horizonte.cs NaAltura: +1/sen16° ≈ 3,6 m de corte por metro acima de 25 m, teto 420 m = corte da Média na rua; JanelasNoite.cs:241
+janelas acesas até o médio que sobe). Até 25 m de câmera NADA muda (tabela no resumo). Compila com o csc do Unity 6000.3.25f1: 0 erros.
+
+1) FASE A (fora do Play, trava do Unity pega; ≤ 3 min), a partir de tools/:
+     bash agentes_12-11/nevoa_altura/rodada6/aplicar.sh
+   Tem que terminar com "erros CS: 0" e "APLICADO ...". Erro destes arquivos → desfaz sozinho (rodada6/antes/*_no_aplicar.cs).
+   "trecho ... achado 0x no disco" = alguém mexeu nas mesmas linhas (nada gravado) → chamar nevoa_altura.
+2) FASE B (Play único, cidade carregada; ~70 s), a partir de tools/:
+     bash agentes_12-11/nevoa_altura/rodada6/prova.sh
+   Conferir: "CHÃO: tabela igual até 25 m"; "fotos com câmera inválida: 0"; [rua_antes]=[rua_depois] farClip 115 e névoa …–108;
+   [topo_antes] farClip 115 e "SEM CIDADE"; [topo_depois] farClip ~420 (câmera ~110 m), névoa ~158–395, "VISTA OK"; fotos rodada6/fotos/nevoa6_topo_depois.png
+   (cidade vista de cima por cima do parapeito) × nevoa6_topo_antes.png (só céu/névoa acima do parapeito). Anotar triângulos/batches do topo.
+   Termina com o jogador na rua ao lado do T3_Recepcao (chão seco), câmera devolvida no modo em que estava.
+Desfazer à mão (fora do Play): cp rodada6/antes/Horizonte_no_aplicar.cs e JanelasNoite_no_aplicar.cs de volta para Scripts/Mundo/.
+Na build (perfil mínimo): o anel médio do StreamingSetores sobe junto (até ~400 m, só no campo de visão, LOD mais simples) — medir a memória
+"médio" do cenário com a câmera no telhado na próxima build do coordenador (b12 mínimo: médio 4–6 MB na rua).

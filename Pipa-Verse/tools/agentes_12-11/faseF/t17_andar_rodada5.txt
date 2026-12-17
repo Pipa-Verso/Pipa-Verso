@@ -1,0 +1,44 @@
+== modo livre + fechar diálogo
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":42,"executeMs":5,"assemblyName":"PipelineRunScript_db_modo_livre_bfaaecdefccd4cd6b50bb7b72b103810","success":true,"result":"antes emPrologo=False EmMissao=False EmCena=False dialogo=False | depois livre=True caes=True fase=Livre"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/db_modo_livre.cs","entry":"Script.Run","timeout_ms":"50000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":33,"executeMs":3,"assemblyName":"PipelineRunScript_fechar_dialogo_1c01d2c8b41a4762b837f7beeededc7b","success":true,"result":"aberto=False"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/fechar_dialogo.cs","entry":"Script.Run","timeout_ms":"50000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":166,"executeMs":70,"assemblyName":"PipelineRunScript_t17_prova5_319e748bcdf14630bb9a048d87613363","success":true,"result":"prova5 t17 começou (relógio 1/60, ~15 s de jogo).   lugar: CALÇADA, início (430.10, 0.15, 463.40) direção (0.00, 0.00, 1.00) câmera do lado (1.00, 0.00, 0.00); 27/27 amostras de calçada; plano (≤ 3 cm em 13 m), seco, livre; superfície: Calcada_quadra_22 Bairro_Centro Rua_Calcada_Centro Meio_fio.002 — resultado em D:/Pipa Verse/Pipa-Verse/tools/agentes_12-11/t17_andar/rodada5/prova5_resumo.txt"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_prova5.cs","entry":"Script.Run","timeout_ms":"90000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 prova5 12:40:57 jogador em (431.10, 0.17, 464.40); pipa no ar=False
+  procura: 6933 pontos de chão pavimentado (calçada 4427, piso/praça 72, rua 2434) até 160 m
+  lugar: CALÇADA, início (430.10, 0.15, 463.40) direção (0.00, 0.00, 1.00) câmera do lado (1.00, 0.00, 0.00); 27/27 amostras de calçada; plano (≤ 3 cm em 13 m), seco, livre; superfície: Calcada_quadra_22 Bairro_Centro Rua_Calcada_Centro Meio_fio.002
+== andar (D, 2,6 m/s): 43 fotos de 1,3 a 2,7 s (30/s), 234 amostras a 60 Hz; velocidade real na janela 2.60 m/s (pedida 2.60) OK; animações idle_bocejo,andar,idle_peso; fotos com quadro trocado (amostra ≠ pedida+1): 0
+== correr (D+Shift, 6,2 m/s): 43 fotos de 0,9 a 1,6 s (60/s), 169 amostras a 60 Hz; velocidade real na janela 6.20 m/s (pedida 6.20) OK; animações idle_peso,correr,andar; fotos com quadro trocado (amostra ≠ pedida+1): 0
+FIM 12:41:20: teclas soltas, relógio do jogo devolvido, câmera/cartão devolvidos, andar=2,6 correr=6,2, jogador parado em (430.10, 0.15, 463.40) (calçada seca conferida). Montagem: python agentes_12-11/t17_andar/rodada5/monta.py
+== fotos: 43 do andar, 43 do correr
+== montagem (fora do Unity)
+== andar: 234 amostras, 43 fotos; fotos com quadro trocado (amostra ≠ pedida+1): 0
+   velocidade na janela das fotos: 2.60 m/s (pedida 2.6); animação: andar
+   apoio pé esq: t=0.933–1.333 s (0.40 s), pé andou +60 cm no chão (+1.50 m/s = 58% da velocidade do corpo); fotos no apoio: 1
+   apoio pé esq: t=1.833–2.250 s (0.42 s), pé andou +63 cm no chão (+1.51 m/s = 58% da velocidade do corpo); fotos no apoio: 13
+   apoio pé esq: t=2.750–3.900 s (1.15 s), pé andou +49 cm no chão (+0.42 m/s = 16% da velocidade do corpo); fotos no apoio: 0
+   apoio pé dir: t=3.133–3.900 s (0.77 s), pé andou -14 cm no chão (-0.18 m/s = -7% da velocidade do corpo); fotos no apoio: 0
+   >> escolhido: pé esquerdo, apoio de 0.42 s inteiro na janela, ESCORREGOU 63 cm para a FRENTE (+1.51 m/s) enquanto devia estar parado no chão
+   fotos 1475x715 (≤ 2560x1440: OK)
+   GIF: D:\Pipa Verse\Pipa-Verse\tools\agentes_12-11\t17_andar\rodada5\t17_andar_pe.gif (43 quadros)
+   montagem: D:\Pipa Verse\Pipa-Verse\tools\agentes_12-11\t17_andar\rodada5\t17_andar_apoio.png (10 quadros do apoio)
+== correr: 169 amostras, 43 fotos; fotos com quadro trocado (amostra ≠ pedida+1): 0
+   velocidade na janela das fotos: 6.20 m/s (pedida 6.2); animação: correr
+   apoio pé esq: t=0.783–0.883 s (0.10 s), pé andou -11 cm no chão (-1.13 m/s = -18% da velocidade do corpo); fotos no apoio: 0
+   apoio pé esq: t=1.367–1.467 s (0.10 s), pé andou -8 cm no chão (-0.81 m/s = -13% da velocidade do corpo); fotos no apoio: 7
+   apoio pé esq: t=1.967–2.283 s (0.32 s), pé andou +3 cm no chão (+0.09 m/s = 2% da velocidade do corpo); fotos no apoio: 0
+   apoio pé dir: t=0.517–0.583 s (0.07 s), pé andou -17 cm no chão (-2.63 m/s = -42% da velocidade do corpo); fotos no apoio: 0
+   apoio pé dir: t=1.100–1.167 s (0.07 s), pé andou -14 cm no chão (-2.17 m/s = -35% da velocidade do corpo); fotos no apoio: 5
+   apoio pé dir: t=1.667–1.750 s (0.08 s), pé andou -14 cm no chão (-1.72 m/s = -28% da velocidade do corpo); fotos no apoio: 0
+   apoio pé dir: t=2.117–2.300 s (0.18 s), pé andou +8 cm no chão (+0.46 m/s = 7% da velocidade do corpo); fotos no apoio: 0
+   >> escolhido: pé direito, apoio de 0.07 s inteiro na janela, ESCORREGOU 14 cm para TRÁS (-2.17 m/s) enquanto devia estar parado no chão
+   fotos 1475x715 (≤ 2560x1440: OK)
+   GIF: D:\Pipa Verse\Pipa-Verse\tools\agentes_12-11\t17_andar\rodada5\t17_correr_pe.gif (43 quadros)
+   montagem: D:\Pipa Verse\Pipa-Verse\tools\agentes_12-11\t17_andar\rodada5\t17_correr_apoio.png (5 quadros do apoio)
+comparação: D:\Pipa Verse\Pipa-Verse\tools\agentes_12-11\t17_andar\rodada5\t17_comparacao.png
+-rw-r--r-- 1 Usuário 197121  435795 Nov 13 12:41 agentes_12-11/t17_andar/rodada5/t17_andar_apoio.png
+-rw-r--r-- 1 Usuário 197121 5499562 Nov 13 12:41 agentes_12-11/t17_andar/rodada5/t17_andar_pe.gif
+-rw-r--r-- 1 Usuário 197121  667867 Nov 13 12:41 agentes_12-11/t17_andar/rodada5/t17_comparacao.png
+-rw-r--r-- 1 Usuário 197121  231960 Nov 13 12:41 agentes_12-11/t17_andar/rodada5/t17_correr_apoio.png
+-rw-r--r-- 1 Usuário 197121 5141939 Nov 13 12:41 agentes_12-11/t17_andar/rodada5/t17_correr_pe.gif

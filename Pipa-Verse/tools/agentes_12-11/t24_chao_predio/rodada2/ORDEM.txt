@@ -1,0 +1,8 @@
+# t24_chao_predio — rodada 2 (12/11) — veredito da fase B: FALHOU
+FORA DO PLAY (coordenador, com a trava):
+  A) bash agentes_12-11/t24_chao_predio/rodada2/aplicar.sh   (~3 min; para sozinho se o 203 continuar pulado ou se > 1 prédio for pulado)
+     esperado no fim: "APLICADO salvo=True !u!115=0"; Editor.log sem "error CS" (não muda .cs nenhum)
+DEPOIS, num Play NOVO com a cidade carregada (a cena mudou):
+  B) bash agentes_12-11/t24_chao_predio/rodada2/prova.sh   (db_modo_livre + fechar_dialogo + t24_prova2.cs; espera 55 s; cat fotos/r2_log.txt)
+CRITÉRIO: nos 13 prédios "placas no chão restantes 0"; prédio-calçada entre −0,7 m e +0,03 m (negativo = pé enterrado, não aparece;
+positivo = flutua); fotos fotos/r2_<glb>.png sem "FORA DO QUADRO"; r2_203_genipabu_build.png = prédio direto na calçada (sem placa/rua/calçada branca).

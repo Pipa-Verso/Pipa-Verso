@@ -1,0 +1,9 @@
+# t05_muro — rodada 2 (12/11) — veredito da fase B: PROVA INVÁLIDA (só as fotos; os números passaram)
+Pré-condição: Play aberto com a cidade carregada (não entrar/sair do Play). A rodada2/prova.sh já faz tudo, nesta ordem:
+  (a partir de tools/)
+  1) bash rs.sh db_modo_livre.cs 50
+  2) bash rs.sh fechar_dialogo.cs 50          -> tem que voltar "aberto=False" ou "sem diálogo"; se "aberto=True", PARE
+  3) bash rs.sh t05_prova2.cs 60 ; espera 65 s ; cat agentes_12-11/t05_muro/prova2.txt (linha FIM)
+CRITÉRIO: RAIOS 1040/1040 e furos 0; CÁPSULA 9/9; as 10 fotos sem "FORA DO QUADRO"; olhar t05_muro/fotos/t05_r2_depois_vista_eduardo_noite.png
+(muro fechado, sem ver por dentro do bloco). Sem aplicar.sh.
+(Tudo isto = bash agentes_12-11/t05_muro/rodada2/prova.sh)

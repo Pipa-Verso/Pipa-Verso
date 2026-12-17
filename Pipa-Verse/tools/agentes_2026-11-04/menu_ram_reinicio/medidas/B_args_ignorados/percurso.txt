@@ -1,0 +1,25 @@
+Pipa Verse — percurso de teste, 05/11/2026 00:12, versão 1.0
+Placa: NVIDIA GeForce RTX 3060 Ti (Direct3D11), vídeo 8024 MB | CPU AMD Ryzen 5 5500  (12 núcleos, 3593 MHz) | RAM 32561 MB | Windows 11  (10.0.26200)
+Tela 1280x720 | qualidade Ultra | máquina fraca False | mapa imagem pronta | args -percurso-curto -memoria -log-memory-performance-stats -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -qualidade 2 -logFile D:\Pipa Verse\Pipa-Verse\tools\agentes_2026-11-04\menu_ram_reinicio\medidas\Player_B.log -memorysetup-job-temp-allocator-block-size-background=262144 -memorysetup-main-allocator-block-size=4194304 -memorysetup-thread-allocator-block-size=4194304 -memorysetup-gfx-main-allocator-block-size=4194304 -memorysetup-gfx-thread-allocator-block-size=4194304
+trecho | s | fps | quadro p50/p95/p99/máx ms | picos >50/>100 ms | CPU ms | GPU ms | RAM usada MB (fim/pico) | GC MB | texturas MB | malhas MB | desenhos | info
+abertura (até o menu) | 0,0 | 0 | 0,0/0,0/0,0/0 | 0/0 | 0,0 | 0,0 | 0/0 | 0 | 0 | 0 | 0 | desde o início do app 0,2 s (menu leve, sem a cidade) | sem setores | câmeras ligadas 1
+menu parado | 4,9 | 54 | 16,7/16,7/83,0/450 | 3/2 | 3,6 | 14,4 | 299/302 | 6 | 0 | 0 | 12 | sem setores | câmeras ligadas 1
+ativação da cidade (Continuar → controle) | 51,8 | 8 | 16,7/83,8/533,3/19167 | 73/14 | 103,9 | 34,1 | 5255/5341 | 189 | 1139 | 0 | 4769 | 51,8 s até o controle | sem setores | câmeras ligadas 1
+parado no início | 3,1 | 10 | 100,0/179,0/200,0/200 | 27/11 | 94,0 | 14,4 | 5307/5304 | 203 | 1196 | 0 | 8201 | sem setores | câmeras ligadas 1
+v1 ida Vila do Alto → Centro Reelo | 58,2 | 22 | 33,3/69,0/183,4/1250 | 307/29 | 39,3 | 27,2 | 5575/5774 | 211 | 1438 | 0 | 17361 | 518 m em 7 trechos (ruas + reta) | sem setores | câmeras ligadas 1
+v1 parado em Centro Reelo | 8,1 | 40 | 16,7/33,4/33,4/50 | 1/0 | 24,2 | 9,4 | 5492/5575 | 227 | 1487 | 0 | 7302 | sem setores | câmeras ligadas 1
+v1 mapa aberto/fechado 3× | 15,2 | 40 | 16,7/33,4/50,0/533 | 7/2 | 23,1 | 11,7 | 5320/5502 | 227 | 1508 | 0 | 7329 | sem setores | câmeras ligadas 1
+v1 volta → Vila do Alto | 59,6 | 25 | 33,3/66,7/82,2/167 | 378/2 | 38,3 | 22,8 | 5383/5471 | 204 | 1513 | 0 | 9860 | 592 m em 13 trechos (ruas + reta) | sem setores | câmeras ligadas 1
+v1 menu de pausa | 5,0 | 42 | 16,7/33,4/33,4/50 | 0/0 | 23,2 | 8,2 | 5378/5383 | 201 | 1513 | 0 | 3514 | sem setores | câmeras ligadas 1
+v1 parado depois do menu | 10,0 | 41 | 16,7/33,4/50,0/67 | 3/0 | 23,8 | 8,1 | 5374/5378 | 209 | 1513 | 0 | 3550 | sem setores | câmeras ligadas 1
+reinício: voltar ao menu leve (cidade descarregada) | 1,0 | 0 | 0,0/0,0/0,0/0 | 0/0 | 0,0 | 0,0 | 5375/0 | 209 | 1513 | 0 | 0 | 1,0 s | sem setores | câmeras ligadas 1
+menu leve depois do reinício | 4,0 | 32 | 16,7/16,7/1233,3/1583 | 2/2 | 11,5 | 13,7 | 3448/5375 | 62 | 206 | 0 | 66 | sem setores | câmeras ligadas 1
+ativação da cidade (Continuar → controle) | 23,9 | 32 | 16,7/33,3/100,0/7367 | 26/11 | 13,6 | 14,4 | 4791/4781 | 205 | 1129 | 0 | 77 | 23,9 s até o controle | sem setores | câmeras ligadas 1
+parado depois do reinício | 19,9 | 24 | 33,3/81,8/116,7/267 | 126/13 | 41,0 | 15,4 | 4941/4942 | 227 | 1272 | 0 | 8386 | sem setores | câmeras ligadas 1
+v3 (após reinício) ida Vila do Alto → Centro Reelo | 52,3 | 26 | 33,3/66,6/69,1/383 | 256/2 | 35,9 | 23,8 | 5227/5229 | 267 | 1493 | 0 | 18020 | 518 m em 7 trechos (ruas + reta) | sem setores | câmeras ligadas 1
+v3 (após reinício) parado em Centro Reelo | 8,0 | 39 | 33,3/33,4/50,0/67 | 5/0 | 25,0 | 10,5 | 5239/5255 | 242 | 1507 | 0 | 7248 | sem setores | câmeras ligadas 1
+v3 (após reinício) mapa aberto/fechado 3× | 15,1 | 35 | 33,3/50,0/83,3/100 | 29/2 | 27,7 | 12,5 | 5209/5239 | 244 | 1507 | 0 | 7317 | sem setores | câmeras ligadas 1
+v3 (após reinício) volta → Vila do Alto | 59,5 | 30 | 33,3/50,0/66,7/150 | 130/1 | 32,0 | 19,4 | 4918/5250 | 217 | 1512 | 0 | 9989 | 592 m em 13 trechos (ruas + reta) | sem setores | câmeras ligadas 1
+v3 (após reinício) menu de pausa | 5,0 | 47 | 16,7/33,4/33,4/67 | 2/0 | 20,2 | 6,8 | 4912/4918 | 227 | 1512 | 0 | 3435 | sem setores | câmeras ligadas 1
+v3 (após reinício) parado depois do menu | 10,0 | 46 | 16,7/33,4/33,4/67 | 1/0 | 20,9 | 7,1 | 4909/4912 | 220 | 1512 | 0 | 3450 | sem setores | câmeras ligadas 1
+total 415 s

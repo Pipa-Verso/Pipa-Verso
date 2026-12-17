@@ -1,0 +1,12 @@
+t23 rodada7 — ORDEM (a partir de D:/Pipa Verse/Pipa-Verse/tools). Só prova; nada a aplicar.
+Fase G (rodada6, 13:18): prova RODOU mas é INVÁLIDA — as 4 fotos prova6_{antes,depois}_metal_G125_{2,3}m.png mostram o TELHADO de telha
+ondulada da oficina com o jogador em cima (y 2,6 m); a tesoura (y ≈ 0,8, embaixo do telhado) não aparece; antes = depois.
+Disco CONFERIDO 13:25: Casa/Comprimido/Oficina_Quintal_G125/metal_compr.mat metallicFactor 0 / roughnessFactor 0,6 (gravado 13:18:40 pela
+própria prova com SaveAssets; diff com t23_texturas/antes/metal_compr_G125_antes_r4.mat = só essas 2 linhas). Continua fosco.
+1) Play JÁ aberto com a cidade:  bash agentes_12-11/t23_texturas/rodada7/prova.sh   (~1,5 min; gera e COMPILA o .cs antes; volta a câmera à 3ª pessoa no fim)
+   t23_prova7.cs = prova6 com: chão só até 0,6 m acima da peça (nunca telhado), qualquer obstáculo entre o olho e a peça reprova o lugar,
+   mira no SUBMESH com metal_compr, câmera em 1ª pessoa, 3 distâncias (1,2/2/3 m), e "VISTA OK"/"TAPADA por X" medido da câmera em cada foto.
+   Compila: csc do Unity 6000.3.25f1 + Assembly-CSharp (nevoa_altura/rodada6/compilar_unity.py) = 0 erros (13:35).
+Critério: prova7.txt com "com o .mat do asset: N>0", "metallicFactor=0,00 roughnessFactor=0,60", ≥ 1 par antes/depois com "VISTA OK"
+nas duas fases; nas fotos prova7_antes_* a lâmina espelhada e em prova7_depois_* fosca (mesma vista). Se der "sem lugar livre" em todas
+as distâncias, a peça está fechada dentro da oficina → avisar (não forçar câmera temporária).

@@ -1,0 +1,10 @@
+t32 rodada2 (sol/lua: fixos = PASSOU; "ir sumindo" = FALHOU, disco saturado igual ao meio-dia até ~40 s antes de sumir)
+A partir de tools/:
+1) FORA do Play, com a .trava_unity:  bash agentes_12-11/t32_sol_lua/rodada2/aplicar.sh
+   (2 linhas do Shaders/CeuNublado.shader; cópia de antes salva em rodada2/; espera compilar; 0 erro de shader)
+2) No Play único (cidade carregada):   bash agentes_12-11/t32_sol_lua/rodada2/prova.sh
+   = db_modo_livre.cs, fechar_dialogo.cs (aborta se continuar aberto), tel.sh para a calçada do Campão (chão seco), espera 8 s,
+     t32_prova2.cs, espera 40 s, cat rodada2/prova2.txt (linha FIM).
+3) Conferir: "disco=" cai aos poucos 12h00 (~225) → 16h45 → 17h15 → 17h30 → 17h45 → 17h55 (≈ céu); lua 18h45 < 22h00; 05h15 > 05h45.
+   Fotos: agentes_12-11/t32_sol_lua/rodada2/fotos/*.png (ver o sol meio transparente às 17h15).
+Desfazer: cp agentes_12-11/t32_sol_lua/rodada2/antes_CeuNublado_<hora>.shader PipaVerse-Unity63/Assets/PipaVerse/Shaders/CeuNublado.shader

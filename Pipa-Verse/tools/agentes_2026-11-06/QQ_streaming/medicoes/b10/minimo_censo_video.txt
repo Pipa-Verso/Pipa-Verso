@@ -1,0 +1,720 @@
+=== censo de vídeo 1 — 11:41:17, t cidade 40 s, tela 1600x900, render scale 0,60, HDR False, MSAA 1, sombra 512, GRD Disabled, mip limite 2, orçamento: vram 512 (emulada) ram 4096 MB PERFIL MÍNIMO, teto texturas 271 MB, descidas 1
+medido: RAM ws 2069 (pico 2071) commit 3053 (pico 3053) MB | vídeo dedicada 1092/7256 MB do orçamento | compartilhada 26 MB | Windows: dedicada 1088 compartilhada 18 MB
+categoria | renderizadores (visíveis, skinned) | texturas qtd / MB (streaming / sem streaming) | malhas qtd / MB na placa (cópia CPU das legíveis MB)
+personagens | 657 (20, 650) | 268 / 104 (0 / 104) | 158 / 42 (39)
+carros | 892 (0, 0) | 71 / 0 (0 / 0) | 258 / 9 (9)
+pipas | 2083 (0, 24) | 30 / 1 (1 / 0) | 119 / 22 (5)
+animais | 490 (0, 1) | 14 / 3 (0 / 3) | 7 / 1 (1)
+cenário | 9801 (904, 18) | 498 / 14 (8 / 6) | 2984 / 294 (49)
+interface | 0 (0, 0) | 63 / 11 (0 / 11) | 0 / 0 (0)
+outros | 5 (1, 0) | 0 / 0 (0 / 0) | 1 / 0 (0)
+sem renderer (carregadas) | 0 (0, 0) | 550 / 84 (0 / 84) | 3600 / 255 (73)
+render textures: 10, 15 MB
+      4,0 MB  _CameraDepthTexture_960x540_D32_SFloat_S8_UInt_Tex2D  960x540 None prof D32_SFloat_S8_UInt MSAA 1
+      3,8 MB  criacao_previa  512x640 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 1
+      3,3 MB  retrato_jogador  256x256 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 4
+      2,0 MB  _CameraDepthTexture_960x540_R32_SFloat_Tex2D  960x540 R32_SFloat prof None MSAA 1
+      2,0 MB  _CameraTargetAttachment_960x540_R8G8B8A8_SRGB_Tex2D  960x540 R8G8B8A8_SRGB prof None MSAA 1
+      0,5 MB  _MainLightShadowmapTexture_512x512_Shadowmap  512x512 None prof D16_UNorm MSAA 1
+      0,0 MB  _128x1_R16_SFloat_Tex2DArray  128x1 R16_SFloat prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  DefaultShadowTexture_1x1_Shadowmap  1x1 None prof D32_SFloat MSAA 1
+soma estimada 856 MB | medido (dedicada+compartilhada, maior entre DXGI e Windows) 1118 MB | resto (GRD, constantes, driver, o que a estimativa não vê) 261 MB
+sem renderer — 20 maiores malhas (1099 delas de MeshCollider, 34 MB):
+     7,05 MB  f3612cd6c136a6a44a8a4149cbf323d1_4300000  123855 vért COLISOR
+     6,49 MB  _LOD1_T30  133822 vért
+     4,44 MB  8288bdd15dc59744487e3ac47f4f7a17_4300000  109936 vért COLISOR
+     2,60 MB  873dc4b21f01d4446b9d96d82b70fcb0_4300000  92386 vért COLISOR
+     2,40 MB  73b58ce31db20df43a9173878aa2768b_4300000  70441 vért COLISOR
+     2,30 MB  libertad_-_edificio_c__Pintura- Gris Claro_Pintura- Gris Claro_0__81200__q20  78434 vért
+     2,28 MB  _LOD2_T30  62089 vért
+     1,70 MB  char1  23525 vért legível ossos
+     1,49 MB  libertad_-_edificio_c__Pintura- Gris Oscuro_Pintura- Gris Oscuro_0__65532__q20  52307 vért
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11_menina  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,43 MB  libertad_-_edificio_c__Pintura- Gris Oscuro_Pintura- Gris Oscuro_0.001__65535__q20  49799 vért
+     1,42 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_9__68168__q20  53121 vért
+     1,41 MB  Arquibancada_Esq_Assentos  41528 vért
+     1,38 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_8__67369__q20  51246 vért
+     1,35 MB  char1  18296 vért legível ossos
+     1,35 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_6__67198__q20  50405 vért
+personagens — texturas: usadas por renderizador visível 35 / 17 MB | só por ativos fora da tela 184 / 53 MB | só por desligados 49 / 35 MB; 20 maiores das não visíveis:
+     1,33 MB  Tenis_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Tenis_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  digo_cabeca_cor  1024x1024 RGBA_BC7_SRGB | ativo, fora da tela | 2 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N1_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+sem renderer — 20 maiores texturas:
+     1,33 MB  fosco_body_g12_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Moletom_M1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Moletom_M1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Calca_C1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Calca_C1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  bone_ny_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_liderpapel_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_bat_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_montblank_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  mochila_converse_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  jogador_menina_1_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  jogador_menina_3_tex0  1024x1024 RGBA_BC7_SRGB
+     1,00 MB    1024x1024 54 legível
+     0,67 MB  tecido_n_f4f9e68a9f69e07f.shorts-0006-sweat_sdkFinal_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_f4f9e68a9f69e07f.shorts-0006-sweat_sdkFinal_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+     0,67 MB  tecido_n_fd4603425c113726.shirt-0003-basicTdup_final_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_9d99cfa826a540e0.shoes-0036-converse_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+     0,67 MB  tecido_fd4603425c113726.shirt-0003-basicTdup_final_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+outros por raiz (malhas MB): EmbaixoDagua=0,0
+
+=== censo de vídeo 1 — 11:41:17, t cidade 40 s, tela 1600x900, render scale 0,60, HDR False, MSAA 1, sombra 512, GRD Disabled, mip limite 2, orçamento: vram 512 (emulada) ram 4096 MB PERFIL MÍNIMO, teto texturas 271 MB, descidas 1
+medido: RAM ws 2071 (pico 2071) commit 3055 (pico 3055) MB | vídeo dedicada 1092/7256 MB do orçamento | compartilhada 26 MB | Windows: dedicada 1088 compartilhada 18 MB
+categoria | renderizadores (visíveis, skinned) | texturas qtd / MB (streaming / sem streaming) | malhas qtd / MB na placa (cópia CPU das legíveis MB)
+personagens | 657 (20, 650) | 268 / 104 (0 / 104) | 158 / 42 (39)
+carros | 892 (0, 0) | 71 / 0 (0 / 0) | 258 / 9 (9)
+pipas | 2083 (0, 24) | 30 / 1 (1 / 0) | 119 / 22 (5)
+animais | 490 (0, 1) | 14 / 3 (0 / 3) | 7 / 1 (1)
+cenário | 9801 (904, 18) | 498 / 14 (8 / 6) | 2984 / 294 (49)
+interface | 0 (0, 0) | 63 / 11 (0 / 11) | 0 / 0 (0)
+outros | 5 (1, 0) | 0 / 0 (0 / 0) | 1 / 0 (0)
+sem renderer (carregadas) | 0 (0, 0) | 550 / 84 (0 / 84) | 3600 / 255 (73)
+render textures: 10, 15 MB
+      4,0 MB  _CameraDepthTexture_960x540_D32_SFloat_S8_UInt_Tex2D  960x540 None prof D32_SFloat_S8_UInt MSAA 1
+      3,8 MB  criacao_previa  512x640 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 1
+      3,3 MB  retrato_jogador  256x256 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 4
+      2,0 MB  _CameraDepthTexture_960x540_R32_SFloat_Tex2D  960x540 R32_SFloat prof None MSAA 1
+      2,0 MB  _CameraTargetAttachment_960x540_R8G8B8A8_SRGB_Tex2D  960x540 R8G8B8A8_SRGB prof None MSAA 1
+      0,5 MB  _MainLightShadowmapTexture_512x512_Shadowmap  512x512 None prof D16_UNorm MSAA 1
+      0,0 MB  _128x1_R16_SFloat_Tex2DArray  128x1 R16_SFloat prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  DefaultShadowTexture_1x1_Shadowmap  1x1 None prof D32_SFloat MSAA 1
+soma estimada 856 MB | medido (dedicada+compartilhada, maior entre DXGI e Windows) 1118 MB | resto (GRD, constantes, driver, o que a estimativa não vê) 261 MB
+sem renderer — 20 maiores malhas (1099 delas de MeshCollider, 34 MB):
+     7,05 MB  f3612cd6c136a6a44a8a4149cbf323d1_4300000  123855 vért COLISOR
+     6,49 MB  _LOD1_T30  133822 vért
+     4,44 MB  8288bdd15dc59744487e3ac47f4f7a17_4300000  109936 vért COLISOR
+     2,60 MB  873dc4b21f01d4446b9d96d82b70fcb0_4300000  92386 vért COLISOR
+     2,40 MB  73b58ce31db20df43a9173878aa2768b_4300000  70441 vért COLISOR
+     2,30 MB  libertad_-_edificio_c__Pintura- Gris Claro_Pintura- Gris Claro_0__81200__q20  78434 vért
+     2,28 MB  _LOD2_T30  62089 vért
+     1,70 MB  char1  23525 vért legível ossos
+     1,49 MB  libertad_-_edificio_c__Pintura- Gris Oscuro_Pintura- Gris Oscuro_0__65532__q20  52307 vért
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11_menina  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,43 MB  libertad_-_edificio_c__Pintura- Gris Oscuro_Pintura- Gris Oscuro_0.001__65535__q20  49799 vért
+     1,42 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_9__68168__q20  53121 vért
+     1,41 MB  Arquibancada_Esq_Assentos  41528 vért
+     1,38 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_8__67369__q20  51246 vért
+     1,35 MB  char1  18296 vért legível ossos
+     1,35 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_6__67198__q20  50405 vért
+personagens — texturas: usadas por renderizador visível 35 / 17 MB | só por ativos fora da tela 184 / 53 MB | só por desligados 49 / 35 MB; 20 maiores das não visíveis:
+     1,33 MB  Tenis_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Tenis_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  digo_cabeca_cor  1024x1024 RGBA_BC7_SRGB | ativo, fora da tela | 2 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N1_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+sem renderer — 20 maiores texturas:
+     1,33 MB  fosco_body_g12_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Moletom_M1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Moletom_M1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Calca_C1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Calca_C1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  bone_ny_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_liderpapel_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_bat_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_montblank_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  mochila_converse_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  jogador_menina_1_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  jogador_menina_3_tex0  1024x1024 RGBA_BC7_SRGB
+     1,00 MB    1024x1024 54 legível
+     0,67 MB  tecido_n_f4f9e68a9f69e07f.shorts-0006-sweat_sdkFinal_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_f4f9e68a9f69e07f.shorts-0006-sweat_sdkFinal_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+     0,67 MB  tecido_n_fd4603425c113726.shirt-0003-basicTdup_final_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_9d99cfa826a540e0.shoes-0036-converse_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+     0,67 MB  tecido_fd4603425c113726.shirt-0003-basicTdup_final_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+outros por raiz (malhas MB): EmbaixoDagua=0,0
+
+=== censo de vídeo 2 — 11:42:47, t cidade 130 s, tela 1600x900, render scale 0,60, HDR False, MSAA 1, sombra 512, GRD Disabled, mip limite 2, orçamento: vram 512 (emulada) ram 4096 MB PERFIL MÍNIMO, teto texturas 253 MB, descidas 6
+medido: RAM ws 2160 (pico 2221) commit 3062 (pico 3298) MB | vídeo dedicada 895/7256 MB do orçamento | compartilhada 31 MB | Windows: dedicada 903 compartilhada 31 MB
+categoria | renderizadores (visíveis, skinned) | texturas qtd / MB (streaming / sem streaming) | malhas qtd / MB na placa (cópia CPU das legíveis MB)
+personagens | 723 (34, 690) | 294 / 109 (0 / 109) | 170 / 45 (42)
+carros | 892 (57, 0) | 71 / 1 (1 / 0) | 282 / 10 (10)
+pipas | 2169 (125, 0) | 17 / 1 (1 / 0) | 44 / 7 (5)
+animais | 490 (1, 1) | 14 / 3 (0 / 3) | 7 / 1 (1)
+cenário | 14747 (1561, 17) | 511 / 17 (11 / 6) | 2249 / 192 (50)
+interface | 0 (0, 0) | 105 / 11 (0 / 11) | 0 / 0 (0)
+outros | 5 (1, 0) | 0 / 0 (0 / 0) | 1 / 0 (0)
+sem renderer (carregadas) | 0 (0, 0) | 430 / 71 (0 / 71) | 3156 / 166 (73)
+render textures: 14, 22 MB
+      4,0 MB  _CameraDepthAttachment_960x540_D32_SFloat_S8_UInt_Tex2D  960x540 None prof D32_SFloat_S8_UInt MSAA 1
+      4,0 MB  _CameraDepthTexture_960x540_D32_SFloat_S8_UInt_Tex2D  960x540 None prof D32_SFloat_S8_UInt MSAA 1
+      3,8 MB  criacao_previa  512x640 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 1
+      3,3 MB  retrato_jogador  256x256 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 4
+      2,0 MB  _ScreenSpaceOcclusionTexture_960x540_R8G8B8A8_SRGB_Tex2D  960x540 R8G8B8A8_SRGB prof None MSAA 1
+      2,0 MB  _CameraNormalsTexture_960x540_R8G8B8A8_SNorm_Tex2D  960x540 R8G8B8A8_SNorm prof None MSAA 1
+      2,0 MB  _CameraTargetAttachment_960x540_R8G8B8A8_SRGB_Tex2D  960x540 R8G8B8A8_SRGB prof None MSAA 1
+      0,5 MB  _MainLightShadowmapTexture_512x512_Shadowmap  512x512 None prof D16_UNorm MSAA 1
+      0,5 MB  _SSAO_OcclusionTexture1_480x270_R8G8B8A8_SRGB_Tex2D  480x270 R8G8B8A8_SRGB prof None MSAA 1
+      0,5 MB  _SSAO_OcclusionTexture0_480x270_R8G8B8A8_SRGB_Tex2D  480x270 R8G8B8A8_SRGB prof None MSAA 1
+      0,0 MB  _128x1_R16_SFloat_Tex2DArray  128x1 R16_SFloat prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  DefaultShadowTexture_1x1_Shadowmap  1x1 None prof D32_SFloat MSAA 1
+soma estimada 656 MB | medido (dedicada+compartilhada, maior entre DXGI e Windows) 934 MB | resto (GRD, constantes, driver, o que a estimativa não vê) 277 MB
+sem renderer — 20 maiores malhas (858 delas de MeshCollider, 32 MB):
+     7,05 MB  f3612cd6c136a6a44a8a4149cbf323d1_4300000  123855 vért COLISOR
+     4,44 MB  8288bdd15dc59744487e3ac47f4f7a17_4300000  109936 vért COLISOR
+     2,60 MB  873dc4b21f01d4446b9d96d82b70fcb0_4300000  92386 vért COLISOR
+     2,40 MB  73b58ce31db20df43a9173878aa2768b_4300000  70441 vért COLISOR
+     1,70 MB  char1  23525 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11_menina  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,41 MB  Arquibancada_Esq_Assentos  41528 vért
+     1,35 MB  char1  18296 vért legível ossos
+     1,35 MB  char1  18082 vért legível ossos
+     1,31 MB  char1  19586 vért legível ossos
+     1,30 MB  char1  19464 vért legível ossos
+     1,26 MB  char1  17090 vért legível ossos
+     1,11 MB  8190e3d5d37fa0d49935b2de87a185f2_4300000  49843 vért COLISOR
+     1,06 MB  01_Arquibancadas  31129 vért
+     1,05 MB  WardrobeGear_recnwFj2R1lC6rJhF_11  13919 vért legível ossos
+     1,05 MB  WardrobeGear_recnwFj2R1lC6rJhF_m_11  13919 vért legível ossos
+personagens — texturas: usadas por renderizador visível 62 / 25 MB | só por ativos fora da tela 171 / 49 MB | só por desligados 61 / 36 MB; 20 maiores das não visíveis:
+     1,33 MB  Tenis_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Tenis_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  digo_cabeca_cor  1024x1024 RGBA_BC7_SRGB | ativo, fora da tela | 2 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N1_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+sem renderer — 20 maiores texturas:
+     1,33 MB  fosco_body_g12_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Moletom_M1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Moletom_M1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Calca_C1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Calca_C1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  bone_ny_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_liderpapel_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_bat_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_montblank_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  mochila_converse_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  jogador_menina_1_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  jogador_menina_3_tex0  1024x1024 RGBA_BC7_SRGB
+     1,00 MB    1024x1024 54 legível
+     0,67 MB  tecido_n_a556f24fff0c2183.shoes-0071-casualTennis_lock01_skin0000_AlbedoTransparency_baixa  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_a556f24fff0c2183.shoes-0071-casualTennis_lock01_skin0000_AlbedoTransparency_baixa  1024x1024 RGBA_DXT1_SRGB
+     0,67 MB  tecido_n_dc3d7f68ae24da60.pants-0177-flaredDenimJeans_sd_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_n_ad3766f54c3bda37.short-0008-polo_sdkFinal_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_dc3d7f68ae24da60.pants-0177-flaredDenimJeans_sd_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+outros por raiz (malhas MB): EmbaixoDagua=0,0
+
+=== censo de vídeo 2 — 11:42:47, t cidade 130 s, tela 1600x900, render scale 0,60, HDR False, MSAA 1, sombra 512, GRD Disabled, mip limite 2, orçamento: vram 512 (emulada) ram 4096 MB PERFIL MÍNIMO, teto texturas 253 MB, descidas 6
+medido: RAM ws 2162 (pico 2221) commit 3065 (pico 3298) MB | vídeo dedicada 895/7256 MB do orçamento | compartilhada 31 MB | Windows: dedicada 903 compartilhada 31 MB
+categoria | renderizadores (visíveis, skinned) | texturas qtd / MB (streaming / sem streaming) | malhas qtd / MB na placa (cópia CPU das legíveis MB)
+personagens | 723 (34, 690) | 294 / 109 (0 / 109) | 170 / 45 (42)
+carros | 892 (57, 0) | 71 / 1 (1 / 0) | 282 / 10 (10)
+pipas | 2169 (125, 0) | 17 / 1 (1 / 0) | 44 / 7 (5)
+animais | 490 (1, 1) | 14 / 3 (0 / 3) | 7 / 1 (1)
+cenário | 14747 (1561, 17) | 511 / 17 (11 / 6) | 2249 / 192 (50)
+interface | 0 (0, 0) | 105 / 11 (0 / 11) | 0 / 0 (0)
+outros | 5 (1, 0) | 0 / 0 (0 / 0) | 1 / 0 (0)
+sem renderer (carregadas) | 0 (0, 0) | 430 / 71 (0 / 71) | 3156 / 166 (73)
+render textures: 14, 22 MB
+      4,0 MB  _CameraDepthAttachment_960x540_D32_SFloat_S8_UInt_Tex2D  960x540 None prof D32_SFloat_S8_UInt MSAA 1
+      4,0 MB  _CameraDepthTexture_960x540_D32_SFloat_S8_UInt_Tex2D  960x540 None prof D32_SFloat_S8_UInt MSAA 1
+      3,8 MB  criacao_previa  512x640 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 1
+      3,3 MB  retrato_jogador  256x256 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 4
+      2,0 MB  _ScreenSpaceOcclusionTexture_960x540_R8G8B8A8_SRGB_Tex2D  960x540 R8G8B8A8_SRGB prof None MSAA 1
+      2,0 MB  _CameraNormalsTexture_960x540_R8G8B8A8_SNorm_Tex2D  960x540 R8G8B8A8_SNorm prof None MSAA 1
+      2,0 MB  _CameraTargetAttachment_960x540_R8G8B8A8_SRGB_Tex2D  960x540 R8G8B8A8_SRGB prof None MSAA 1
+      0,5 MB  _MainLightShadowmapTexture_512x512_Shadowmap  512x512 None prof D16_UNorm MSAA 1
+      0,5 MB  _SSAO_OcclusionTexture1_480x270_R8G8B8A8_SRGB_Tex2D  480x270 R8G8B8A8_SRGB prof None MSAA 1
+      0,5 MB  _SSAO_OcclusionTexture0_480x270_R8G8B8A8_SRGB_Tex2D  480x270 R8G8B8A8_SRGB prof None MSAA 1
+      0,0 MB  _128x1_R16_SFloat_Tex2DArray  128x1 R16_SFloat prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  DefaultShadowTexture_1x1_Shadowmap  1x1 None prof D32_SFloat MSAA 1
+soma estimada 656 MB | medido (dedicada+compartilhada, maior entre DXGI e Windows) 934 MB | resto (GRD, constantes, driver, o que a estimativa não vê) 277 MB
+sem renderer — 20 maiores malhas (858 delas de MeshCollider, 32 MB):
+     7,05 MB  f3612cd6c136a6a44a8a4149cbf323d1_4300000  123855 vért COLISOR
+     4,44 MB  8288bdd15dc59744487e3ac47f4f7a17_4300000  109936 vért COLISOR
+     2,60 MB  873dc4b21f01d4446b9d96d82b70fcb0_4300000  92386 vért COLISOR
+     2,40 MB  73b58ce31db20df43a9173878aa2768b_4300000  70441 vért COLISOR
+     1,70 MB  char1  23525 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11_menina  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,41 MB  Arquibancada_Esq_Assentos  41528 vért
+     1,35 MB  char1  18296 vért legível ossos
+     1,35 MB  char1  18082 vért legível ossos
+     1,31 MB  char1  19586 vért legível ossos
+     1,30 MB  char1  19464 vért legível ossos
+     1,26 MB  char1  17090 vért legível ossos
+     1,11 MB  8190e3d5d37fa0d49935b2de87a185f2_4300000  49843 vért COLISOR
+     1,06 MB  01_Arquibancadas  31129 vért
+     1,05 MB  WardrobeGear_recnwFj2R1lC6rJhF_11  13919 vért legível ossos
+     1,05 MB  WardrobeGear_recnwFj2R1lC6rJhF_m_11  13919 vért legível ossos
+personagens — texturas: usadas por renderizador visível 62 / 25 MB | só por ativos fora da tela 171 / 49 MB | só por desligados 61 / 36 MB; 20 maiores das não visíveis:
+     1,33 MB  Tenis_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Tenis_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  digo_cabeca_cor  1024x1024 RGBA_BC7_SRGB | ativo, fora da tela | 2 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N1_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+sem renderer — 20 maiores texturas:
+     1,33 MB  fosco_body_g12_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Moletom_M1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Moletom_M1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Calca_C1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Calca_C1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  bone_ny_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_liderpapel_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_bat_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_montblank_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  mochila_converse_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  jogador_menina_1_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  jogador_menina_3_tex0  1024x1024 RGBA_BC7_SRGB
+     1,00 MB    1024x1024 54 legível
+     0,67 MB  tecido_n_a556f24fff0c2183.shoes-0071-casualTennis_lock01_skin0000_AlbedoTransparency_baixa  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_a556f24fff0c2183.shoes-0071-casualTennis_lock01_skin0000_AlbedoTransparency_baixa  1024x1024 RGBA_DXT1_SRGB
+     0,67 MB  tecido_n_dc3d7f68ae24da60.pants-0177-flaredDenimJeans_sd_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_n_ad3766f54c3bda37.short-0008-polo_sdkFinal_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_dc3d7f68ae24da60.pants-0177-flaredDenimJeans_sd_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+outros por raiz (malhas MB): EmbaixoDagua=0,0
+
+=== censo de vídeo 1 — 11:44:12, t cidade 40 s, tela 1600x900, render scale 0,60, HDR False, MSAA 1, sombra 512, GRD Disabled, mip limite 2, orçamento: vram 512 (emulada) ram 4096 MB PERFIL MÍNIMO, teto texturas 267 MB, descidas 1
+medido: RAM ws 1990 (pico 2029) commit 2837 (pico 2911) MB | vídeo dedicada 43/7256 MB do orçamento | compartilhada 9 MB | Windows: dedicada 926 compartilhada 16 MB
+categoria | renderizadores (visíveis, skinned) | texturas qtd / MB (streaming / sem streaming) | malhas qtd / MB na placa (cópia CPU das legíveis MB)
+personagens | 674 (20, 665) | 281 / 108 (0 / 108) | 164 / 45 (42)
+carros | 892 (43, 0) | 71 / 1 (1 / 0) | 281 / 10 (10)
+pipas | 2075 (1, 24) | 28 / 1 (1 / 0) | 111 / 21 (5)
+animais | 490 (5, 1) | 14 / 3 (0 / 3) | 7 / 1 (1)
+cenário | 13767 (368, 18) | 457 / 15 (9 / 6) | 2005 / 179 (50)
+interface | 0 (0, 0) | 63 / 11 (0 / 11) | 0 / 0 (0)
+outros | 5 (1, 0) | 0 / 0 (0 / 0) | 1 / 0 (0)
+sem renderer (carregadas) | 0 (0, 0) | 549 / 99 (0 / 98) | 2793 / 187 (66)
+render textures: 10, 15 MB
+      4,0 MB  _CameraDepthTexture_960x540_D32_SFloat_S8_UInt_Tex2D  960x540 None prof D32_SFloat_S8_UInt MSAA 1
+      3,8 MB  criacao_previa  512x640 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 1
+      3,3 MB  retrato_jogador  256x256 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 4
+      2,0 MB  _CameraDepthTexture_960x540_R32_SFloat_Tex2D  960x540 R32_SFloat prof None MSAA 1
+      2,0 MB  _CameraTargetAttachment_960x540_R8G8B8A8_SRGB_Tex2D  960x540 R8G8B8A8_SRGB prof None MSAA 1
+      0,5 MB  _MainLightShadowmapTexture_512x512_Shadowmap  512x512 None prof D16_UNorm MSAA 1
+      0,0 MB  _128x1_R16_SFloat_Tex2DArray  128x1 R16_SFloat prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  DefaultShadowTexture_1x1_Shadowmap  1x1 None prof D32_SFloat MSAA 1
+soma estimada 697 MB | medido (dedicada+compartilhada, maior entre DXGI e Windows) 942 MB | resto (GRD, constantes, driver, o que a estimativa não vê) 245 MB
+sem renderer — 20 maiores malhas (862 delas de MeshCollider, 32 MB):
+     7,05 MB  f3612cd6c136a6a44a8a4149cbf323d1_4300000  123855 vért COLISOR
+     4,44 MB  8288bdd15dc59744487e3ac47f4f7a17_4300000  109936 vért COLISOR
+     2,60 MB  873dc4b21f01d4446b9d96d82b70fcb0_4300000  92386 vért COLISOR
+     2,40 MB  73b58ce31db20df43a9173878aa2768b_4300000  70441 vért COLISOR
+     1,70 MB  char1  23525 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,41 MB  Arquibancada_Esq_Assentos  41528 vért
+     1,35 MB  char1  18296 vért legível ossos
+     1,35 MB  char1  18082 vért legível ossos
+     1,31 MB  char1  19586 vért legível ossos
+     1,30 MB  char1  19464 vért legível ossos
+     1,28 MB  Vela  18899 vért
+     1,27 MB  Vela  18810 vért
+     1,27 MB  Vela  18763 vért
+     1,26 MB  char1  17090 vért legível ossos
+     1,23 MB  Vela  18168 vért
+     1,18 MB  Vela  17478 vért
+personagens — texturas: usadas por renderizador visível 35 / 17 MB | só por ativos fora da tela 187 / 55 MB | só por desligados 59 / 37 MB; 20 maiores das não visíveis:
+     1,33 MB  Tenis_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Tenis_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  digo_cabeca_cor  1024x1024 RGBA_BC7_SRGB | ativo, fora da tela | 2 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N1_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+sem renderer — 20 maiores texturas:
+     1,33 MB  fosco_body_g12_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Moletom_M1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Moletom_M1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Calca_C1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Calca_C1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  bone_ny_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_liderpapel_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_bat_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_montblank_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  mochila_converse_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  jogador_menina_1_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  jogador_menina_3_tex0  1024x1024 RGBA_BC7_SRGB
+     1,00 MB    1024x1024 54 legível
+     0,67 MB  tecido_n_7f942c2ab93c301a.shoes-0327-badBunnyReskin01_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_7f942c2ab93c301a.shoes-0327-badBunnyReskin01_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+     0,67 MB  tecido_n_fd4603425c113726.shirt-0003-basicTdup_final_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_n_f4f9e68a9f69e07f.shorts-0006-sweat_sdkFinal_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_fd4603425c113726.shirt-0003-basicTdup_final_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+outros por raiz (malhas MB): EmbaixoDagua=0,0
+
+=== censo de vídeo 1 — 11:44:12, t cidade 40 s, tela 1600x900, render scale 0,60, HDR False, MSAA 1, sombra 512, GRD Disabled, mip limite 2, orçamento: vram 512 (emulada) ram 4096 MB PERFIL MÍNIMO, teto texturas 267 MB, descidas 1
+medido: RAM ws 1991 (pico 2029) commit 2838 (pico 2911) MB | vídeo dedicada 43/7256 MB do orçamento | compartilhada 9 MB | Windows: dedicada 934 compartilhada 25 MB
+categoria | renderizadores (visíveis, skinned) | texturas qtd / MB (streaming / sem streaming) | malhas qtd / MB na placa (cópia CPU das legíveis MB)
+personagens | 674 (20, 665) | 281 / 108 (0 / 108) | 164 / 45 (42)
+carros | 892 (43, 0) | 71 / 1 (1 / 0) | 281 / 10 (10)
+pipas | 2075 (1, 24) | 28 / 1 (1 / 0) | 111 / 21 (5)
+animais | 490 (5, 1) | 14 / 3 (0 / 3) | 7 / 1 (1)
+cenário | 13767 (368, 18) | 457 / 15 (9 / 6) | 2005 / 179 (50)
+interface | 0 (0, 0) | 63 / 11 (0 / 11) | 0 / 0 (0)
+outros | 5 (1, 0) | 0 / 0 (0 / 0) | 1 / 0 (0)
+sem renderer (carregadas) | 0 (0, 0) | 549 / 99 (0 / 98) | 2793 / 187 (66)
+render textures: 10, 15 MB
+      4,0 MB  _CameraDepthTexture_960x540_D32_SFloat_S8_UInt_Tex2D  960x540 None prof D32_SFloat_S8_UInt MSAA 1
+      3,8 MB  criacao_previa  512x640 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 1
+      3,3 MB  retrato_jogador  256x256 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 4
+      2,0 MB  _CameraDepthTexture_960x540_R32_SFloat_Tex2D  960x540 R32_SFloat prof None MSAA 1
+      2,0 MB  _CameraTargetAttachment_960x540_R8G8B8A8_SRGB_Tex2D  960x540 R8G8B8A8_SRGB prof None MSAA 1
+      0,5 MB  _MainLightShadowmapTexture_512x512_Shadowmap  512x512 None prof D16_UNorm MSAA 1
+      0,0 MB  _128x1_R16_SFloat_Tex2DArray  128x1 R16_SFloat prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  DefaultShadowTexture_1x1_Shadowmap  1x1 None prof D32_SFloat MSAA 1
+soma estimada 697 MB | medido (dedicada+compartilhada, maior entre DXGI e Windows) 959 MB | resto (GRD, constantes, driver, o que a estimativa não vê) 262 MB
+sem renderer — 20 maiores malhas (862 delas de MeshCollider, 32 MB):
+     7,05 MB  f3612cd6c136a6a44a8a4149cbf323d1_4300000  123855 vért COLISOR
+     4,44 MB  8288bdd15dc59744487e3ac47f4f7a17_4300000  109936 vért COLISOR
+     2,60 MB  873dc4b21f01d4446b9d96d82b70fcb0_4300000  92386 vért COLISOR
+     2,40 MB  73b58ce31db20df43a9173878aa2768b_4300000  70441 vért COLISOR
+     1,70 MB  char1  23525 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,41 MB  Arquibancada_Esq_Assentos  41528 vért
+     1,35 MB  char1  18296 vért legível ossos
+     1,35 MB  char1  18082 vért legível ossos
+     1,31 MB  char1  19586 vért legível ossos
+     1,30 MB  char1  19464 vért legível ossos
+     1,28 MB  Vela  18899 vért
+     1,27 MB  Vela  18810 vért
+     1,27 MB  Vela  18763 vért
+     1,26 MB  char1  17090 vért legível ossos
+     1,23 MB  Vela  18168 vért
+     1,18 MB  Vela  17478 vért
+personagens — texturas: usadas por renderizador visível 35 / 17 MB | só por ativos fora da tela 187 / 55 MB | só por desligados 59 / 37 MB; 20 maiores das não visíveis:
+     1,33 MB  Tenis_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Tenis_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  digo_cabeca_cor  1024x1024 RGBA_BC7_SRGB | ativo, fora da tela | 2 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N1_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+sem renderer — 20 maiores texturas:
+     1,33 MB  fosco_body_g12_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Moletom_M1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Moletom_M1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Calca_C1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Calca_C1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  bone_ny_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_liderpapel_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_bat_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_montblank_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  mochila_converse_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  jogador_menina_1_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  jogador_menina_3_tex0  1024x1024 RGBA_BC7_SRGB
+     1,00 MB    1024x1024 54 legível
+     0,67 MB  tecido_n_7f942c2ab93c301a.shoes-0327-badBunnyReskin01_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_7f942c2ab93c301a.shoes-0327-badBunnyReskin01_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+     0,67 MB  tecido_n_fd4603425c113726.shirt-0003-basicTdup_final_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_n_f4f9e68a9f69e07f.shorts-0006-sweat_sdkFinal_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_fd4603425c113726.shirt-0003-basicTdup_final_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+outros por raiz (malhas MB): EmbaixoDagua=0,0
+
+=== censo de vídeo 2 — 11:45:42, t cidade 130 s, tela 1600x900, render scale 0,60, HDR False, MSAA 1, sombra 512, GRD Disabled, mip limite 2, orçamento: vram 512 (emulada) ram 4096 MB PERFIL MÍNIMO, teto texturas 257 MB, descidas 5
+medido: RAM ws 2130 (pico 2200) commit 3121 (pico 3234) MB | vídeo dedicada 29/7256 MB do orçamento | compartilhada 1 MB | Windows: dedicada 984 compartilhada 21 MB
+categoria | renderizadores (visíveis, skinned) | texturas qtd / MB (streaming / sem streaming) | malhas qtd / MB na placa (cópia CPU das legíveis MB)
+personagens | 685 (33, 678) | 279 / 105 (0 / 105) | 164 / 44 (41)
+carros | 892 (94, 0) | 71 / 1 (1 / 0) | 281 / 10 (10)
+pipas | 2075 (0, 0) | 15 / 1 (1 / 0) | 36 / 6 (5)
+animais | 490 (0, 1) | 14 / 3 (0 / 3) | 7 / 1 (1)
+cenário | 11065 (438, 17) | 463 / 17 (12 / 6) | 2773 / 276 (50)
+interface | 0 (0, 0) | 105 / 11 (0 / 11) | 0 / 0 (0)
+outros | 5 (1, 0) | 0 / 0 (0 / 0) | 1 / 0 (0)
+sem renderer (carregadas) | 0 (0, 0) | 437 / 68 (0 / 68) | 1988 / 164 (71)
+render textures: 14, 22 MB
+      4,0 MB  _CameraDepthAttachment_960x540_D32_SFloat_S8_UInt_Tex2D  960x540 None prof D32_SFloat_S8_UInt MSAA 1
+      4,0 MB  _CameraDepthTexture_960x540_D32_SFloat_S8_UInt_Tex2D  960x540 None prof D32_SFloat_S8_UInt MSAA 1
+      3,8 MB  criacao_previa  512x640 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 1
+      3,3 MB  retrato_jogador  256x256 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 4
+      2,0 MB  _ScreenSpaceOcclusionTexture_960x540_R8G8B8A8_SRGB_Tex2D  960x540 R8G8B8A8_SRGB prof None MSAA 1
+      2,0 MB  _CameraNormalsTexture_960x540_R8G8B8A8_SNorm_Tex2D  960x540 R8G8B8A8_SNorm prof None MSAA 1
+      2,0 MB  _CameraTargetAttachment_960x540_R8G8B8A8_SRGB_Tex2D  960x540 R8G8B8A8_SRGB prof None MSAA 1
+      0,5 MB  _MainLightShadowmapTexture_512x512_Shadowmap  512x512 None prof D16_UNorm MSAA 1
+      0,5 MB  _SSAO_OcclusionTexture1_480x270_R8G8B8A8_SRGB_Tex2D  480x270 R8G8B8A8_SRGB prof None MSAA 1
+      0,5 MB  _SSAO_OcclusionTexture0_480x270_R8G8B8A8_SRGB_Tex2D  480x270 R8G8B8A8_SRGB prof None MSAA 1
+      0,0 MB  _128x1_R16_SFloat_Tex2DArray  128x1 R16_SFloat prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  DefaultShadowTexture_1x1_Shadowmap  1x1 None prof D32_SFloat MSAA 1
+soma estimada 730 MB | medido (dedicada+compartilhada, maior entre DXGI e Windows) 1005 MB | resto (GRD, constantes, driver, o que a estimativa não vê) 275 MB
+sem renderer — 20 maiores malhas (1122 delas de MeshCollider, 35 MB):
+     7,05 MB  f3612cd6c136a6a44a8a4149cbf323d1_4300000  123855 vért COLISOR
+     4,44 MB  8288bdd15dc59744487e3ac47f4f7a17_4300000  109936 vért COLISOR
+     2,60 MB  873dc4b21f01d4446b9d96d82b70fcb0_4300000  92386 vért COLISOR
+     2,40 MB  73b58ce31db20df43a9173878aa2768b_4300000  70441 vért COLISOR
+     1,70 MB  char1  23525 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11_menina  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,42 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_9__68168__q20  53121 vért
+     1,41 MB  Arquibancada_Esq_Assentos  41528 vért
+     1,38 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_8__67369__q20  51246 vért
+     1,35 MB  char1  18296 vért legível ossos
+     1,35 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_6__67198__q20  50405 vért
+     1,35 MB  char1  18082 vért legível ossos
+     1,34 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_7__67926__q20  50900 vért
+     1,31 MB  char1  19586 vért legível ossos
+     1,31 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_5__68156__q20  48748 vért
+     1,30 MB  char1  19464 vért legível ossos
+personagens — texturas: usadas por renderizador visível 54 / 22 MB | só por ativos fora da tela 163 / 49 MB | só por desligados 62 / 34 MB; 20 maiores das não visíveis:
+     1,33 MB  Tenis_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Tenis_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  digo_cabeca_cor  1024x1024 RGBA_BC7_SRGB | ativo, fora da tela | 2 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N1_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+sem renderer — 20 maiores texturas:
+     1,33 MB  fosco_body_g12_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Moletom_M1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Moletom_M1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Calca_C1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Calca_C1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  bone_ny_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_liderpapel_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_bat_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_montblank_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  mochila_converse_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  jogador_menina_1_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  jogador_menina_3_tex0  1024x1024 RGBA_BC7_SRGB
+     1,00 MB    1024x1024 54 legível
+     0,67 MB  tecido_n_bfd72538512e7a1a.shoes-0326-shawnMendesReskin_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_bfd72538512e7a1a.shoes-0326-shawnMendesReskin_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+     0,67 MB  tecido_n_f4f9e68a9f69e07f.shorts-0006-sweat_sdkFinal_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_n_50ae6becd154ed39.hoodie-0006-layered_lock01_skin0000_AlbedoTransparency  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_f4f9e68a9f69e07f.shorts-0006-sweat_sdkFinal_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+outros por raiz (malhas MB): EmbaixoDagua=0,0
+
+=== censo de vídeo 2 — 11:45:42, t cidade 130 s, tela 1600x900, render scale 0,60, HDR False, MSAA 1, sombra 512, GRD Disabled, mip limite 2, orçamento: vram 512 (emulada) ram 4096 MB PERFIL MÍNIMO, teto texturas 257 MB, descidas 5
+medido: RAM ws 2132 (pico 2200) commit 3124 (pico 3234) MB | vídeo dedicada 29/7256 MB do orçamento | compartilhada 1 MB | Windows: dedicada 984 compartilhada 21 MB
+categoria | renderizadores (visíveis, skinned) | texturas qtd / MB (streaming / sem streaming) | malhas qtd / MB na placa (cópia CPU das legíveis MB)
+personagens | 685 (33, 678) | 279 / 105 (0 / 105) | 164 / 44 (41)
+carros | 892 (94, 0) | 71 / 1 (1 / 0) | 281 / 10 (10)
+pipas | 2075 (0, 0) | 15 / 1 (1 / 0) | 36 / 6 (5)
+animais | 490 (0, 1) | 14 / 3 (0 / 3) | 7 / 1 (1)
+cenário | 11065 (438, 17) | 463 / 17 (12 / 6) | 2773 / 276 (50)
+interface | 0 (0, 0) | 105 / 11 (0 / 11) | 0 / 0 (0)
+outros | 5 (1, 0) | 0 / 0 (0 / 0) | 1 / 0 (0)
+sem renderer (carregadas) | 0 (0, 0) | 437 / 68 (0 / 68) | 1988 / 164 (71)
+render textures: 14, 22 MB
+      4,0 MB  _CameraDepthAttachment_960x540_D32_SFloat_S8_UInt_Tex2D  960x540 None prof D32_SFloat_S8_UInt MSAA 1
+      4,0 MB  _CameraDepthTexture_960x540_D32_SFloat_S8_UInt_Tex2D  960x540 None prof D32_SFloat_S8_UInt MSAA 1
+      3,8 MB  criacao_previa  512x640 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 1
+      3,3 MB  retrato_jogador  256x256 R8G8B8A8_SRGB prof D32_SFloat_S8_UInt MSAA 4
+      2,0 MB  _ScreenSpaceOcclusionTexture_960x540_R8G8B8A8_SRGB_Tex2D  960x540 R8G8B8A8_SRGB prof None MSAA 1
+      2,0 MB  _CameraNormalsTexture_960x540_R8G8B8A8_SNorm_Tex2D  960x540 R8G8B8A8_SNorm prof None MSAA 1
+      2,0 MB  _CameraTargetAttachment_960x540_R8G8B8A8_SRGB_Tex2D  960x540 R8G8B8A8_SRGB prof None MSAA 1
+      0,5 MB  _MainLightShadowmapTexture_512x512_Shadowmap  512x512 None prof D16_UNorm MSAA 1
+      0,5 MB  _SSAO_OcclusionTexture1_480x270_R8G8B8A8_SRGB_Tex2D  480x270 R8G8B8A8_SRGB prof None MSAA 1
+      0,5 MB  _SSAO_OcclusionTexture0_480x270_R8G8B8A8_SRGB_Tex2D  480x270 R8G8B8A8_SRGB prof None MSAA 1
+      0,0 MB  _128x1_R16_SFloat_Tex2DArray  128x1 R16_SFloat prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  URP Reflection Probe Atlas  1x1 B10G11R11_UFloatPack32 prof None MSAA 1
+      0,0 MB  DefaultShadowTexture_1x1_Shadowmap  1x1 None prof D32_SFloat MSAA 1
+soma estimada 730 MB | medido (dedicada+compartilhada, maior entre DXGI e Windows) 1005 MB | resto (GRD, constantes, driver, o que a estimativa não vê) 275 MB
+sem renderer — 20 maiores malhas (1122 delas de MeshCollider, 35 MB):
+     7,05 MB  f3612cd6c136a6a44a8a4149cbf323d1_4300000  123855 vért COLISOR
+     4,44 MB  8288bdd15dc59744487e3ac47f4f7a17_4300000  109936 vért COLISOR
+     2,60 MB  873dc4b21f01d4446b9d96d82b70fcb0_4300000  92386 vért COLISOR
+     2,40 MB  73b58ce31db20df43a9173878aa2768b_4300000  70441 vért COLISOR
+     1,70 MB  char1  23525 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11_menina  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_11  19405 vért legível ossos
+     1,46 MB  WardrobeGear_recF7muybwIWn4VDg_m_11  19405 vért legível ossos
+     1,42 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_9__68168__q20  53121 vért
+     1,41 MB  Arquibancada_Esq_Assentos  41528 vért
+     1,38 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_8__67369__q20  51246 vért
+     1,35 MB  char1  18296 vért legível ossos
+     1,35 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_6__67198__q20  50405 vért
+     1,35 MB  char1  18082 vért legível ossos
+     1,34 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_7__67926__q20  50900 vért
+     1,31 MB  char1  19586 vért legível ossos
+     1,31 MB  117_kelowna_3d_residential_tower_demo_okn3d__Object_5__68156__q20  48748 vért
+     1,30 MB  char1  19464 vért legível ossos
+personagens — texturas: usadas por renderizador visível 54 / 22 MB | só por ativos fora da tela 163 / 49 MB | só por desligados 62 / 34 MB; 20 maiores das não visíveis:
+     1,33 MB  Tenis_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Tenis_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Moletom_M5_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Meia_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  digo_cabeca_cor  1024x1024 RGBA_BC7_SRGB | ativo, fora da tela | 2 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q3_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Q1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_Normal  1024x1024 RG_BC5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Camiseta_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | ativo, fora da tela | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C4_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Calca_C1_Digo_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N3_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+     1,33 MB  Bone_N1_Normal  1024x1024 RG_BC5_UNorm | só em objeto desligado | 1 usos | 1º em Moradores
+sem renderer — 20 maiores texturas:
+     1,33 MB  fosco_body_g12_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Moletom_M1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Moletom_M1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  Calca_C1_Normal  1024x1024 RG_BC5_UNorm
+     1,33 MB  Calca_C1_MetallicSmoothness  1024x1024 RGBA_DXT5_UNorm
+     1,33 MB  bone_ny_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_liderpapel_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_bat_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  mochila_montblank_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  mochila_converse_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  chapeu_bucket_tex2  1024x1024 RG_BC5_UNorm
+     1,33 MB  jogador_menina_1_tex0  1024x1024 RGBA_BC7_SRGB
+     1,33 MB  jogador_menina_3_tex0  1024x1024 RGBA_BC7_SRGB
+     1,00 MB    1024x1024 54 legível
+     0,67 MB  tecido_n_bfd72538512e7a1a.shoes-0326-shawnMendesReskin_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_bfd72538512e7a1a.shoes-0326-shawnMendesReskin_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+     0,67 MB  tecido_n_f4f9e68a9f69e07f.shorts-0006-sweat_sdkFinal_albedo_opacity  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_n_50ae6becd154ed39.hoodie-0006-layered_lock01_skin0000_AlbedoTransparency  1024x1024 RGBA_DXT1_UNorm
+     0,67 MB  tecido_f4f9e68a9f69e07f.shorts-0006-sweat_sdkFinal_albedo_opacity  1024x1024 RGBA_DXT1_SRGB
+outros por raiz (malhas MB): EmbaixoDagua=0,0
+

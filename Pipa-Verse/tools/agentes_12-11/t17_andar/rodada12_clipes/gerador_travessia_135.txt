@@ -1,0 +1,30 @@
+t17 rodada12 gerar travessia_135 (Assets/PipaVerse/Animacoes/Genies/genies_travessia_135.fbx) 16/11 02:20:33
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+clipe atual: laço=False, loop pose=False, raiz assada na pose: giro=True Y=True XZ=True
+FBX generic: clipe 'Scene' 2,4667 s = 74 quadros a 30/s; clipe atual 2,4667 s; quadros medidos 75
+esqueleto FBX × avatar real (quadro 0): maior diferença de comprimento de osso 0,00 mm (LeftFoot)
+cópia só-rotação Blender → esqueleto real: diferença máx. dos pontos da perna 121,68 mm; ossos com TRANSLAÇÃO animada no FBX (o humanoide não tem): RightLeg até 122 mm → alvo das pernas = o PÉ do Blender (tornozelo, ponta, orientação), joelho livre, músculos das pernas em ±1
+   BLENDER (FBX generic) pé esq: centro do vaivém -0.141 m, amplitude 0,485 m
+   BLENDER (FBX generic) pé dir: centro do vaivém -0.127 m, amplitude 0,533 m
+   BLENDER (FBX generic) quadril: altura média 1,384 m
+   ATUAL no avatar real pé esq: centro do vaivém -0.172 m, amplitude 0,551 m
+   ATUAL no avatar real pé dir: centro do vaivém -0.123 m, amplitude 0,558 m
+   ATUAL no avatar real quadril: altura média 1,446 m
+   ATUAL no avatar real × Blender: pernas 124,6 mm, mãos 29,3 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém -0.141 m, amplitude 0,485 m
+   ATUAL no avatar do FBX pé dir: centro do vaivém -0.101 m, amplitude 0,481 m
+   ATUAL no avatar do FBX quadril: altura média 1,384 m
+   ATUAL no avatar do FBX × Blender: pernas 121,7 mm, mãos 3,2 mm
+alcance do humanoide (SetHumanPose × Blender, volta 0): pernas 121,7 mm (contato 121,7 mm), mãos 6,7 mm
+volta 0: erro dos pontos da perna (SetHumanPose × alvo corrigido) 121,7 mm; no clipe tocado × Blender 121,7 mm
+volta 1: erro dos pontos da perna (SetHumanPose × alvo corrigido) 121,7 mm; no clipe tocado × Blender 121,7 mm
+volta 2: erro dos pontos da perna (SetHumanPose × alvo corrigido) 121,7 mm; no clipe tocado × Blender 121,7 mm
+volta 3: erro dos pontos da perna (SetHumanPose × alvo corrigido) 121,7 mm; no clipe tocado × Blender 121,7 mm
+   NOVO pé esq: centro do vaivém -0.141 m, amplitude 0,485 m
+   NOVO pé dir: centro do vaivém -0.101 m, amplitude 0,481 m
+   NOVO quadril: altura média 1,384 m
+NOVO: pernas × Blender 121,7 mm (contato tornozelo/ponta 121,7 mm; joelho livre, fora do portão: 121,7 mm); mãos 6,7 mm (antes 29,3); quadril × Blender 0,0 mm; músculos fora de ±1: 141
+curvas que mais mudaram (atual → novo, diferença máx.): LeftHand.Thumb.1 Stretched 2,286, RightHand.Thumb.1 Stretched 2,286, RightHand.Ring.Spread 1,889, LeftHand.Ring.Spread 1,888, RightHand.Middle.Spread 1,886, LeftHand.Middle.Spread 1,885, RightHand.Thumb.Spread 1,383, LeftHand.Thumb.Spread 1,382, LeftHand.Index.Spread 1,185, LeftHand.Index.1 Stretched 1,061
+BIOMECÂNICA (clipe novo no avatar real, 75 quadros): nenhuma junta fora; pior de cada: Left_cotovelo_flex +110°, Left_joelho_flex +139°, Left_joelho_hiperext +0°, Left_joelho_rot +0°, Left_ombro_abd -84°, Left_ombro_flex +176°, Left_punho +46°, Left_punho_lat +4°, Left_quadril_abd +0°, Left_quadril_flex +71°, Left_quadril_rot +0°, Left_tornozelo -25°, Right_cotovelo_flex +110°, Right_joelho_flex +151°, Right_joelho_hiperext +0°, Right_joelho_rot -2°, Right_ombro_abd -84°, Right_ombro_flex +176°, Right_punho +49°, Right_punho_lat +4°, Right_quadril_abd -3°, Right_quadril_flex +96°, Right_quadril_rot -2°, Right_tornozelo -27°
+portões: contato ≤ 10 mm; pernas ≤ 124,7 mm; mãos ≤ 15,0 mm; quadril ≤ 10 mm; alcance ≤ 30 mm
+T17_GERADOR=ERRO portões: contato (tornozelo/ponta) 121,7 mm > 10 mm; o humanoide não alcança a pose do Blender: 121,7 mm > 30 mm (pose a rever no Blender) (nada gravado)

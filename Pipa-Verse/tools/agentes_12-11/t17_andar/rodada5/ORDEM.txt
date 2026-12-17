@@ -1,0 +1,21 @@
+t17 — rodada 5 (13/11). PROVA VISUAL do deslize do pé — o Eduardo respondeu "t17 você não me mostrou": ele quer VER antes de decidir
+o ciclo de andar novo no Blender. Nada a aplicar (sem Assets, sem .cs no projeto).
+Play JÁ aberto com a cidade; a partir de tools/:   bash agentes_12-11/t17_andar/rodada5/prova.sh      (~1–2 min)
+O que faz: db_modo_livre → fechar_dialogo → ue/rs/t17_prova5.cs:
+  - acha perto do jogador (≤ 160 m) um trecho RETO de 13 m de CALÇADA (senão piso/praça; senão rua — o resumo diz qual), plano
+    (≤ 3 cm), SECO (AguaMundo), sem obstáculo, com lugar livre ao lado para a câmera;
+  - câmera DO JOGO parada de lado (CameraRig.retrato, o mesmo do -conferir; nada de câmera temporária/RenderTexture), a 0,6 m do chão
+    e 2,6 m do caminho; cartão "Clique para jogar" escondido; relógio fixo 1/60 (como a prova3);
+  - teclas REAIS pelo Input System (método do a9_zb.cs): D = ANDAR 2,6 m/s (42 fotos, 30/s, 1,4 s) e D+Shift = CORRER 6,2 m/s
+    (42 fotos, 60/s, 0,7 s); grava o pé no mundo em todo quadro + a matriz da câmera de cada foto;
+  - fim: teclas soltas, relógio/câmera/cartão devolvidos, andar=2,6/correr=6,2, jogador parado no início do trecho (calçada seca).
+Depois do Play o prova.sh roda python rodada5/monta.py (fora do Unity) e gera, em rodada5/:
+  t17_andar_pe.gif · t17_correr_pe.gif  (sequência em câmera lenta, recortada nas pernas, VERDE = onde o pé pisou, VERMELHO = onde está)
+  t17_andar_apoio.png · t17_correr_apoio.png (até 10 quadros do apoio lado a lado, cm que o pé andou em cada um)
+  t17_comparacao.png (andar em cima, correr embaixo) · monta_resumo.txt
+Conferir: resumo com "velocidade ... OK" nos 2 trechos, "fotos com quadro trocado ... 0" (se ≠ 0: python monta.py --desloc 1 ou -1),
+e olhar o GIF: a marca vermelha deve ficar EM CIMA do pé desenhado (se não, a câmera/foto saiu errada → não mostrar).
+O que o Eduardo deve ver: no ANDAR o pé que está no chão anda ~60–70 cm para a FRENTE enquanto devia ficar parado (o clipe andar.anim
+foi feito para 1,21 m/s); no CORRER escorrega pouco (alguns cm, para trás). Ver relatorio.md, Fase E.
+Testado fora do Unity: t17_prova5.cs compila (csc do Unity 6000.3.25f1 + Assembly-CSharp + Unity.InputSystem); monta.py rodado com
+dados sintéticos feitos dos med3 reais (dá +63 cm no andar = mesmo número do analisa_pe2.py).

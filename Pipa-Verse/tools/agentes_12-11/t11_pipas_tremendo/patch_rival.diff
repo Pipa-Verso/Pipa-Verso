@@ -1,0 +1,38 @@
+51a52,65
+>         /// <summary>
+>         /// 12/11/2026 (t11, Eduardo: "essa pipa bugadinha ali, ó, tremendo"): bico pedido quando só está empinando, suavizado. O bico
+>         /// seguia a direção da velocidade (atan2 lado/cima): com a pipa quase parada no lugar dela essa direção pula de um lado para o
+>         /// outro (e para baixo, a cada volta do vaivém) e o bico virava até de cabeça para baixo, sacudindo. Agora: viés BICO_V0 m/s
+>         /// para cima (devagar = bico em pé), limite ±BICO_MAX rad e suavização BICO_SUAVE /s. Caçando continua como era.
+>         /// </summary>
+>         float alvoBico;
+>         const float BICO_V0 = 2.5f, BICO_MAX = 1.2f, BICO_SUAVE = 3f;
+>         /// <summary>12/11/2026 (t11): ajuste de linha no lugar (sem caçar): a linha acompanha o lugar pedido a GANHO_LINHA /s, no máximo
+>         /// FOLGA_LINHA m além da distância da pipa. Antes era o "dar linha" do carretel (c.release), que liga o giro de soltar
+>         /// (5 rad/s) e a folga de 1,2 m (giro da linha frouxa): a pipa rodava ~75° a cada ajuste, várias vezes por minuto.</summary>
+>         const float GANHO_LINHA = 2f, FOLGA_LINHA = 0.3f;
+>         /// <summary>Só para teste (t11_prova.cs mede antes/depois no mesmo Play): true = bico e linha da molecada como antes de 12/11/2026.</summary>
+>         public static bool TremorAntigo;
+197c211,217
+<                 if (k.lineLength < need - 1f) c.release = true;
+---
+>                 bool ajusteNoLugar = !TremorAntigo && !hunting && !contact && k.EngateEm == null && k.state == EstadoPipa.Voando;   // 12/11/2026 (t11)
+>                 if (ajusteNoLugar && k.lineLength < need)
+>                 {
+>                     float dist0 = Vector3.Distance(k.position, hand);
+>                     k.lineLength = Mathf.Max(k.lineLength, Mathf.Min(k.lineLength + Mathf.Min(k.releaseSpeed, (need - k.lineLength) * GANHO_LINHA) * dt, dist0 + FOLGA_LINHA));
+>                 }
+>                 else if (!ajusteNoLugar && k.lineLength < need - 1f) c.release = true;
+215c235,244
+<                 float wantHeading = Mathf.Atan2(Vector3.Dot(k.velocity, side), Vector3.Dot(k.velocity, up));
+---
+>                 float vLado = Vector3.Dot(k.velocity, side), vCima = Vector3.Dot(k.velocity, up);
+>                 float wantHeading;
+>                 if (hunting || TremorAntigo) { wantHeading = Mathf.Atan2(vLado, vCima); alvoBico = k.heading; }
+>                 else
+>                 {
+>                     // 12/11/2026 (t11): bico em pé com a pipa devagar; vira para o lado só com velocidade de verdade, sem pulo
+>                     float pedido = Mathf.Clamp(Mathf.Atan2(vLado, vCima + BICO_V0), -BICO_MAX, BICO_MAX);
+>                     alvoBico = Tri.Wrap(alvoBico + Tri.Wrap(pedido - alvoBico) * Mathf.Min(1f, dt * BICO_SUAVE));
+>                     wantHeading = alvoBico;
+>                 }

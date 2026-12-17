@@ -1,0 +1,562 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using PipaVerse.UI;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Passar das horas e ciclo de dia e noite (09/10/2026, Eduardo: "a cada meia hora o jogo precisa mudar do dia para
+    /// noite, com amanhecer e entardecer"). Um dia do jogo = 1 hora real: 06h→18h (dia) em 30 min e 18h→06h (noite) em 30 min,
+    /// ou seja, 1 hora do jogo = 2,5 min reais. Amanhecer ~05h–07h30 e entardecer ~16h30–19h.
+    /// O que muda com a hora (tudo partindo do visual de dia que a cena já tinha, guardado no início):
+    /// sol (altura, direção, cor, força) — à noite a mesma luz vira a lua, fraca e azulada; céu (tinta e exposição do
+    /// panorama); luz ambiente; névoa; reflexos; pós-processamento (exposição e balanço de branco).
+    /// Postes: à noite cada poste ganha uma lâmpada acesa (brilho) e os mais perto da câmera iluminam de verdade (32 luzes spot,
+    /// sem sombra, redistribuídas a cada 0,5 s). Relógio na tela, no visual Pipaverso.
+    /// Respeita: dentro de loja (não mexe na luz ambiente, que a loja controla) e embaixo d'água (não mexe na névoa).
+    /// </summary>
+    public class CicloDiaNoite : MonoBehaviour
+    {
+        // ------------------------------------------------ ajustes
+        public const float MINUTOS_REAIS_POR_DIA = 20f;           // 03/11/2026 (Eduardo: "uns 10 min de dia e 3, 4 de noite"): 10 min reais de dia (era 60 = 30 de dia)
+        /// <summary>03/11/2026 (Eduardo: "nunca fica de dia"): à noite o relógio anda este tanto mais rápido — 30 min de noite viram
+        /// ~12 min (o dia continua com 30).</summary>
+        public const float FATOR_RELOGIO_NOITE = 3f;   // noite = 10 min / 3 ≈ 3,3 min reais
+        const float HORA_INICIAL = 8f;
+        const float ELEVACAO_MAX = 62f, ELEVACAO_LUA = 38f;
+        // 21/10/2026 (T27, Eduardo: "as luzes dos postes não estão iluminando nada, só tem o ponto de luz"): antes eram 32 pontuais
+        // com força 3,2 e alcance 15 m. Com a lâmpada a 8,65 m do chão isso dava 3,2/8,65² ≈ 0,04 no asfalto, menos que a lua (≈0,15):
+        // invisível. Agora: spot virado para baixo (luminária de rua), força = E_ALVO × altura² → ≈1,1 no chão embaixo do poste
+        // (≈7× a lua) caindo até a beira do cone (100° desde 29/10, corte de luminária de rua); alcance = 2,2 × altura (≈19 m num poste de 8,6 m: a luz fica na rua e
+        // na calçada, sem lavar telhado e fundo de quintal). Vapor de sódio 20% mais fraco e menos saturado. Forward+: o limite de
+        // 4 luzes por objeto não vale. As 32 lâmpadas mais perto (só pela distância, desde 29/10) acendem até 120 m; cada luz
+        // acende e apaga aos poucos (0,6 s) e a troca de lâmpada só acontece com a luz já apagada (nada surge nem some de repente).
+        // Sombra: as 4 luzes acesas mais perto da câmera fazem sombra (gente, carro, árvore e o telhado sobre a calçada/loja não
+        // deixam a luz passar); a sombra entra e sai aos poucos e nunca há mais de 4 ao mesmo tempo.
+        // 22/10/2026 (Play do coordenador): com 1,1 a poça embaixo do poste quase não aparecia e a beira do cone ficava igual à lua.
+        // E_ALVO 2,2 (o sol do dia dá ~1,46 no chão) e miolo do cone 90° (a luz cai menos antes da borda).
+        // 29/10/2026: 32 (era 48 desde 21/10; o original tinha 32 pontuais). Medido no Play à noite na Vila: as 47 spots somavam
+        // +57 ms de GPU (+31%) na máquina carregada. 32 spots de cone 100° cobrem a rua num raio de ~35 m em volta do jogador.
+        const int LUZES_POSTE = 32, LUZES_RESERVA = 12;    // reserva: luzes que ainda estão apagando enquanto as novas acendem
+        // 29/10/2026 (item 8, Eduardo: "noite muito escura, o chão embaixo dos postes tem que ficar claro"): E_ALVO 2,2 → 5,0 (mesmas
+        // 32 luzes, sem sombra na rua: custo de GPU igual — só muda a força). A chuva recebe a força antiga (FATOR_CHUVA).
+        const float RAIO_LUZES = 120f, E_ALVO = 5.0f, FATOR_SODIO = 0.8f, ANGULO_CONE = 100f, ANGULO_MIOLO = 80f, ALCANCE_POR_ALTURA = 2.2f;
+        const float TEMPO_ACENDER = 0.6f, TROCA_LUZES = 0.25f;
+        const float FATOR_CHUVA = 2.2f / E_ALVO;   // gota de chuva perto do poste: brilho de antes (não estoura de branco)
+        // 29/10/2026: as 4 sombras custavam +52 ms de GPU no Play à noite (a cidade inteira desenhada 4 vezes a mais); as luzes
+        // sem sombra, +12 ms. Agora só faz sombra a lâmpada que alcança uma sala de dentro (Interior_*: barbearia, Reelo Pipas,
+        // Reelo Wear...), para a luz não atravessar o teto. Na rua não há sombra de poste (como era antes de 21/10).
+        const int SOMBRAS_PERTO = 4; const float RAIO_SOMBRA = 45f;
+        static readonly Color COR_LED = new Color(1f, 0.86f, 0.72f);     // LED ~4000 K (rede elétrica nova, LuzLED)
+        static readonly Color COR_SODIO = new Color(1f, 0.75f, 0.48f);   // vapor de sódio (postes antigos): amarelo-alaranjado, sem saturar
+
+        /// <summary>Hora do jogo, 0–24.</summary>
+        public static float Hora { get; private set; } = HORA_INICIAL;
+        /// <summary>0 = dia pleno, 1 = noite plena (transição no amanhecer/entardecer).</summary>
+        public static float Noite { get; private set; }
+        public static CicloDiaNoite Instancia { get; private set; }
+
+        struct Estado
+        {
+            public Color sol; public float forcaSol;
+            public Color ceu; public float exposicao;
+            public Color amb; public float forcaAmb;
+            public Color nevoa; public float reflexo, posExpo, temperatura;
+        }
+
+        // visual de dia original da cena
+        Light sol; Color solCor0; float solForca0, solYaw0;
+        Material ceu; Color ceuTinta0; float ceuExpo0;
+        Color ambCeu0, ambMeio0, ambChao0, nevoa0; float reflexo0;
+        SphericalHarmonicsL2 sondaAmb0;   // luz ambiente que os materiais Lit (árvores, carros, gente) usam: não acompanha as cores — escurece à parte
+        ColorAdjustments ajuste; float posExpo0; WhiteBalance balanco; float temperatura0;
+        Jogo interiores;
+
+        // postes
+        readonly List<Vector3> lampadas = new List<Vector3>();
+        readonly List<float> alturaLampada = new List<float>();   // lâmpada → chão (raio para baixo)
+        readonly List<bool> lampadaLed = new List<bool>();
+        readonly List<bool> lampadaPertoDeSala = new List<bool>();   // a luz desta lâmpada alcança uma sala de dentro (precisa de sombra)
+        readonly List<GameObject> brilhos = new List<GameObject>();
+        readonly List<Light> luzes = new List<Light>();
+        readonly List<int> luzDaLampada = new List<int>();         // qual lâmpada cada luz está iluminando (-1 = livre)
+        readonly List<float> luzAcesa = new List<float>();         // 0..1: acendendo/apagando aos poucos
+        readonly List<bool> luzSaindo = new List<bool>();          // a lâmpada saiu da lista: apagando para ficar livre
+        readonly List<float> luzSombra = new List<float>();        // 0..1: força da sombra (entra e sai aos poucos)
+        readonly Dictionary<Light, int> indiceLuz = new Dictionary<Light, int>();
+        float proximaTroca; bool brilhosLigados;
+
+        Text relogio; Image relogioIcone;
+        // 18/10/2026 (chuva, etapa 2): ícone do clima no relógio (nuvem, chuva, tempestade) por cima da bolinha
+        RawImage relogioClima; Texture2D icNublado, icChuva, icTempestade; int climaMostrado = -1;
+
+        // 04/11/2026: uma vez em CADA carga da ReeloCity (1ª entrada vinda do menu e recarga), sem duplicar — ver CargaCidade
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Criar() => CargaCidade.Sempre("CicloDiaNoite.Criar", CriarNaCarga);
+        static void CriarNaCarga()
+        {
+            if (SceneManager.GetActiveScene().name != "ReeloCity" || Instancia != null) return;
+            new GameObject("CicloDiaNoite").AddComponent<CicloDiaNoite>();
+        }
+
+        // ------------------------------------------------ escolha do jogador (29/10/2026, item 11)
+        // Eduardo: "hoje fica muito tempo escuro" → no menu (Configurações) o jogador escolhe Ciclo automático, Dia ou Noite.
+        // Dia/Noite param o relógio numa hora fixa (12h / 22h); a troca é suave: a hora anda até lá em ~6 s (pelo caminho
+        // direto, sem passar da meia-noite: o dia da semana não muda). Guardado em PlayerPrefs (o save jogador.json não muda).
+        /// <summary>Modo de dia e noite escolhido pelo jogador.</summary>
+        public enum ModoDiaNoite { Automatico = 0, Dia = 1, Noite = 2 }
+        public const string CHAVE_MODO = "pipaverse.diaNoite";
+        const float HORA_DIA = 12f, HORA_NOITE = 22f, TEMPO_TROCA = 6f;
+        /// <summary>Modo atual (lido de PlayerPrefs ao carregar a cena).</summary>
+        public static ModoDiaNoite Modo { get; private set; } = ModoDiaNoite.Automatico;
+        float horaTrocaDe = -1f, tTroca;        // transição em andamento (horaTrocaDe ≥ 0)
+        bool horaForcada;                       // DefinirHora (cena/missão/teste) manda até o jogador escolher de novo
+
+        static float HoraDoModo(ModoDiaNoite m) => m == ModoDiaNoite.Noite ? HORA_NOITE : HORA_DIA;
+
+        /// <summary>O jogador escolheu o modo (menu). Dia/Noite: a hora vai até 12h/22h aos poucos; automático: o relógio volta a andar dali.</summary>
+        public static void DefinirModo(ModoDiaNoite m)
+        {
+            Modo = m;
+            var ci = Instancia; if (ci == null) return;
+            ci.horaForcada = false;
+            if (m == ModoDiaNoite.Automatico) { ci.horaTrocaDe = -1f; return; }
+            ci.horaTrocaDe = Hora; ci.tTroca = 0f;
+        }
+
+        void Awake()
+        {
+            Instancia = this;
+            Modo = (ModoDiaNoite)Mathf.Clamp(PlayerPrefs.GetInt(CHAVE_MODO, 0), 0, 2);
+            Hora = Modo == ModoDiaNoite.Automatico ? HORA_INICIAL : HoraDoModo(Modo);   // ao abrir o jogo já começa na hora escolhida
+        }
+
+        /// <summary>Hora do quadro conforme o modo: automático anda; Dia/Noite fica parada (ou desliza até a hora do modo).</summary>
+        void PassarHora(float dt)
+        {
+            if (Modo == ModoDiaNoite.Automatico || horaForcada)
+            {
+                Hora += 24f / (MINUTOS_REAIS_POR_DIA * 60f) * dt * Mathf.Lerp(1f, FATOR_RELOGIO_NOITE, Noite);
+                if (Hora >= 24f) Hora -= 24f;
+                return;
+            }
+            if (horaTrocaDe < 0f) { Hora = HoraDoModo(Modo); return; }
+            // tempo real (vale também com o jogo pausado no menu: o jogador vê a troca atrás do véu)
+            tTroca += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(tTroca / TEMPO_TROCA));
+            Hora = Mathf.Lerp(horaTrocaDe, HoraDoModo(Modo), k);
+            if (k >= 1f) horaTrocaDe = -1f;
+        }
+
+        void Start()
+        {
+            sol = RenderSettings.sun;
+            if (sol == null) foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) { sol = l; break; }
+            if (sol != null) { solCor0 = sol.color; solForca0 = sol.intensity; solYaw0 = sol.transform.eulerAngles.y; }
+            if (RenderSettings.skybox != null)
+            {
+                ceu = new Material(RenderSettings.skybox) { name = RenderSettings.skybox.name + "_ciclo" };   // cópia: não altera o asset
+                RenderSettings.skybox = ceu;
+                ceuTinta0 = ceu.HasProperty("_Tint") ? ceu.GetColor("_Tint") : Color.gray;
+                ceuExpo0 = ceu.HasProperty("_Exposure") ? ceu.GetFloat("_Exposure") : 1f;
+            }
+            ambCeu0 = RenderSettings.ambientSkyColor; ambMeio0 = RenderSettings.ambientEquatorColor; ambChao0 = RenderSettings.ambientGroundColor;
+            nevoa0 = RenderSettings.fogColor; reflexo0 = RenderSettings.reflectionIntensity; sondaAmb0 = RenderSettings.ambientProbe;
+            foreach (var v in FindObjectsByType<Volume>(FindObjectsSortMode.None))
+            {
+                if (!v.isGlobal || v.sharedProfile == null) continue;
+                var perfil = v.profile;                                      // instância de execução (o asset fica igual)
+                if (ajuste == null && perfil.TryGet(out ColorAdjustments ca)) { ajuste = ca; posExpo0 = ca.postExposure.value; }
+                if (balanco == null && perfil.TryGet(out WhiteBalance wb)) { balanco = wb; temperatura0 = wb.temperature.value; }
+            }
+            interiores = FindFirstObjectByType<Jogo>();
+            // 05/11/2026 (agente FF, ativação travada): as duas varreduras de todos os Transform da cidade (postes e salas) saíam no
+            // quadro da ativação (402 ms no editor). Vão para a FilaCarga: até lá as listas de lâmpadas/luzes ficam vazias (de dia
+            // nada acende; de noite os postes acendem um ou dois quadros depois, ainda por baixo da tela de carregamento).
+            FilaCarga.Pedir(this, "CicloDiaNoite.AcharPostes", () => { AcharPostes(); brilhosLigados = false; proximaTroca = 0f; Aplicar(); });   // reaplica o liga/desliga com as lâmpadas novas
+            CriarRelogio();
+            Aplicar();
+        }
+
+        void Update()
+        {
+            PassarHora(Time.deltaTime);
+            Aplicar();
+        }
+
+        /// <summary>Muda a hora na hora (teste, cenas da missão). Vale por cima do modo Dia/Noite do jogador até ele escolher de novo.</summary>
+        public static void DefinirHora(float h) { Hora = Mathf.Repeat(h, 24f); if (Instancia != null) { Instancia.horaForcada = true; Instancia.horaTrocaDe = -1f; Instancia.Aplicar(); } }
+
+        // ------------------------------------------------ hora → visual
+
+        static float Suave(float a, float b, float x) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, x));
+
+        Estado Dia() => new Estado { sol = solCor0, forcaSol = solForca0, ceu = ceuTinta0, exposicao = ceuExpo0, amb = Color.white, forcaAmb = 1f, nevoa = nevoa0, reflexo = reflexo0, posExpo = posExpo0, temperatura = temperatura0 };
+
+        Estado Noturno() => new Estado
+        {
+            // 03/11/2026 (Eduardo: "de noite tá muito escuro, o personagem perde os detalhes — igual o GTA"): o GTA IV (tabela em
+            // ClimaHorario) SOBE a exposição à noite e enche de ambiente azul; aqui a noite descia a exposição e o ambiente caía a ~0,1
+            sol = new Color(0.62f, 0.72f, 1f), forcaSol = 0.42f,                       // lua (era 0,24)
+            ceu = new Color(0.22f, 0.3f, 0.6f), exposicao = ceuExpo0 * 0.14f,   // azul-marinho, não preto (era 0,07); o morro da foto continua silhueta
+            amb = new Color(0.55f, 0.65f, 1f), forcaAmb = 1.1f,   // rosto e roupa legíveis longe dos postes (era 0,5; 29/10: 0,32)
+            nevoa = new Color(0.06f, 0.08f, 0.15f), reflexo = reflexo0 * 0.25f,
+            posExpo = posExpo0 + 0.3f, temperatura = temperatura0 - 18f   // como o GTA IV: exposição sobe à noite (era −0,05)
+        };
+
+        Estado Dourado(bool manha) => new Estado
+        {
+            sol = manha ? new Color(1f, 0.6f, 0.42f) : new Color(1f, 0.5f, 0.24f), forcaSol = solForca0 * (manha ? 0.55f : 0.7f),
+            ceu = manha ? new Color(0.62f, 0.45f, 0.42f) : new Color(0.68f, 0.42f, 0.3f), exposicao = ceuExpo0 * 0.75f,
+            amb = manha ? new Color(1f, 0.8f, 0.78f) : new Color(1f, 0.72f, 0.55f), forcaAmb = 0.78f,
+            nevoa = manha ? new Color(0.85f, 0.66f, 0.62f) : new Color(0.9f, 0.6f, 0.42f), reflexo = reflexo0 * 0.7f,
+            posExpo = posExpo0 - 0.1f, temperatura = temperatura0 + (manha ? 4f : 10f)
+        };
+
+        static Estado Misturar(Estado a, Estado b, float t)
+        {
+            return new Estado
+            {
+                sol = Color.Lerp(a.sol, b.sol, t), forcaSol = Mathf.Lerp(a.forcaSol, b.forcaSol, t),
+                ceu = Color.Lerp(a.ceu, b.ceu, t), exposicao = Mathf.Lerp(a.exposicao, b.exposicao, t),
+                amb = Color.Lerp(a.amb, b.amb, t), forcaAmb = Mathf.Lerp(a.forcaAmb, b.forcaAmb, t),
+                nevoa = Color.Lerp(a.nevoa, b.nevoa, t), reflexo = Mathf.Lerp(a.reflexo, b.reflexo, t),
+                posExpo = Mathf.Lerp(a.posExpo, b.posExpo, t), temperatura = Mathf.Lerp(a.temperatura, b.temperatura, t)
+            };
+        }
+
+        /// <summary>Noite → amanhecer (05h–06h15) → dia (06h15–07h30) … dia → entardecer (16h30–17h45) → noite (17h45–19h).</summary>
+        Estado Agora(float h)
+        {
+            if (h < 5f || h >= 19f) return Noturno();
+            if (h < 6.25f) return Misturar(Noturno(), Dourado(true), Suave(5f, 6.25f, h));
+            if (h < 7.5f) return Misturar(Dourado(true), Dia(), Suave(6.25f, 7.5f, h));
+            if (h < 16.5f) return Dia();
+            if (h < 17.75f) return Misturar(Dia(), Dourado(false), Suave(16.5f, 17.75f, h));
+            return Misturar(Dourado(false), Noturno(), Suave(17.75f, 19f, h));
+        }
+
+        void Aplicar()
+        {
+            float h = Hora;
+            var e = Agora(h);
+            Noite = h < 6f ? 1f - Suave(5.4f, 6.3f, h) : Suave(17.6f, 18.5f, h);
+
+            if (sol != null)
+            {
+                bool dia = h >= 6f && h < 18f;
+                // de dia o sol cruza o céu de leste a oeste; de noite a lua faz o mesmo caminho
+                float f = dia ? (h - 6f) / 12f : Mathf.Repeat(h - 18f, 24f) / 12f;
+                float elev = Mathf.Sin(f * Mathf.PI) * (dia ? ELEVACAO_MAX : ELEVACAO_LUA);
+                float yaw = solYaw0 + (f - 0.5f) * 150f;
+                // 20/10/2026 (sombras piscando): girar o sol um pouquinho a cada quadro refaz o mapa de sombras num ângulo novo todo
+                // quadro e a borda das sombras treme. O sol anda em passos de 0,3° (a cada ~3–4 s): a sombra fica parada entre os passos.
+                var alvoSol = Quaternion.Euler(Mathf.Max(elev, 8f), yaw, 0f);   // 03/11/2026: sol rasante (2°) dava acne/faixas na sombra das lajes
+                if (Quaternion.Angle(sol.transform.rotation, alvoSol) > 0.3f) sol.transform.rotation = alvoSol;
+                // perto do horizonte a luz some (troca sol ↔ lua sem salto)
+                float horizonte = Mathf.Clamp01(elev / 8f);
+                sol.color = e.sol;
+                sol.intensity = e.forcaSol * horizonte;
+                sol.shadowStrength = Mathf.Lerp(0.4f, 1f, 1f - Noite) * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01((elev - 6f) / 14f));   // 03/11: lua mais suave; sol baixo, sombra mais fraca
+                // 03/11/2026: o céu (CeuNublado) desenha o sol de dia e a lua de noite na direção desta mesma luz
+                Shader.SetGlobalVector("_PV_AstroDir", -sol.transform.forward);
+                Shader.SetGlobalFloat("_PV_Noite", Noite);
+            }
+            if (ceu != null)
+            {
+                if (ceu.HasProperty("_Tint")) ceu.SetColor("_Tint", e.ceu);
+                if (ceu.HasProperty("_Exposure")) ceu.SetFloat("_Exposure", e.exposicao);
+            }
+            if (interiores == null || !interiores.DentroDeLoja)
+            {
+                var k = e.amb * e.forcaAmb;
+                RenderSettings.ambientSkyColor = ambCeu0 * k;
+                RenderSettings.ambientEquatorColor = ambMeio0 * k;
+                RenderSettings.ambientGroundColor = ambChao0 * k;
+                RenderSettings.reflectionIntensity = e.reflexo;
+                var sh = sondaAmb0;
+                for (int c = 0; c < 9; c++) { sh[0, c] *= k.r; sh[1, c] *= k.g; sh[2, c] *= k.b; }
+                RenderSettings.ambientProbe = sh;
+            }
+            if (RenderSettings.fogMode == FogMode.Linear) RenderSettings.fogColor = e.nevoa;   // embaixo d'água a névoa é da água
+            if (ajuste != null) ajuste.postExposure.value = e.posExpo;
+            if (balanco != null) balanco.temperature.value = e.temperatura;
+
+            AtualizarPostes();
+            AtualizarRelogio();
+            AtualizarIconeClima();
+        }
+
+        // ------------------------------------------------ postes
+
+        void AcharPostes()
+        {
+            foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                var n = t.name;
+                if (!n.StartsWith("Poste") && !n.StartsWith("Praca_redonda_poste")) continue;
+                if (t.parent != null && t.parent.name.StartsWith("Poste")) continue;              // peça de um poste já contado
+                // 19/10: postes da rede elétrica nova têm o ponto da luminária marcado (LuzLED, um por braço)
+                bool temLed = false;
+                Bounds b = default; bool tem = false;
+                foreach (var r in t.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!tem) { b = r.bounds; tem = true; } else b.Encapsulate(r.bounds);
+                }
+                // altura da lâmpada = até o pé do próprio poste (medido 21/10: 8,5–9 m nos postes de rua, ~4,2 m nos de praça)
+                foreach (Transform f in t) if (f.name == "LuzLED") { AdicionarLampada(f.position, true, tem ? f.position.y - b.min.y : 8.5f); temLed = true; }
+                if (temLed) continue;
+                if (!tem || b.size.y < 2.5f || b.size.y > 16f) continue;
+                // lâmpada no alto: no topo, deslocada para o lado do braço (o lado mais comprido do desenho)
+                var topo = new Vector3(b.center.x, b.max.y - 0.35f, b.center.z);
+                AdicionarLampada(topo, false, topo.y - b.min.y);
+            }
+            Material MatBrilho(Color cor, string nome)
+            {
+                var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = nome, enableInstancing = true };
+                m.SetColor("_BaseColor", cor * 4.5f);                                            // HDR: o bloom faz o brilho
+                return m;
+            }
+            MarcarLampadasPertoDeSalas();
+            var matLed = MatBrilho(COR_LED, "lampada_poste_led"); var matSodio = MatBrilho(COR_SODIO, "lampada_poste_sodio");
+            var prim = GameObject.CreatePrimitive(PrimitiveType.Sphere); var malha = prim.GetComponent<MeshFilter>().sharedMesh;
+            if (Application.isPlaying) Destroy(prim); else DestroyImmediate(prim);                 // (teste em modo de edição)
+            var pai = new GameObject("LampadasPostes").transform; pai.SetParent(transform, false);
+            for (int i = 0; i < lampadas.Count; i++)
+            {
+                var go = new GameObject("lampada", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(pai, false); go.transform.position = lampadas[i]; go.transform.localScale = Vector3.one * 0.32f;
+                go.GetComponent<MeshFilter>().sharedMesh = malha;
+                var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = lampadaLed[i] ? matLed : matSodio; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+                go.SetActive(false);
+                brilhos.Add(go);
+            }
+            for (int i = 0; i < LUZES_POSTE + LUZES_RESERVA; i++)
+            {
+                var l = new GameObject("luz_poste").AddComponent<Light>();
+                l.transform.SetParent(pai, false);
+                l.type = LightType.Spot; l.shadows = LightShadows.None; l.intensity = 0f; l.enabled = false;
+                indiceLuz[l] = luzes.Count; luzes.Add(l); luzDaLampada.Add(-1); luzAcesa.Add(0f); luzSaindo.Add(false); luzSombra.Add(0f);
+            }
+        }
+
+        /// <summary>29/10/2026: marca as lâmpadas cuja luz (alcance da spot) chega à caixa de alguma sala de dentro (Interior_*).
+        /// Caixa pela malha (vale também com a sala desligada). Só essas fazem sombra.</summary>
+        void MarcarLampadasPertoDeSalas()
+        {
+            var salas = new List<Bounds>();
+            foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (!t.name.StartsWith("Interior_")) continue;
+                bool tem = false; Bounds b = default;
+                foreach (var mf in t.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh == null) continue;
+                    var mb = mf.sharedMesh.bounds; var m = mf.transform.localToWorldMatrix;
+                    for (int c = 0; c < 8; c++)
+                    {
+                        var q = m.MultiplyPoint3x4(new Vector3((c & 1) == 0 ? mb.min.x : mb.max.x, (c & 2) == 0 ? mb.min.y : mb.max.y, (c & 4) == 0 ? mb.min.z : mb.max.z));
+                        if (!tem) { b = new Bounds(q, Vector3.zero); tem = true; } else b.Encapsulate(q);
+                    }
+                }
+                if (tem) salas.Add(b);
+            }
+            lampadaPertoDeSala.Clear();
+            for (int i = 0; i < lampadas.Count; i++)
+            {
+                float r = Alcance(alturaLampada[i]); bool perto = false;
+                foreach (var b in salas) if (b.SqrDistance(lampadas[i]) < r * r) { perto = true; break; }
+                lampadaPertoDeSala.Add(perto);
+            }
+        }
+
+        void AdicionarLampada(Vector3 p, bool led, float altura)
+        {
+            lampadas.Add(p); alturaLampada.Add(Mathf.Clamp(altura, 2.5f, 12f)); lampadaLed.Add(led);
+        }
+
+        /// <summary>Configura a luz para a lâmpada i: spot para baixo (poste alto) ou pontual (luminária baixa de praça).</summary>
+        void ConfigurarLuz(Light l, int i)
+        {
+            float h = alturaLampada[i];
+            l.color = lampadaLed[i] ? COR_LED : COR_SODIO; l.range = Alcance(h);
+            if (h >= 6f)
+            {
+                l.type = LightType.Spot; l.spotAngle = ANGULO_CONE; l.innerSpotAngle = ANGULO_MIOLO;
+                l.transform.SetPositionAndRotation(lampadas[i] + Vector3.down * 0.15f, Quaternion.Euler(90f, 0f, 0f));
+            }
+            else { l.type = LightType.Point; l.transform.position = lampadas[i] + Vector3.down * 0.25f; }
+        }
+
+        static float Alcance(float h) => h >= 6f ? Mathf.Max(8f, h * ALCANCE_POR_ALTURA) : Mathf.Max(8f, h * 2.5f);
+        float ForcaBase(int i) { float h = alturaLampada[i]; return E_ALVO * h * h * (h >= 6f ? 1f : 0.8f) * (lampadaLed[i] ? 1f : FATOR_SODIO); }
+
+        // 29/10/2026 (T27, reprovação: "luz aparecendo/sumindo ao girar a câmera"): a escolha agora é SÓ pela distância, sem
+        // olhar para onde a câmera aponta. Girar a câmera não troca nenhuma lâmpada; só andar troca, e aos poucos (0,6 s).
+        static float Nota(Vector3 p, Vector3 c, Vector3 fw) => (p - c).magnitude;
+
+        /// <summary>Para a chuva (ChuvaGotas): se a luz é de um poste, devolve a força equivalente para a gota (a escala da
+        /// regra antiga, ≈2,2 no máximo) e, se for spot, troca a esfera da luz por uma que fica só embaixo da luminária
+        /// (a chuva acima da lâmpada não acende).</summary>
+        public static bool LuzDePosteNaChuva(Light l, ref Vector3 pos, ref float alcance, out float forca)
+        {
+            forca = 0f; var ci = Instancia;
+            if (ci == null || l == null || !ci.indiceLuz.TryGetValue(l, out int k)) return false;
+            int i = ci.luzDaLampada[k]; if (i < 0) return true;
+            float h = ci.alturaLampada[i];
+            forca = l.intensity / (h * h) * 2f * FATOR_CHUVA;
+            if (l.type == LightType.Spot) { alcance = h * 0.75f; pos = ci.lampadas[i] + Vector3.down * alcance; }
+            return true;
+        }
+
+        readonly List<int> ordem = new List<int>();
+        readonly List<float> notaLampada = new List<float>();
+        readonly HashSet<int> escolhidas = new HashSet<int>();
+        readonly List<int> sombraAlvo = new List<int>();
+        float corteLuzes = RAIO_LUZES;
+
+        void AtualizarPostes()
+        {
+            bool ligar = Noite > 0.25f;
+            if (ligar != brilhosLigados) { brilhosLigados = ligar; foreach (var g in brilhos) g.SetActive(ligar); }
+            var cam = Camera.main;
+            if (!ligar || cam == null) { ApagarLuzes(); return; }
+            PassoPostes(cam.transform.position, cam.transform.forward, Time.unscaledTime, Time.unscaledDeltaTime);
+        }
+
+        void ApagarLuzes()
+        {
+            for (int k = 0; k < luzes.Count; k++)
+            {
+                if (luzes[k].enabled) luzes[k].enabled = false;
+                luzDaLampada[k] = -1; luzAcesa[k] = 0f; luzSaindo[k] = false; luzSombra[k] = 0f;
+                if (luzes[k].shadows != LightShadows.None) luzes[k].shadows = LightShadows.None;
+            }
+        }
+
+        /// <summary>Um quadro das luzes dos postes, com a câmera em c olhando para fw (separado do Update para poder ser medido).</summary>
+        void PassoPostes(Vector3 c, Vector3 fw, float agora, float dt)
+        {
+            if (agora >= proximaTroca || agora < proximaTroca - 1f) { proximaTroca = agora + TROCA_LUZES; EscolherLampadas(c, fw); }
+            float noite = Mathf.InverseLerp(0.25f, 1f, Noite);
+            float passo = Mathf.Clamp(dt, 0f, 0.1f) / TEMPO_ACENDER;
+            int comSombra = 0;
+            for (int k = 0; k < luzes.Count; k++) if (luzSombra[k] > 0f) comSombra++;
+            for (int k = 0; k < luzes.Count; k++)
+            {
+                int i = luzDaLampada[k]; if (i < 0) continue;
+                var l = luzes[k];
+                luzAcesa[k] = Mathf.MoveTowards(luzAcesa[k], luzSaindo[k] ? 0f : 1f, passo);
+                // sombra: só as SOMBRAS_PERTO escolhidas; a nova só entra quando uma antiga já saiu (nunca mais de 4 ao mesmo tempo)
+                bool querSombra = !luzSaindo[k] && sombraAlvo.Contains(k);
+                if (querSombra && luzSombra[k] <= 0f && comSombra >= SOMBRAS_PERTO) querSombra = false;
+                float s0 = luzSombra[k];
+                luzSombra[k] = Mathf.MoveTowards(s0, querSombra ? 1f : 0f, passo);
+                if (s0 <= 0f && luzSombra[k] > 0f) comSombra++; else if (s0 > 0f && luzSombra[k] <= 0f) comSombra--;
+                if (luzSombra[k] > 0f) { if (l.shadows != LightShadows.Soft) l.shadows = LightShadows.Soft; l.shadowStrength = Mathf.SmoothStep(0f, 1f, luzSombra[k]); }
+                else if (l.shadows != LightShadows.None) l.shadows = LightShadows.None;
+                if (luzSaindo[k] && luzAcesa[k] <= 0f && luzSombra[k] <= 0f) { luzDaLampada[k] = -1; luzSaindo[k] = false; l.intensity = 0f; l.enabled = false; continue; }
+                // força: sobe com a noite, acende/apaga aos poucos e esmaece perto do corte
+                float borda = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(corteLuzes * 0.78f, corteLuzes, Nota(lampadas[i], c, fw)));
+                l.intensity = ForcaBase(i) * noite * borda * Mathf.SmoothStep(0f, 1f, luzAcesa[k]);
+            }
+        }
+
+        /// <summary>Escolhe as LUZES_POSTE lâmpadas da vez (a cada TROCA_LUZES s). Lâmpada que sai da lista apaga aos poucos e só
+        /// então a luz fica livre; lâmpada que entra recebe uma luz livre e acende aos poucos.</summary>
+        void EscolherLampadas(Vector3 c, Vector3 fw)
+        {
+            notaLampada.Clear(); ordem.Clear();
+            for (int i = 0; i < lampadas.Count; i++) { float nt = Nota(lampadas[i], c, fw); notaLampada.Add(nt); if (nt < RAIO_LUZES) ordem.Add(i); }
+            ordem.Sort((a, b) => notaLampada[a].CompareTo(notaLampada[b]));
+            if (ordem.Count > LUZES_POSTE) ordem.RemoveRange(LUZES_POSTE, ordem.Count - LUZES_POSTE);
+            corteLuzes = ordem.Count == LUZES_POSTE ? Mathf.Max(30f, notaLampada[ordem[ordem.Count - 1]]) : RAIO_LUZES;
+            escolhidas.Clear(); foreach (var i in ordem) escolhidas.Add(i);
+            // a luz que já está na lâmpada escolhida continua nela (e volta a acender se estava apagando); as outras apagam
+            for (int k = 0; k < luzes.Count; k++)
+            {
+                int i = luzDaLampada[k]; if (i < 0) continue;
+                luzSaindo[k] = !escolhidas.Remove(i);
+            }
+            // lâmpadas novas (da mais perto para a mais longe) pegam uma luz livre; sem livre, a que está apagando e já quase apagou
+            foreach (var i in ordem)
+            {
+                if (!escolhidas.Contains(i)) continue;
+                int livre = -1; float menor = 2f;
+                for (int k = 0; k < luzes.Count; k++)
+                {
+                    if (luzDaLampada[k] < 0) { livre = k; menor = 0f; break; }
+                    if (luzSaindo[k] && luzSombra[k] <= 0f && luzAcesa[k] < menor) { menor = luzAcesa[k]; livre = k; }
+                }
+                if (livre < 0 || menor > 0.35f) break;   // sem luz sobrando: espera a próxima troca
+                escolhidas.Remove(i);
+                luzDaLampada[livre] = i; luzSaindo[livre] = false; luzAcesa[livre] = 0f;
+                ConfigurarLuz(luzes[livre], i); luzes[livre].intensity = 0f; luzes[livre].enabled = true;
+            }
+            // sombra: as SOMBRAS_PERTO luzes spot acesas mais perto da câmera (quem já tem sombra ganha 4 m de vantagem: não fica trocando)
+            sombraAlvo.Clear();
+            for (int k = 0; k < luzes.Count; k++)
+                if (luzDaLampada[k] >= 0 && !luzSaindo[k] && luzes[k].type == LightType.Spot && lampadaPertoDeSala[luzDaLampada[k]] && (lampadas[luzDaLampada[k]] - c).sqrMagnitude < RAIO_SOMBRA * RAIO_SOMBRA)
+                    sombraAlvo.Add(k);
+            sombraAlvo.Sort((a, b) => DistSombra(a, c).CompareTo(DistSombra(b, c)));
+            if (sombraAlvo.Count > SOMBRAS_PERTO) sombraAlvo.RemoveRange(SOMBRAS_PERTO, sombraAlvo.Count - SOMBRAS_PERTO);
+        }
+
+        float DistSombra(int k, Vector3 c) => Vector3.Distance(lampadas[luzDaLampada[k]], c) - (luzSombra[k] > 0f ? 4f : 0f);
+
+        // ------------------------------------------------ relógio
+
+        void CriarRelogio()
+        {
+            var go = new GameObject("Relogio", typeof(Canvas), typeof(CanvasScaler));
+            go.transform.SetParent(transform, false);
+            var cv = go.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 11;
+            var sc = go.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1280, 720); sc.matchWidthOrHeight = 0.5f;
+            var cartao = Pv.CartaoEm(go.transform, "relogio", new Vector2(1, 1), new Vector2(-16, -64), new Vector2(112, 34), null, 17f, 4f);
+            relogioIcone = Pv.Arredondado(cartao, "icone", Pv.Amarelo, 9f);
+            UIUtil.Ancorar(relogioIcone.rectTransform, new Vector2(0, 0.5f), new Vector2(12, 0), new Vector2(18, 18));
+            relogio = Pv.Texto(cartao, "hora", "08:00", 18, Pv.Tinta, TextAnchor.MiddleCenter, true);
+            UIUtil.Esticar(relogio.rectTransform); relogio.rectTransform.offsetMin = new Vector2(30, 0);
+            relogio.raycastTarget = false;
+            icNublado = Resources.Load<Texture2D>("Icones/clima_nublado");
+            icChuva = Resources.Load<Texture2D>("Icones/clima_chuva");
+            icTempestade = Resources.Load<Texture2D>("Icones/clima_tempestade");
+            relogioClima = new GameObject("clima", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            relogioClima.transform.SetParent(relogioIcone.transform, false);
+            UIUtil.Ancorar(relogioClima.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(16, 16));
+            relogioClima.raycastTarget = false; relogioClima.enabled = false;
+        }
+
+        /// <summary>0 limpo, 1 nublado, 2 chuva/garoa, 3 tempestade (ClimaHorario). Fora do limpo a bolinha fica cinza/azul/escura
+        /// com o desenho branco da nuvem por cima.</summary>
+        void AtualizarIconeClima()
+        {
+            if (relogioClima == null) return;
+            float c = GTA4.ClimaHorario.Chuva;
+            int e = GTA4.ClimaHorario.Atual == GTA4.TipoClima.Tempestade ? 3 : c > 0.02f ? 2 : GTA4.ClimaHorario.Nublado > 0.5f ? 1 : 0;
+            if (e == climaMostrado) return;
+            climaMostrado = e;
+            if (e == 0) { relogioClima.enabled = false; minutoMostrado = -1; return; }   // volta o sol/lua no próximo quadro
+            relogioClima.texture = e == 3 ? icTempestade : e == 2 ? icChuva : icNublado;
+            relogioClima.enabled = relogioClima.texture != null;
+            relogioIcone.color = e == 3 ? new Color(0.27f, 0.25f, 0.38f) : e == 2 ? new Color(0.29f, 0.48f, 0.72f) : new Color(0.55f, 0.6f, 0.68f);
+        }
+
+        int minutoMostrado = -1;
+        void AtualizarRelogio()
+        {
+            if (relogio == null) return;
+            int min = Mathf.FloorToInt(Hora * 60f) % (24 * 60);
+            min -= min % 10;                                                                     // de 10 em 10 minutos do jogo
+            if (min == minutoMostrado) return;
+            minutoMostrado = min;
+            relogio.text = $"{min / 60:00}:{min % 60:00}";
+            // sol amarelo de dia, laranja no amanhecer/entardecer, lua roxa de noite
+            if (climaMostrado <= 0) relogioIcone.color = Noite > 0.6f ? Pv.Roxo : (Noite > 0.05f || Hora < 7.5f || Hora > 16.5f ? Pv.Laranja : Pv.Amarelo);
+        }
+    }
+}

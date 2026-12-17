@@ -1,0 +1,8 @@
+t14 rodada4 (Fase D: a prova NÃO RODOU — tel.sh com sintaxe errada no meu prova.sh, jogador ficou perto do Digo, diálogo reabriu e a
+t14_prova3 abortou como devia). Script de prova igual (tools/ue/rs/t14_prova3.cs, Poste_praca do Campão da Praça do Vento).
+A partir de tools/, no Play único:
+1) bash agentes_12-11/t14_sombra_V/rodada4/prova.sh   (~2,5 min; cat de t14_sombra_V/prova3.txt, linha FIM)
+2) Ler: OUTROS (sol antigo 17h00/17h30), ShadowsOnly, camada fora da câmera, dinâmicos; fotos t14_v3_P<NN>_sol_antigo/_sol_atual
+   marcadas LUGAR_OK (só essas valem). V na foto _sol_antigo + culpado na lista = apagar com
+     sed "s#@ARG@#<caminhos ;>#" ue/rs/t14_apagar.cs > ue/rs/t14_apagar_x.cs && bash rs.sh t14_apagar_x.cs 120   (FORA do Play, com trava)
+   Sem V nas fotos LUGAR_OK dos dois sóis = prova de que não existe.

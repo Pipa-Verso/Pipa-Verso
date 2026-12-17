@@ -1,0 +1,15 @@
+t02 — rodada 8 (13/11, preparada pelo avaliador da Fase H). Proibido aos agentes: o coordenador roda.
+1) Editor FORA do Play, a partir de tools/:  bash agentes_12-11/t02_manobras_bike1/rodada8/aplicar.sh   (trava de arquivo, cópia em antes/,
+   0 error CS ou desfaz sozinho; desfazer à mão: bash aplicar.sh desfazer)
+   Muda SÓ Pedalar.cs:640 (AplicarGuidao, a linha da rodada7): teto da velocidade do guidão visível = ângulo visível desta velocidade ×
+   respostaGuidao (151°/s a 4,5 m/s; a rodada7 usava 200°/s fixo, mais rápido que o pedalar) e METADE disso enquanto saiPulo > 0
+   (8 quadros da saída do pulo) → ~1,26°/quadro → cotovelo de fora ≈ 6–7°/quadro (Fase H: +16/+11/+17).
+   Compila: Pedalar_rodada8.cs + ManobraBmx.cs + ue/rs/t02_prova8.cs = 0 erros (nevoa_altura/compilar.py, 13/11 ~14:20).
+2) Play com a cidade (terceira_pessoa.cs antes):  bash agentes_12-11/t02_manobras_bike1/rodada8/prova.sh   (~25 s de jogo)
+   t02_prova8.cs = prova7 + qP=/sai= em todo quadro + pose PARADA medida como SOLA×CHÃO (os 2 pés no chão; pé×pedal ali era critério errado).
+CRITÉRIO: conferir_pouso.py → "FIM DO CLIPE (critério rodada8): SEM ESTALO" (Δguidão ≤ 3,4°/q e Δcotovelo ≤ 15°/q nos 10 quadros depois
+de pul 1→0, nos 2 pulos) + o resto da prova7 (mão×manopla ≤ 8 mm no pulo; desvio ≤ 1°; pé×pedal ≤ 8 mm e nada dentro > 1 mm; parado
+sola×chão ≤ 8 mm e nada dentro > 1 mm).
+O mesmo script MEDE o "TOQUE NO CHÃO (ar 1→0)": Fase H 174→116° (−58°) num quadro = estalo SEPARADO (Pedalar.cs:420/430/433, ver
+relatorio.md "Fase H") — não é corrigido aqui; o resultado dele não reprova a rodada8, mas tem de ser relatado.
+NÃO resolvido aqui (Blender + aprovação do Eduardo): pose RÁPIDO com amostra 1,0x mm DENTRO do pedal (Fase G e H, > 1,00 mm).

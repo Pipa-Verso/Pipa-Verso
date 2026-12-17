@@ -1,0 +1,22 @@
+# Fase B — rodar num Play com a cidade carregada (coordenador). Ordem: diagnósticos primeiro.
+DIAG t14: sed "s#@ARG@#sonda 17.5#" ue/rs/t14_prova.cs -> sonda.txt; depois "ir N 1 0" + "foto antes_pN" (chamar agente t14 a747b3acf3683eaad)
+DIAG t25: sed "s#@ARG@#antes#" ue/rs/t25_prova.cs > t25_prova_r.cs (~2 min, 20 prints) (agente ae56d64ce85c42139)
+PROVA t04: ue/rs/t04_prova.cs (~110 s, espera FIM em t04_nado/prova.txt) — só depois de APLICADO
+PROVA t26: bash rs.sh t26_prova.cs 60 (modo livre; ~2,5 min; FIM em t26_elevador/fotos/registro.txt) (agente a716aa42549b527b6) — APLICADO 13:27
+PROVA t18: bash rs.sh t18_prova.cs 60 (~45 s; chamar de novo após 50 s p/ resultado; fotos t18_casas_distancia/fotos/prova_*; grava .mat) (agente ae61b235728227d67)
+PROVA t16: primeiro rs.sh t16_prova_compila.cs; depois t16_prova.cs (~5 min; FIM em t16_npc_banco/prova_resultado.txt) — APLICADO 13:25 (agente a625ccc33df53f5c3)
+PROVA t07: rs t07_prova.cs com ARG antes/depois (antes só se ainda não aplicado); depois precisa REGERAR cópia otimizada da build (WebSetores) p/ anel médio (agente a8a351f62460bc88b)
+PROVA t08: bash rs.sh t08_prova.cs 60 (~3 min; FIM em t08_npcs_voando/prova_resultado.txt; fotos t08_npcs_voando/fotos/t08_*) — só depois de 'APLICADO' em t08_npcs_voando/relatorio.md
+PROVA t21: aplicar.sh na vez (cena); prova t21_prova.cs (~25 s; prova.txt)
+PROVA t36: rs t36_prova.cs (200 s) e depois sed ARG 'ler depois' -> t36_prova_ler.cs; esperado render 1,00 até 110 s
+PROVA t35: t35_prova.cs (base da cerca, fotos de baixo/cima)
+PROVA t03: t03_prova.cs (~50 s) + python curvas.py -> medidas.txt
+PROVA t10: t10_prova.cs (~3 min, FIM em t10_campo_grama/fotos/prova_log.txt); depois apagar Campao_Macro/Brilho.png
+PROVA t06: t06_prova.cs (~2 min) — depois do APLICADO
+PROVA t29: t29_prova.cs (~40 s; prova_log.txt FIM)
+PROVA t13: t13_prova.cs (~55 s; prova.txt)
+PROVA t11: t11_prova.cs (~55 s; prova.txt; molecada no ar)
+PROVA t12: bash rs.sh t12_prova.cs 60 (~1,5 min; FIM em t12_interior_predio/prova.txt; fotos t12_interior_predio/fotos/t12_*) — só depois de APLICADO e num Play novo
+PROVA t23: t23_prova.cs (~90 s)
+PROVA t30: t30_prova.cs (~25 s; prova_resumo.txt)
+PROVA t27: t27_prova.cs (~60 s; prova_resumo.txt)

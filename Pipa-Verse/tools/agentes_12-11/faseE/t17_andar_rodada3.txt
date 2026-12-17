@@ -1,0 +1,34 @@
+== modo livre + fechar diálogo
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":52,"executeMs":5,"assemblyName":"PipelineRunScript_db_modo_livre_0bbcddade33d40e183c020e389f8e105","success":true,"result":"antes emPrologo=False EmMissao=False EmCena=False dialogo=False | depois livre=True caes=True fase=Livre"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/db_modo_livre.cs","entry":"Script.Run","timeout_ms":"50000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":36,"executeMs":5,"assemblyName":"PipelineRunScript_fechar_dialogo_70d601f6cf7443d6821e8946f39bdd7b","success":true,"result":"aberto=False"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/fechar_dialogo.cs","entry":"Script.Run","timeout_ms":"50000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[{"severity":"warning","message":"Unreachable code detected","line":36,"column":22,"id":"CS0162","source":"if (ARG == \"ler\") return System.IO.File.Exists(PASTA + \"prova3_resumo.txt\") ? System.IO.File.ReadAllText(PASTA + \"prova3_resumo.txt\") : \"sem resumo ainda\";"}],"compileMs":123,"executeMs":7,"assemblyName":"PipelineRunScript_t17_prova3_2d83a64635e548e8b16ff9c63ef5c34f","success":true,"result":"prova3 t17 começou (relógio 1/60) (livre 80,0 m); ~32 s. Depois: ARG ler"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_prova3.cs","entry":"Script.Run","timeout_ms":"60000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 prova 08:56:42 inicio=(770.75, 0.50, 38.08) dir=(0.92, 0.00, -0.38) livre=80,0 m
+== antes_andar (pedido andar=2 correr=5,2, andando) amostras=349
+   velocidade_real=2.00 m/s (11.60 m em 5.80 s; pedida 2.00) · animacao=andar
+   pe_esq: apoios=8 (1.38 passos/s desse pe) deslize_no_apoio mediana=4.184 m/s (na direcao do passo +4.141 m/s)
+   pe_dir: apoios=5 (0.86 passos/s desse pe) deslize_no_apoio mediana=1.147 m/s (na direcao do passo +1.094 m/s)
+== antes_correr (pedido andar=2 correr=5,2, correndo) amostras=349
+   velocidade_real=5.20 m/s (30.16 m em 5.80 s; pedida 5.20) · animacao=correr
+   pe_esq: apoios=8 (1.38 passos/s desse pe) deslize_no_apoio mediana=1.700 m/s (na direcao do passo -1.671 m/s)
+   pe_dir: apoios=9 (1.55 passos/s desse pe) deslize_no_apoio mediana=6.217 m/s (na direcao do passo -0.877 m/s)
+== depois_andar (pedido andar=2,6 correr=6,2, andando) amostras=349
+   velocidade_real=2.60 m/s (15.08 m em 5.80 s; pedida 2.60) · animacao=andar
+   pe_esq: apoios=8 (1.38 passos/s desse pe) deslize_no_apoio mediana=5.482 m/s (na direcao do passo +5.428 m/s)
+   pe_dir: apoios=6 (1.03 passos/s desse pe) deslize_no_apoio mediana=1.303 m/s (na direcao do passo +1.270 m/s)
+== depois_correr (pedido andar=2,6 correr=6,2, correndo) amostras=349
+   velocidade_real=6.20 m/s (35.96 m em 5.80 s; pedida 6.20) · animacao=correr
+   pe_esq: apoios=10 (1.72 passos/s desse pe) deslize_no_apoio mediana=3.582 m/s (na direcao do passo -1.209 m/s)
+   pe_dir: apoios=10 (1.72 passos/s desse pe) deslize_no_apoio mediana=2.488 m/s (na direcao do passo -2.473 m/s)
+fim: andar=2,6 correr=6,2 (relógio do jogo devolvido)
+Traceback (most recent call last):
+  File "D:\Pipa Verse\Pipa-Verse\tools\agentes_12-11\t17_andar\rodada3\analisa_pe.py", line 62, in <module>
+    main()
+  File "D:\Pipa Verse\Pipa-Verse\tools\agentes_12-11\t17_andar\rodada3\analisa_pe.py", line 59, in main
+    print(txt)
+  File "C:\Users\Usu�rio\AppData\Local\Programs\Python\Python312\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2248' in position 156: character maps to <undefined>

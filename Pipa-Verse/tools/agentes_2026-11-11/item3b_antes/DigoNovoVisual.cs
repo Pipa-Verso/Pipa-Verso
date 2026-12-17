@@ -1,0 +1,244 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PipaVerse.Avatares
+{
+    /// <summary>
+    /// 30/10/2026 (Eduardo APROVOU o Digo novo — cabeça do Meshy no corpo Genies, roupa 0 e os 3 conjuntos): o Digo da cena passa
+    /// a aparecer com o modelo novo (Resources/DigoGenies2/Digo_genies2, malhas presas ao esqueleto padrão dos avatares).
+    /// O modelo antigo continua por baixo, invisível, como "motor": o Personagem dele segue tocando as animações feitas à mão
+    /// para o Digo (acenar, falar, comemorar, pipa, BMX) e o olhar; a pose humanoide é copiada a cada quadro para o modelo novo
+    /// (<see cref="EspelhoHumanoide"/>, o mesmo caminho dos moradores antigos). Assim tudo que procura o Digo, a mão dele ou o
+    /// Personagem continua igual. Rosto: piscar e olhar pela <see cref="ExpressaoFacial"/> (formas EYES_* da cabeça nova).
+    /// </summary>
+    public class DigoNovoVisual : MonoBehaviour
+    {
+        public const string Caminho = "DigoGenies2/Digo_genies2";
+
+        static readonly Dictionary<string, Avatar> avataresMotor = new Dictionary<string, Avatar>();
+
+        public Transform Visual { get; private set; }
+        public Transform Motor { get; private set; }
+        readonly List<Renderer> antigos = new List<Renderer>();
+        EspelhoHumanoide espelho;
+        CarretelNaMao carretelVisto;
+
+        GameObject prefab;
+
+        IEnumerator Start()
+        {
+            // 05/11/2026 (agente HH, ativação travada): o Resources.Load síncrono do Digo novo lia malhas e texturas do disco num
+            // quadro da barra (~200–500 ms). Agora o prefab vem em segundo plano (LoadAsync) enquanto o Personagem prepara o modelo
+            // antigo, e a montagem (igual à de antes) entra na FilaCarga — a tela de carregamento espera por ela.
+            var rq = Resources.LoadAsync<GameObject>(Caminho);
+            // espera o Personagem preparar o modelo antigo (Animator e clipes)
+            for (int i = 0; i < 3; i++) yield return null;
+            while (!rq.isDone) yield return null;
+            prefab = rq.asset as GameObject;
+            FilaCarga.Pedir(this, "DigoNovoVisual.Montar", Montar);
+        }
+
+        /// <summary>Raiz do modelo antigo ativo (a que tem a malha e o "Hips"); os desligados (Digo_antigo_desligado_*) ficam de fora.</summary>
+        Transform AcharMotor()
+        {
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                var c = transform.GetChild(i);
+                if (!c.gameObject.activeInHierarchy || c == Visual) continue;
+                if (c.GetComponentInChildren<SkinnedMeshRenderer>(false) == null) continue;
+                if (Achar(c, "Hips") != null) return c;
+            }
+            return null;
+        }
+
+        static Transform Achar(Transform t, string nome)
+        {
+            if (t.name == nome) return t;
+            for (int i = 0; i < t.childCount; i++)
+            {
+                var r = Achar(t.GetChild(i), nome);
+                if (r != null) return r;
+            }
+            return null;
+        }
+
+        void Montar()
+        {
+            var pf = prefab != null ? prefab : Resources.Load<GameObject>(Caminho);
+            if (pf == null) { Debug.LogWarning("DigoNovoVisual: prefab ausente (Resources/" + Caminho + ")"); return; }
+            Motor = AcharMotor();
+            if (Motor == null) { Debug.LogWarning("DigoNovoVisual: modelo antigo do Digo não achado"); return; }
+            string chave = Motor.name;
+            if (!avataresMotor.TryGetValue(chave, out var av) || av == null)
+                avataresMotor[chave] = av = EsqueletoHumano.Construir(Motor);
+            if (av == null) { Debug.LogWarning("DigoNovoVisual: sem avatar humanoide do modelo antigo"); return; }
+            var go = Instantiate(pf, transform, false);
+            go.name = "Digo_visual_novo";
+            Visual = go.transform;
+            Visual.localPosition = Vector3.zero; Visual.localRotation = Quaternion.identity; Visual.localScale = Vector3.one;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = gameObject.layer;
+            var anim = go.GetComponent<Animator>();
+            anim.runtimeAnimatorController = null;
+            anim.applyRootMotion = false;
+            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            espelho = go.AddComponent<EspelhoHumanoide>();
+            espelho.Configurar(av, Motor, anim, Visual);
+            if (!espelho.Ativo)
+            {
+                Debug.LogWarning("DigoNovoVisual: cópia de pose não montou; fica o modelo antigo");
+                Destroy(go); Visual = null; return;
+            }
+            espelho.ajustarPose = MaoRelaxada;
+            espelho.depoisDeCopiar = PesNaLargura;
+            if (go.GetComponent<ExpressaoFacial>() == null) go.AddComponent<ExpressaoFacial>();
+            antigos.Clear();
+            antigos.AddRange(Motor.GetComponentsInChildren<SkinnedMeshRenderer>(true));
+            Esconder();
+            Debug.Log($"DIGO_NOVO: visual montado sobre {Motor.name} (conjunto {go.GetComponent<DigoRoupaDoDia>()?.Atual})");
+        }
+
+        // ---- 11/11/2026 (item 3; Eduardo: "mão de macaco" e pés quase colados parado) ----
+        // Mão: o motor (Digo Meshy) não tem ossos de dedo, então a pose copiada traz todos os músculos dos dedos em 0 — no esqueleto
+        // do avatar visível isso é a mão aberta em leque, dedos esticados e afastados (no "falar", palmas para cima, a mão parecia
+        // gigante). A malha e os ossos continuam os aprovados (nenhuma escala); aqui os dedos só recebem a curva de mão relaxada.
+        // Pés: o quadril do corpo Genies é estreito (juntas das coxas a 12 cm) e as pernas do clipe vêm retas → tornozelos a 13 cm e
+        // os tênis quase encostando. Parado, cada perna abre poucos graus no quadril (pé mantém a mesma orientação do clipe, sola
+        // no chão) até os tornozelos ficarem na largura natural.
+        [Header("Mão relaxada (músculos do Mecanim, -1..1)")]
+        // valores escolhidos no Play de 11/11 (fotos em production/qa/evidence/digo-maos-2026-11-11): -0,45/-0,6 fechava a mão em
+        // garra; -0,25/-0,3 = dedos juntos, curva leve, como mão parada de verdade
+        [Range(-1f, 1f)] public float dedosDobra = -0.25f;
+        [Range(-1f, 1f)] public float dedosAbertura = -0.3f;
+        [Range(-1f, 1f)] public float polegarDobra = -0.1f;
+        [Range(-1f, 1f)] public float polegarAbertura = -0.1f;
+        // 11/11/2026, 2ª rodada (Eduardo: mãos "gigantes"; "deixa mais afastada da coxa"): na malha aprovada a mão mede 0,265 m do
+        // punho à ponta do dedo médio = 17,2 % da altura (adulto: 10–11 %), igual à do Blender aprovado (a forma "mãos gordas" do
+        // corpo). A pele da mão e os dedos encolhem no osso *HandBind (filho do osso da mão: punho, antebraço e o osso que o carretel
+        // usa não mudam de escala).
+        [Header("Mão (tamanho) e braço parado")]
+        // NEUTRO (1) por ora: no Play de 11/11, 0,8 comprimia bordas do punho até 0,64 (esperado ≥ 0,80; 0 triângulos virados) e
+        // afastava a borda da mão 19 mm do tambor do carretel (CarretelNaMao põe o carretel a distância fixa do centro da pegada).
+        [Range(0.6f, 1f)] public float escalaMao = 1f;
+        // 14°: medido no Play de 11/11 com a mão no tamanho aprovado, folga malha×malha (mão/dedos × bermuda, camiseta e corpo) em
+        // todas as amostras: idle_peso 42 mm, falar 33, acenar 21, frustrado 23, comemorar 56 (10° deixava 1–3 mm no falar/acenar).
+        // Não vale nos clipes da pipa: lá a mão segura a linha junto ao corpo.
+        [Tooltip("graus que cada braço abre no ombro com o Digo parado (mão longe da bermuda)")] public float aberturaBraco = 14f;
+        [Header("Pés parado")]
+        [Tooltip("m entre os tornozelos com o Digo parado")] public float larguraPes = 0.20f;
+        [Tooltip("graus máximos que cada perna abre no quadril")] public float aberturaMaxPerna = 6f;
+
+        static readonly HashSet<string> ClipesParado = new HashSet<string>
+            { "idle", "idle_peso", "acenar", "falar", "frustrado", "comemorar", "pipa_parado", "puxar_linha" };
+        static readonly HashSet<string> ClipesPipa = new HashSet<string> { "pipa_parado", "puxar_linha" };
+        static int[] musDobra, musAbertura, musPolDobra, musPolAbertura;
+        Personagem personagem;
+        Transform coxaE, coxaD, peE, peD, bracoE, bracoD, maoE, maoD, maoBindE, maoBindD;
+        float pesoPes, pesoBraco;
+
+        static void IndicesDedos()
+        {
+            if (musDobra != null) return;
+            var dob = new List<int>(); var abe = new List<int>(); var pdob = new List<int>(); var pabe = new List<int>();
+            for (int i = 0; i < HumanTrait.MuscleCount; i++)
+            {
+                var n = HumanTrait.MuscleName[i];
+                bool pol = n.Contains("Thumb");
+                bool dedo = pol || n.Contains("Index") || n.Contains("Middle") || n.Contains("Ring") || n.Contains("Little");
+                if (!dedo) continue;
+                if (n.EndsWith("Stretched")) (pol ? pdob : dob).Add(i);
+                else if (n.EndsWith("Spread")) (pol ? pabe : abe).Add(i);
+            }
+            musDobra = dob.ToArray(); musAbertura = abe.ToArray(); musPolDobra = pdob.ToArray(); musPolAbertura = pabe.ToArray();
+        }
+
+        void MaoRelaxada(ref HumanPose p)
+        {
+            if (p.muscles == null || p.muscles.Length < HumanTrait.MuscleCount) return;
+            IndicesDedos();
+            foreach (var i in musDobra) p.muscles[i] = dedosDobra;
+            foreach (var i in musAbertura) p.muscles[i] = dedosAbertura;
+            foreach (var i in musPolDobra) p.muscles[i] = polegarDobra;
+            foreach (var i in musPolAbertura) p.muscles[i] = polegarAbertura;
+        }
+
+        void PesNaLargura()
+        {
+            if (personagem == null) personagem = GetComponent<Personagem>();
+            if (coxaE == null)
+            {
+                var an = Visual != null ? Visual.GetComponent<Animator>() : null;
+                if (an == null) return;
+                coxaE = an.GetBoneTransform(HumanBodyBones.LeftUpperLeg); coxaD = an.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+                peE = an.GetBoneTransform(HumanBodyBones.LeftFoot); peD = an.GetBoneTransform(HumanBodyBones.RightFoot);
+                if (coxaE == null || coxaD == null || peE == null || peD == null) { coxaE = null; return; }
+                bracoE = an.GetBoneTransform(HumanBodyBones.LeftUpperArm); bracoD = an.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                maoE = an.GetBoneTransform(HumanBodyBones.LeftHand); maoD = an.GetBoneTransform(HumanBodyBones.RightHand);
+                maoBindE = maoE != null ? maoE.Find("LeftHandBind") : null; maoBindD = maoD != null ? maoD.Find("RightHandBind") : null;
+                if (maoBindE == null || maoBindD == null) maoBindE = maoBindD = null;
+                if (bracoE == null || bracoD == null || maoE == null || maoD == null) bracoE = null;
+            }
+            if (maoBindE != null) { var e = Vector3.one * escalaMao; if (maoBindE.localScale != e) { maoBindE.localScale = e; maoBindD.localScale = e; } }
+            bool parado = personagem != null && personagem.Animacao != null && ClipesParado.Contains(personagem.Animacao);
+            pesoPes = Mathf.MoveTowards(pesoPes, parado ? 1f : 0f, Time.deltaTime * 3f);
+            pesoBraco = Mathf.MoveTowards(pesoBraco, parado && !ClipesPipa.Contains(personagem.Animacao) ? 1f : 0f, Time.deltaTime * 3f);
+            if (pesoPes <= 0f && pesoBraco <= 0f) return;
+            var cima = transform.up; var frente = transform.forward; var direita = Vector3.Cross(cima, frente);
+            // braço: abre no ombro (abdução leve) em volta do eixo frente-trás; cotovelo, punho e torção ficam como no clipe
+            if (bracoE != null && aberturaBraco > 0f && pesoBraco > 0f)
+            {
+                AbrirBraco(bracoE, maoE, -direita, frente, aberturaBraco * pesoBraco);
+                AbrirBraco(bracoD, maoD, direita, frente, aberturaBraco * pesoBraco);
+            }
+            if (pesoPes <= 0f) return;
+            float sep = Vector3.Dot(peE.position - peD.position, -direita);
+            float falta = Mathf.Max(0f, larguraPes - sep) * pesoPes;
+            if (falta < 1e-4f) return;
+            Abrir(coxaE, peE, -direita, frente, falta * 0.5f);
+            Abrir(coxaD, peD, direita, frente, falta * 0.5f);
+        }
+
+        /// <summary>Abre o braço <paramref name="graus"/> no ombro, para o lado de fora (a mão se afasta do corpo).</summary>
+        static void AbrirBraco(Transform braco, Transform mao, Vector3 fora, Vector3 eixo, float graus)
+        {
+            if (graus <= 0f) return;
+            var rel = mao.position - braco.position;
+            var q = Quaternion.AngleAxis(graus, eixo);
+            if (Vector3.Dot(q * rel - rel, fora) < 0f) q = Quaternion.AngleAxis(-graus, eixo);
+            braco.rotation = q * braco.rotation;
+        }
+
+        /// <summary>Gira a coxa em volta do eixo frente-trás do corpo até o pé sair <paramref name="desloc"/> m para fora; o pé guarda a
+        /// rotação que tinha (sola como no clipe).</summary>
+        void Abrir(Transform coxa, Transform pe, Vector3 fora, Vector3 eixo, float desloc)
+        {
+            var rel = pe.position - coxa.position;
+            float comp = rel.magnitude; if (comp < 0.1f) return;
+            float ang = Mathf.Min(Mathf.Asin(Mathf.Clamp01(desloc / comp)) * Mathf.Rad2Deg, aberturaMaxPerna);
+            var q = Quaternion.AngleAxis(ang, eixo);
+            if (Vector3.Dot(q * rel - rel, fora) < 0f) q = Quaternion.AngleAxis(-ang, eixo);
+            var rotPe = pe.rotation;
+            coxa.rotation = q * coxa.rotation;
+            pe.rotation = rotPe;
+        }
+
+        void Esconder()
+        {
+            foreach (var r in antigos) if (r != null && r.enabled) r.enabled = false;
+        }
+
+        void LateUpdate()
+        {
+            if (Visual == null) return;
+            Esconder();   // quem religar a malha antiga (LOD, cena) não pode mostrar os dois Digos
+            // a linha do carretel sai da mão do modelo novo, não da do motor escondido (o carretel nasce quando o Digo empina)
+            var car = GetComponent<CarretelNaMao>();
+            if (car != carretelVisto) { carretelVisto = car; if (car != null) car.UsarVisual(Visual); }
+        }
+
+        void OnDestroy()
+        {
+            foreach (var r in antigos) if (r != null) r.enabled = true;
+        }
+    }
+}

@@ -1,0 +1,218 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Plantas repetidas da cidade (arbustos e vincas da praça e do parque, monsteras, estrelícias e palmeirinhas das frentes de
+    /// pedra da Vila) desenhadas por instância (05/11/2026, agente II): cada planta é só uma matriz, em vez de um objeto com 5 a 8
+    /// filhos e um LODGroup. Mesmas malhas, mesmos materiais e as MESMAS trocas de nível do LODGroup original: a altura relativa
+    /// na tela é calculada como o Unity faz (tamanho do LODGroup × escala ÷ (2 × distância × tan(fov/2)) × lodBias) e escolhe o
+    /// nível; abaixo do último nível a planta some, como antes. Sombra só onde o renderizador original tinha; na qualidade
+    /// Baixa/Média a regra dos objetos pequenos (&lt; 1,5 m sem sombra, JogoDemo.SombrasPequenas) vale igual.
+    /// Nenhuma dessas plantas tinha colisor (atravessáveis), então nada de física muda.
+    /// Dados: <see cref="Dados"/>, gerado por tools/agentes_2026-11-05/II_objetos/II_aplicar.cs a partir dos objetos da cena.
+    /// Vale também no modo de edição (fotos da cena).
+    /// </summary>
+    [ExecuteAlways]
+    public class PlantasInstanciadas : MonoBehaviour
+    {
+        /// <summary>Um renderizador do nível: malha, materiais (um por submalha), se faz sombra e onde fica dentro da planta.</summary>
+        [System.Serializable]
+        public class Parte
+        {
+            public Mesh Malha;
+            public Material[] Materiais;
+            public bool Sombra = true;
+            /// <summary>Matriz da parte relativa à raiz da planta (filho do LODGroup; quase sempre identidade).</summary>
+            public Matrix4x4 Local = Matrix4x4.identity;
+        }
+
+        /// <summary>Um nível do LODGroup original: aparece enquanto a altura relativa na tela for ≥ <see cref="Altura"/>.</summary>
+        [System.Serializable]
+        public class Nivel
+        {
+            public float Altura;
+            public Parte[] Partes;
+        }
+
+        /// <summary>Um tipo de planta (um prefab ou uma malha repetida), com os níveis e o tamanho do LODGroup original.</summary>
+        [System.Serializable]
+        public class Tipo
+        {
+            public string Nome;
+            public Nivel[] Niveis;
+            /// <summary>LODGroup.size da primeira planta do tipo (só informação; cada planta traz o seu nos Dados).</summary>
+            public float Tamanho = 1f;
+            /// <summary>LODGroup.localReferencePoint da primeira planta do tipo (só informação).</summary>
+            public Vector3 Referencia;
+        }
+
+        public Tipo[] Tipos;
+        /// <summary>
+        /// Por tipo: int n e, por planta, a matriz 4x4 da raiz no mundo (16 floats, linha a linha), o tamanho do LODGroup dela
+        /// (1 float), o ponto de referência local (3 floats) e a altura de troca de cada nível (1 float por nível do tipo) — cada
+        /// planta solta tinha o seu LODGroup com números próprios, e eles são mantidos um a um.
+        /// </summary>
+        public TextAsset Dados;
+        public float TamanhoCelula = 40f;
+
+        /// <summary>Medição: plantas carregadas e desenhadas na última câmera.</summary>
+        public int Carregadas { get; private set; }
+        public static int UltDesenhadas;
+
+        struct Inst { public Matrix4x4 m; public Vector3 refp; public float tam, esc; public int alt; }
+        class Celula { public Bounds Limites; public List<Inst>[] PorTipo; }
+
+        List<Celula> celulas;
+        float[] alturas;   // alturas de troca de todas as plantas (Inst.alt = início)
+        readonly Plane[] planos = new Plane[6];
+        // listas por (tipo, nível, parte, sombra), reaproveitadas a cada câmera
+        List<Matrix4x4>[][][][] baldes;
+        float[][][] diagParte;   // diagonal do AABB local de cada parte (regra das sombras pequenas)
+        readonly Matrix4x4[] lote = new Matrix4x4[1023];
+
+        void OnEnable() { Carregar(); RenderPipelineManager.beginCameraRendering += Desenhar; }
+        void OnDisable() => RenderPipelineManager.beginCameraRendering -= Desenhar;
+
+        /// <summary>Lê as matrizes e separa por célula; prepara as listas de desenho.</summary>
+        public void Carregar()
+        {
+            celulas = new List<Celula>(); Carregadas = 0;
+            if (Dados == null || Tipos == null || Tipos.Length == 0) return;
+            int T = Tipos.Length;
+            baldes = new List<Matrix4x4>[T][][][]; diagParte = new float[T][][];
+            var limLocal = new Bounds[T];
+            for (int t = 0; t < T; t++)
+            {
+                var tp = Tipos[t]; int nN = tp.Niveis?.Length ?? 0;
+                baldes[t] = new List<Matrix4x4>[nN][][]; diagParte[t] = new float[nN][];
+                bool tem = false;
+                for (int l = 0; l < nN; l++)
+                {
+                    var ps = tp.Niveis[l].Partes ?? new Parte[0];
+                    baldes[t][l] = new List<Matrix4x4>[ps.Length][]; diagParte[t][l] = new float[ps.Length];
+                    for (int p = 0; p < ps.Length; p++)
+                    {
+                        baldes[t][l][p] = new[] { new List<Matrix4x4>(256), new List<Matrix4x4>(256) };
+                        if (ps[p].Malha == null) continue;
+                        var b = Transformar(ps[p].Local, ps[p].Malha.bounds);
+                        diagParte[t][l][p] = b.size.magnitude;
+                        if (!tem) { limLocal[t] = b; tem = true; } else limLocal[t].Encapsulate(b);
+                    }
+                }
+                if (!tem) limLocal[t] = new Bounds(Vector3.zero, Vector3.one);
+            }
+            var mapa = new Dictionary<Vector2Int, Celula>();
+            var by = Dados.bytes; int q = 0; var alt = new List<float>();
+            for (int t = 0; t < T && q < by.Length; t++)
+            {
+                int n = System.BitConverter.ToInt32(by, q); q += 4;
+                for (int i = 0; i < n; i++)
+                {
+                    var m = new Matrix4x4();
+                    for (int k = 0; k < 16; k++) { m[k / 4, k % 4] = System.BitConverter.ToSingle(by, q); q += 4; }
+                    float tam = System.BitConverter.ToSingle(by, q); q += 4;
+                    var rf = new Vector3(System.BitConverter.ToSingle(by, q), System.BitConverter.ToSingle(by, q + 4), System.BitConverter.ToSingle(by, q + 8)); q += 12;
+                    int a0 = alt.Count, nN = Tipos[t].Niveis?.Length ?? 0;
+                    for (int l = 0; l < nN; l++) { alt.Add(System.BitConverter.ToSingle(by, q)); q += 4; }
+                    float esc = Mathf.Max(((Vector3)m.GetColumn(0)).magnitude, Mathf.Max(((Vector3)m.GetColumn(1)).magnitude, ((Vector3)m.GetColumn(2)).magnitude));
+                    var inst = new Inst { m = m, refp = m.MultiplyPoint3x4(rf), tam = tam * esc, esc = esc, alt = a0 };
+                    var pos = (Vector3)m.GetColumn(3);
+                    var chave = new Vector2Int(Mathf.FloorToInt(pos.x / TamanhoCelula), Mathf.FloorToInt(pos.z / TamanhoCelula));
+                    var bm = Transformar(m, limLocal[t]);
+                    if (!mapa.TryGetValue(chave, out var c))
+                    {
+                        c = new Celula { PorTipo = new List<Inst>[T], Limites = bm };
+                        for (int j = 0; j < T; j++) c.PorTipo[j] = new List<Inst>();
+                        mapa[chave] = c;
+                    }
+                    c.PorTipo[t].Add(inst); c.Limites.Encapsulate(bm); Carregadas++;
+                }
+            }
+            celulas.AddRange(mapa.Values);
+            alturas = alt.ToArray();
+        }
+
+        static Bounds Transformar(Matrix4x4 m, Bounds b)
+        {
+            var r = new Bounds(m.MultiplyPoint3x4(b.center), Vector3.zero);
+            var e = b.extents;
+            for (int k = 0; k < 8; k++)
+                r.Encapsulate(m.MultiplyPoint3x4(b.center + new Vector3((k & 1) == 0 ? -e.x : e.x, (k & 2) == 0 ? -e.y : e.y, (k & 4) == 0 ? -e.z : e.z)));
+            return r;
+        }
+
+        void Desenhar(ScriptableRenderContext ctx, Camera cam)
+        {
+            if (celulas == null || celulas.Count == 0 || baldes == null) return;
+            if (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView) return;
+            GeometryUtility.CalculateFrustumPlanes(cam, planos);
+            var olho = cam.transform.position;
+            float bias = Mathf.Max(0.0001f, QualitySettings.lodBias);
+            // altura relativa = tam / (2 · d · tan(fov/2)) · bias  (ortográfica: tam / (2 · orthographicSize) · bias)
+            float k = cam.orthographic ? bias / (2f * Mathf.Max(0.0001f, cam.orthographicSize)) : bias / (2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
+            bool pequenasSemSombra = PipaVerse.Mundo.StreamingSetores.Nivel <= 1;
+            int T = Tipos.Length, desenhadas = 0;
+            bool algum = false; var lim = new Bounds();
+            foreach (var c in celulas)
+            {
+                if (!GeometryUtility.TestPlanesAABB(planos, c.Limites)) continue;
+                if (!algum) { lim = c.Limites; algum = true; } else lim.Encapsulate(c.Limites);
+                for (int t = 0; t < T; t++)
+                {
+                    var lista = c.PorTipo[t]; if (lista.Count == 0) continue;
+                    var niveis = Tipos[t].Niveis; if (niveis == null || niveis.Length == 0) continue;
+                    for (int i = 0; i < lista.Count; i++)
+                    {
+                        var it = lista[i];
+                        float h = cam.orthographic ? it.tam * k : it.tam * k / Mathf.Max(0.001f, Vector3.Distance(olho, it.refp));
+                        int l = 0; while (l < niveis.Length && h < alturas[it.alt + l]) l++;
+                        if (l >= niveis.Length) continue;   // menor que o último nível: some (como o LODGroup)
+                        var ps = niveis[l].Partes; desenhadas++;
+                        for (int p = 0; p < ps.Length; p++)
+                        {
+                            bool sombra = ps[p].Sombra && !(pequenasSemSombra && diagParte[t][l][p] * it.esc < 1.5f);
+                            baldes[t][l][p][sombra ? 1 : 0].Add(ps[p].Local == Matrix4x4.identity ? it.m : it.m * ps[p].Local);
+                        }
+                    }
+                }
+            }
+            UltDesenhadas = desenhadas;
+            if (!algum) return;
+            for (int t = 0; t < T; t++)
+                for (int l = 0; l < baldes[t].Length; l++)
+                    for (int p = 0; p < baldes[t][l].Length; p++)
+                        for (int s = 0; s < 2; s++)
+                        {
+                            var b = baldes[t][l][p][s]; if (b.Count == 0) continue;
+                            Enviar(cam, Tipos[t].Niveis[l].Partes[p], b, s == 1, lim);
+                            b.Clear();
+                        }
+        }
+
+        void Enviar(Camera cam, Parte pt, List<Matrix4x4> lista, bool sombra, Bounds lim)
+        {
+            var malha = pt.Malha; if (malha == null || pt.Materiais == null) return;
+            for (int sm = 0; sm < malha.subMeshCount && sm < pt.Materiais.Length; sm++)
+            {
+                if (pt.Materiais[sm] == null) continue;
+                var rp = new RenderParams(pt.Materiais[sm])
+                {
+                    camera = cam,
+                    shadowCastingMode = sombra ? ShadowCastingMode.On : ShadowCastingMode.Off,
+                    receiveShadows = true,
+                    worldBounds = lim,
+                    layer = gameObject.layer,
+                };
+                for (int ini = 0; ini < lista.Count; ini += lote.Length)
+                {
+                    int n = Mathf.Min(lote.Length, lista.Count - ini);
+                    lista.CopyTo(ini, lote, 0, n);
+                    Graphics.RenderMeshInstanced(rp, malha, sm, lote, n);
+                }
+            }
+        }
+    }
+}

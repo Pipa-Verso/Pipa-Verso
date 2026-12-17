@@ -1,0 +1,267 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Unity.Profiling;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Percurso de teste repetível (04/11/2026, plano de otimização, etapas 1 e 2): com <c>-percurso</c> na linha de comando
+    /// (no Android: <c>adb shell am start -n &lt;pacote&gt;/com.unity3d.player.UnityPlayerActivity -e unity "-percurso"</c>) o jogo
+    /// entra sozinho pelo "Continuar" (04/11/2026: do menu inicial leve, cena Abertura, sem a cidade), fica parado no início, atravessa os seis bairros (a <see cref="VELOCIDADE"/> m/s, como de
+    /// bike), abre e fecha o mapa, volta pelo mesmo caminho, abre o menu de pausa, repete a ida e volta, REINICIA a partida
+    /// (volta ao menu leve — a cidade sai da memória — e entra de novo) e faz uma última perna. A 2ª volta e a perna depois do reinício mostram se a memória
+    /// continua subindo. Cada trecho vira uma linha em <c>percurso.txt</c> (ao lado do executável; Android/Web: pasta de dados).
+    /// Não grava o save. No fim fecha o jogo. Este objeto sobrevive à recarga da cena (DontDestroyOnLoad).
+    /// </summary>
+    public class PercursoTeste : MonoBehaviour
+    {
+        const float VELOCIDADE = 10f;
+        /// <summary>Ordem do plano: Vila do Alto → Centro Reelo → Praça do Vento → Laje Nova → Parque do Salto → Arena Reelo (centros de PovoarCidade).</summary>
+        static readonly (string nome, Vector2 xz)[] Bairros =
+        {
+            ("Vila do Alto", new Vector2(0f, -50f)), ("Centro Reelo", new Vector2(371f, 371.5f)), ("Praça do Vento", new Vector2(771f, 40f)),
+            ("Laje Nova", new Vector2(-10f, 323f)), ("Parque do Salto", new Vector2(778f, 354f)), ("Arena Reelo", new Vector2(371f, 49f)),
+        };
+
+        public static bool Pedido => Arg("-percurso") || Arg("-percurso-curto");
+        /// <summary><c>-percurso-curto</c>: uma perna (Vila ↔ Centro), mapa 3×, pausa e o reinício da partida (~7 min; comparação do mapa).</summary>
+        static bool Arg(string a) => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), a) >= 0;
+        static PercursoTeste atual;
+        bool curto, comReinicio;
+        readonly StringBuilder linhas = new StringBuilder();
+        MedidorTrecho m;
+
+        /// <summary>Começa uma vez por execução (a recarga da cena não cria outro). <paramref name="curto"/> = só a 1ª perna, sem reinício (editor).</summary>
+        public static void Comecar(bool curto)
+        {
+            if (atual != null) return;
+            Demo.EstadoDemo.SemGravar = true;   // o teste não grava o save do jogador
+            var go = new GameObject("PercursoTeste");
+            DontDestroyOnLoad(go);
+            atual = go.AddComponent<PercursoTeste>();
+            atual.curto = curto || Arg("-percurso-curto");
+            atual.comReinicio = !curto;
+        }
+
+        static Jogo J => FindFirstObjectByType<Jogo>();
+        /// <summary>No menu inicial: o leve (cena Abertura) ou, no editor com a cidade aberta, o menu por cima da cidade.</summary>
+        static bool NoMenu => Demo.TelaAbertura.MenuAberto || (J != null && J.PercursoNoMenu);
+
+        /// <summary>Processo novo depois do reinício (ReinicioMenu): continua o percurso da 2ª parte.</summary>
+        static bool Retomar => Arg("-percurso-retomar");
+        const string PARTE1 = "percurso_parte1.txt";
+        /// <summary>Hora (UTC, ms) em que o percurso começou — no processo novo, a do processo anterior.</summary>
+        long inicioMs;
+        static long AgoraMs => System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        IEnumerator Start()
+        {
+            m = new MedidorTrecho();
+            float t0 = Time.realtimeSinceStartup;
+            inicioMs = AgoraMs - (long)(t0 * 1000f);
+            if (Retomar) { yield return Retomada(); yield break; }
+            yield return Entrar("abertura (até o menu)", t0);
+            yield return Esperar("parado no início", curto ? 3f : 20f);
+
+            int voltas = curto ? 1 : 2;
+            for (int volta = 1; volta <= voltas; volta++) yield return Volta($"v{volta}", curto ? 2 : Bairros.Length);
+
+            if (comReinicio)
+            {
+                // reinício da partida: volta ao menu leve (a cidade descarrega) e entra de novo pelo Continuar (a foto do mapa e os
+                // sistemas se recriam). Sem a cena Abertura no build: recarrega a cidade, como antes.
+                bool leve = SceneUtility.GetBuildIndexByScenePath(Demo.TelaAbertura.CAMINHO) >= 0;
+                // 05/11/2026 (agente N): na build Windows a volta ao menu REINICIA o processo (Demo.ReinicioMenu) — esta parte
+                // fica gravada em percurso_parte1.txt (e num percurso.txt parcial) e o processo novo continua em Retomada()
+                if (leve && Demo.ReinicioMenu.Disponivel)
+                {
+                    linhas.AppendLine($"reinício: voltar ao menu → salvar e reiniciar o processo (pid {System.Diagnostics.Process.GetCurrentProcess().Id}; memória alocada pela Unity ao sair {MedidorTrecho.RamAgoraMb():F0} MB)");
+                    Gravar(t0, " (PARCIAL: o processo novo continua o percurso)");
+                    try { File.WriteAllText(Path.Combine(Pasta(), PARTE1), linhas.ToString()); } catch (System.Exception e) { Debug.LogWarning("[Percurso] parte 1: " + e.Message); }
+                }
+                m.Comecar(leve ? "reinício: voltar ao menu leve (cidade descarregada)" : "reinício: recarregar a cidade até o menu");
+                float tR = Time.realtimeSinceStartup;
+                if (leve) Demo.ReinicioMenu.VoltarAoMenu("-percurso-retomar", "-percurso-inicio-ms", inicioMs.ToString(), "-percurso-reinicio-ms", AgoraMs.ToString());
+                else SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                yield return null;
+                while (!NoMenu) { m.Quadro(); yield return null; }
+                linhas.AppendLine(m.Fechar($" | {Time.realtimeSinceStartup - tR:F1} s"));
+                if (leve) yield return Esperar("menu leve depois do reinício", 5f);
+                yield return Entrar(null, 0f);
+                yield return Esperar("parado depois do reinício", 20f);
+                yield return Volta("v3 (após reinício)", 2);
+            }
+
+            Gravar(t0);
+            Fechar();
+        }
+
+        void Fechar()
+        {
+            m.Liberar();
+            if (!Application.isEditor) Application.Quit();
+            else { atual = null; Destroy(gameObject); }
+        }
+
+        /// <summary>
+        /// 2ª parte no processo novo (05/11/2026, agente N): junta as linhas da 1ª (percurso_parte1.txt), mede o processo novo até
+        /// o menu leve (o tempo conta desde o pedido no processo anterior: escurecer + fechar + abrir) e segue como antes.
+        /// </summary>
+        IEnumerator Retomada()
+        {
+            var arq1 = Path.Combine(Pasta(), PARTE1);
+            try { if (File.Exists(arq1)) { linhas.Append(File.ReadAllText(arq1)); File.Delete(arq1); } else linhas.AppendLine("(sem " + PARTE1 + ": a 1ª parte não foi gravada)"); }
+            catch (System.Exception e) { linhas.AppendLine("(" + PARTE1 + ": " + e.Message + ")"); }
+            if (long.TryParse(Demo.ReinicioMenu.Valor("-percurso-inicio-ms"), out long i0)) inicioMs = i0;
+            long.TryParse(Demo.ReinicioMenu.Valor("-percurso-reinicio-ms"), out long pedido);
+            m.Comecar("reinício: processo novo até o menu leve");
+            while (!NoMenu) { m.Quadro(); yield return null; }
+            float desdePedido = pedido > 0 ? (AgoraMs - pedido) / 1000f : -1f;
+            linhas.AppendLine(m.Fechar($" | {desdePedido:F1} s desde o pedido no processo anterior (este abriu há {Time.realtimeSinceStartup:F1} s; pid {System.Diagnostics.Process.GetCurrentProcess().Id})"));
+            yield return Esperar("menu leve depois do reinício", 5f);
+            yield return Entrar(null, 0f);
+            yield return Esperar("parado depois do reinício", 20f);
+            yield return Volta("v3 (após reinício)", 2);
+            Gravar(Time.realtimeSinceStartup - (AgoraMs - inicioMs) / 1000f);
+            Fechar();
+        }
+
+        static string Pasta() => Application.isMobilePlatform || Application.platform == RuntimePlatform.WebGLPlayer ? Application.persistentDataPath : Path.GetDirectoryName(Application.dataPath) ?? ".";
+
+        /// <summary>Espera o menu (se <paramref name="abertura"/> não é nulo, mede desde o início do app) e entra pelo "Continuar".</summary>
+        IEnumerator Entrar(string abertura, float t0)
+        {
+            if (J != null && J.PercursoNoJogo) yield break;   // editor: o teste começou já dentro do jogo
+            if (abertura != null)
+            {
+                m.Comecar(abertura);
+                while (!NoMenu) { m.Quadro(); yield return null; }
+                linhas.AppendLine(m.Fechar($" | desde o início do app {Time.realtimeSinceStartup:F1} s ({(Demo.TelaAbertura.MenuAberto ? "menu leve, sem a cidade" : "menu por cima da cidade")})"));
+                yield return Esperar("menu parado", 5f);
+            }
+            m.Comecar("ativação da cidade (Continuar → controle)");
+            float tA = Time.realtimeSinceStartup;
+            if (Demo.TelaAbertura.MenuAberto) Demo.TelaAbertura.PercursoContinuar();   // carrega a cidade a partir daqui
+            else J.PercursoContinuar();
+            while (J == null || !J.PercursoNoJogo) { m.Quadro(); yield return null; }
+            linhas.AppendLine(m.Fechar($" | {Time.realtimeSinceStartup - tA:F1} s até o controle"));
+        }
+
+        /// <summary>Ida pelos <paramref name="nBairros"/> primeiros bairros, mapa 3×, volta e menu de pausa.</summary>
+        IEnumerator Volta(string v, int nBairros)
+        {
+            for (int i = 1; i < nBairros; i++)
+            {
+                yield return Andar($"{v} ida {Bairros[i - 1].nome} → {Bairros[i].nome}", Bairros[i].xz);
+                yield return Esperar($"{v} parado em {Bairros[i].nome}", 8f);
+            }
+            m.Comecar($"{v} mapa aberto/fechado 3×");
+            for (int k = 0; k < 3; k++)
+            {
+                J.PercursoMapa(); for (float t = 0; t < 3f; t += Time.unscaledDeltaTime) { m.Quadro(); yield return null; }
+                J.PercursoMapa(); for (float t = 0; t < 2f; t += Time.unscaledDeltaTime) { m.Quadro(); yield return null; }
+            }
+            linhas.AppendLine(m.Fechar(""));
+            for (int i = nBairros - 2; i >= 0; i--) yield return Andar($"{v} volta → {Bairros[i].nome}", Bairros[i].xz);
+            m.Comecar($"{v} menu de pausa");
+            J.PercursoPausa(true);
+            for (float t = 0; t < 5f; t += Time.unscaledDeltaTime) { m.Quadro(); yield return null; }
+            J.PercursoPausa(false);
+            linhas.AppendLine(m.Fechar(""));
+            yield return Esperar($"{v} parado depois do menu", 10f);
+        }
+
+        IEnumerator Esperar(string nome, float s)
+        {
+            m.Comecar(nome);
+            for (float t = 0; t < s; t += Time.unscaledDeltaTime) { m.Quadro(); yield return null; }
+            linhas.AppendLine(m.Fechar(""));
+        }
+
+        /// <summary>Leva o jogador até o centro do bairro (caminho do NavMesh; onde ele se parte, em linha reta).</summary>
+        IEnumerator Andar(string nome, Vector2 destino)
+        {
+            m.Comecar(nome);
+            var j = J;
+            var de = j.PercursoPosicao;
+            var pontos = j.PercursoCaminho(de, destino, out string tipo);
+            float metros = 0f;
+            for (int i = 1; i < pontos.Count; i++)
+            {
+                var p0 = pontos[i - 1]; var p1 = pontos[i];
+                float d = Vector3.Distance(new Vector3(p0.x, 0, p0.z), new Vector3(p1.x, 0, p1.z));
+                for (float s = 0f; s < d; )
+                {
+                    s = Mathf.Min(d, s + VELOCIDADE * Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+                    J.PercursoMover(Vector3.Lerp(p0, p1, d > 0 ? s / d : 1f), p1 - p0);
+                    m.Quadro(); yield return null;
+                }
+                metros += d;
+            }
+            linhas.AppendLine(m.Fechar($" | {metros:F0} m em {pontos.Count - 1} trechos ({tipo})"));
+        }
+
+        void Gravar(float t0, string marca = "")
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            var sb = new StringBuilder();
+            sb.AppendLine($"Pipa Verse — percurso de teste, {System.DateTime.Now:dd/MM/yyyy HH:mm}, versão {Application.version}");
+            sb.AppendLine($"Placa: {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), vídeo {SystemInfo.graphicsMemorySize} MB | CPU {SystemInfo.processorType} ({SystemInfo.processorCount} núcleos, {SystemInfo.processorFrequency} MHz) | RAM {SystemInfo.systemMemorySize} MB | {SystemInfo.operatingSystem}");
+            sb.AppendLine($"Tela {Screen.width}x{Screen.height} | qualidade {QualitySettings.names[QualitySettings.GetQualityLevel()]} | máquina fraca {Demo.MenuInicial.MaquinaFraca} | mapa {(UI.FotoAerea.CapturaAoVivo ? "captura ao vivo" : "imagem pronta")} | args {string.Join(" ", args, 1, args.Length - 1)}");
+            sb.AppendLine(MedidorTrecho.Cabecalho);
+            sb.Append(linhas);
+            sb.AppendLine($"total {Time.realtimeSinceStartup - t0:F0} s{marca}");
+            var arq = Path.Combine(Pasta(), "percurso.txt");
+            try { File.WriteAllText(arq, sb.ToString()); } catch { arq = Path.Combine(Application.persistentDataPath, "percurso.txt"); File.WriteAllText(arq, sb.ToString()); }
+            Debug.Log("[Percurso] gravado em " + arq + "\n" + sb);
+        }
+
+        /// <summary>Junta as medidas de um trecho: tempos de quadro, FrameTiming (CPU/GPU) e memória (ProfilerRecorder, válidos no Release).</summary>
+        sealed class MedidorTrecho
+        {
+            public const string Cabecalho = "trecho | s | fps | quadro p50/p95/p99/máx ms | picos >50/>100 ms | CPU ms | GPU ms | RAM usada MB (fim/pico) | GC MB | texturas MB | malhas MB | desenhos | info";
+            readonly List<float> ms = new List<float>(4096);
+            readonly FrameTiming[] ft = new FrameTiming[1];
+            ProfilerRecorder rSis = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory"),
+                rTot = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Used Memory"),
+                rGc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Used Memory"),
+                rMalha = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Mesh Memory"),
+                rDraw = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+            string nome; float inicio; double cpu, gpu, draws; int nT, nD; long picoRam;
+
+            public void Comecar(string n) { nome = n; inicio = Time.realtimeSinceStartup; ms.Clear(); cpu = gpu = draws = 0; nT = nD = 0; picoRam = 0; }
+
+            long Ram() => rSis.Valid && rSis.LastValue > 0 ? rSis.LastValue : rTot.Valid ? rTot.LastValue : 0;
+
+            /// <summary>RAM usada agora (MB), para a linha do reinício.</summary>
+            public static float RamAgoraMb() => UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024f * 1024f);
+
+            public void Quadro()
+            {
+                ms.Add(Time.unscaledDeltaTime * 1000f);
+                FrameTimingManager.CaptureFrameTimings();
+                if (FrameTimingManager.GetLatestTimings(1, ft) > 0) { cpu += ft[0].cpuMainThreadFrameTime; gpu += ft[0].gpuFrameTime; nT++; }
+                if (rDraw.Valid) { draws += rDraw.LastValue; nD++; }
+                picoRam = System.Math.Max(picoRam, Ram());
+            }
+
+            public string Fechar(string info)
+            {
+                float dur = Time.realtimeSinceStartup - inicio;
+                var o = new List<float>(ms); o.Sort();
+                float P(float q) => o.Count == 0 ? 0 : o[Mathf.Clamp(Mathf.CeilToInt(q * o.Count) - 1, 0, o.Count - 1)];
+                int p50 = 0, p100 = 0; foreach (var v in ms) { if (v > 50f) p50++; if (v > 100f) p100++; }
+                float Mb(long b) => b / (1024f * 1024f);
+                return $"{nome} | {dur:F1} | {(dur > 0 ? ms.Count / dur : 0):F0} | {P(0.5f):F1}/{P(0.95f):F1}/{P(0.99f):F1}/{(o.Count > 0 ? o[o.Count - 1] : 0):F0} | {p50}/{p100} | " +
+                       $"{(nT > 0 ? cpu / nT : 0):F1} | {(nT > 0 ? gpu / nT : 0):F1} | {Mb(Ram()):F0}/{Mb(picoRam):F0} | {(rGc.Valid ? Mb(rGc.LastValue) : 0):F0} | " +
+                       $"{Mb((long)Texture.totalTextureMemory):F0} | {(rMalha.Valid ? Mb(rMalha.LastValue) : 0):F0} | {(nD > 0 ? draws / nD : 0):F0}{info} | {Mundo.StreamingSetores.Estado} | câmeras ligadas {Camera.allCamerasCount}";
+            }
+
+            public void Liberar() { rSis.Dispose(); rTot.Dispose(); rGc.Dispose(); rMalha.Dispose(); rDraw.Dispose(); }
+        }
+    }
+}

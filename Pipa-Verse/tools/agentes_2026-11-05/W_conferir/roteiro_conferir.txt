@@ -1,0 +1,42 @@
+# Roteiro do agente W (05/11/2026) para: PipaVerse.exe -conferir "<este arquivo>" -screen-fullscreen 0 -screen-width 1600 -screen-height 900
+# Fotos em Build/Windows/conferir/*.png + conferir.txt (posições e TingirRoupas.Diagnostico por foto). Save: só lido, nunca gravado.
+# foto NOME peX peY peZ olhaX olhaY olhaZ [espera_s] [dist_camera; 0 = 1a pessoa]   ("-" no y = no chão)
+#
+# ---- 1) roupas tingidas: jogador e NPCs perto das lojas (spawn -4,56.5), antes de sair
+esperar 12
+rosto r01_jogador_frente 2.3 4
+foto r02_rua_lojas_npcs -4 - 60 -14 1.2 56 3
+foto r03_rua_oficina_npcs -4 - 60 7 1.2 56 3
+foto r04_rua_vila_npcs -4 - 62 -4 1.2 75 3
+# ---- 2) casas da Vila (G132, G126) ao nível do chão, de frente e de quina
+foto c01_G132_frente -45.8 - 62 -45.8 0.3 54.9 6
+foto c02_G132_quina_leste -40 - 61 -43.5 0.2 53 4
+foto c03_G126_frente -58.3 - 62 -58.3 0.3 54.9 4
+foto c04_G126_quina_oeste -70 - 61 -66 0.2 53 4
+# ---- 3) Laje Nova: CasaFavela_LN_090_B (-52.8, 6.25, 325.8) — quina sobre o nível baixo (-55.0, 317.9)
+foto c05_LN090B_patamar -45 6.3 330 -51 6.3 324 8
+foto c06_LN090B_quina_baixo -62 - 312 -55 3 318 4
+foto c07_LN090B_lado_oeste -64 - 322 -55 3 322 4
+# ---- 4) Praça do Vento: fileiras x=937.6 e z=-65.5 (rente à base, dos dois lados)
+foto c08_Praca0530_oeste 925 - -27.8 937.6 0.2 -27.8 8
+foto c09_Praca0530_leste 950 - -27.8 937.6 0.2 -27.8 4
+foto c10_Praca0526_oeste 925 - 30.1 937.6 0.2 30.1 4
+foto c11_Praca0523_oeste 925 - 99.5 937.6 0.2 99.5 4
+foto c12_Praca0545_norte 851.9 - -53 851.9 0.2 -65.5 4
+foto c13_Praca0545_sul 851.9 - -78 851.9 0.2 -65.5 4
+foto c14_Praca0554_norte 706.2 - -53 706.2 0.2 -65.5 4
+foto c15_Praca0565_sul 707.4 - 133 707.4 0.2 145.5 4
+foto c16_Praca0535_oeste 592 - 23.9 604.4 0.2 23.9 4
+foto c17_Praca0535_leste 617 - 23.9 604.4 0.2 23.9 4
+# ---- 5) Quadras T07: CasaNova_T07_0240 (959.1, -0.34, 527.3), lote 952.6..965.0 x 519.4..534.6
+foto c18_T07_0240_oeste 945 - 527.3 959.1 0.2 527.3 8
+foto c19_T07_0240_leste 973 - 527.3 959.1 0.2 527.3 4
+foto c20_T07_0240_sul 959.1 - 512 959.1 0.2 527.3 4
+foto c21_T07_0240_norte 959.1 - 542 959.1 0.2 527.3 4
+# ---- 6) roupas de novo: a câmera ficou longe da Vila > 60 s (LimparOciosas solta as tingidas dos NPCs de lá);
+#         voltar e fotografar logo (0,5 s), em 2 s e em 6 s: a cor não pode piscar/sumir no jogador nem ficar diferente nos NPCs
+esperar 70
+foto r05_volta_0s5 -4 - 60 -14 1.2 56 0.5
+foto r06_volta_2s -4 - 60 -14 1.2 56 1.5
+foto r07_volta_6s -4 - 60 -14 1.2 56 4
+rosto r08_jogador_volta 2.3 2

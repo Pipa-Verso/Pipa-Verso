@@ -1,0 +1,59 @@
+== t35 08:32
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[{"severity":"warning","message":"Unreachable code detected","line":147,"column":35,"id":"CS0162","source":"} else if (ARG == \"aplicar\") log.AppendLine(\"NÃO APLICADO\");"}],"compileMs":255,"executeMs":77800,"assemblyName":"PipelineRunScript_t35_base4_sim_6daac9e1fa854c9a8439e69d29288cbf","success":true,"result":"simular: laje (-109.45, 11.75, 369.85)..(-50.20, 15.25, 395.30), cerca 88965 vértices -> IGUAIS ao disco da simulação\r | chão sob a base: sem chão 0, altura máx 3,01 m, pisos: LN_piso@Patamar_Alto=118, LN_degrau@Escada_Laje=2, -@LN_R1_Q-2_5=52\r | interpenetração (colisores, 2158 amostras de 10 cm): 1 LN_R1_Q-2_5=1\r | interpenetração (vértices de malhas dentro do volume novo): 0 \r | faces de lado viradas para dentro: 0; maior fresta entre o pé da base e o chão: 651 mm\r | malha: 1240 vértices, topo 196 tri, lado+fundo 596 tri, caixa (-109.52, 12.25, 368.75)..(-50.17, 15.50, 393.86)\r | PROVA SIMULADA: base da cerca 849 pontos, sem apoio 0 (maior 0,00 m) \r | CRITÉRIO NÃO ATENDIDO — não aplicar\r | "}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t35_base4_sim.cs","entry":"Script.Run","timeout_ms":"300000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+simular: laje (-109.45, 11.75, 369.85)..(-50.20, 15.25, 395.30), cerca 88965 vértices -> IGUAIS ao disco da simulação
+chão sob a base: sem chão 0, altura máx 3,01 m, pisos: LN_piso@Patamar_Alto=118, LN_degrau@Escada_Laje=2, -@LN_R1_Q-2_5=52
+interpenetração (colisores, 2158 amostras de 10 cm): 1 LN_R1_Q-2_5=1
+interpenetração (vértices de malhas dentro do volume novo): 0 
+faces de lado viradas para dentro: 0; maior fresta entre o pé da base e o chão: 651 mm
+malha: 1240 vértices, topo 196 tri, lado+fundo 596 tri, caixa (-109.52, 12.25, 368.75)..(-50.17, 15.50, 393.86)
+PROVA SIMULADA: base da cerca 849 pontos, sem apoio 0 (maior 0,00 m) 
+CRITÉRIO NÃO ATENDIDO — não aplicar
+PARE: a simulação no Unity não deu 0 vão / 0 interpenetração — chamar o avaliador do t35 com base4_simular.txt
+== t25 08:33
+play=False compilando=False
+t25 fundo93 'simular' 13/11 08:34:38; cena Assets/PipaVerse/Cenas/Abertura.unity; prédios 'Predio_93_mega_moduler_apartment_building': 1
+Predio_93_mega_moduler_apartment_building: 364390 triângulos, caixa (397.68, 0.02, 354.88)..(431.81, 17.00, 376.52)
+  lado 0 (X−): grade 87x68, parede mais comum a 2,05 m, buracos fechados 18, ignorados (contorno/telhado/grandes) 6, pulados por placa funda 0, retângulos cortados (placa sairia na frente) 0
+  lado 1 (X+): grade 87x68, parede mais comum a 2,15 m, buracos fechados 18, ignorados (contorno/telhado/grandes) 6, pulados por placa funda 0, retângulos cortados (placa sairia na frente) 0
+  lado 2 (Z−): grade 137x68, parede mais comum a 2,10 m, buracos fechados 26, ignorados (contorno/telhado/grandes) 22, pulados por placa funda 6, retângulos cortados (placa sairia na frente) 0
+  lado 3 (Z+): grade 137x68, parede mais comum a 1,50 m, buracos fechados 39, ignorados (contorno/telhado/grandes) 22, pulados por placa funda 0, retângulos cortados (placa sairia na frente) 0
+  placas: 101 retângulos = 202 triângulos
+  conferência lado 0 (grade +0,000 m): raios 5916; atravessam 1312 → 1138; vão/avesso visível 1426 → 1138 (o que sobra é contorno/telhado); células de vão fechadas 288, ainda abertas 0 (tem que ser 0); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 0 (grade +0,125 m): raios 5762; atravessam 1149 → 1029; vão/avesso visível 1281 → 1029 (o que sobra é contorno/telhado); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 1 (grade +0,000 m): raios 5916; atravessam 1312 → 1138; vão/avesso visível 1462 → 1138 (o que sobra é contorno/telhado); células de vão fechadas 324, ainda abertas 0 (tem que ser 0); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 1 (grade +0,125 m): raios 5762; atravessam 1149 → 1029; vão/avesso visível 1281 → 1029 (o que sobra é contorno/telhado); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 2 (grade +0,000 m): raios 9316; atravessam 1308 → 1001; vão/avesso visível 1411 → 1025 (o que sobra é contorno/telhado); células de vão fechadas 386, ainda abertas 0 (tem que ser 0); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 2 (grade +0,125 m): raios 9112; atravessam 1253 → 927; vão/avesso visível 1363 → 951 (o que sobra é contorno/telhado); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 3 (grade +0,000 m): raios 9316; atravessam 1308 → 941; vão/avesso visível 1387 → 941 (o que sobra é contorno/telhado); células de vão fechadas 446, ainda abertas 0 (tem que ser 0); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 3 (grade +0,125 m): raios 9112; atravessam 1253 → 879; vão/avesso visível 1273 → 879 (o que sobra é contorno/telhado); placa na frente de parede: 0 (tem que ser 0)
+  OK: 0 placas na frente de parede
+  lado 0 (X−): grade 87x68, parede mais comum a 2,05 m, buracos fechados 18, ignorados (contorno/telhado/grandes) 6, pulados por placa funda 0, retângulos cortados (placa sairia na frente) 0
+  lado 1 (X+): grade 87x68, parede mais comum a 2,15 m, buracos fechados 18, ignorados (contorno/telhado/grandes) 6, pulados por placa funda 0, retângulos cortados (placa sairia na frente) 0
+  lado 2 (Z−): grade 137x68, parede mais comum a 2,10 m, buracos fechados 26, ignorados (contorno/telhado/grandes) 22, pulados por placa funda 6, retângulos cortados (placa sairia na frente) 0
+  lado 3 (Z+): grade 137x68, parede mais comum a 1,50 m, buracos fechados 39, ignorados (contorno/telhado/grandes) 22, pulados por placa funda 0, retângulos cortados (placa sairia na frente) 0
+cena copiada para agentes_12-11/t25_predios/antes/
+t25 fundo93 'aplicar' 13/11 08:35:25; cena Assets/PipaVerse/Cenas/Abertura.unity; prédios 'Predio_93_mega_moduler_apartment_building': 1
+Predio_93_mega_moduler_apartment_building: 364390 triângulos, caixa (397.68, 0.02, 354.88)..(431.81, 17.00, 376.52)
+  lado 0 (X−): grade 87x68, parede mais comum a 2,05 m, buracos fechados 18, ignorados (contorno/telhado/grandes) 6, pulados por placa funda 0, retângulos cortados (placa sairia na frente) 0
+  lado 1 (X+): grade 87x68, parede mais comum a 2,15 m, buracos fechados 18, ignorados (contorno/telhado/grandes) 6, pulados por placa funda 0, retângulos cortados (placa sairia na frente) 0
+  lado 2 (Z−): grade 137x68, parede mais comum a 2,10 m, buracos fechados 26, ignorados (contorno/telhado/grandes) 22, pulados por placa funda 6, retângulos cortados (placa sairia na frente) 0
+  lado 3 (Z+): grade 137x68, parede mais comum a 1,50 m, buracos fechados 39, ignorados (contorno/telhado/grandes) 22, pulados por placa funda 0, retângulos cortados (placa sairia na frente) 0
+  placas: 101 retângulos = 202 triângulos
+  conferência lado 0 (grade +0,000 m): raios 5916; atravessam 1312 → 1138; vão/avesso visível 1426 → 1138 (o que sobra é contorno/telhado); células de vão fechadas 288, ainda abertas 0 (tem que ser 0); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 0 (grade +0,125 m): raios 5762; atravessam 1149 → 1029; vão/avesso visível 1281 → 1029 (o que sobra é contorno/telhado); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 1 (grade +0,000 m): raios 5916; atravessam 1312 → 1138; vão/avesso visível 1462 → 1138 (o que sobra é contorno/telhado); células de vão fechadas 324, ainda abertas 0 (tem que ser 0); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 1 (grade +0,125 m): raios 5762; atravessam 1149 → 1029; vão/avesso visível 1281 → 1029 (o que sobra é contorno/telhado); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 2 (grade +0,000 m): raios 9316; atravessam 1308 → 1001; vão/avesso visível 1411 → 1025 (o que sobra é contorno/telhado); células de vão fechadas 386, ainda abertas 0 (tem que ser 0); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 2 (grade +0,125 m): raios 9112; atravessam 1253 → 927; vão/avesso visível 1363 → 951 (o que sobra é contorno/telhado); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 3 (grade +0,000 m): raios 9316; atravessam 1308 → 941; vão/avesso visível 1387 → 941 (o que sobra é contorno/telhado); células de vão fechadas 446, ainda abertas 0 (tem que ser 0); placa na frente de parede: 0 (tem que ser 0)
+  conferência lado 3 (grade +0,125 m): raios 9112; atravessam 1253 → 879; vão/avesso visível 1273 → 879 (o que sobra é contorno/telhado); placa na frente de parede: 0 (tem que ser 0)
+  OK: 0 placas na frente de parede
+  APLICADO: Fundo_janelas_t25 (202 triângulos) em Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Fundo/Fundo_93_0.asset, material Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Fundo/Fundo_janela_escuro.mat
+cena salva
+blocos !u!115 na cena: 0  (tem que ser 0)
+ M PipaVerse-Unity63/ProjectSettings/NavMeshAreas.asset
+ M PipaVerse-Unity63/ProjectSettings/ProjectSettings.asset
+ M PipaVerse-Unity63/ProjectSettings/QualitySettings.asset
+ M PipaVerse-Unity63/ProjectSettings/TimelineSettings.asset
+ M PipaVerse-Unity63/ProjectSettings/VersionControlSettings.asset

@@ -1,0 +1,28 @@
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":37,"executeMs":4,"assemblyName":"PipelineRunScript_db_modo_livre_fd48466e926d48faa5eacfba31712e70","success":true,"result":"antes emPrologo=False EmMissao=False EmCena=False dialogo=False | depois livre=True caes=True fase=Livre"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/db_modo_livre.cs","entry":"Script.Run","timeout_ms":"50000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":34,"executeMs":3,"assemblyName":"PipelineRunScript_fechar_dialogo_aa2fa31a6eee4c48abee1293eb83e63e","success":true,"result":"aberto=False"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/fechar_dialogo.cs","entry":"Script.Run","timeout_ms":"50000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":209,"executeMs":184,"assemblyName":"PipelineRunScript_t17_prova_degraus_9022329bc48440afa4afc19c36f4a0af","success":true,"result":"prova DEGRAUS t17 começou (relógio 1/60, até ~70 s de jogo): degrau_sobe, degrau_desce — resultado em D:/Pipa Verse/Pipa-Verse/tools/agentes_12-11/t17_andar/rodada11_degraus/prova_degraus_resumo.txt"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_prova_degraus.cs","entry":"Script.Run","timeout_ms":"240000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 prova DEGRAUS 01:39:52; jogador em (769.98, 0.14, 82.63); andar 2,6 m/s
+  procura até 150 m: 7562 pontos de chão; trechos: degrau_sobe, degrau_desce
+  DEGRAU: desnível 24,0 cm, quina em (773.56, 0.34, 87.99), direção de subida (0.97, 0.00, 0.26), superfícies Canteiro_014 → Praca_piso; câmera de lado sim
+  NÃO ACHADO — ESCADA: nenhum lance com chão no pé e no topo até 225 m
+  NÃO ACHADO — RAMPA: nenhum chão reto inclinado 3–12° de 6 m, livre, até 150 m (9 pontos inclinados testados)
+== degrau_sobe (DEGRAU): 180 quadros a 60 Hz, andou 5,18 de 5,0 m; animações idle_olhar,andar_jogador,idle_peso; quadros com pose calculada da escada 0, com IK relativo (andar_jogador) 137; fotos 6
+   pé esq: mais dentro do chão 247,2 mm (t 1,22 s, prog 2,56 m, anim andar_jogador, vértice (773.448, 0.153, 87.933)); quadros com algo dentro > 1 mm: 54 FALHA; vértices sem malha visível embaixo: até 375
+   pé dir: mais dentro do chão 21,2 mm (t 2,28 s, prog 5,17 m, anim andar_jogador, vértice (775.899, 0.319, 88.359)); quadros com algo dentro > 1 mm: 38 FALHA; vértices sem malha visível embaixo: até 366
+   pé esq — apoios andando (2): FORA 1,38–1,45 s prog 2,91 m: deslize 0,3 cm, sola -79,9…-67,7 mm (IK relativo); FORA 1,97–2,03 s prog 4,43 m: deslize 0,3 cm, sola -22,3…-21,5 mm (IK relativo) FALHA
+   pé dir — apoios andando (1): FORA 1,67–1,75 s prog 3,64 m: deslize 0,3 cm, sola -21,2…-20,7 mm (IK relativo); só 1 apoio(s) achado(s) FALHA
+   quadril: maior Δy entre quadros 3,8 cm (t 1,37 s, prog 2,86 m, anim andar_jogador) FALHA
+   => degrau_sobe FALHOU
+== degrau_desce (DEGRAU): 169 quadros a 60 Hz, andou 5,17 de 5,0 m; animações idle_peso,andar_jogador; quadros com pose calculada da escada 0, com IK relativo (andar_jogador) 126; fotos 5
+   pé esq: mais dentro do chão 22,1 mm (t 0,77 s, prog 1,77 m, anim andar_jogador, vértice (774.263, 0.318, 88.107)); quadros com algo dentro > 1 mm: 36 FALHA; vértices sem malha visível embaixo: até 377
+   pé dir: mais dentro do chão 54,2 mm (t 1,02 s, prog 2,42 m, anim andar_jogador, vértice (773.522, 0.346, 88.037)); quadros com algo dentro > 1 mm: 54 FALHA; vértices sem malha visível embaixo: até 381
+   pé esq — apoios andando (1): FORA 0,72–0,80 s prog 1,64 m: deslize 0,2 cm, sola -22,1…-18,6 mm (IK relativo); só 1 apoio(s) achado(s) FALHA
+   pé dir — apoios andando (2): FORA 0,42–0,50 s prog 0,86 m: deslize 0,2 cm, sola -20,7…-19,0 mm (IK relativo); FORA 1,00–1,08 s prog 2,38 m: deslize 0,2 cm, sola -54,2…-19,4 mm (IK relativo) FALHA
+   quadril: maior Δy entre quadros 2,8 cm (t 1,50 s, prog 3,68 m, anim andar_jogador) OK
+   => degrau_desce FALHOU
+T17_DEGRAUS=FALHOU (ESCADA não achado; DEGRAU FALHOU; RAMPA não achado)
+FIM 01:40:13: teclas soltas, relógio do jogo devolvido, câmera/cartão devolvidos; jogador parado no fim do último trecho.
+T17_DEGRAUS=FALHOU (ESCADA não achado; DEGRAU FALHOU; RAMPA não achado)

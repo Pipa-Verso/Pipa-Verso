@@ -1,0 +1,19 @@
+--- "D:/Pipa Verse/Pipa-Verse/tools/agentes_12-11/t36_resolucao/antes/MenuInicial.cs"	2026-11-12 11:12:28.784567800 -0300
++++ "D:/Pipa Verse/Pipa-Verse/tools/agentes_12-11/t36_resolucao/novo/MenuInicial.cs"	2026-11-12 11:13:42.209045100 -0300
+@@ -233,6 +233,7 @@
+             sel = Mathf.Clamp(sel + passo, 0, 3);
+             escolhaManual = sel > 0;
+             if (escolhaManual) qual = sel - 1;
++            QualidadeAuto.MarcarAutoExplicito(!escolhaManual);   // 12/11/2026 (t36): "Automático" escolhido por ele = pode mexer na resolução, com aviso
+             if (!EstadoDemo.SemGravar && !QualidadeAuto.SoTeste) PlayerPrefs.SetInt(QualidadeAuto.CHAVE_MANUAL, escolhaManual ? 1 : 0);
+             Atualizar();
+         }
+@@ -253,6 +254,8 @@
+                 PlayerPrefs.SetInt("pipaverse.qual", qual);
+             }
+             aoMudarSensibilidade?.Invoke(sens);
++            // 12/11/2026 (t36): a nitidez (escala do render/antisserrilhado) segue o nível só na escolha dele; no Automático é a da máquina
++            Mundo.PerfilGrafico.DefinirNitidez(QualidadeAuto.Nitidez(qual, escolhaManual));
+             aoMudarQualidade?.Invoke(qual);
+         }
+ 

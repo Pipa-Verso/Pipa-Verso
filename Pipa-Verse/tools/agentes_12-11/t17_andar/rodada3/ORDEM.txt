@@ -1,0 +1,7 @@
+t17 — rodada 3 (13/11). Só PROVA de medida do deslize (sem correção em Assets — ver relatorio.md: o deslize do ANDAR vem do clipe
+aprovado, curto demais para 2,0 e para 2,6 m/s; a correção definitiva é um ciclo de andar novo no Blender, com aprovação do Eduardo).
+Play JÁ aberto com a cidade; a partir de tools/:  bash agentes_12-11/t17_andar/rodada3/prova.sh
+(db_modo_livre → fechar_dialogo → t17_prova3.cs (~32 s de jogo, relógio 1/60) → prova3_resumo.txt → python rodada3/analisa_pe.py →
+ deslize.txt: deslize real por pé no apoio (tornozelo+ponta no chão) e a velocidade natural de cada clipe)
+O analisador foi testado com dados sintéticos (devolve o deslize posto: 0,00 / +0,49 / −0,29 / +0,05 m/s). Compila (csc do Unity, 13/11).
+Com a velocidade natural medida do correr, a constante Jogador.VEL_CLIPE_CORRER (Jogador.cs:238) passa a ser esse número (1 linha).

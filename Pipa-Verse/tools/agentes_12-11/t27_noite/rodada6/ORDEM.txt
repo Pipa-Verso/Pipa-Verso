@@ -1,0 +1,12 @@
+t27 rodada6 — SÓ PROVA, nada a aplicar (os números da noite já estão em Assets desde a Fase B e foram confirmados 6 vezes).
+Fase F: PROVA INVÁLIDA (5ª) — não pela névoa: a câmera do jogo estava em PRIMEIRA PESSOA no Play inteiro da Fase F (distCamJog 1,3 m em
+todas as fotos, também t14 e nevoa_altura); do olho, a 1,5 m da borda do telhado de 40,7 m, as fotos t27_v5_*_topo_* só mostram o chão do
+telhado e o parapeito (cinza-escuro). A prova5 não forçava a terceira pessoa.
+Prova6 = prova5 + rig.primeiraPessoa=false a cada quadro (devolvido no fim) + "PRIMEIRA_PESSOA/CAMERA_COLADA (inválida)" se a câmera ficar
+a < 6 m no telhado + vista medida por 100 raios na metade de cima da foto. Compila com o csc do Unity 6000.3.25f1: 0 erros.
+Rodar DEPOIS do nevoa_altura rodada6 (do telhado de 40,7 m a câmera fica a ~50 m: corte 206 m em vez de 120; a prova também vale sem ele —
+com 120 m a cidade a 72–113 m já cabe — mas com ele a vista é a que o Eduardo terá).
+A partir de tools/, no Play único:  bash agentes_12-11/t27_noite/rodada6/prova.sh   (~90 s; imprime rodada6/prova6_resumo.txt)
+Conferir: 0 linhas PRIMEIRA_PESSOA/CAMERA_PRESA/CAMERA_COLADA; as linhas [..._topo_...] com "VISTA OK (cidade na foto)"; fotos
+fotos/t27_v6_*_topo_* com prédios/ruas do Centro vistos de cima (como imagens/t27_noite_bugada.png), sem cartão; "depois" sem lilás,
+branco estourado ou chuvisco, com estourado/roxo ≤ "antes". Se der VISTA_INVALIDA com câmera ok, chamar o t27.

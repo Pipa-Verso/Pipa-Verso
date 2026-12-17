@@ -1,0 +1,223 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Lugares de atividade da cidade (08/10/2026, design/gdd/npcs-reelo-city.md §3.3): gerados uma vez no início do jogo, pela
+    /// geometria da cena e pelo NavMesh (depois que o PovoarCidade carrega o dos bairros).
+    ///  • banco: lado do encosto medido por raios (assento 0,3–0,6 m, encosto &gt; 0,65 m); lugares a cada 0,65 m; a pessoa senta
+    ///    de costas para o encosto;
+    ///  • porta: só porta de térreo, com o lado de fora achado no NavMesh (casa = onde o morador "entra e some");
+    ///  • vitrine / barraca / quiosque: ponto de quem olha/compra, do lado da calçada, de frente para o objeto;
+    ///  • campinho: área de brincar.
+    /// Cada lugar tem capacidade; quem vai reserva e devolve.
+    /// </summary>
+    public class LugaresCidade : MonoBehaviour
+    {
+        public enum Tipo { Banco, Porta, Vitrine, Barraca, Campinho }
+
+        public class Lugar
+        {
+            public Tipo tipo; public Vector3 pos; public Vector3 olhar; public Vector3 chegada; public int cap = 1, ocupado; public string nome;
+            public bool Livre => ocupado < cap;
+        }
+
+        public static LugaresCidade Instancia;
+        public readonly List<Lugar> lugares = new List<Lugar>();
+        public bool Pronto { get; private set; }
+
+        // 04/11/2026: uma vez em CADA carga da ReeloCity (1ª entrada vinda do menu e recarga), sem duplicar — ver CargaCidade
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Criar() => CargaCidade.Sempre("LugaresCidade.Criar", CriarNaCarga);
+        static void CriarNaCarga()
+        {
+            if (SceneManager.GetActiveScene().name != "ReeloCity") return;
+            new GameObject("LugaresCidade").AddComponent<LugaresCidade>();
+        }
+
+        void Awake() { Instancia = this; }
+
+        System.Collections.IEnumerator Start()
+        {
+            yield return null; yield return null;          // o NavMesh dos bairros entra no AfterSceneLoad do PovoarCidade
+            Physics.SyncTransforms();
+            int nb = 0, np = 0, nv = 0, nbr = 0, nc = 0;
+            var vistos = new HashSet<Transform>();
+            float tFatia = Time.realtimeSinceStartup;
+            // 06/11/2026 (agente SS): cidade por partes. Os objetos que o pipeline das cenas de setor já mediu (o visual pode estar numa
+            // cena de setor que nem carregou) vêm do pacote — nome, caixa das malhas e eixos —; raio e NavMesh são na hora, como sempre
+            // (o chão e os colisores ficam no núcleo). A varredura só olha o que ficou fora do pacote (DadosSetoresCidade.Ignorar).
+            var pacote = PipaVerse.Mundo.DadosSetoresCidade.Atual;
+            if (pacote != null && pacote.lugares != null)
+                foreach (var c in pacote.lugares)
+                {
+                    if ((Time.realtimeSinceStartup - tFatia) * 1000f > 25f) { yield return null; tFatia = Time.realtimeSinceStartup; Physics.SyncTransforms(); }
+                    Examinar(c.nome, c.nome.ToLowerInvariant(), c.temCaixa ? c.caixa : (Bounds?)null, c.frente, c.direita, ref nb, ref np, ref nv, ref nbr, ref nc);
+                }
+            // 05/11/2026 (agente FF, ativação travada): a varredura era um passo só (536 ms no editor, barra parada); agora em fatias
+            // de ~25 ms, mesma ordem e mesmo resultado (os objetos que sumirem no meio são pulados)
+            var todos = FindObjectsByType<Transform>(FindObjectsSortMode.None);
+            for (int it = 0; it < todos.Length; it++)
+            {
+                if ((Time.realtimeSinceStartup - tFatia) * 1000f > 25f) { yield return null; tFatia = Time.realtimeSinceStartup; Physics.SyncTransforms(); }
+                var t = todos[it];
+                if (t == null) continue;
+                var n = t.name.ToLowerInvariant();
+                if (!Candidato(n) || PipaVerse.Mundo.DadosSetoresCidade.Ignorar(t)) continue;
+                Examinar(t.name, n, Caixa(t), t.forward, t.right, ref nb, ref np, ref nv, ref nbr, ref nc);
+            }
+            Pronto = true;
+            Debug.Log($"[Lugares] bancos {nb} ({Contar(Tipo.Banco)} lugares), portas {np}, vitrines {nv}, barracas {nbr}, campinho {nc}");
+        }
+
+        /// <summary>O nome (minúsculo) é de algo que o LugaresCidade examina (banco, porta, vitrine, barraca/quiosque, campinho).</summary>
+        public static bool Candidato(string n) =>
+            (n.StartsWith("banco") && !n.Contains("_pe"))
+            || ((n.Contains("_porta") || n.EndsWith("porta")) && !n.Contains("sacada") && !n.Contains("loja_porta"))
+            || n.Contains("vitrine")
+            || (n.StartsWith("barraca_") && !n.Contains("cobertura") && !n.Contains("mesa") && !n.Contains("corpo")) || n == "quiosque_praca_corpo"
+            || (n.Contains("campinho") && !n.Contains("bmx") && !n.Contains("adolescente"));
+
+        /// <summary>Um objeto (da cena ou do pacote do pipeline): a mesma cadeia de testes de sempre, pelo nome minúsculo <paramref name="n"/>.</summary>
+        void Examinar(string nome, string n, Bounds? caixa, Vector3 frente, Vector3 direita, ref int nb, ref int np, ref int nv, ref int nbr, ref int nc)
+        {
+            if (n.StartsWith("banco") && !n.Contains("_pe") && Banco(nome, caixa)) nb++;
+            else if ((n.Contains("_porta") || n.EndsWith("porta")) && !n.Contains("sacada") && !n.Contains("loja_porta") && Porta(nome, caixa, frente, direita)) np++;
+            else if (n.Contains("vitrine") && Ponto(nome, caixa, Tipo.Vitrine, 1.0f)) nv++;
+            else if ((n.StartsWith("barraca_") && !n.Contains("cobertura") && !n.Contains("mesa") && !n.Contains("corpo")) || n == "quiosque_praca_corpo") { if (Ponto(nome, caixa, Tipo.Barraca, 1.3f)) nbr++; }
+            else if (n.Contains("campinho") && !n.Contains("bmx") && !n.Contains("adolescente") && Campinho(nome, caixa)) nc++;
+        }
+
+        int Contar(Tipo t) { int c = 0; foreach (var l in lugares) if (l.tipo == t) c += l.cap; return c; }
+
+        /// <summary>Caixa de todas as malhas ligadas do objeto (null = nenhuma).</summary>
+        public static Bounds? Caixa(Transform t)
+        {
+            var rs = t.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return null;
+            var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        static float Chao(Vector3 p, float acima = 1.5f)
+        {
+            return Physics.Raycast(p + Vector3.up * acima, Vector3.down, out var h, acima + 3f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) ? h.point.y : float.NaN;
+        }
+
+        static bool NoNavMesh(Vector3 p, out Vector3 q, float raio = 0.5f)
+        {
+            if (NavMesh.SamplePosition(p, out var h, raio, NavMesh.AllAreas)) { q = h.position; return true; }
+            q = p; return false;
+        }
+
+        bool Banco(string nome, Bounds? bb)
+        {
+            if (bb == null) return false; var b = bb.Value;
+            if (b.size.y < 0.3f || b.size.y > 1.4f) return false;
+            // eixo comprido = onde se senta lado a lado
+            bool emX = b.size.x >= b.size.z; float comp = emX ? b.size.x : b.size.z; float larg = emX ? b.size.z : b.size.x;
+            if (comp < 0.8f || comp > 6f || larg > 1.4f) return false;
+            var eixo = emX ? Vector3.right : Vector3.forward; var lado = emX ? Vector3.forward : Vector3.right;
+            // chão medido ao lado do banco (o raio no meio pegaria o próprio assento)
+            float chao = Chao(b.center + lado * (larg * 0.5f + 0.4f) + Vector3.up * 0.5f, 1.5f);
+            if (float.IsNaN(chao) || Mathf.Abs(chao - b.min.y) > 0.4f) chao = b.min.y;
+            // perfil transversal: alturas do topo em 5 pontos do lado
+            float[] h = new float[5];
+            for (int i = 0; i < 5; i++)
+            {
+                var q = b.center + lado * ((i - 2) / 4f * larg * 0.9f);
+                h[i] = Physics.Raycast(new Vector3(q.x, b.max.y + 0.2f, q.z), Vector3.down, out var hit, b.size.y + 0.6f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) ? hit.point.y - chao : 0f;
+            }
+            float assento = 0f; int na = 0; for (int i = 0; i < 5; i++) if (h[i] > 0.3f && h[i] < 0.62f) { assento += h[i]; na++; }
+            if (na == 0) return false;
+            assento /= na;
+            bool encostoMenos = h[0] > 0.65f || h[1] > 0.65f, encostoMais = h[3] > 0.65f || h[4] > 0.65f;
+            Vector3 frente;
+            if (encostoMenos && !encostoMais) frente = lado; else if (encostoMais && !encostoMenos) frente = -lado;
+            else
+            {
+                // sem encosto: senta virado para o lado com mais calçada (NavMesh)
+                bool a = NoNavMesh(b.center + lado * (larg * 0.5f + 0.6f), out _), c = NoNavMesh(b.center - lado * (larg * 0.5f + 0.6f), out _);
+                frente = a || !c ? lado : -lado;
+            }
+            int cap = Mathf.Clamp(Mathf.FloorToInt(comp / 0.65f), 1, 4);
+            for (int k = 0; k < cap; k++)
+            {
+                var s = b.center + eixo * ((k + 0.5f) / cap - 0.5f) * comp * 0.85f;
+                var pos = new Vector3(s.x, chao, s.z) + frente * 0.05f;
+                var chegada = pos + frente * (larg * 0.5f + 0.45f);
+                if (!NoNavMesh(chegada, out var cq, 0.8f)) continue;
+                lugares.Add(new Lugar { tipo = Tipo.Banco, pos = pos + Vector3.up * assento, olhar = frente, chegada = cq, nome = nome });
+            }
+            return true;
+        }
+
+        bool Porta(string nome, Bounds? bb, Vector3 frenteT, Vector3 direitaT)
+        {
+            if (bb == null) return false; var b = bb.Value;
+            if (b.size.y < 1.6f || b.size.y > 3.2f) return false;
+            foreach (var dir in new[] { frenteT, -frenteT, direitaT, -direitaT })
+            {
+                var d = dir; d.y = 0f; if (d.sqrMagnitude < 0.1f) continue; d.Normalize();
+                var fora0 = new Vector3(b.center.x, b.min.y, b.center.z) + d * 0.9f;
+                float chao = Chao(fora0 + Vector3.up * 0.6f, 1.2f);
+                if (float.IsNaN(chao) || Mathf.Abs(chao - b.min.y) > 0.6f) continue;           // só porta de térreo, com chão do lado
+                var fora = new Vector3(fora0.x, chao, fora0.z);
+                if (!NoNavMesh(fora, out var q, 0.35f)) continue;
+                if (Physics.CheckCapsule(q + Vector3.up * 0.4f, q + Vector3.up * 1.6f, 0.25f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) continue;
+                lugares.Add(new Lugar { tipo = Tipo.Porta, pos = q, chegada = q, olhar = -d, nome = nome, cap = 3 });
+                return true;
+            }
+            return false;
+        }
+
+        bool Ponto(string nome, Bounds? bb, Tipo tipo, float afastar)
+        {
+            if (bb == null) return false; var b = bb.Value;
+            Vector3[] dirs = { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
+            foreach (var d in dirs)
+            {
+                float ext = Mathf.Abs(Vector3.Dot(b.extents, new Vector3(Mathf.Abs(d.x), 0, Mathf.Abs(d.z))));
+                var fora0 = new Vector3(b.center.x, b.min.y, b.center.z) + d * (ext + afastar);
+                float chao = Chao(fora0 + Vector3.up * 1.0f, 2.5f);
+                if (float.IsNaN(chao) || b.min.y - chao > 1.2f || chao - b.min.y > 0.5f) continue;
+                var fora = new Vector3(fora0.x, chao, fora0.z);
+                if (!NoNavMesh(fora, out var q, 0.4f)) continue;
+                if (Physics.CheckCapsule(q + Vector3.up * 0.4f, q + Vector3.up * 1.6f, 0.25f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) continue;
+                lugares.Add(new Lugar { tipo = tipo, pos = q, chegada = q, olhar = -d, nome = nome, cap = tipo == Tipo.Barraca ? 3 : 2 });
+                return true;
+            }
+            return false;
+        }
+
+        bool Campinho(string nome, Bounds? bb)
+        {
+            if (bb == null) return false; var b = bb.Value;
+            int n = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                var q = b.center + new Vector3(Random.Range(-b.extents.x, b.extents.x) * 0.7f, 0f, Random.Range(-b.extents.z, b.extents.z) * 0.7f);
+                if (!NoNavMesh(q, out var p, 1f)) continue;
+                lugares.Add(new Lugar { tipo = Tipo.Campinho, pos = p, chegada = p, olhar = (b.center - p).normalized, nome = nome, cap = 2 }); n++;
+            }
+            return n > 0;
+        }
+
+        /// <summary>Melhor lugar livre do tipo, perto (até <paramref name="raio"/> m), com sorteio entre os mais perto.</summary>
+        public Lugar Escolher(Tipo tipo, Vector3 de, float raio, System.Random rnd)
+        {
+            Lugar melhor = null; float mel = float.MaxValue; float r2 = raio * raio;
+            foreach (var l in lugares)
+            {
+                if (l.tipo != tipo || !l.Livre) continue;
+                float d = (l.pos - de).sqrMagnitude; if (d > r2 || d < 4f) continue;
+                float nota = d * (0.6f + (float)rnd.NextDouble() * 0.8f);   // perto ganha, mas não sempre o mesmo
+                if (nota < mel) { mel = nota; melhor = l; }
+            }
+            return melhor;
+        }
+    }
+}

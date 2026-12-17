@@ -1,0 +1,8 @@
+t12 rodada2 — ORDEM (a partir de D:/Pipa Verse/Pipa-Verse/tools)
+1) FORA do Play, trava do Unity pega:  bash agentes_12-11/t12_interior_predio/rodada2/aplicar.sh
+   (trava do arquivo agentes_12-11/travas/InterioresPredios.cs; confere que o .cs de Assets é o mesmo das 23:00; cópia em antes/;
+    copia rodada2/InterioresPredios.cs (diff = +1 função VidroOpaco e +1 linha); espera compilar; 0 error CS ou desfaz)
+2) Play NOVO com a cidade carregada (db_entrar_cidade) — o InterioresPredios só registra os prédios ao carregar a cena.
+3) bash agentes_12-11/t12_interior_predio/rodada2/prova.sh   (db_modo_livre + fechar_dialogo, aborta se aberto; ~90 s; cat prova2.txt)
+   Critério: "Predio_Q4_018:desligado(25 peças, 1 vitrines, ...)"; nos 5 prédios fora a 8 m "interior ativo 0/N | vitrine Vidro_vitrine"
+   (Q4_018 também), na porta "N/N | Vidro_vitrine_transp"; fotos fotos/t12p2_*_depois_fora.png com a vitrine opaca e SEM o Digo/diálogo.

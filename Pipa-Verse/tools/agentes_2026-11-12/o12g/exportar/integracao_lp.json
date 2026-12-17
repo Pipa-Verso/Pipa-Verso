@@ -1,0 +1,1777 @@
+{
+ "_LEIA": [
+  "Cada prédio: trocar TODAS as instâncias do .glb original (campo original) pelo LP_<nome>.glb; apagar a instância antiga INTEIRA (filhos, LOD1, interiores, colisores) — nada interno do antigo pode sobrar (Eduardo, 13/11).",
+  "Posição: o prédio novo tem origem no centro da pegada, no chão. No .glb original esse ponto está em centro_no_glb_gltf (coordenadas glTF, +Y para cima). Aplicar a MESMA conversão de eixo que o importador (glTFast) aplica ao glb e somar à transformação da instância antiga; giro e escala = os da instância antiga.",
+  "Frente do prédio novo = -Y do Blender = +Z do glTF.",
+  "Nó <nome>_COL (caixa, sem material): virar BoxCollider e tirar o renderer. LOD1: LP_<nome>_LOD1.glb em LODGroup.",
+  "Materiais LP_* sem textura embutida: criar 1 material por nome a partir de materiais_lp.json + texturas/ e reaproveitar em todos.",
+  "Mansão: Praca_Casa2_LP.glb (com texturas) no lugar das 4 Praca_Casa2.glb, mesma posição (origem igual à do original); Praca_Casa2_LP_LOD1.glb usa os materiais do LOD0 por nome; nó Praca_Casa2_LP_COL vira MeshCollider sem renderer.",
+  "Passar todo .glb por otimiza_glb.cs (regra). Tudo isto só com a trava passada pelo coordenador.",
+  "13/11 12h: 9 prédios encolhidos até a divisa (LEI objetos sólidos) — ver divisa_13_11 em cada um e o12g/encolher.json. Árvores/palmeiras e postes dentro das pegadas: dentro_das_pegadas.json (árvore sai; poste vai para fora, fios religados)."
+ ],
+ "libertad_-_edificio_c": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/libertad_-_edificio_c.glb",
+  "lod0": "LP_libertad_-_edificio_c.glb",
+  "lod1": "LP_libertad_-_edificio_c_LOD1.glb",
+  "colisor": "LP_libertad_-_edificio_c_COL",
+  "tipo": "A",
+  "pegada_m": [
+   24.14,
+   14.44,
+   14.1
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "tri_original": 783505,
+  "tri_lowpoly": 1648
+ },
+ "Predio_Q21_047": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q21_047.glb",
+  "lod0": "LP_Predio_Q21_047.glb",
+  "lod1": "LP_Predio_Q21_047_LOD1.glb",
+  "colisor": "LP_Predio_Q21_047_COL",
+  "tipo": "B",
+  "pegada_m": [
+   14.16,
+   15.86,
+   16.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 12284,
+  "tri_lowpoly": 1928
+ },
+ "52_residential": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/52_residential_complex_modern_apartment_bui.glb",
+  "lod0": "LP_52_residential.glb",
+  "lod1": "LP_52_residential_LOD1.glb",
+  "colisor": "LP_52_residential_COL",
+  "tipo": "E",
+  "pegada_m": [
+   12.76,
+   15.71,
+   28.7
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   0.0,
+   -0.0
+  ],
+  "tri_original": 328619,
+  "tri_lowpoly": 2854
+ },
+ "190_building": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/190_building.glb",
+  "lod0": "LP_190_building.glb",
+  "lod1": "LP_190_building_LOD1.glb",
+  "colisor": "LP_190_building_COL",
+  "tipo": "A",
+  "pegada_m": [
+   15.72,
+   19.49,
+   12.348
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   0.0,
+   -0.0
+  ],
+  "tri_original": 39276,
+  "tri_lowpoly": 1652,
+  "divisa_13_11": {
+   "acao": "na cena (já trocada): mover a raiz LP_190_building para centro_mundo_unity (y = o atual) e reimportar os .glb (mesmo nome)",
+   "centro_mundo_unity": [
+    490.121,
+    0.151,
+    254.36
+   ],
+   "centro_atual": [
+    490.787,
+    0.151,
+    254.36
+   ],
+   "rotY": 0,
+   "caixa_mundo_xz": [
+    482.26,
+    497.98,
+    244.61,
+    264.11
+   ]
+  }
+ },
+ "248_classic_argentine_corner_building_3d_iso": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/248_classic_argentine_corner_building_3d_iso.glb",
+  "lod0": "LP_248_classic_argentine_corner_building_3d_iso.glb",
+  "lod1": "LP_248_classic_argentine_corner_building_3d_iso_LOD1.glb",
+  "colisor": "LP_248_classic_argentine_corner_building_3d_iso_COL",
+  "tipo": "A",
+  "pegada_m": [
+   16.577,
+   13.141,
+   8.12
+  ],
+  "centro_no_glb_gltf": [
+   -0.0,
+   -0.0,
+   -0.0
+  ],
+  "tri_original": 120000,
+  "tri_lowpoly": 814
+ },
+ "3_old_residential_building_4k": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/3_old_residential_building_4k.glb",
+  "lod0": "LP_3_old_residential_building_4k.glb",
+  "lod1": "LP_3_old_residential_building_4k_LOD1.glb",
+  "colisor": "LP_3_old_residential_building_4k_COL",
+  "tipo": "A",
+  "pegada_m": [
+   19.501,
+   11.493,
+   14.374
+  ],
+  "centro_no_glb_gltf": [
+   -0.0,
+   0.001,
+   0.0
+  ],
+  "tri_original": 276674,
+  "tri_lowpoly": 1238
+ },
+ "55_textured_3_story_plaster_building": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/55_textured_3_story_plaster_building.glb",
+  "lod0": "LP_55_textured_3_story_plaster_building.glb",
+  "lod1": "LP_55_textured_3_story_plaster_building_LOD1.glb",
+  "colisor": "LP_55_textured_3_story_plaster_building_COL",
+  "tipo": "A",
+  "pegada_m": [
+   20.115,
+   12.041,
+   8.969
+  ],
+  "centro_no_glb_gltf": [
+   0.018,
+   0.271,
+   0.0
+  ],
+  "tri_original": 22645,
+  "tri_lowpoly": 788
+ },
+ "B154_predio_2": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/B154_predio_2.glb",
+  "lod0": "LP_B154_predio_2.glb",
+  "lod1": "LP_B154_predio_2_LOD1.glb",
+  "colisor": "LP_B154_predio_2_COL",
+  "tipo": "A",
+  "pegada_m": [
+   13.442,
+   7.176,
+   8.113
+  ],
+  "centro_no_glb_gltf": [
+   -0.581,
+   0.515,
+   -2.165
+  ],
+  "tri_original": 2051,
+  "tri_lowpoly": 496
+ },
+ "B75_one_facade_building": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/B75_one_facade_building.glb",
+  "lod0": "LP_B75_one_facade_building.glb",
+  "lod1": "LP_B75_one_facade_building_LOD1.glb",
+  "colisor": "LP_B75_one_facade_building_COL",
+  "tipo": "A",
+  "pegada_m": [
+   9.0,
+   5.407,
+   12.96
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.0,
+   -0.675
+  ],
+  "tri_original": 175906,
+  "tri_lowpoly": 626
+ },
+ "Predio1": {
+  "original": "Assets/PipaVerse/Cenario/CasasNovas/Predio1.glb",
+  "lod0": "LP_Predio1.glb",
+  "lod1": "LP_Predio1_LOD1.glb",
+  "colisor": "LP_Predio1_COL",
+  "tipo": "A",
+  "pegada_m": [
+   24.14,
+   14.44,
+   14.1
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.0,
+   -0.0
+  ],
+  "tri_original": 383186,
+  "tri_lowpoly": 1638
+ },
+ "Predio_Q21_046": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q21_046.glb",
+  "lod0": "LP_Predio_Q21_046.glb",
+  "lod1": "LP_Predio_Q21_046_LOD1.glb",
+  "colisor": "LP_Predio_Q21_046_COL",
+  "tipo": "A",
+  "pegada_m": [
+   14.28,
+   19.29,
+   13.41
+  ],
+  "centro_no_glb_gltf": [
+   0.15,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 9828,
+  "tri_lowpoly": 1432
+ },
+ "Predio_Q25_052": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q25_052.glb",
+  "lod0": "LP_Predio_Q25_052.glb",
+  "lod1": "LP_Predio_Q25_052_LOD1.glb",
+  "colisor": "LP_Predio_Q25_052_COL",
+  "tipo": "A",
+  "pegada_m": [
+   12.51,
+   18.15,
+   13.41
+  ],
+  "centro_no_glb_gltf": [
+   -0.15,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 8610,
+  "tri_lowpoly": 1258
+ },
+ "Predio_Q25_100": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q25_100.glb",
+  "lod0": "LP_Predio_Q25_100.glb",
+  "lod1": "LP_Predio_Q25_100_LOD1.glb",
+  "colisor": "LP_Predio_Q25_100_COL",
+  "tipo": "A",
+  "pegada_m": [
+   14.62,
+   19.64,
+   13.41
+  ],
+  "centro_no_glb_gltf": [
+   0.15,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 10944,
+  "tri_lowpoly": 1502
+ },
+ "Predio_Q4_041": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q4_041.glb",
+  "lod0": "LP_Predio_Q4_041.glb",
+  "lod1": "LP_Predio_Q4_041_LOD1.glb",
+  "colisor": "LP_Predio_Q4_041_COL",
+  "tipo": "A",
+  "pegada_m": [
+   26.15,
+   16.42,
+   13.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 15748,
+  "tri_lowpoly": 1942
+ },
+ "T31_B263": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/T31/T31_B263.glb",
+  "lod0": "LP_T31_B263.glb",
+  "lod1": "LP_T31_B263_LOD1.glb",
+  "colisor": "LP_T31_B263_COL",
+  "tipo": "A",
+  "pegada_m": [
+   11.97,
+   12.76,
+   13.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   -0.13
+  ],
+  "tri_original": 7264,
+  "tri_lowpoly": 1132,
+  "divisa_13_11": {
+   "acao": "na cena (já trocada): mover a raiz LP_T31_B263 para centro_mundo_unity (y = o atual) e reimportar os .glb (mesmo nome)",
+   "centro_mundo_unity": [
+    504.066,
+    0.15,
+    258.77
+   ],
+   "centro_atual": [
+    503.4,
+    0.15,
+    258.77
+   ],
+   "rotY": 0,
+   "caixa_mundo_xz": [
+    498.08,
+    510.05,
+    252.39,
+    265.15
+   ]
+  }
+ },
+ "T31_B356": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/T31/T31_B356.glb",
+  "lod0": "LP_T31_B356.glb",
+  "lod1": "LP_T31_B356_LOD1.glb",
+  "colisor": "LP_T31_B356_COL",
+  "tipo": "A",
+  "pegada_m": [
+   19.56,
+   19.3,
+   10.4
+  ],
+  "centro_no_glb_gltf": [
+   -0.13,
+   0.0,
+   -0.05
+  ],
+  "tri_original": 8674,
+  "tri_lowpoly": 1238
+ },
+ "Predio_Q12_028": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q12_028.glb",
+  "lod0": "LP_Predio_Q12_028.glb",
+  "lod1": "LP_Predio_Q12_028_LOD1.glb",
+  "colisor": "LP_Predio_Q12_028_COL",
+  "tipo": "B",
+  "pegada_m": [
+   25.14,
+   15.55,
+   16.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 21296,
+  "tri_lowpoly": 2630
+ },
+ "Predio_Q13_076": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q13_076.glb",
+  "lod0": "LP_Predio_Q13_076.glb",
+  "lod1": "LP_Predio_Q13_076_LOD1.glb",
+  "colisor": "LP_Predio_Q13_076_COL",
+  "tipo": "B",
+  "pegada_m": [
+   23.66,
+   15.42,
+   16.41
+  ],
+  "centro_no_glb_gltf": [
+   0.15,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 16716,
+  "tri_lowpoly": 2680
+ },
+ "Predio_Q21_023": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q21_023.glb",
+  "lod0": "LP_Predio_Q21_023.glb",
+  "lod1": "LP_Predio_Q21_023_LOD1.glb",
+  "colisor": "LP_Predio_Q21_023_COL",
+  "tipo": "B",
+  "pegada_m": [
+   14.35,
+   17.82,
+   16.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 12458,
+  "tri_lowpoly": 2136
+ },
+ "Predio_Q22_073": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q22_073.glb",
+  "lod0": "LP_Predio_Q22_073.glb",
+  "lod1": "LP_Predio_Q22_073_LOD1.glb",
+  "colisor": "LP_Predio_Q22_073_COL",
+  "tipo": "B",
+  "pegada_m": [
+   17.05,
+   16.13,
+   16.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 14150,
+  "tri_lowpoly": 2086,
+  "divisa_13_11": {
+   "acao": "na cena (já trocada): mover a raiz LP_Predio_Q22_073 para centro_mundo_unity (y = o atual) e reimportar os .glb (mesmo nome)",
+   "centro_mundo_unity": [
+    392.073,
+    0.15,
+    466.965
+   ],
+   "centro_atual": [
+    392.57,
+    0.15,
+    466.54
+   ],
+   "rotY": 0,
+   "caixa_mundo_xz": [
+    383.55,
+    400.6,
+    458.9,
+    475.03
+   ]
+  }
+ },
+ "Predio_Q23_120": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q23_120.glb",
+  "lod0": "LP_Predio_Q23_120.glb",
+  "lod1": "LP_Predio_Q23_120_LOD1.glb",
+  "colisor": "LP_Predio_Q23_120_COL",
+  "tipo": "B",
+  "pegada_m": [
+   11.72,
+   19.97,
+   16.41
+  ],
+  "centro_no_glb_gltf": [
+   0.15,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 11894,
+  "tri_lowpoly": 1868
+ },
+ "Predio_Q26_083": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q26_083.glb",
+  "lod0": "LP_Predio_Q26_083.glb",
+  "lod1": "LP_Predio_Q26_083_LOD1.glb",
+  "colisor": "LP_Predio_Q26_083_COL",
+  "tipo": "B",
+  "pegada_m": [
+   24.07,
+   10.78,
+   16.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 15534,
+  "tri_lowpoly": 2086
+ },
+ "Predio_Q3_030": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q3_030.glb",
+  "lod0": "LP_Predio_Q3_030.glb",
+  "lod1": "LP_Predio_Q3_030_LOD1.glb",
+  "colisor": "LP_Predio_Q3_030_COL",
+  "tipo": "B",
+  "pegada_m": [
+   13.32,
+   21.22,
+   16.41
+  ],
+  "centro_no_glb_gltf": [
+   -0.15,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 11034,
+  "tri_lowpoly": 2116
+ },
+ "Predio_Q4_040": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q4_040.glb",
+  "lod0": "LP_Predio_Q4_040.glb",
+  "lod1": "LP_Predio_Q4_040_LOD1.glb",
+  "colisor": "LP_Predio_Q4_040_COL",
+  "tipo": "B",
+  "pegada_m": [
+   13.17,
+   19.79,
+   16.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 9960,
+  "tri_lowpoly": 1908
+ },
+ "T31_53": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/T31/T31_53.glb",
+  "lod0": "LP_T31_53.glb",
+  "lod1": "LP_T31_53_LOD1.glb",
+  "colisor": "LP_T31_53_COL",
+  "tipo": "B",
+  "pegada_m": [
+   13.56,
+   12.66,
+   16.41
+  ],
+  "centro_no_glb_gltf": [
+   -0.13,
+   -0.01,
+   -0.13
+  ],
+  "tri_original": 10446,
+  "tri_lowpoly": 1502
+ },
+ "T31_B156": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/T31/T31_B156.glb",
+  "lod0": "LP_T31_B156.glb",
+  "lod1": "LP_T31_B156_LOD1.glb",
+  "colisor": "LP_T31_B156_COL",
+  "tipo": "B",
+  "pegada_m": [
+   15.06,
+   14.76,
+   16.41
+  ],
+  "centro_no_glb_gltf": [
+   -0.13,
+   -0.01,
+   -0.13
+  ],
+  "tri_original": 11348,
+  "tri_lowpoly": 1700
+ },
+ "T31_B261": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/T31/T31_B261.glb",
+  "lod0": "LP_T31_B261.glb",
+  "lod1": "LP_T31_B261_LOD1.glb",
+  "colisor": "LP_T31_B261_COL",
+  "tipo": "B",
+  "pegada_m": [
+   15.02,
+   16.66,
+   16.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   -0.13
+  ],
+  "tri_original": 13666,
+  "tri_lowpoly": 1918
+ },
+ "Predio_Q10_103": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q10_103.glb",
+  "lod0": "LP_Predio_Q10_103.glb",
+  "lod1": "LP_Predio_Q10_103_LOD1.glb",
+  "colisor": "LP_Predio_Q10_103_COL",
+  "tipo": "C",
+  "pegada_m": [
+   10.53,
+   21.35,
+   19.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 11968,
+  "tri_lowpoly": 1622,
+  "divisa_13_11": {
+   "acao": "na cena (já trocada): mover a raiz LP_Predio_Q10_103 para centro_mundo_unity (y = o atual) e reimportar os .glb (mesmo nome)",
+   "centro_mundo_unity": [
+    415.94,
+    0.15,
+    346.174
+   ],
+   "centro_atual": [
+    415.94,
+    0.15,
+    347.15
+   ],
+   "rotY": 180,
+   "caixa_mundo_xz": [
+    410.68,
+    421.21,
+    335.5,
+    356.85
+   ]
+  }
+ },
+ "Predio_Q11_098": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q11_098.glb",
+  "lod0": "LP_Predio_Q11_098.glb",
+  "lod1": "LP_Predio_Q11_098_LOD1.glb",
+  "colisor": "LP_Predio_Q11_098_COL",
+  "tipo": "C",
+  "pegada_m": [
+   11.04,
+   26.71,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 17526,
+  "tri_lowpoly": 2554
+ },
+ "Predio_Q12_081": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q12_081.glb",
+  "lod0": "LP_Predio_Q12_081.glb",
+  "lod1": "LP_Predio_Q12_081_LOD1.glb",
+  "colisor": "LP_Predio_Q12_081_COL",
+  "tipo": "C",
+  "pegada_m": [
+   12.79,
+   20.93,
+   19.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 13762,
+  "tri_lowpoly": 1844
+ },
+ "Predio_Q14_118": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q14_118.glb",
+  "lod0": "LP_Predio_Q14_118.glb",
+  "lod1": "LP_Predio_Q14_118_LOD1.glb",
+  "colisor": "LP_Predio_Q14_118_COL",
+  "tipo": "C",
+  "pegada_m": [
+   18.16,
+   10.72,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   -0.15,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 22560,
+  "tri_lowpoly": 1806
+ },
+ "Predio_Q15_102": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q15_102.glb",
+  "lod0": "LP_Predio_Q15_102.glb",
+  "lod1": "LP_Predio_Q15_102_LOD1.glb",
+  "colisor": "LP_Predio_Q15_102_COL",
+  "tipo": "C",
+  "pegada_m": [
+   20.88,
+   10.16,
+   19.41
+  ],
+  "centro_no_glb_gltf": [
+   -0.15,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 20696,
+  "tri_lowpoly": 1630
+ },
+ "Predio_Q17_077": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q17_077.glb",
+  "lod0": "LP_Predio_Q17_077.glb",
+  "lod1": "LP_Predio_Q17_077_LOD1.glb",
+  "colisor": "LP_Predio_Q17_077_COL",
+  "tipo": "C",
+  "pegada_m": [
+   15.3,
+   15.11,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   0.15,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 13674,
+  "tri_lowpoly": 1802
+ },
+ "Predio_Q18_092": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q18_092.glb",
+  "lod0": "LP_Predio_Q18_092.glb",
+  "lod1": "LP_Predio_Q18_092_LOD1.glb",
+  "colisor": "LP_Predio_Q18_092_COL",
+  "tipo": "C",
+  "pegada_m": [
+   13.05,
+   15.79,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 13344,
+  "tri_lowpoly": 1752
+ },
+ "Predio_Q20_029": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q20_029.glb",
+  "lod0": "LP_Predio_Q20_029.glb",
+  "lod1": "LP_Predio_Q20_029_LOD1.glb",
+  "colisor": "LP_Predio_Q20_029_COL",
+  "tipo": "C",
+  "pegada_m": [
+   12.97,
+   18.36,
+   19.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 13060,
+  "tri_lowpoly": 1622
+ },
+ "Predio_Q20_113": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q20_113.glb",
+  "lod0": "LP_Predio_Q20_113.glb",
+  "lod1": "LP_Predio_Q20_113_LOD1.glb",
+  "colisor": "LP_Predio_Q20_113_COL",
+  "tipo": "C",
+  "pegada_m": [
+   16.54,
+   11.82,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   0.15,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 17966,
+  "tri_lowpoly": 1776
+ },
+ "Predio_Q21_065": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q21_065.glb",
+  "lod0": "LP_Predio_Q21_065.glb",
+  "lod1": "LP_Predio_Q21_065_LOD1.glb",
+  "colisor": "LP_Predio_Q21_065_COL",
+  "tipo": "C",
+  "pegada_m": [
+   17.74,
+   17.71,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 20846,
+  "tri_lowpoly": 2328
+ },
+ "Predio_Q3_032": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q3_032.glb",
+  "lod0": "LP_Predio_Q3_032.glb",
+  "lod1": "LP_Predio_Q3_032_LOD1.glb",
+  "colisor": "LP_Predio_Q3_032_COL",
+  "tipo": "C",
+  "pegada_m": [
+   17.52,
+   17.15,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 18050,
+  "tri_lowpoly": 2386,
+  "divisa_13_11": {
+   "acao": "na cena (já trocada): mover a raiz LP_Predio_Q3_032 para centro_mundo_unity (y = o atual) e reimportar os .glb (mesmo nome)",
+   "centro_mundo_unity": [
+    268.691,
+    0.151,
+    228.97
+   ],
+   "centro_atual": [
+    267.62,
+    0.151,
+    228.97
+   ],
+   "rotY": 180,
+   "caixa_mundo_xz": [
+    259.93,
+    277.45,
+    220.39,
+    237.54
+   ]
+  }
+ },
+ "Predio_Q3_034": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q3_034.glb",
+  "lod0": "LP_Predio_Q3_034.glb",
+  "lod1": "LP_Predio_Q3_034_LOD1.glb",
+  "colisor": "LP_Predio_Q3_034_COL",
+  "tipo": "C",
+  "pegada_m": [
+   26.52,
+   18.49,
+   19.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 28166,
+  "tri_lowpoly": 2526
+ },
+ "Predio_Q3_108": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q3_108.glb",
+  "lod0": "LP_Predio_Q3_108.glb",
+  "lod1": "LP_Predio_Q3_108_LOD1.glb",
+  "colisor": "LP_Predio_Q3_108_COL",
+  "tipo": "C",
+  "pegada_m": [
+   17.01,
+   19.28,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 21860,
+  "tri_lowpoly": 2366
+ },
+ "Predio_Q4_036": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q4_036.glb",
+  "lod0": "LP_Predio_Q4_036.glb",
+  "lod1": "LP_Predio_Q4_036_LOD1.glb",
+  "colisor": "LP_Predio_Q4_036_COL",
+  "tipo": "C",
+  "pegada_m": [
+   14.2,
+   18.5,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 14472,
+  "tri_lowpoly": 2006
+ },
+ "Predio_Q4_038": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q4_038.glb",
+  "lod0": "LP_Predio_Q4_038.glb",
+  "lod1": "LP_Predio_Q4_038_LOD1.glb",
+  "colisor": "LP_Predio_Q4_038_COL",
+  "tipo": "C",
+  "pegada_m": [
+   16.71,
+   15.77,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 19722,
+  "tri_lowpoly": 2040
+ },
+ "Predio_Q6_110": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q6_110.glb",
+  "lod0": "LP_Predio_Q6_110.glb",
+  "lod1": "LP_Predio_Q6_110_LOD1.glb",
+  "colisor": "LP_Predio_Q6_110_COL",
+  "tipo": "C",
+  "pegada_m": [
+   13.76,
+   11.35,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 16558,
+  "tri_lowpoly": 1526
+ },
+ "Predio_Q7_025": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q7_025.glb",
+  "lod0": "LP_Predio_Q7_025.glb",
+  "lod1": "LP_Predio_Q7_025_LOD1.glb",
+  "colisor": "LP_Predio_Q7_025_COL",
+  "tipo": "C",
+  "pegada_m": [
+   17.62,
+   13.32,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   0.15,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 15440,
+  "tri_lowpoly": 1990
+ },
+ "Predio_Q7_086": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q7_086.glb",
+  "lod0": "LP_Predio_Q7_086.glb",
+  "lod1": "LP_Predio_Q7_086_LOD1.glb",
+  "colisor": "LP_Predio_Q7_086_COL",
+  "tipo": "C",
+  "pegada_m": [
+   21.23,
+   14.12,
+   19.41
+  ],
+  "centro_no_glb_gltf": [
+   -0.15,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 16962,
+  "tri_lowpoly": 1840
+ },
+ "Predio_Q7_096": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q7_096.glb",
+  "lod0": "LP_Predio_Q7_096.glb",
+  "lod1": "LP_Predio_Q7_096_LOD1.glb",
+  "colisor": "LP_Predio_Q7_096_COL",
+  "tipo": "C",
+  "pegada_m": [
+   21.76,
+   17.87,
+   19.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 18446,
+  "tri_lowpoly": 2096
+ },
+ "T31_257": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/T31/T31_257.glb",
+  "lod0": "LP_T31_257.glb",
+  "lod1": "LP_T31_257_LOD1.glb",
+  "colisor": "LP_T31_257_COL",
+  "tipo": "C",
+  "pegada_m": [
+   12.42,
+   15.66,
+   22.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   -0.13
+  ],
+  "tri_original": 13636,
+  "tri_lowpoly": 1504
+ },
+ "167_a_bim_solution_residential_building_mode": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/167_a_bim_solution_residential_building_mode.glb",
+  "lod0": "LP_167_a_bim_solution_residential_building_mode.glb",
+  "lod1": "LP_167_a_bim_solution_residential_building_mode_LOD1.glb",
+  "colisor": "LP_167_a_bim_solution_residential_building_mode_COL",
+  "tipo": "D",
+  "pegada_m": [
+   25.115,
+   19.513,
+   23.694
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   0.0,
+   -0.0
+  ],
+  "tri_original": 145502,
+  "tri_lowpoly": 2872
+ },
+ "B58_apartamento_residencial": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/B58_apartamento_residencial.glb",
+  "lod0": "LP_B58_apartamento_residencial.glb",
+  "lod1": "LP_B58_apartamento_residencial_LOD1.glb",
+  "colisor": "LP_B58_apartamento_residencial_COL",
+  "tipo": "D",
+  "pegada_m": [
+   12.07,
+   21.03,
+   23.937
+  ],
+  "centro_no_glb_gltf": [
+   0.052,
+   -0.0,
+   -1.213
+  ],
+  "tri_original": 130719,
+  "tri_lowpoly": 2326
+ },
+ "Predio_Q18_026": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q18_026.glb",
+  "lod0": "LP_Predio_Q18_026.glb",
+  "lod1": "LP_Predio_Q18_026_LOD1.glb",
+  "colisor": "LP_Predio_Q18_026_COL",
+  "tipo": "D",
+  "pegada_m": [
+   16.68,
+   18.87,
+   25.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 18542,
+  "tri_lowpoly": 2894
+ },
+ "Predio_Q21_048": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q21_048.glb",
+  "lod0": "LP_Predio_Q21_048.glb",
+  "lod1": "LP_Predio_Q21_048_LOD1.glb",
+  "colisor": "LP_Predio_Q21_048_COL",
+  "tipo": "D",
+  "pegada_m": [
+   14.09,
+   16.25,
+   25.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 15990,
+  "tri_lowpoly": 2216
+ },
+ "Predio_Q21_055": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q21_055.glb",
+  "lod0": "LP_Predio_Q21_055.glb",
+  "lod1": "LP_Predio_Q21_055_LOD1.glb",
+  "colisor": "LP_Predio_Q21_055_COL",
+  "tipo": "D",
+  "pegada_m": [
+   17.17,
+   14.33,
+   25.41
+  ],
+  "centro_no_glb_gltf": [
+   0.15,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 16850,
+  "tri_lowpoly": 2450
+ },
+ "Predio_Q22_093": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q22_093.glb",
+  "lod0": "LP_Predio_Q22_093.glb",
+  "lod1": "LP_Predio_Q22_093_LOD1.glb",
+  "colisor": "LP_Predio_Q22_093_COL",
+  "tipo": "D",
+  "pegada_m": [
+   16.75,
+   15.36,
+   25.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 17258,
+  "tri_lowpoly": 2470
+ },
+ "Predio_Q25_101": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q25_101.glb",
+  "lod0": "LP_Predio_Q25_101.glb",
+  "lod1": "LP_Predio_Q25_101_LOD1.glb",
+  "colisor": "LP_Predio_Q25_101_COL",
+  "tipo": "D",
+  "pegada_m": [
+   17.26,
+   12.22,
+   25.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 15940,
+  "tri_lowpoly": 2056
+ },
+ "Predio_Q3_106": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q3_106.glb",
+  "lod0": "LP_Predio_Q3_106.glb",
+  "lod1": "LP_Predio_Q3_106_LOD1.glb",
+  "colisor": "LP_Predio_Q3_106_COL",
+  "tipo": "D",
+  "pegada_m": [
+   22.42,
+   21.08,
+   25.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 30132,
+  "tri_lowpoly": 3666
+ },
+ "Predio_Q6_111": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q6_111.glb",
+  "lod0": "LP_Predio_Q6_111.glb",
+  "lod1": "LP_Predio_Q6_111_LOD1.glb",
+  "colisor": "LP_Predio_Q6_111_COL",
+  "tipo": "D",
+  "pegada_m": [
+   15.53,
+   10.03,
+   25.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 13592,
+  "tri_lowpoly": 1438
+ },
+ "Predio_Q9_014": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q9_014.glb",
+  "lod0": "LP_Predio_Q9_014.glb",
+  "lod1": "LP_Predio_Q9_014_LOD1.glb",
+  "colisor": "LP_Predio_Q9_014_COL",
+  "tipo": "D",
+  "pegada_m": [
+   22.69,
+   10.09,
+   25.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 21408,
+  "tri_lowpoly": 2180
+ },
+ "T31_131": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/T31/T31_131.glb",
+  "lod0": "LP_T31_131.glb",
+  "lod1": "LP_T31_131_LOD1.glb",
+  "colisor": "LP_T31_131_COL",
+  "tipo": "D",
+  "pegada_m": [
+   9.46,
+   12.56,
+   25.41
+  ],
+  "centro_no_glb_gltf": [
+   0.13,
+   -0.01,
+   -0.13
+  ],
+  "tri_original": 10960,
+  "tri_lowpoly": 1598
+ },
+ "T31_B143": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/T31/T31_B143.glb",
+  "lod0": "LP_T31_B143.glb",
+  "lod1": "LP_T31_B143_LOD1.glb",
+  "colisor": "LP_T31_B143_COL",
+  "tipo": "D",
+  "pegada_m": [
+   19.92,
+   16.96,
+   25.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   -0.13
+  ],
+  "tri_original": 29128,
+  "tri_lowpoly": 2724
+ },
+ "T31_B49": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/T31/T31_B49.glb",
+  "lod0": "LP_T31_B49.glb",
+  "lod1": "LP_T31_B49_LOD1.glb",
+  "colisor": "LP_T31_B49_COL",
+  "tipo": "D",
+  "pegada_m": [
+   13.82,
+   13.56,
+   25.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   -0.13
+  ],
+  "tri_original": 14030,
+  "tri_lowpoly": 1832
+ },
+ "95_residential_complex_modern_apartment_bui": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/95_residential_complex_modern_apartment_bui.glb",
+  "lod0": "LP_95_residential_complex_modern_apartment_bui.glb",
+  "lod1": "LP_95_residential_complex_modern_apartment_bui_LOD1.glb",
+  "colisor": "LP_95_residential_complex_modern_apartment_bui_COL",
+  "tipo": "E",
+  "pegada_m": [
+   18.5,
+   14.6,
+   27.936
+  ],
+  "centro_no_glb_gltf": [
+   0.265,
+   0.001,
+   -0.427
+  ],
+  "tri_original": 85815,
+  "tri_lowpoly": 3770,
+  "divisa_13_11": {
+   "acao": "na cena (já trocada): mover a raiz LP_95_residential_complex_modern_apartment_bui para centro_mundo_unity (y = o atual) e reimportar os .glb (mesmo nome)",
+   "centro_mundo_unity": [
+    250.581,
+    0.151,
+    232.03
+   ],
+   "centro_atual": [
+    251.652,
+    0.151,
+    232.03
+   ],
+   "rotY": 180,
+   "caixa_mundo_xz": [
+    241.33,
+    259.83,
+    224.73,
+    239.33
+   ]
+  }
+ },
+ "99_tower_residential_modern_apartment_build": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/99_tower_residential_modern_apartment_build.glb",
+  "lod0": "LP_99_tower_residential_modern_apartment_build.glb",
+  "lod1": "LP_99_tower_residential_modern_apartment_build_LOD1.glb",
+  "colisor": "LP_99_tower_residential_modern_apartment_build_COL",
+  "tipo": "E",
+  "pegada_m": [
+   16.0,
+   24.1,
+   27.939
+  ],
+  "centro_no_glb_gltf": [
+   -1.925,
+   -0.0,
+   -0.372
+  ],
+  "tri_original": 148308,
+  "tri_lowpoly": 4636
+ },
+ "Predio_Q11_021": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q11_021.glb",
+  "lod0": "LP_Predio_Q11_021.glb",
+  "lod1": "LP_Predio_Q11_021_LOD1.glb",
+  "colisor": "LP_Predio_Q11_021_COL",
+  "tipo": "E",
+  "pegada_m": [
+   13.11,
+   18.17,
+   28.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 19564,
+  "tri_lowpoly": 3380
+ },
+ "Predio_Q14_116": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q14_116.glb",
+  "lod0": "LP_Predio_Q14_116.glb",
+  "lod1": "LP_Predio_Q14_116_LOD1.glb",
+  "colisor": "LP_Predio_Q14_116_COL",
+  "tipo": "E",
+  "pegada_m": [
+   16.06,
+   10.4,
+   31.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 18942,
+  "tri_lowpoly": 3286
+ },
+ "Predio_Q21_050": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q21_050.glb",
+  "lod0": "LP_Predio_Q21_050.glb",
+  "lod1": "LP_Predio_Q21_050_LOD1.glb",
+  "colisor": "LP_Predio_Q21_050_COL",
+  "tipo": "E",
+  "pegada_m": [
+   21.75,
+   18.03,
+   31.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 29092,
+  "tri_lowpoly": 4748
+ },
+ "Predio_Q22_067": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q22_067.glb",
+  "lod0": "LP_Predio_Q22_067.glb",
+  "lod1": "LP_Predio_Q22_067_LOD1.glb",
+  "colisor": "LP_Predio_Q22_067_COL",
+  "tipo": "E",
+  "pegada_m": [
+   15.79,
+   12.67,
+   28.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.32
+  ],
+  "tri_original": 16338,
+  "tri_lowpoly": 2882
+ },
+ "T31_B262": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/T31/T31_B262.glb",
+  "lod0": "LP_T31_B262.glb",
+  "lod1": "LP_T31_B262_LOD1.glb",
+  "colisor": "LP_T31_B262_COL",
+  "tipo": "E",
+  "pegada_m": [
+   21.47,
+   21.06,
+   31.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   -0.13
+  ],
+  "tri_original": 29494,
+  "tri_lowpoly": 5266
+ },
+ "residencial_a_beira-mar": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/residencial_a_beira-mar.glb",
+  "lod0": "LP_residencial_a_beira-mar.glb",
+  "lod1": "LP_residencial_a_beira-mar_LOD1.glb",
+  "colisor": "LP_residencial_a_beira-mar_COL",
+  "tipo": "E",
+  "pegada_m": [
+   15.58,
+   20.86,
+   27.72
+  ],
+  "centro_no_glb_gltf": [
+   0.858,
+   0.0,
+   0.396
+  ],
+  "tri_original": 51928,
+  "tri_lowpoly": 3660
+ },
+ "15_nine_story_building_of_the_post_soviet": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/15_nine_story_building_of_the_post_soviet.glb",
+  "lod0": "LP_15_nine_story_building_of_the_post_soviet.glb",
+  "lod1": "LP_15_nine_story_building_of_the_post_soviet_LOD1.glb",
+  "colisor": "LP_15_nine_story_building_of_the_post_soviet_COL",
+  "tipo": "F",
+  "pegada_m": [
+   14.946,
+   22.822,
+   34.302
+  ],
+  "centro_no_glb_gltf": [
+   -0.0,
+   0.0,
+   -0.0
+  ],
+  "tri_original": 216738,
+  "tri_lowpoly": 1442
+ },
+ "72_high_rise_office_building": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/72_high_rise_office_building.glb",
+  "lod0": "LP_72_high_rise_office_building.glb",
+  "lod1": "LP_72_high_rise_office_building_LOD1.glb",
+  "colisor": "LP_72_high_rise_office_building_COL",
+  "tipo": "F",
+  "pegada_m": [
+   37.089,
+   18.36,
+   33.188
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "tri_original": 16963,
+  "tri_lowpoly": 2152
+ },
+ "Predio_Q26_082": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/Reais/Predio_Q26_082.glb",
+  "lod0": "LP_Predio_Q26_082.glb",
+  "lod1": "LP_Predio_Q26_082_LOD1.glb",
+  "colisor": "LP_Predio_Q26_082_COL",
+  "tipo": "F",
+  "pegada_m": [
+   13.74,
+   15.72,
+   34.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   0.37
+  ],
+  "tri_original": 27192,
+  "tri_lowpoly": 1328
+ },
+ "111_residential_complex_modern_apartment_bui": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/111_residential_complex_modern_apartment_bui.glb",
+  "lod0": "LP_111_residential_complex_modern_apartment_bui.glb",
+  "lod1": "LP_111_residential_complex_modern_apartment_bui_LOD1.glb",
+  "colisor": "LP_111_residential_complex_modern_apartment_bui_COL",
+  "tipo": "G",
+  "pegada_m": [
+   23.46,
+   17.88,
+   56.985
+  ],
+  "centro_no_glb_gltf": [
+   -0.395,
+   0.0,
+   -1.963
+  ],
+  "tri_original": 71618,
+  "tri_lowpoly": 6670
+ },
+ "117_kelowna_3d_residential_tower_demo_okn3d": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/117_kelowna_3d_residential_tower_demo_okn3d.glb",
+  "lod0": "LP_117_kelowna_3d_residential_tower_demo_okn3d.glb",
+  "lod1": "LP_117_kelowna_3d_residential_tower_demo_okn3d_LOD1.glb",
+  "colisor": "LP_117_kelowna_3d_residential_tower_demo_okn3d_COL",
+  "tipo": "G",
+  "pegada_m": [
+   25.77,
+   14.5,
+   44.887
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.0,
+   0.0
+  ],
+  "tri_original": 405128,
+  "tri_lowpoly": 4154,
+  "divisa_13_11": {
+   "acao": "na cena (já trocada): mover a raiz LP_117_kelowna_3d_residential_tower_demo_okn3d para centro_mundo_unity (y = o atual) e reimportar os .glb (mesmo nome)",
+   "centro_mundo_unity": [
+    247.457,
+    0.151,
+    256.012
+   ],
+   "centro_atual": [
+    247.457,
+    0.151,
+    251.0
+   ],
+   "rotY": 0,
+   "caixa_mundo_xz": [
+    234.57,
+    260.34,
+    248.76,
+    263.26
+   ]
+  }
+ },
+ "83_residential_complex_modern_apartment_bui": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/83_residential_complex_modern_apartment_bui.glb",
+  "lod0": "LP_83_residential_complex_modern_apartment_bui.glb",
+  "lod1": "LP_83_residential_complex_modern_apartment_bui_LOD1.glb",
+  "colisor": "LP_83_residential_complex_modern_apartment_bui_COL",
+  "tipo": "G",
+  "pegada_m": [
+   16.29,
+   23.24,
+   42.514
+  ],
+  "centro_no_glb_gltf": [
+   -0.113,
+   -0.0,
+   -0.551
+  ],
+  "tri_original": 38795,
+  "tri_lowpoly": 4764
+ },
+ "T31_B116": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/T31/T31_B116.glb",
+  "lod0": "LP_T31_B116.glb",
+  "lod1": "LP_T31_B116_LOD1.glb",
+  "colisor": "LP_T31_B116_COL",
+  "tipo": "G",
+  "pegada_m": [
+   15.97,
+   17.56,
+   37.41
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   -0.01,
+   -0.18
+  ],
+  "tri_original": 23200,
+  "tri_lowpoly": 3394
+ },
+ "sanzio_-_predio": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/sanzio_-_predio.glb",
+  "lod0": "LP_sanzio_-_predio.glb",
+  "lod1": "LP_sanzio_-_predio_LOD1.glb",
+  "colisor": "LP_sanzio_-_predio_COL",
+  "tipo": "G",
+  "pegada_m": [
+   28.683,
+   19.708,
+   41.266
+  ],
+  "centro_no_glb_gltf": [
+   -0.065,
+   0.38,
+   0.348
+  ],
+  "tri_original": 76123,
+  "tri_lowpoly": 4978
+ },
+ "70_commercial_building": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/70_commercial_building.glb",
+  "lod0": "LP_70_commercial_building.glb",
+  "lod1": "LP_70_commercial_building_LOD1.glb",
+  "colisor": "LP_70_commercial_building_COL",
+  "tipo": "H",
+  "pegada_m": [
+   38.19,
+   19.627,
+   90.607
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   0.0,
+   -0.0
+  ],
+  "tri_original": 135581,
+  "tri_lowpoly": 5726
+ },
+ "137_pr_dio_para_sketchfab": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/137_pr_dio_para_sketchfab.glb",
+  "lod0": "LP_137_pr_dio_para_sketchfab.glb",
+  "lod1": "LP_137_pr_dio_para_sketchfab_LOD1.glb",
+  "colisor": "LP_137_pr_dio_para_sketchfab_COL",
+  "tipo": "K",
+  "pegada_m": [
+   14.12,
+   14.1,
+   7.22
+  ],
+  "centro_no_glb_gltf": [
+   0.0,
+   0.48,
+   0.09
+  ],
+  "tri_original": 45880,
+  "tri_lowpoly": 930
+ },
+ "203_genipabu_build": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/203_genipabu_build.glb",
+  "lod0": "LP_203_genipabu_build.glb",
+  "lod1": "LP_203_genipabu_build_LOD1.glb",
+  "colisor": "LP_203_genipabu_build_COL",
+  "tipo": "A",
+  "pegada_m": [
+   33.68,
+   15.55,
+   11.033
+  ],
+  "centro_no_glb_gltf": [
+   0.289,
+   -0.0,
+   -2.527
+  ],
+  "tri_original": 911397,
+  "tri_lowpoly": 1550,
+  "divisa_13_11": {
+   "acao": "na cena (já trocada): mover a raiz LP_203_genipabu_build para centro_mundo_unity (y = o atual) e reimportar os .glb (mesmo nome)",
+   "centro_mundo_unity": [
+    414.85,
+    0.151,
+    249.997
+   ],
+   "centro_atual": [
+    414.39,
+    0.151,
+    249.997
+   ],
+   "rotY": 0,
+   "caixa_mundo_xz": [
+    398.01,
+    431.69,
+    242.22,
+    257.77
+   ]
+  }
+ },
+ "118_residential_complex_modern_apartment_bui": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/118_residential_complex_modern_apartment_bui.glb",
+  "lod0": "LP_118_residential_complex_modern_apartment_bui.glb",
+  "lod1": "LP_118_residential_complex_modern_apartment_bui_LOD1.glb",
+  "colisor": "LP_118_residential_complex_modern_apartment_bui_COL",
+  "tipo": "E",
+  "pegada_m": [
+   22.83,
+   9.0,
+   26.143
+  ],
+  "centro_no_glb_gltf": [
+   0.834,
+   -0.0,
+   -0.543
+  ],
+  "tri_original": 60667,
+  "tri_lowpoly": 3044
+ },
+ "73_residential_complex_modern_apartment_bui": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/73_residential_complex_modern_apartment_bui.glb",
+  "lod0": "LP_73_residential_complex_modern_apartment_bui.glb",
+  "lod1": "LP_73_residential_complex_modern_apartment_bui_LOD1.glb",
+  "colisor": "LP_73_residential_complex_modern_apartment_bui_COL",
+  "tipo": "E",
+  "pegada_m": [
+   16.31,
+   22.66,
+   28.114
+  ],
+  "centro_no_glb_gltf": [
+   -1.004,
+   -0.0,
+   0.682
+  ],
+  "tri_original": 48371,
+  "tri_lowpoly": 4220
+ },
+ "93_mega_moduler_apartment_building": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/93_mega_moduler_apartment_building.glb",
+  "lod0": "LP_93_mega_moduler_apartment_building.glb",
+  "lod1": "LP_93_mega_moduler_apartment_building_LOD1.glb",
+  "colisor": "LP_93_mega_moduler_apartment_building_COL",
+  "tipo": "J",
+  "pegada_m": [
+   29.1,
+   8.13,
+   16.984
+  ],
+  "centro_no_glb_gltf": [
+   0.005,
+   -0.0,
+   0.0
+  ],
+  "tri_original": 364390,
+  "tri_lowpoly": 1930,
+  "divisa_13_11": {
+   "acao": "na cena (já trocada): mover a raiz LP_93_mega_moduler_apartment_building para centro_mundo_unity (y = o atual) e reimportar os .glb (mesmo nome)",
+   "centro_mundo_unity": [
+    417.149,
+    0.02,
+    361.014
+   ],
+   "centro_atual": [
+    414.748,
+    0.02,
+    365.699
+   ],
+   "rotY": 0,
+   "caixa_mundo_xz": [
+    402.6,
+    431.69,
+    356.95,
+    365.08
+   ]
+  }
+ },
+ "96_background_residential_building_03": {
+  "original": "Assets/PipaVerse/Cenario/ReeloCity/PrediosCentro/96_background_residential_building_03.glb",
+  "lod0": "LP_96_background_residential_building_03.glb",
+  "lod1": "LP_96_background_residential_building_03_LOD1.glb",
+  "colisor": "LP_96_background_residential_building_03_COL",
+  "tipo": "E",
+  "pegada_m": [
+   27.62,
+   11.92,
+   26.623
+  ],
+  "centro_no_glb_gltf": [
+   -0.044,
+   -0.0,
+   -0.264
+  ],
+  "tri_original": 85940,
+  "tri_lowpoly": 3778
+ },
+ "Praca_Casa2": {
+  "original": "Assets/PipaVerse/Cenario/CasasNovas/Praca_Casa2.glb (+ Praca_Casa2_LOD1.glb)",
+  "lod0": "Praca_Casa2_LP.glb",
+  "lod1": "Praca_Casa2_LP_LOD1.glb",
+  "colisor": "Praca_Casa2_LP_COL",
+  "tri_original": 304547,
+  "tri_lowpoly": 5960
+ }
+}

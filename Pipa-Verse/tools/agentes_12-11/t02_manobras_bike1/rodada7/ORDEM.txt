@@ -1,0 +1,13 @@
+t02 — rodada 7 (13/11, preparada pelo avaliador da Fase G). Proibido aos agentes: o coordenador roda.
+1) Editor FORA do Play, a partir de tools/:  bash agentes_12-11/t02_manobras_bike1/rodada7/aplicar.sh   (trava de arquivo + 0 error CS, desfaz sozinho)
+   Muda SÓ Pedalar.cs:640 (AplicarGuidao): o guidão visível vai ao alvo com no máximo 200°/s (= guidaoVisualMax 20 × respostaGuidao 10,
+   a velocidade que o `guidao` já tem na linha 375). Por quê: prova6 — no 1º quadro depois do pouso do bunny hop com A/D o guidão volta
+   de 0 (reto no ar, rodada6) ao esterço de uma vez: cotovelo de fora 133→159→177° (D) e 132→156→167→177° (A) = ESTALO.
+   Pedalar normal: nada muda (o alvo nunca anda mais rápido que 200°/s). Desfazer: bash aplicar.sh desfazer.
+   Compila: csc do Unity 6000.3.25f1 (Pedalar_rodada7.cs + ManobraBmx.cs + ue/rs/t02_prova7.cs) = 0 erros (13:30).
+2) Play com a cidade (terceira_pessoa.cs antes):  bash agentes_12-11/t02_manobras_bike1/rodada7/prova.sh   (~25 s de jogo)
+   t02_prova7.cs = prova6 + guid= (GuidaoBike.Angulo) em todo quadro; conferir_pouso.py lê o registro.
+CRITÉRIO: POUSO SEM ESTALO (Δguidão ≤ 3,4°/quadro e Δcotovelo ≤ 15°/quadro nos 10 quadros depois do pouso, nos 2 pulos) + tudo da
+prova6 continua: mão×manopla varia ≤ 8 mm nos pulos; DESVIO ≤ 1° depois de 0,15 s no ar; pé×pedal folga ≤ 8 mm e nada dentro > 1 mm.
+NÃO resolvido aqui (Blender + aprovação do Eduardo, ver relatorio.md "Fase G"): pose PARADA 22,1 mm acima do pedal e pose RÁPIDO com
+uma amostra 1,0 mm DENTRO do pedal (impressa 1,0, a prova a julgou > 1 mm).

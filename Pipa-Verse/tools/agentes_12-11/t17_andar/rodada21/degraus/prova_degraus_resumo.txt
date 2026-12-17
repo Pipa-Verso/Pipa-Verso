@@ -1,0 +1,107 @@
+t17 rodada21 prova DEGRAUS 09:08:20; jogador em (816.93, 0.14, -12.89); andar 2,6 m/s
+  procura até 150 m: 7522 pontos de chão; trechos: escada_sobe, escada_desce, escada_sobe_SEM_t17, escada_desce_SEM_t17, degrau_sobe, degrau_desce, degrau_sobe_SEM_t17, degrau_desce_SEM_t17, rampa_sobe, rampa_desce, rampa_sobe_SEM_t17, rampa_desce_SEM_t17
+  ESCADA: lance id 1765: 5 degraus, espelho 18,8 cm, piso 27,0 cm, base 9,14 topo 10,08, a 740 m do início da prova | PERFIL do lance (topo visível − json, mm, por degrau): 1:+0 2:+0 3:+0 4:+0 5:+0; pior +0 mm no degrau 0; degraus sem malha visível 0 de 5; início do 2º degrau visível em s=0,265 m × json 0,270 m (diferença -5 mm); câmera de lado não (sem lugar livre: fica a câmera de seguir)
+  ESCADA: lance id 1765: 5 degraus, espelho 18,8 cm, piso 27,0 cm, base 9,14 topo 10,08, a 740 m do início da prova | PERFIL do lance (topo visível − json, mm, por degrau): 1:+0 2:+0 3:+0 4:+0 5:+0; pior +0 mm no degrau 0; degraus sem malha visível 0 de 5; início do 2º degrau visível em s=0,265 m × json 0,270 m (diferença -5 mm) | SEM o ExtraSola (como antes do t17); câmera de lado não (sem lugar livre: fica a câmera de seguir)
+  DEGRAU: MEIO-FIO rua→calçada: desnível 13,0 cm, quina em (817.67, 0.02, -46.14), direção de subida (0.26, 0.00, 0.97), superfícies Asfalto → Calcadas (colisor × malha visível ≤ 3 cm em todo o perfil); câmera de lado sim
+  DEGRAU: MEIO-FIO rua→calçada: desnível 13,0 cm, quina em (817.67, 0.02, -46.14), direção de subida (0.26, 0.00, 0.97), superfícies Asfalto → Calcadas (colisor × malha visível ≤ 3 cm em todo o perfil) | SEM o ExtraSola; câmera de lado sim
+  RAMPA: inclinação 3,2° por 4,5 m retos (+0 m plano antes e depois), meio em (904.93, 3.15, 33.11), subida (1.00, 0.00, 0.00), superfície Barraca_bebidas_cobertura_colisor; câmera de lado sim
+  RAMPA: inclinação 3,2° por 4,5 m retos (+0 m plano antes e depois), meio em (904.93, 3.15, 33.11), subida (1.00, 0.00, 0.00), superfície Barraca_bebidas_cobertura_colisor | SEM o ExtraSola; câmera de lado sim
+== escada_sobe (ESCADA): 358 quadros a 60 Hz, andou 2,89 de 3,2 m; animações idle_olhar,andar_jogador,andar,idle_peso; quadros com pose calculada da escada 125, com IK relativo (andar_jogador) 42; fotos 6
+   PARADO (199 quadros: antes de andar e depois de soltar): mais dentro 54,8 mm; chão onde parou NÃO plano (desnível 20 mm a 0,4 m: borda/quina) — não conta para o veredito do trecho
+   pé esq: mais dentro do chão 126,7 mm (t 2,38 s, prog 2,22 m, anim andar_jogador, pose da escada, vértice (79.162, 9.953, -73.731) dentro de "piso.022_colisor"); quadros com algo dentro > 1 mm: 9 FALHA; vértices sem malha visível embaixo: até 177
+   pé dir: mais dentro do chão 202,0 mm (t 2,38 s, prog 2,22 m, anim andar_jogador, pose da escada, vértice (79.038, 9.878, -73.492) dentro de "piso.022_colisor"); quadros com algo dentro > 1 mm: 18 FALHA; vértices sem malha visível embaixo: até 115
+   pé esq — apoios andando (4): 0,65–1,05 s prog 1,14 m: deslize 0,5 cm, sola -0,1…3,2 mm (pose escada); FORA 1,12–1,18 s prog 1,42 m: deslize 0,3 cm, sola 3,3…26,7 mm (pose escada); 1,55–1,95 s prog 1,68 m: deslize 0,5 cm, sola -0,1…3,2 mm (pose escada); FORA 2,02–2,08 s prog 1,96 m: deslize 0,3 cm, sola 3,3…26,7 mm (pose escada) FALHA
+   pé dir — apoios andando (4): 0,67–0,72 s prog 1,15 m: deslize 0,1 cm, sola 5,5…5,7 mm (pose escada); 1,10–1,50 s prog 1,41 m: deslize 0,5 cm, sola 0,0…3,1 mm (pose escada); 1,57–1,62 s prog 1,69 m: deslize 0,1 cm, sola 5,5…5,7 mm (pose escada); 2,00–2,32 s prog 1,95 m: deslize 0,5 cm, sola 0,0…3,1 mm (pose escada) OK
+   quadril: maior Δy entre quadros 21,0 cm (t 2,38 s, prog 2,22 m, anim andar_jogador) FALHA
+   => escada_sobe FALHOU
+== escada_desce (ESCADA): 206 quadros a 60 Hz, andou 3,31 de 3,2 m; animações idle_peso,andar_jogador,andar; quadros com pose calculada da escada 123, com IK relativo (andar_jogador) 48; fotos 6
+   PARADO (49 quadros: antes de andar e depois de soltar): mais dentro 28,5 mm; chão onde parou NÃO plano (desnível 20 mm a 0,4 m: borda/quina) — não conta para o veredito do trecho
+   pé esq: mais dentro do chão 182,0 mm (t 0,82 s, prog 1,37 m, anim andar, pose da escada, vértice (79.046, 9.710, -73.077) dentro de "piso.022_colisor"); quadros com algo dentro > 1 mm: 58 FALHA; vértices sem malha visível embaixo: até 369
+   pé dir: mais dentro do chão 183,1 mm (t 1,27 s, prog 1,64 m, anim andar, pose da escada, vértice (79.218, 9.522, -72.805) dentro de "piso.022_colisor"); quadros com algo dentro > 1 mm: 72 FALHA; vértices sem malha visível embaixo: até 371
+   pé esq — apoios andando (2): FORA 0,70–0,87 s prog 1,30 m: deslize 0,8 cm, sola -182,0…-160,1 mm (pose escada); FORA 1,60–1,77 s prog 1,84 m: deslize 0,8 cm, sola -182,0…-160,1 mm (pose escada) FALHA
+   pé dir — apoios andando (2): FORA 1,15–1,32 s prog 1,57 m: deslize 0,8 cm, sola -183,1…-165,1 mm (pose escada); FORA 2,05–2,22 s prog 2,11 m: deslize 0,8 cm, sola -183,1…-165,2 mm (pose escada) FALHA
+   quadril: maior Δy entre quadros 12,9 cm (t 2,32 s, prog 2,35 m, anim andar_jogador) FALHA
+   => escada_desce FALHOU
+== escada_sobe_SEM_t17 (ESCADA): 357 quadros a 60 Hz, andou 2,89 de 3,2 m; animações idle_peso,andar_jogador,andar; quadros com pose calculada da escada 125, com IK relativo (andar_jogador) 42; fotos 6
+   PARADO (198 quadros: antes de andar e depois de soltar): mais dentro 54,7 mm; chão onde parou NÃO plano (desnível 20 mm a 0,4 m: borda/quina) — não conta para o veredito do trecho
+   pé esq: mais dentro do chão 139,7 mm (t 2,38 s, prog 2,22 m, anim andar_jogador, pose da escada, vértice (79.266, 9.940, -73.743) dentro de "piso.022_colisor"); quadros com algo dentro > 1 mm: 81 FALHA; vértices sem malha visível embaixo: até 114
+   pé dir: mais dentro do chão 215,6 mm (t 2,38 s, prog 2,22 m, anim andar_jogador, pose da escada, vértice (79.039, 9.864, -73.519) dentro de "piso.022_colisor"); quadros com algo dentro > 1 mm: 90 FALHA; vértices sem malha visível embaixo: até 86
+   pé esq — apoios andando (4): FORA 0,65–1,05 s prog 1,14 m: deslize 0,5 cm, sola -24,3…-20,8 mm (pose escada); FORA 1,12–1,18 s prog 1,42 m: deslize 0,3 cm, sola -20,3…3,9 mm (pose escada); FORA 1,55–1,95 s prog 1,68 m: deslize 0,5 cm, sola -24,3…-20,8 mm (pose escada); FORA 2,02–2,08 s prog 1,96 m: deslize 0,3 cm, sola -20,3…3,9 mm (pose escada) FALHA
+   pé dir — apoios andando (4): FORA 0,67–0,73 s prog 1,15 m: deslize 0,3 cm, sola -21,6…2,0 mm (pose escada); FORA 1,10–1,50 s prog 1,41 m: deslize 0,5 cm, sola -24,3…-20,6 mm (pose escada); FORA 1,57–1,63 s prog 1,69 m: deslize 0,3 cm, sola -21,6…2,0 mm (pose escada); FORA 2,00–2,32 s prog 1,95 m: deslize 0,5 cm, sola -24,3…-20,6 mm (pose escada) FALHA
+   quadril: maior Δy entre quadros 20,7 cm (t 2,38 s, prog 2,22 m, anim andar_jogador) FALHA
+   => escada_sobe_SEM_t17 FALHOU
+== escada_desce_SEM_t17 (ESCADA): 206 quadros a 60 Hz, andou 3,31 de 3,2 m; animações idle_peso,andar_jogador,andar; quadros com pose calculada da escada 123, com IK relativo (andar_jogador) 48; fotos 6
+   PARADO (49 quadros: antes de andar e depois de soltar): mais dentro 31,3 mm; chão onde parou NÃO plano (desnível 20 mm a 0,4 m: borda/quina) — não conta para o veredito do trecho
+   pé esq: mais dentro do chão 205,2 mm (t 0,82 s, prog 1,37 m, anim andar, pose da escada, vértice (79.046, 9.687, -73.077) dentro de "piso.022_colisor"); quadros com algo dentro > 1 mm: 89 FALHA; vértices sem malha visível embaixo: até 369
+   pé dir: mais dentro do chão 206,4 mm (t 1,27 s, prog 1,64 m, anim andar, pose da escada, vértice (79.218, 9.499, -72.805) dentro de "piso.022_colisor"); quadros com algo dentro > 1 mm: 101 FALHA; vértices sem malha visível embaixo: até 371
+   pé esq — apoios andando (2): FORA 0,70–0,87 s prog 1,30 m: deslize 0,8 cm, sola -205,2…-183,4 mm (pose escada); FORA 1,60–1,77 s prog 1,84 m: deslize 0,8 cm, sola -205,2…-183,4 mm (pose escada) FALHA
+   pé dir — apoios andando (2): FORA 1,15–1,32 s prog 1,57 m: deslize 0,8 cm, sola -206,4…-188,3 mm (pose escada); FORA 2,05–2,22 s prog 2,11 m: deslize 0,8 cm, sola -206,4…-188,5 mm (pose escada) FALHA
+   quadril: maior Δy entre quadros 13,2 cm (t 2,32 s, prog 2,35 m, anim andar_jogador) FALHA
+   => escada_desce_SEM_t17 FALHOU
+== degrau_sobe (DEGRAU): 169 quadros a 60 Hz, andou 5,17 de 5,0 m; animações idle_peso,andar_jogador; quadros com pose calculada da escada 0, com IK relativo (andar_jogador) 126; fotos 5
+   PARADO (49 quadros: antes de andar e depois de soltar): mais dentro 40,6 mm; chão onde parou NÃO plano (desnível 220 mm a 0,4 m: borda/quina) — não conta para o veredito do trecho
+   pé esq: mais dentro do chão 19,2 mm (t 1,17 s, prog 2,81 m, anim andar_jogador, vértice (817.634, 0.131, -45.949) dentro de "Calcadas"); quadros com algo dentro > 1 mm: 7 FALHA; vértices sem malha visível embaixo: até 0
+   pé dir: mais dentro do chão 10,7 mm (t 0,08 s, prog 0,06 m, anim andar_jogador, vértice (817.073, 0.009, -48.959) dentro de "Asfalto"); quadros com algo dentro > 1 mm: 8 FALHA; vértices sem malha visível embaixo: até 0
+   pé esq — apoios andando (3): 0,72–0,80 s prog 1,64 m: deslize 0,2 cm, sola 1,0…4,5 mm (IK relativo); 1,30–1,38 s prog 3,16 m: deslize 0,2 cm, sola 1,2…4,5 mm (IK relativo); 1,88–1,97 s prog 4,68 m: deslize 0,2 cm, sola 0,6…4,3 mm (IK relativo) OK
+   pé dir — apoios andando (3): 0,42–0,50 s prog 0,86 m: deslize 0,2 cm, sola 1,7…3,8 mm (IK relativo); FORA 1,00–1,08 s prog 2,38 m: deslize 0,2 cm, sola -4,3…2,4 mm (IK relativo); 1,58–1,67 s prog 3,90 m: deslize 0,2 cm, sola 2,1…4,1 mm (IK relativo) FALHA
+   quadril: maior Δy entre quadros 2,5 cm (t 1,25 s, prog 3,03 m, anim andar_jogador) OK
+   => degrau_sobe FALHOU
+== degrau_desce (DEGRAU): 167 quadros a 60 Hz, andou 5,18 de 5,0 m; animações idle_peso,andar_jogador; quadros com pose calculada da escada 0, com IK relativo (andar_jogador) 124; fotos 5
+   PARADO (49 quadros: antes de andar e depois de soltar): mais dentro 51,9 mm; chão onde parou NÃO plano (desnível 20 mm a 0,4 m: borda/quina) — não conta para o veredito do trecho
+   pé esq: mais dentro do chão 1,0 mm (t 0,23 s, prog 0,49 m, anim andar_jogador, vértice (818.359, 0.149, -44.189) dentro de "Calcadas"); quadros com algo dentro > 1 mm: 1 FALHA; vértices sem malha visível embaixo: até 0
+   pé dir: mais dentro do chão 43,1 mm (t 0,13 s, prog 0,24 m, anim andar_jogador, vértice (818.279, 0.350, -43.497) dentro de "Preenchimento_frestas"); quadros com algo dentro > 1 mm: 5 FALHA; vértices sem malha visível embaixo: até 0
+   pé esq — apoios andando (3): 0,72–0,80 s prog 1,74 m: deslize 0,2 cm, sola 0,2…4,4 mm (IK relativo); FORA 1,32–1,38 s prog 3,30 m: deslize 0,4 cm, sola 7,8…28,5 mm (IK relativo); 1,88–1,97 s prog 4,78 m: deslize 0,2 cm, sola 0,8…4,8 mm (IK relativo) FALHA
+   pé dir — apoios andando (3): 0,42–0,50 s prog 0,96 m: deslize 0,2 cm, sola 2,1…3,8 mm (IK relativo); FORA 1,00–1,08 s prog 2,48 m: deslize 0,2 cm, sola -1,5…2,4 mm (IK relativo); 1,58–1,67 s prog 4,00 m: deslize 0,2 cm, sola 2,4…6,1 mm (IK relativo) FALHA
+   quadril: maior Δy entre quadros 2,5 cm (t 0,07 s, prog 0,14 m, anim andar_jogador) OK
+   => degrau_desce FALHOU
+== degrau_sobe_SEM_t17 (DEGRAU): 169 quadros a 60 Hz, andou 5,17 de 5,0 m; animações idle_peso,andar_jogador; quadros com pose calculada da escada 0, com IK relativo (andar_jogador) 126; fotos 5
+   PARADO (49 quadros: antes de andar e depois de soltar): mais dentro 53,0 mm; chão onde parou NÃO plano (desnível 220 mm a 0,4 m: borda/quina) — não conta para o veredito do trecho
+   pé esq: mais dentro do chão 42,4 mm (t 1,17 s, prog 2,81 m, anim andar_jogador, vértice (817.634, 0.108, -45.949) dentro de "Calcadas"); quadros com algo dentro > 1 mm: 64 FALHA; vértices sem malha visível embaixo: até 0
+   pé dir: mais dentro do chão 27,5 mm (t 1,08 s, prog 2,60 m, anim andar_jogador, vértice (817.743, -0.007, -46.318) dentro de "Asfalto"); quadros com algo dentro > 1 mm: 74 FALHA; vértices sem malha visível embaixo: até 0
+   pé esq — apoios andando (3): FORA 0,72–0,80 s prog 1,64 m: deslize 0,2 cm, sola -22,1…-18,7 mm (IK relativo); FORA 1,30–1,38 s prog 3,16 m: deslize 0,2 cm, sola -22,1…-18,7 mm (IK relativo); FORA 1,88–1,97 s prog 4,68 m: deslize 0,2 cm, sola -22,6…-18,9 mm (IK relativo) FALHA
+   pé dir — apoios andando (3): FORA 0,42–0,50 s prog 0,86 m: deslize 0,2 cm, sola -20,6…-18,8 mm (IK relativo); FORA 1,00–1,08 s prog 2,38 m: deslize 0,2 cm, sola -27,5…-20,8 mm (IK relativo); FORA 1,58–1,67 s prog 3,90 m: deslize 0,2 cm, sola -21,1…-19,1 mm (IK relativo) FALHA
+   quadril: maior Δy entre quadros 2,5 cm (t 1,25 s, prog 3,03 m, anim andar_jogador) OK
+   => degrau_sobe_SEM_t17 FALHOU
+== degrau_desce_SEM_t17 (DEGRAU): 167 quadros a 60 Hz, andou 5,18 de 5,0 m; animações idle_peso,andar_jogador; quadros com pose calculada da escada 0, com IK relativo (andar_jogador) 124; fotos 5
+   PARADO (49 quadros: antes de andar e depois de soltar): mais dentro 54,2 mm; chão onde parou NÃO plano (desnível 20 mm a 0,4 m: borda/quina) — não conta para o veredito do trecho
+   pé esq: mais dentro do chão 22,8 mm (t 0,77 s, prog 1,87 m, anim andar_jogador, vértice (817.954, 0.127, -45.430) dentro de "Calcadas"); quadros com algo dentro > 1 mm: 44 FALHA; vértices sem malha visível embaixo: até 0
+   pé dir: mais dentro do chão 63,9 mm (t 0,13 s, prog 0,24 m, anim andar_jogador, vértice (818.279, 0.329, -43.497) dentro de "Preenchimento_frestas"); quadros com algo dentro > 1 mm: 67 FALHA; vértices sem malha visível embaixo: até 0
+   pé esq — apoios andando (3): FORA 0,72–0,80 s prog 1,74 m: deslize 0,2 cm, sola -22,8…-18,7 mm (IK relativo); FORA 1,30–1,38 s prog 3,26 m: deslize 0,3 cm, sola -15,4…15,4 mm (IK relativo); FORA 1,88–1,97 s prog 4,78 m: deslize 0,2 cm, sola -22,4…-18,4 mm (IK relativo) FALHA
+   pé dir — apoios andando (3): FORA 0,42–0,50 s prog 0,96 m: deslize 0,2 cm, sola -20,7…-19,1 mm (IK relativo); FORA 1,00–1,08 s prog 2,48 m: deslize 0,2 cm, sola -24,7…-20,8 mm (IK relativo); FORA 1,58–1,67 s prog 4,00 m: deslize 0,2 cm, sola -20,9…-17,1 mm (IK relativo) FALHA
+   quadril: maior Δy entre quadros 2,5 cm (t 0,07 s, prog 0,14 m, anim andar_jogador) OK
+   => degrau_desce_SEM_t17 FALHOU
+== rampa_sobe (RAMPA): 162 quadros a 60 Hz, andou 4,69 de 4,5 m; animações idle_peso,andar_jogador; quadros com pose calculada da escada 0, com IK relativo (andar_jogador) 119; fotos 6
+   PARADO (49 quadros: antes de andar e depois de soltar): mais dentro 18,9 mm; chão onde parou NÃO plano (desnível 43 mm a 0,4 m: borda/quina) — não conta para o veredito do trecho
+   pé esq: mais dentro do chão 1,3 mm (t 0,23 s, prog 0,34 m, anim andar_jogador, vértice (903.153, 3.048, 33.284) dentro de "Barraca_bebidas_cobertura_colisor"); quadros com algo dentro > 1 mm: 1 FALHA; vértices sem malha visível embaixo: até 373
+   pé dir: mais dentro do chão 6,7 mm (t 0,10 s, prog 0,05 m, anim andar_jogador, vértice (902.631, 3.013, 33.001) dentro de "Barraca_bebidas_cobertura_colisor"); quadros com algo dentro > 1 mm: 3 FALHA; vértices sem malha visível embaixo: até 0
+   pé esq — apoios andando (1): FORA 1,33–1,40 s prog 3,06 m: deslize 0,3 cm, sola 5,2…8,5 mm (IK relativo); só 1 apoio(s) achado(s) FALHA
+   pé dir — apoios andando (1): FORA 1,62–1,70 s prog 3,80 m: deslize 0,3 cm, sola 4,5…9,4 mm (IK relativo); só 1 apoio(s) achado(s) FALHA
+   quadril: maior Δy entre quadros 1,6 cm (t 1,62 s, prog 3,80 m, anim andar_jogador) OK
+   => rampa_sobe FALHOU
+== rampa_desce (RAMPA): 164 quadros a 60 Hz, andou 4,62 de 4,5 m; animações idle_peso,andar_jogador; quadros com pose calculada da escada 0, com IK relativo (andar_jogador) 121; fotos 6
+   PARADO (49 quadros: antes de andar e depois de soltar): mais dentro 25,4 mm; chão onde parou NÃO plano (desnível 43 mm a 0,4 m: borda/quina) — não conta para o veredito do trecho
+   pé esq: mais dentro do chão 0,1 mm (t 1,42 s, prog 3,31 m, anim andar_jogador, vértice (903.879, 3.091, 33.079) dentro de "Barraca_bebidas_cobertura_colisor"); quadros com algo dentro > 1 mm: 0 OK; vértices sem malha visível embaixo: até 0
+   pé dir: mais dentro do chão 7,2 mm (t 0,10 s, prog 0,09 m, anim andar_jogador, vértice (907.195, 3.271, 33.242) dentro de "Barraca_bebidas_cobertura_colisor"); quadros com algo dentro > 1 mm: 5 FALHA; vértices sem malha visível embaixo: até 0
+   pé esq — apoios andando (1): 0,72–0,80 s prog 1,65 m: deslize 0,2 cm, sola -0,1…7,4 mm (IK relativo); só 1 apoio(s) achado(s) FALHA
+   pé dir — apoios andando (1): FORA 0,42–0,50 s prog 0,87 m: deslize 0,2 cm, sola 2,7…9,2 mm (IK relativo); só 1 apoio(s) achado(s) FALHA
+   quadril: maior Δy entre quadros 1,9 cm (t 0,32 s, prog 0,61 m, anim andar_jogador) OK
+   => rampa_desce FALHOU
+== rampa_sobe_SEM_t17 (RAMPA): 155 quadros a 60 Hz, andou 4,65 de 4,5 m; animações idle_peso,andar_jogador; quadros com pose calculada da escada 0, com IK relativo (andar_jogador) 112; fotos 5
+   PARADO (49 quadros: antes de andar e depois de soltar): mais dentro 21,7 mm; chão onde parou NÃO plano (desnível 43 mm a 0,4 m: borda/quina) — não conta para o veredito do trecho
+   pé esq: mais dentro do chão 18,1 mm (t 0,78 s, prog 1,90 m, anim andar_jogador, vértice (904.564, 3.111, 33.397) dentro de "Barraca_bebidas_cobertura_colisor"); quadros com algo dentro > 1 mm: 31 FALHA; vértices sem malha visível embaixo: até 359
+   pé dir: mais dentro do chão 19,9 mm (t 0,27 s, prog 0,56 m, anim andar_jogador, vértice (903.377, 3.042, 33.175) dentro de "Barraca_bebidas_cobertura_colisor"); quadros com algo dentro > 1 mm: 49 FALHA; vértices sem malha visível embaixo: até 0
+   pé esq — apoios andando (2): FORA 0,72–0,80 s prog 1,73 m: deslize 0,2 cm, sola -18,1…-15,0 mm (IK relativo); FORA 1,30–1,38 s prog 3,25 m: deslize 0,2 cm, sola -18,1…-15,0 mm (IK relativo) FALHA
+   pé dir — apoios andando (3): FORA 0,42–0,50 s prog 0,95 m: deslize 0,2 cm, sola -18,5…-15,5 mm (IK relativo); FORA 1,00–1,08 s prog 2,47 m: deslize 0,2 cm, sola -18,5…-15,4 mm (IK relativo); FORA 1,58–1,67 s prog 3,98 m: deslize 0,2 cm, sola -18,5…-15,4 mm (IK relativo) FALHA
+   quadril: maior Δy entre quadros 1,5 cm (t 1,57 s, prog 3,94 m, anim andar_jogador) OK
+   => rampa_sobe_SEM_t17 FALHOU
+== rampa_desce_SEM_t17 (RAMPA): 162 quadros a 60 Hz, andou 4,64 de 4,5 m; animações idle_peso,andar_jogador; quadros com pose calculada da escada 0, com IK relativo (andar_jogador) 119; fotos 5
+   PARADO (49 quadros: antes de andar e depois de soltar): mais dentro 31,9 mm; chão onde parou NÃO plano (desnível 43 mm a 0,4 m: borda/quina) — não conta para o veredito do trecho
+   pé esq: mais dentro do chão 23,4 mm (t 1,37 s, prog 3,31 m, anim andar_jogador, vértice (903.875, 3.067, 33.068) dentro de "Barraca_bebidas_cobertura_colisor"); quadros com algo dentro > 1 mm: 30 FALHA; vértices sem malha visível embaixo: até 0
+   pé dir: mais dentro do chão 27,6 mm (t 0,15 s, prog 0,18 m, anim andar_jogador, vértice (907.174, 3.250, 33.277) dentro de "Barraca_bebidas_cobertura_colisor"); quadros com algo dentro > 1 mm: 67 FALHA; vértices sem malha visível embaixo: até 0
+   pé esq — apoios andando (1): FORA 0,72–0,80 s prog 1,65 m: deslize 0,2 cm, sola -23,3…-15,7 mm (IK relativo); só 1 apoio(s) achado(s) FALHA
+   pé dir — apoios andando (3): FORA 0,42–0,50 s prog 0,87 m: deslize 0,2 cm, sola -20,5…-13,1 mm (IK relativo); FORA 1,00–1,08 s prog 2,39 m: deslize 0,2 cm, sola -20,5…-13,7 mm (IK relativo); FORA 1,62–1,67 s prog 3,90 m: deslize 1,0 cm, sola -20,9…-16,4 mm (IK relativo) FALHA
+   quadril: maior Δy entre quadros 1,9 cm (t 0,32 s, prog 0,61 m, anim andar_jogador) OK
+   => rampa_desce_SEM_t17 FALHOU
+T17_DEGRAUS=FALHOU (ESCADA FALHOU; DEGRAU FALHOU; RAMPA FALHOU)
+T17_COMPARA_SEM_T17=escada_sobe: COM t17 202,0 mm × SEM 215,6 mm → o t17 MELHOROU; escada_desce: COM t17 183,1 mm × SEM 206,4 mm → o t17 MELHOROU; degrau_sobe: COM t17 19,2 mm × SEM 42,4 mm → o t17 MELHOROU; degrau_desce: COM t17 43,1 mm × SEM 63,9 mm → o t17 MELHOROU; rampa_sobe: COM t17 6,7 mm × SEM 19,9 mm → o t17 MELHOROU; rampa_desce: COM t17 7,2 mm × SEM 27,6 mm → o t17 MELHOROU
+FIM 09:10:57: teclas soltas, relógio do jogo devolvido, câmera/cartão devolvidos; jogador devolvido ao início da prova (816.93, 0.14, -12.89).

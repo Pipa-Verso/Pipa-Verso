@@ -1,0 +1,1526 @@
+===== quadro 472  6784 ms
+EditorLoop  tot=6772 self=6772 n=4
+===== quadro 474  167 ms
+EditorLoop  tot=155 self=155 n=4
+===== quadro 555  22406 ms
+PlayerLoop  tot=22226 self=0 n=3
+  UpdateScene  tot=21772 self=0 n=1
+    EarlyUpdate.UpdatePreloading  tot=17238 self=0 n=1
+      Loading.UpdatePreloading  tot=17238 self=0 n=1
+        UpdatePreloading  tot=17238 self=0 n=1
+          Application.Integrate Assets in Background  tot=17238 self=0 n=1
+            Preload Single Step  tot=17238 self=34 n=1
+              UnityEngine.CoreModule.dll!UnityEngine.SceneManagement::SceneManager.Internal_SceneLoaded() [Invoke]  tot=10102 self=52 n=1
+                PV.Carga.SonsCidade.Subir  tot=9252 self=0 n=1
+                  Loading.ReadObject  tot=9237 self=0 n=1
+                    Loading.ReadObjectThreaded  tot=5036 self=0 n=1
+                      ReadObjectFromSerializedFile  tot=5036 self=29 n=1
+                        Loading.LoadFileHeaders  tot=5006 self=317 n=858
+                          AsyncReadManager.SyncRequest  tot=4689 self=24 n=858
+                            File.Open  tot=4613 self=4613 n=858
+                            File.Read  tot=40 self=40 n=858
+                    Loading.LoadRemainingPreallocatedObjects  tot=4190 self=5 n=1
+                      Loading.ReadObjectThreaded  tot=4185 self=2 n=858
+                        AwakeFromLoad Threaded  tot=4170 self=1 n=858
+                          SoundManager.LoadFMODSound  tot=4170 self=55 n=838
+                            AsyncReadManager.SyncRequest  tot=4115 self=28 n=838
+                PV.Carga.PovoarCidade  tot=545 self=88 n=1
+                  Loading.ReadObject  tot=250 self=0 n=19
+                    IntegrateAllThreadedObjects  tot=165 self=2 n=19
+                      Loading.AwakeFromLoad  tot=163 self=1 n=1690
+                        Loading.ReadObject  tot=162 self=1 n=193
+                          Loading.ReadObjectThreaded  tot=111 self=1 n=193
+                            ReadObjectFromSerializedFile  tot=110 self=4 n=193
+                          Loading.LoadFileHeaders  tot=48 self=3 n=7
+                            AsyncReadManager.SyncRequest  tot=45 self=0 n=7
+                    Loading.LoadFileHeaders  tot=74 self=4 n=19
+                      AsyncReadManager.SyncRequest  tot=70 self=0 n=19
+                        File.Open  tot=68 self=68 n=19
+                  Physics.Raycast  tot=136 self=136 n=70812
+                  Instantiate  tot=44 self=1 n=155
+                    Instantiate.Produce  tot=21 self=20 n=155
+                Loading.ReadObject  tot=84 self=0 n=13
+                  Loading.LoadFileHeaders  tot=81 self=3 n=13
+                    AsyncReadManager.SyncRequest  tot=78 self=0 n=13
+                      File.Open  tot=77 self=77 n=13
+                PV.Carga.GalinhasMundo.Iniciar  tot=57 self=5 n=1
+                  Instantiate  tot=20 self=0 n=12
+                PV.Carga.GatosMundo.Iniciar  tot=45 self=3 n=1
+                  Instantiate  tot=25 self=0 n=10
+                    Instantiate.Awake  tot=24 self=1 n=10
+                      Loading.ReadObject  tot=23 self=0 n=1
+                        IntegrateAllThreadedObjects  tot=23 self=0 n=1
+                          Loading.AwakeFromLoad  tot=23 self=0 n=1
+                            Loading.ReadObject  tot=23 self=0 n=1
+                GameObject.AddComponent  tot=21 self=10 n=618
+              Application.LoadLevelAsync Integrate  tot=7101 self=328 n=1
+                GC.Collect  tot=542 self=542 n=2
+                UnityEditor.CoreModule.dll!UnityEditor.Build::BuildPipelineInterfaces.OnSceneProcess() [Invoke]  tot=24 self=0 n=1
+                  URPProcessScene.OnProcessScene  tot=24 self=23 n=1
+    EarlyUpdate.ScriptRunDelayedStartupFrame  tot=1997 self=0 n=1
+      CoroutinesDelayedCalls  tot=1997 self=2 n=1
+        Assembly-CSharp.dll!PipaVerse::Jogo.Start() [Invoke]  tot=1644 self=623 n=1
+          Loading.ReadObject  tot=391 self=2 n=61
+            Loading.LoadFileHeaders  tot=379 self=6 n=61
+              AsyncReadManager.SyncRequest  tot=373 self=2 n=61
+                File.Open  tot=366 self=366 n=61
+          GameObject.AddComponent  tot=214 self=102 n=9080
+            Assembly-CSharp.dll!PipaVerse::Skate.Awake() [Invoke]  tot=39 self=1 n=1
+              Loading.ReadObject  tot=38 self=0 n=8
+                Loading.LoadFileHeaders  tot=37 self=1 n=8
+                  AsyncReadManager.SyncRequest  tot=36 self=0 n=8
+                    File.Open  tot=36 self=36 n=8
+          Mono.JIT  tot=92 self=91 n=480
+          SpriteMeshGenerator.TraceShape  tot=91 self=91 n=8
+          TransformHandle.SetParent  tot=64 self=13 n=2666
+            TransformChangeSystem  tot=22 self=15 n=5122
+          SpriteMeshGenerator.Simplify  tot=53 self=53 n=8
+          GC.Alloc  tot=42 self=42 n=1095703
+        Assembly-CSharp.dll!PipaVerse::TrafegoCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=281 self=0 n=1
+          PV.TrafegoCidade.Montar  tot=280 self=251 n=1
+            GC.Alloc  tot=21 self=21 n=489590
+        Assembly-CSharp.dll!PipaVerse::CicloDiaNoite.Start() [Invoke]  tot=30 self=3 n=1
+    GPUResidentDrawer  tot=1324 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=1324 self=0 n=1
+        GPUResidentDrawer.ProcessRenderers  tot=1297 self=0 n=1
+          GPUResidentDrawer.ProcessRenderers  tot=1296 self=0 n=1
+            GPUDrivenProcessor.EnableGPUDrivenRenderingAndDispatchRendererData  tot=1296 self=1 n=1
+              UnityEngine.CoreModule.dll!UnityEngine.Rendering::GPUDrivenCallbacks.InvokeGPUDrivenRendererDataNativeCallback() [Invoke]  tot=1184 self=0 n=1
+                GPUResidentInstanceBatcher.UpdateRendererInstancesAndBatches  tot=1184 self=0 n=1
+                  InstanceCullingBatcher.BuildBatch  tot=1129 self=44 n=1
+                    Loading.ReadObject  tot=1021 self=1 n=61
+                      Loading.ReadObjectThreaded  tot=969 self=1 n=61
+                        ReadObjectFromSerializedFile  tot=968 self=3 n=61
+                          AsyncReadManager.SyncRequest  tot=964 self=1 n=169
+                            File.Read  tot=963 self=963 n=169
+                      Loading.LoadFileHeaders  tot=48 self=1 n=7
+                        AsyncReadManager.SyncRequest  tot=47 self=0 n=7
+                          File.Open  tot=46 self=46 n=7
+                    UnityEditor.CoreModule.dll!UnityEditor::ShaderGUIUtility.ValidateMaterial() [Invoke]  tot=38 self=29 n=97
+                  AllocateInstanceData  tot=55 self=14 n=1
+                    Mono.JIT  tot=25 self=24 n=222
+              Loading.ReadObject  tot=67 self=1 n=102
+                Loading.LoadFileHeaders  tot=53 self=1 n=10
+                  AsyncReadManager.SyncRequest  tot=52 self=0 n=10
+                    File.Open  tot=50 self=50 n=10
+              GPUDrivenProcessor.CollectRendererData  tot=21 self=10 n=1
+    Update.ScriptRunBehaviourUpdate  tot=766 self=0 n=1
+      BehaviourUpdate  tot=766 self=3 n=1
+        Assembly-CSharp.dll!PipaVerse::Jogo.Update() [Invoke]  tot=275 self=1 n=1
+          PV.PassosFixos  tot=147 self=0 n=1
+            PV.JogadorFixo  tot=138 self=116 n=1
+          PV.DemoQuadro  tot=87 self=13 n=1
+            GameObject.AddComponent  tot=34 self=25 n=2646
+            TransformHandle.SetParent  tot=20 self=4 n=814
+        Assembly-CSharp.dll!PipaVerse::Basquete.Update() [Invoke]  tot=242 self=24 n=1
+          Loading.ReadObject  tot=210 self=1 n=50
+            Loading.LoadFileHeaders  tot=208 self=5 n=50
+              AsyncReadManager.SyncRequest  tot=203 self=1 n=50
+                File.Open  tot=199 self=199 n=50
+        Assembly-CSharp.dll!PipaVerse::FaunaMata.Update() [Invoke]  tot=92 self=3 n=1
+          Loading.ReadObject  tot=57 self=0 n=2
+            IntegrateAllThreadedObjects  tot=43 self=0 n=2
+              Loading.AwakeFromLoad  tot=43 self=0 n=128
+                Loading.ReadObject  tot=43 self=0 n=2
+                  Loading.LoadFileHeaders  tot=31 self=1 n=2
+                    AsyncReadManager.SyncRequest  tot=31 self=0 n=4
+                      File.Open  tot=30 self=30 n=2
+          Instantiate  tot=26 self=0 n=9
+            Instantiate.Awake  tot=25 self=1 n=9
+              Loading.ReadObject  tot=24 self=0 n=2
+        Assembly-CSharp.dll!PipaVerse.Audio::SonsCidade.Update() [Invoke]  tot=42 self=38 n=1
+        Assembly-CSharp.dll!PipaVerse::ObstaculosNpc.Update() [Invoke]  tot=24 self=20 n=1
+    FixedUpdate.ScriptRunDelayedFixedFrameRate  tot=287 self=0 n=2
+      CoroutinesDelayedCalls  tot=287 self=2 n=2
+        Assembly-CSharp.dll!PipaVerse::AnimaisCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=261 self=251 n=1
+    PostLateUpdate.ScriptRunDelayedDynamicFrameRate  tot=87 self=0 n=1
+      CoroutinesDelayedCalls  tot=87 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::ChuvaGotas.Start() [Invoke]  tot=79 self=60 n=1
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=28 self=0 n=1
+      LateBehaviourUpdate  tot=28 self=1 n=1
+  RenderPlayModeViewCameras  tot=454 self=1 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=453 self=0 n=1
+      Inl_UniversalRenderTotal  tot=453 self=0 n=1
+        Inl_RenderCameraStack  tot=450 self=0 n=1
+          Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=433 self=0 n=1
+            CullScriptable  tot=414 self=0 n=1
+              CullResults.CreateSharedRendererScene  tot=385 self=0 n=1
+                EndRenderQueueExtraction  tot=385 self=0 n=1
+                  QueuePrepareIntegrateMainThreadObjects  tot=385 self=1 n=1
+                    Loading.ReadObject  tot=378 self=1 n=27
+                      Loading.LoadFileHeaders  tot=361 self=12 n=27
+                        AsyncReadManager.SyncRequest  tot=349 self=1 n=27
+                          File.Open  tot=346 self=346 n=27
+              SceneCulling  tot=28 self=1 n=1
+                UnityEngine.CoreModule.dll!UnityEngine.Rendering::BatchRendererGroup.InvokeOnPerformCulling() [Invoke]  tot=27 self=3 n=1
+EditorLoop  tot=176 self=176 n=4
+===== quadro 556  8067 ms
+PlayerLoop  tot=7949 self=0 n=3
+  UpdateScene  tot=7891 self=0 n=1
+    UniTaskLoopRunnerUpdate  tot=6025 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=6025 self=326 n=1
+        Loading.ReadObject  tot=5483 self=5 n=58
+          Loading.ReadObjectThreaded  tot=4442 self=1 n=58
+            ReadObjectFromSerializedFile  tot=4440 self=281 n=58
+              Loading.LoadFileHeaders  tot=4142 self=166 n=415
+                AsyncReadManager.SyncRequest  tot=3976 self=13 n=2683
+                  File.Open  tot=3883 self=3883 n=415
+                  File.Read  tot=74 self=74 n=2683
+          Loading.LoadFileHeaders  tot=660 self=153 n=55
+            AsyncReadManager.SyncRequest  tot=506 self=2 n=2628
+              File.Open  tot=354 self=354 n=55
+              File.Read  tot=149 self=149 n=2628
+          Loading.LoadRemainingPreallocatedObjects  tot=247 self=2 n=58
+            Loading.ReadObjectThreaded  tot=245 self=1 n=998
+              ReadObjectFromSerializedFile  tot=244 self=214 n=998
+                AsyncReadManager.SyncRequest  tot=29 self=3 n=1177
+          IntegrateAllThreadedObjects  tot=106 self=4 n=58
+            Loading.AwakeFromLoad  tot=101 self=1 n=2750
+              Loading.ReadObject  tot=78 self=0 n=10
+                Loading.LoadFileHeaders  tot=53 self=3 n=5
+                  AsyncReadManager.SyncRequest  tot=50 self=0 n=16
+                    File.Open  tot=47 self=47 n=5
+                Loading.ReadObjectThreaded  tot=25 self=0 n=10
+                  ReadObjectFromSerializedFile  tot=25 self=1 n=10
+                    AsyncReadManager.SyncRequest  tot=24 self=0 n=30
+                      File.Read  tot=24 self=24 n=30
+          Loading.LockPersistentManager  tot=23 self=23 n=4
+        UnityEditor.CoreModule.dll!UnityEditor::ShaderGUIUtility.ValidateMaterial() [Invoke]  tot=118 self=3 n=6
+          Loading.ReadObject  tot=115 self=0 n=18
+            Loading.ReadObjectThreaded  tot=110 self=0 n=18
+              ReadObjectFromSerializedFile  tot=110 self=2 n=18
+                Loading.LoadFileHeaders  tot=107 self=3 n=19
+                  AsyncReadManager.SyncRequest  tot=104 self=0 n=19
+                    File.Open  tot=102 self=102 n=19
+        Instantiate  tot=48 self=0 n=23
+          Instantiate.Awake  tot=33 self=0 n=23
+            Animator.Rebind  tot=32 self=0 n=1
+              Animator.Initialize  tot=32 self=0 n=1
+                Loading.ReadObject  tot=32 self=0 n=1
+        Mono.JIT  tot=40 self=39 n=220
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=818 self=0 n=1
+      LateBehaviourUpdate  tot=818 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=799 self=20 n=1
+          Loading.ReadObject  tot=667 self=12 n=22
+            Loading.LoadFileHeaders  tot=528 self=109 n=22
+              AsyncReadManager.SyncRequest  tot=419 self=13 n=835
+                File.Open  tot=254 self=254 n=22
+                File.Read  tot=151 self=151 n=835
+            Loading.ReadObjectThreaded  tot=126 self=0 n=22
+              ReadObjectFromSerializedFile  tot=125 self=60 n=22
+                AsyncReadManager.SyncRequest  tot=65 self=2 n=812
+                  File.Read  tot=63 self=63 n=812
+          Gfx.ReadbackImage  tot=53 self=0 n=4
+            Semaphore.WaitForSignal  tot=53 self=53 n=4
+          Texture2D.Compress  tot=28 self=28 n=4
+    Update.ScriptRunDelayedDynamicFrameRate  tot=415 self=0 n=1
+      CoroutinesDelayedCalls  tot=415 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::Jogo.Carregamento() [Coroutine: MoveNext] [Invoke]  tot=314 self=1 n=1
+          ShaderVariantCollection.WarmupShaders  tot=312 self=2 n=1
+            Shader.CompileGPUProgram  tot=309 self=90 n=32
+              Shader.EditorLoadVariantFromCache  tot=191 self=1 n=32
+                File.Open  tot=187 self=187 n=32
+        Assembly-CSharp.dll!PipaVerse.GTA4::InstaladorObjetosRua.Start() [Coroutine: MoveNext] [Invoke]  tot=83 self=68 n=1
+    Update.ScriptRunBehaviourUpdate  tot=286 self=0 n=1
+      BehaviourUpdate  tot=286 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=191 self=0 n=1
+          PV.Carga.CortePorTamanho.Aplicar  tot=190 self=149 n=1
+            GameObject.AddComponent  tot=39 self=39 n=8041
+        Assembly-CSharp.dll!PipaVerse::Jogo.Update() [Invoke]  tot=75 self=0 n=1
+          PV.Mapa  tot=71 self=2 n=1
+            Loading.ReadObject  tot=58 self=0 n=9
+              Loading.LoadFileHeaders  tot=56 self=1 n=9
+                AsyncReadManager.SyncRequest  tot=55 self=0 n=9
+                  File.Open  tot=55 self=55 n=9
+    EarlyUpdate.UpdatePreloading  tot=261 self=0 n=1
+      Loading.UpdatePreloading  tot=261 self=0 n=1
+        UpdatePreloading  tot=261 self=0 n=1
+          Application.Integrate Assets in Background  tot=261 self=0 n=1
+            Preload Single Step  tot=261 self=0 n=1
+              GarbageCollectAssetsProfile  tot=261 self=0 n=1
+                GC.DeleteUnusedAssets  tot=94 self=4 n=1
+                  BatchDeleteObjects  tot=90 self=90 n=1
+                GC.MarkDependencies  tot=79 self=79 n=1
+                GC.MarkSceneRootsAndReduceLiveObjects  tot=40 self=40 n=1
+                GC.FindLiveObjects  tot=30 self=30 n=1
+    GPUResidentDrawer  tot=49 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=49 self=0 n=1
+        GPUResidentDrawer.ProcessRenderers  tot=34 self=0 n=1
+          GPUResidentDrawer.ProcessRenderers  tot=25 self=0 n=1
+    EarlyUpdate.UpdateTextureStreamingManager  tot=28 self=0 n=1
+      TextureStreamingManager.Update  tot=28 self=4 n=1
+        TextureStreamingManager.AddRenderer  tot=23 self=23 n=91972
+  RenderPlayModeViewCameras  tot=57 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=57 self=0 n=1
+      Inl_UniversalRenderTotal  tot=57 self=0 n=1
+        Inl_RenderCameraStack  tot=57 self=0 n=1
+          Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=29 self=0 n=1
+            CullScriptable  tot=27 self=0 n=1
+              SceneCulling  tot=25 self=23 n=1
+          Inl_ScriptableRenderContext.Submit  tot=26 self=0 n=1
+            UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=26 self=0 n=1
+              ExecuteRenderGraph  tot=26 self=0 n=1
+EditorLoop  tot=113 self=113 n=4
+===== quadro 557  1534 ms
+PlayerLoop  tot=1513 self=0 n=3
+  UpdateScene  tot=1482 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=1181 self=0 n=1
+      CoroutinesDelayedCalls  tot=1181 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::CaesPovoar.Start() [Coroutine: MoveNext] [Invoke]  tot=749 self=2 n=1
+          Instantiate  tot=745 self=0 n=5
+            Instantiate.Awake  tot=742 self=3 n=5
+              Loading.ReadObject  tot=738 self=1 n=5
+                IntegrateAllThreadedObjects  tot=699 self=0 n=5
+                  Loading.AwakeFromLoad  tot=699 self=0 n=5
+                    Loading.ReadObject  tot=699 self=0 n=5
+                      IntegrateAllThreadedObjects  tot=698 self=0 n=5
+                        Loading.CheckConsistency [Editor Only]  tot=698 self=0 n=5
+                          Loading.ReadObject  tot=698 self=1 n=55
+                            IntegrateAllThreadedObjects  tot=696 self=0 n=55
+                Loading.LoadFileHeaders  tot=37 self=1 n=5
+                  AsyncReadManager.SyncRequest  tot=37 self=0 n=5
+                    File.Open  tot=37 self=37 n=5
+        Assembly-CSharp.dll!PipaVerse::Jogo.Carregamento() [Coroutine: MoveNext] [Invoke]  tot=333 self=1 n=1
+          ShaderVariantCollection.WarmupShaders  tot=332 self=2 n=1
+            Shader.CompileGPUProgram  tot=327 self=79 n=23
+              Shader.EditorLoadVariantFromCache  tot=227 self=1 n=23
+                File.Open  tot=225 self=225 n=23
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=64 self=58 n=1
+    Update.ScriptRunBehaviourUpdate  tot=280 self=0 n=1
+      BehaviourUpdate  tot=280 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=271 self=0 n=1
+          PV.Carga.PeladaPES.Iniciar  tot=270 self=0 n=1
+            GameObject.AddComponent  tot=270 self=0 n=2
+              Assembly-CSharp.dll!PipaVerse.FutebolPES::PeladaPES.Awake() [Invoke]  tot=268 self=251 n=1
+  RenderPlayModeViewCameras  tot=31 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=31 self=0 n=1
+      Inl_UniversalRenderTotal  tot=31 self=0 n=1
+        Inl_RenderCameraStack  tot=31 self=0 n=1
+          Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=21 self=0 n=1
+===== quadro 558  2156 ms
+PlayerLoop  tot=2139 self=0 n=3
+  UpdateScene  tot=1667 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=1106 self=0 n=1
+      CoroutinesDelayedCalls  tot=1106 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::Jogo.Carregamento() [Coroutine: MoveNext] [Invoke]  tot=558 self=1 n=1
+          ShaderVariantCollection.WarmupShaders  tot=556 self=4 n=1
+            Shader.CompileGPUProgram  tot=527 self=179 n=49
+              Shader.EditorLoadVariantFromCache  tot=303 self=2 n=49
+                File.Open  tot=298 self=298 n=49
+              Shader.CreateGPUProgram  tot=27 self=1 n=49
+                Semaphore.WaitForSignal  tot=26 self=26 n=49
+            WaitForJobGroupID  tot=21 self=4 n=90
+        Assembly-CSharp.dll!PipaVerse.Avatares::DigoNovoVisual.Start() [Coroutine: MoveNext] [Invoke]  tot=503 self=4 n=1
+          Loading.ReadObject  tot=483 self=0 n=1
+            IntegrateAllThreadedObjects  tot=472 self=0 n=1
+              Loading.AwakeFromLoad  tot=472 self=0 n=331
+                Loading.ReadObject  tot=472 self=2 n=17
+                  Loading.LoadFileHeaders  tot=408 self=49 n=17
+                    AsyncReadManager.SyncRequest  tot=360 self=1 n=537
+                      File.Open  tot=332 self=332 n=17
+                      File.Read  tot=26 self=26 n=537
+                  Loading.ReadObjectThreaded  tot=61 self=0 n=17
+                    ReadObjectFromSerializedFile  tot=60 self=56 n=17
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=430 self=0 n=1
+      BehaviourUpdate  tot=430 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=401 self=364 n=1
+    EarlyUpdate.UpdateAsyncReadbackManager  tot=111 self=0 n=1
+      UnityEngine.CoreModule.dll!UnityEngine.Rendering::AsyncGPUReadbackRequest.InvokeCallback() [Invoke]  tot=111 self=0 n=6
+        Tingir.CopiaLeitura  tot=110 self=89 n=6
+  RenderPlayModeViewCameras  tot=471 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=471 self=0 n=1
+      Inl_UniversalRenderTotal  tot=471 self=0 n=1
+        Inl_RenderCameraStack  tot=471 self=0 n=1
+          Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=461 self=0 n=1
+            CullScriptable  tot=459 self=0 n=1
+              CullResults.CreateSharedRendererScene  tot=448 self=0 n=1
+                EndRenderQueueExtraction  tot=448 self=0 n=1
+                  QueuePrepareIntegrateMainThreadObjects  tot=448 self=1 n=1
+                    Loading.ReadObject  tot=440 self=2 n=24
+                      Loading.LoadFileHeaders  tot=367 self=3 n=24
+                        AsyncReadManager.SyncRequest  tot=364 self=1 n=24
+                          File.Open  tot=361 self=361 n=24
+                      Loading.ReadObjectThreaded  tot=70 self=0 n=24
+                        ReadObjectFromSerializedFile  tot=70 self=2 n=24
+                          AsyncReadManager.SyncRequest  tot=68 self=0 n=30
+                            File.Read  tot=67 self=67 n=30
+===== quadro 559  501 ms
+PlayerLoop  tot=489 self=0 n=3
+  UpdateScene  tot=468 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=247 self=0 n=1
+      CoroutinesDelayedCalls  tot=247 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::Jogo.Carregamento() [Coroutine: MoveNext] [Invoke]  tot=192 self=1 n=1
+          ShaderVariantCollection.WarmupShaders  tot=191 self=3 n=1
+            Shader.CompileGPUProgram  tot=176 self=84 n=18
+              Shader.EditorLoadVariantFromCache  tot=71 self=1 n=18
+                File.Open  tot=63 self=63 n=18
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=23 n=1
+    Update.ScriptRunBehaviourUpdate  tot=209 self=0 n=1
+      BehaviourUpdate  tot=209 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=203 self=187 n=1
+  RenderPlayModeViewCameras  tot=21 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=20 self=0 n=1
+      Inl_UniversalRenderTotal  tot=20 self=0 n=1
+        Inl_RenderCameraStack  tot=20 self=0 n=1
+===== quadro 560  156 ms
+PlayerLoop  tot=138 self=0 n=3
+  UpdateScene  tot=118 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=65 self=0 n=1
+      CoroutinesDelayedCalls  tot=65 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=40 self=0 n=1
+      BehaviourUpdate  tot=40 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=37 self=32 n=1
+===== quadro 561  225 ms
+PlayerLoop  tot=212 self=0 n=3
+  UpdateScene  tot=180 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=114 self=0 n=1
+      CoroutinesDelayedCalls  tot=114 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::Jogo.Carregamento() [Coroutine: MoveNext] [Invoke]  tot=63 self=1 n=1
+          ShaderVariantCollection.WarmupShaders  tot=61 self=1 n=1
+            Shader.CompileGPUProgram  tot=54 self=4 n=2
+              Shader.EditorLoadVariantFromCache  tot=38 self=0 n=2
+                File.Open  tot=38 self=38 n=2
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=52 self=0 n=1
+      BehaviourUpdate  tot=52 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=45 self=17 n=1
+          UnityEditor.CoreModule.dll!UnityEditor::ShaderGUIUtility.ValidateMaterial() [Invoke]  tot=23 self=8 n=22
+  RenderPlayModeViewCameras  tot=32 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=31 self=0 n=1
+      Inl_UniversalRenderTotal  tot=31 self=0 n=1
+        Inl_RenderCameraStack  tot=31 self=0 n=1
+          Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=20 self=0 n=1
+===== quadro 562  1088 ms
+PlayerLoop  tot=1075 self=0 n=3
+  UpdateScene  tot=1042 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=988 self=0 n=1
+      CoroutinesDelayedCalls  tot=988 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::Jogo.Carregamento() [Coroutine: MoveNext] [Invoke]  tot=884 self=1 n=1
+          ShaderVariantCollection.WarmupShaders  tot=883 self=5 n=1
+            Shader.CompileGPUProgram  tot=871 self=169 n=82
+              Shader.EditorLoadVariantFromCache  tot=582 self=4 n=82
+                File.Open  tot=564 self=564 n=82
+              Shader.EditorInvalidateMaterialsAfterCompile  tot=88 self=86 n=82
+              Shader.CreateGPUProgram  tot=32 self=2 n=82
+                Semaphore.WaitForSignal  tot=30 self=30 n=82
+        Assembly-CSharp.dll!PipaVerse::LojaVitrineRodas.Start() [Coroutine: MoveNext] [Invoke]  tot=52 self=49 n=6
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=41 self=0 n=1
+      BehaviourUpdate  tot=41 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=31 self=18 n=1
+  RenderPlayModeViewCameras  tot=33 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=33 self=0 n=1
+      Inl_UniversalRenderTotal  tot=33 self=0 n=1
+        Inl_RenderCameraStack  tot=33 self=0 n=1
+          Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=22 self=0 n=1
+===== quadro 563  418 ms
+PlayerLoop  tot=402 self=0 n=3
+  UpdateScene  tot=365 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=267 self=0 n=1
+      CoroutinesDelayedCalls  tot=267 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::Jogo.Carregamento() [Coroutine: MoveNext] [Invoke]  tot=214 self=1 n=1
+          ShaderVariantCollection.WarmupShaders  tot=213 self=2 n=1
+            Shader.CompileGPUProgram  tot=202 self=40 n=22
+              Shader.EditorLoadVariantFromCache  tot=130 self=1 n=22
+                File.Open  tot=128 self=128 n=22
+              Shader.EditorInvalidateMaterialsAfterCompile  tot=21 self=21 n=22
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=76 self=0 n=1
+      BehaviourUpdate  tot=76 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::MontagemCorpo.Update() [Invoke]  tot=41 self=22 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=30 self=10 n=1
+  RenderPlayModeViewCameras  tot=36 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=36 self=0 n=1
+      Inl_UniversalRenderTotal  tot=36 self=0 n=1
+        Inl_RenderCameraStack  tot=36 self=0 n=1
+          Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=23 self=0 n=1
+            CullScriptable  tot=20 self=0 n=1
+===== quadro 564  166 ms
+PlayerLoop  tot=150 self=0 n=3
+  UpdateScene  tot=132 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=80 self=0 n=1
+      CoroutinesDelayedCalls  tot=80 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::Jogo.Carregamento() [Coroutine: MoveNext] [Invoke]  tot=28 self=1 n=1
+          ShaderVariantCollection.WarmupShaders  tot=27 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=38 self=0 n=1
+      BehaviourUpdate  tot=38 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=34 self=14 n=1
+===== quadro 567  983 ms
+PlayerLoop  tot=973 self=0 n=3
+  UpdateScene  tot=943 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=874 self=0 n=1
+      CoroutinesDelayedCalls  tot=874 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::NpcsGenies.Carregar() [Coroutine: MoveNext] [Invoke]  tot=823 self=24 n=1
+          Loading.ReadObject  tot=789 self=3 n=119
+            Loading.LoadFileHeaders  tot=564 self=13 n=119
+              AsyncReadManager.SyncRequest  tot=551 self=3 n=119
+                File.Open  tot=541 self=541 n=119
+            Loading.ReadObjectThreaded  tot=210 self=1 n=119
+              ReadObjectFromSerializedFile  tot=209 self=4 n=119
+                Loading.LoadFileHeaders  tot=205 self=8 n=23
+                  AsyncReadManager.SyncRequest  tot=198 self=1 n=89
+                    File.Open  tot=186 self=186 n=23
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=51 self=0 n=1
+      BehaviourUpdate  tot=51 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=42 self=14 n=1
+  RenderPlayModeViewCameras  tot=30 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=30 self=0 n=1
+      Inl_UniversalRenderTotal  tot=30 self=0 n=1
+        Inl_RenderCameraStack  tot=30 self=0 n=1
+===== quadro 568  3403 ms
+PlayerLoop  tot=3390 self=0 n=3
+  UpdateScene  tot=3370 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=2370 self=0 n=1
+      CoroutinesDelayedCalls  tot=2370 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::TrafegoCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=2331 self=0 n=1
+          PV.TrafegoCidade.Montar  tot=2331 self=2319 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=828 self=0 n=1
+      BehaviourUpdate  tot=828 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=818 self=1 n=1
+          UnityEditor.CoreModule.dll!UnityEditor::ShaderGUIUtility.ValidateMaterial() [Invoke]  tot=816 self=1 n=2
+            Loading.LockPersistentManager  tot=748 self=748 n=3
+            AssetDatabase.GetGUIDFromAssetPathV2  tot=61 self=0 n=16
+              Loading.LockPersistentManager  tot=61 self=61 n=1
+    EarlyUpdate.UpdatePreloading  tot=161 self=0 n=1
+      Loading.UpdatePreloading  tot=161 self=0 n=1
+        UpdatePreloading  tot=161 self=0 n=1
+          Application.Integrate Assets in Background  tot=161 self=0 n=1
+            Preload Single Step  tot=161 self=0 n=1
+              GarbageCollectAssetsProfile  tot=161 self=0 n=1
+                GC.MarkDependencies  tot=95 self=95 n=1
+                GC.MarkSceneRootsAndReduceLiveObjects  tot=30 self=30 n=1
+                GC.FindLiveObjects  tot=25 self=25 n=1
+===== quadro 569  216 ms
+PlayerLoop  tot=193 self=0 n=3
+  UpdateScene  tot=171 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=93 self=0 n=1
+      CoroutinesDelayedCalls  tot=93 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::TrafegoCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=52 self=0 n=1
+          PV.TrafegoCidade.Montar  tot=52 self=7 n=1
+            Loading.ReadObject  tot=20 self=0 n=4
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=41 self=0 n=1
+      BehaviourUpdate  tot=41 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=30 self=9 n=1
+  RenderPlayModeViewCameras  tot=22 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=21 self=0 n=1
+      Inl_UniversalRenderTotal  tot=21 self=0 n=1
+        Inl_RenderCameraStack  tot=21 self=0 n=1
+===== quadro 570  356 ms
+PlayerLoop  tot=343 self=0 n=3
+  UpdateScene  tot=328 self=0 n=1
+    Update.ScriptRunBehaviourUpdate  tot=158 self=0 n=1
+      BehaviourUpdate  tot=158 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::AbrigosChuva.Update() [Invoke]  tot=88 self=82 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=61 self=2 n=1
+          Loading.ReadObject  tot=55 self=0 n=5
+            Loading.LoadFileHeaders  tot=53 self=2 n=5
+              AsyncReadManager.SyncRequest  tot=51 self=0 n=5
+                File.Open  tot=50 self=50 n=5
+    Update.ScriptRunDelayedDynamicFrameRate  tot=141 self=0 n=1
+      CoroutinesDelayedCalls  tot=141 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::TrafegoCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=99 self=0 n=1
+          PV.TrafegoCidade.Montar  tot=99 self=96 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+===== quadro 571  1726 ms
+PlayerLoop  tot=1714 self=0 n=3
+  UpdateScene  tot=1697 self=0 n=1
+    UniTaskLoopRunnerUpdate  tot=1253 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=1253 self=198 n=1
+        Loading.ReadObject  tot=774 self=508 n=10
+          Loading.LoadFileHeaders  tot=250 self=5 n=10
+            AsyncReadManager.SyncRequest  tot=246 self=2 n=31
+              File.Read  tot=170 self=170 n=31
+              File.Open  tot=73 self=73 n=10
+        UnityEditor.CoreModule.dll!UnityEditor::ShaderGUIUtility.ValidateMaterial() [Invoke]  tot=247 self=2 n=4
+          Loading.ReadObject  tot=245 self=0 n=13
+            Loading.ReadObjectThreaded  tot=242 self=0 n=13
+              ReadObjectFromSerializedFile  tot=241 self=1 n=13
+                Loading.LoadFileHeaders  tot=240 self=1 n=13
+                  AsyncReadManager.SyncRequest  tot=240 self=239 n=13
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=293 self=0 n=1
+      LateBehaviourUpdate  tot=293 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=280 self=4 n=2
+          Loading.ReadObject  tot=269 self=8 n=19
+            Loading.LoadFileHeaders  tot=249 self=16 n=19
+              AsyncReadManager.SyncRequest  tot=233 self=2 n=139
+                File.Open  tot=158 self=158 n=19
+                File.Read  tot=72 self=72 n=139
+    Update.ScriptRunBehaviourUpdate  tot=76 self=0 n=1
+      BehaviourUpdate  tot=76 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=65 self=1 n=1
+          UnityEditor.CoreModule.dll!UnityEditor::ShaderGUIUtility.ValidateMaterial() [Invoke]  tot=64 self=1 n=1
+            AssetDatabase.GetGUIDFromAssetPathV2  tot=32 self=0 n=8
+              Loading.LockPersistentManager  tot=32 self=32 n=4
+            Loading.LockPersistentManager  tot=31 self=31 n=4
+    Update.ScriptRunDelayedDynamicFrameRate  tot=62 self=0 n=1
+      CoroutinesDelayedCalls  tot=62 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+===== quadro 572  1343 ms
+PlayerLoop  tot=1333 self=0 n=3
+  UpdateScene  tot=1316 self=0 n=1
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=864 self=0 n=1
+      LateBehaviourUpdate  tot=864 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=861 self=3 n=3
+          UnityEditor.CoreModule.dll!UnityEditor::ShaderGUIUtility.ValidateMaterial() [Invoke]  tot=734 self=2 n=7
+            Loading.LockPersistentManager  tot=404 self=404 n=6
+            AssetDatabase.GetGUIDFromAssetPathV2  tot=328 self=0 n=26
+              Loading.LockPersistentManager  tot=328 self=328 n=3
+          Loading.ReadObject  tot=122 self=4 n=6
+            Loading.LoadFileHeaders  tot=112 self=8 n=6
+              AsyncReadManager.SyncRequest  tot=104 self=2 n=72
+                File.Open  tot=58 self=58 n=6
+                File.Read  tot=44 self=44 n=72
+    UniTaskLoopRunnerUpdate  tot=287 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=287 self=206 n=1
+        Loading.ReadObject  tot=67 self=2 n=4
+          Loading.LoadFileHeaders  tot=63 self=4 n=4
+            AsyncReadManager.SyncRequest  tot=59 self=0 n=40
+              File.Open  tot=40 self=40 n=4
+    Update.ScriptRunDelayedDynamicFrameRate  tot=95 self=0 n=1
+      CoroutinesDelayedCalls  tot=95 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::TrafegoCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=52 self=0 n=1
+          PV.TrafegoCidade.Montar  tot=52 self=49 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=53 self=0 n=1
+      BehaviourUpdate  tot=53 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=43 self=4 n=1
+          Loading.ReadObject  tot=37 self=0 n=5
+            Loading.LoadFileHeaders  tot=33 self=2 n=4
+              AsyncReadManager.SyncRequest  tot=31 self=0 n=4
+                File.Open  tot=30 self=30 n=4
+===== quadro 574  312 ms
+PlayerLoop  tot=304 self=0 n=3
+  UpdateScene  tot=290 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=241 self=0 n=1
+      CoroutinesDelayedCalls  tot=241 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::TrafegoCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=157 self=0 n=1
+          PV.TrafegoCidade.Montar  tot=157 self=4 n=1
+            Loading.ReadObject  tot=144 self=0 n=14
+              Loading.LoadFileHeaders  tot=131 self=3 n=14
+                AsyncReadManager.SyncRequest  tot=128 self=1 n=14
+                  File.Open  tot=127 self=127 n=14
+        Assembly-CSharp.dll!PipaVerse.GTA4::RedeViariaInfo.Start() [Coroutine: MoveNext] [Invoke]  tot=46 self=37 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=37 self=0 n=1
+      BehaviourUpdate  tot=37 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=30 self=23 n=1
+===== quadro 575  521 ms
+PlayerLoop  tot=512 self=0 n=3
+  UpdateScene  tot=498 self=0 n=1
+    UniTaskLoopRunnerUpdate  tot=184 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=184 self=109 n=1
+        Loading.ReadObject  tot=69 self=2 n=4
+          Loading.LoadFileHeaders  tot=63 self=5 n=4
+            AsyncReadManager.SyncRequest  tot=58 self=0 n=48
+              File.Open  tot=33 self=33 n=4
+              File.Read  tot=24 self=24 n=48
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=176 self=0 n=1
+      LateBehaviourUpdate  tot=176 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=174 self=3 n=4
+          Loading.ReadObject  tot=169 self=5 n=9
+            Loading.LoadFileHeaders  tot=156 self=9 n=9
+              AsyncReadManager.SyncRequest  tot=147 self=0 n=90
+                File.Open  tot=104 self=104 n=9
+                File.Read  tot=43 self=43 n=90
+    Update.ScriptRunDelayedDynamicFrameRate  tot=80 self=0 n=1
+      CoroutinesDelayedCalls  tot=80 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::ReguladorTransito.Start() [Coroutine: MoveNext] [Invoke]  tot=28 self=27 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=48 self=0 n=1
+      BehaviourUpdate  tot=48 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=34 self=18 n=1
+===== quadro 576  819 ms
+PlayerLoop  tot=804 self=0 n=3
+  UpdateScene  tot=769 self=0 n=1
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=215 self=0 n=1
+      LateBehaviourUpdate  tot=215 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=212 self=3 n=5
+          Loading.ReadObject  tot=205 self=20 n=14
+            Loading.LoadFileHeaders  tot=175 self=14 n=14
+              AsyncReadManager.SyncRequest  tot=161 self=0 n=140
+                File.Open  tot=114 self=114 n=14
+                File.Read  tot=46 self=46 n=140
+    GPUResidentDrawer  tot=191 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=191 self=0 n=1
+        GPUResidentDrawer.ProcessRenderers  tot=191 self=0 n=1
+          GPUResidentDrawer.ProcessRenderers  tot=190 self=0 n=1
+            GPUDrivenProcessor.EnableGPUDrivenRenderingAndDispatchRendererData  tot=190 self=0 n=1
+              UnityEngine.CoreModule.dll!UnityEngine.Rendering::GPUDrivenCallbacks.InvokeGPUDrivenRendererDataNativeCallback() [Invoke]  tot=182 self=0 n=1
+                GPUResidentInstanceBatcher.UpdateRendererInstancesAndBatches  tot=182 self=0 n=1
+                  InstanceCullingBatcher.BuildBatch  tot=182 self=1 n=1
+                    Loading.ReadObject  tot=174 self=0 n=9
+                      Loading.ReadObjectThreaded  tot=173 self=0 n=9
+                        ReadObjectFromSerializedFile  tot=173 self=0 n=9
+                          AsyncReadManager.SyncRequest  tot=173 self=0 n=27
+                            File.Read  tot=173 self=173 n=27
+    UniTaskLoopRunnerUpdate  tot=147 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=147 self=108 n=1
+        Loading.ReadObject  tot=31 self=1 n=4
+          Loading.LoadFileHeaders  tot=30 self=0 n=4
+            AsyncReadManager.SyncRequest  tot=29 self=0 n=4
+              File.Open  tot=29 self=29 n=4
+    Update.ScriptRunBehaviourUpdate  tot=106 self=0 n=1
+      BehaviourUpdate  tot=106 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse::Jogo.Update() [Invoke]  tot=57 self=0 n=1
+          PV.DemoQuadro  tot=56 self=2 n=1
+            Camera.CustomRender  tot=51 self=8 n=1
+              UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=41 self=0 n=1
+                Inl_UniversalRenderTotal  tot=41 self=0 n=1
+                  Inl_RenderCameraStack  tot=41 self=0 n=1
+                    Inl_ScriptableRenderContext.Submit  tot=38 self=0 n=1
+                      UniversalRenderPipeline.RenderSingleCameraInternal: CameraRetrato  tot=38 self=0 n=1
+                        ExecuteRenderGraph  tot=38 self=0 n=1
+                          DrawOpaqueObjects  tot=37 self=0 n=1
+                            RenderLoop.ScheduleDraw  tot=37 self=0 n=2
+        Assembly-CSharp.dll!PipaVerse::FilaCargaExecutor.Update() [Invoke]  tot=27 self=20 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=102 self=0 n=1
+      CoroutinesDelayedCalls  tot=102 self=0 n=1
+        Assembly-CSharp.dll!::CaesDosBairros.Start() [Coroutine: MoveNext] [Invoke]  tot=50 self=7 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+  RenderPlayModeViewCameras  tot=35 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=35 self=0 n=1
+      Inl_UniversalRenderTotal  tot=35 self=0 n=1
+        Inl_RenderCameraStack  tot=35 self=0 n=1
+          Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=25 self=0 n=1
+            CullScriptable  tot=23 self=0 n=1
+              SceneCulling  tot=22 self=20 n=1
+===== quadro 577  950 ms
+EditorLoop  tot=725 self=725 n=4
+PlayerLoop  tot=221 self=0 n=3
+  UpdateScene  tot=207 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=167 self=0 n=1
+      CoroutinesDelayedCalls  tot=167 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=92 self=1 n=1
+          Loading.IsObjectAvailable  tot=91 self=0 n=1
+            Loading.LockPersistentManager  tot=91 self=91 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::InstaladorObjetosRua.Start() [Coroutine: MoveNext] [Invoke]  tot=49 self=0 n=1
+          Loading.IsObjectAvailable  tot=49 self=0 n=1
+            Loading.LockPersistentManager  tot=49 self=49 n=1
+    Update.ScriptRunBehaviourUpdate  tot=21 self=0 n=1
+      BehaviourUpdate  tot=21 self=0 n=1
+===== quadro 579  1783 ms
+PlayerLoop  tot=1772 self=0 n=3
+  UpdateScene  tot=1756 self=0 n=1
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=870 self=0 n=1
+      LateBehaviourUpdate  tot=870 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=867 self=12 n=6
+          Loading.ReadObject  tot=835 self=8 n=9
+            Loading.LoadFileHeaders  tot=665 self=139 n=9
+              AsyncReadManager.SyncRequest  tot=526 self=3 n=1170
+                File.Read  tot=435 self=435 n=1170
+                File.Open  tot=88 self=88 n=9
+            Loading.ReadObjectThreaded  tot=103 self=0 n=9
+              ReadObjectFromSerializedFile  tot=103 self=88 n=9
+            Loading.LockPersistentManager  tot=58 self=58 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=618 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=618 self=133 n=1
+        Loading.ReadObject  tot=477 self=15 n=5
+          Loading.LoadFileHeaders  tot=419 self=60 n=5
+            AsyncReadManager.SyncRequest  tot=359 self=2 n=521
+              File.Read  tot=321 self=321 n=521
+              File.Open  tot=36 self=36 n=5
+          Loading.ReadObjectThreaded  tot=43 self=0 n=5
+            ReadObjectFromSerializedFile  tot=43 self=36 n=5
+    Update.ScriptRunDelayedDynamicFrameRate  tot=245 self=0 n=1
+      CoroutinesDelayedCalls  tot=245 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::InstaladorObjetosRua.Start() [Coroutine: MoveNext] [Invoke]  tot=147 self=1 n=1
+          Loading.IsObjectAvailable  tot=147 self=0 n=1
+            Loading.LockPersistentManager  tot=146 self=146 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=58 self=0 n=1
+          Loading.IsObjectAvailable  tot=57 self=0 n=1
+            Loading.LockPersistentManager  tot=57 self=57 n=1
+        Assembly-CSharp.dll!PipaVerse::TrafegoCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=30 self=0 n=1
+          PV.TrafegoCidade.Montar  tot=30 self=2 n=1
+            GameObject.AddComponent  tot=20 self=19 n=24
+===== quadro 580  383 ms
+PlayerLoop  tot=374 self=0 n=3
+  UpdateScene  tot=358 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=180 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=180 self=116 n=1
+        Loading.ReadObject  tot=55 self=1 n=4
+          Loading.LoadFileHeaders  tot=52 self=4 n=4
+            AsyncReadManager.SyncRequest  tot=48 self=0 n=40
+              File.Open  tot=30 self=30 n=4
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=103 self=0 n=1
+      LateBehaviourUpdate  tot=103 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=85 self=3 n=7
+          Loading.ReadObject  tot=81 self=2 n=6
+            Loading.LoadFileHeaders  tot=76 self=3 n=6
+              AsyncReadManager.SyncRequest  tot=73 self=2 n=33
+                File.Open  tot=58 self=58 n=6
+    Update.ScriptRunDelayedDynamicFrameRate  tot=55 self=0 n=1
+      CoroutinesDelayedCalls  tot=55 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+===== quadro 581  1394 ms
+PlayerLoop  tot=1382 self=0 n=3
+  UpdateScene  tot=1366 self=0 n=1
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=739 self=0 n=1
+      LateBehaviourUpdate  tot=739 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=726 self=10 n=8
+          Loading.ReadObject  tot=695 self=12 n=9
+            Loading.LoadFileHeaders  tot=576 self=149 n=9
+              AsyncReadManager.SyncRequest  tot=426 self=4 n=1170
+                File.Read  tot=337 self=337 n=1170
+                File.Open  tot=85 self=85 n=9
+            Loading.ReadObjectThreaded  tot=107 self=0 n=9
+              ReadObjectFromSerializedFile  tot=106 self=92 n=9
+    UniTaskLoopRunnerYieldUpdate  tot=465 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=465 self=123 n=1
+        Loading.ReadObject  tot=336 self=6 n=4
+          Loading.LoadFileHeaders  tot=282 self=67 n=4
+            AsyncReadManager.SyncRequest  tot=215 self=1 n=520
+              File.Read  tot=181 self=181 n=520
+              File.Open  tot=33 self=33 n=4
+          Loading.ReadObjectThreaded  tot=47 self=0 n=4
+            ReadObjectFromSerializedFile  tot=47 self=40 n=4
+    Update.ScriptRunDelayedDynamicFrameRate  tot=92 self=0 n=1
+      CoroutinesDelayedCalls  tot=92 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::VeiculoGTA.Start() [Invoke]  tot=40 self=7 n=97
+          GameObject.AddComponent  tot=27 self=11 n=679
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+    Update.ScriptRunBehaviourUpdate  tot=32 self=0 n=1
+      BehaviourUpdate  tot=32 self=0 n=1
+    PostLateUpdate.ScriptRunDelayedDynamicFrameRate  tot=23 self=0 n=1
+      CoroutinesDelayedCalls  tot=23 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::LuzesVeiculo.Start() [Invoke]  tot=22 self=20 n=97
+===== quadro 582  350 ms
+EditorLoop  tot=234 self=234 n=4
+PlayerLoop  tot=113 self=0 n=3
+  UpdateScene  tot=95 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=52 self=0 n=1
+      CoroutinesDelayedCalls  tot=52 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::LugaresCidade.Start() [Coroutine: MoveNext] [Invoke]  tot=25 self=24 n=1
+===== quadro 594  207 ms
+PlayerLoop  tot=199 self=0 n=3
+  UpdateScene  tot=183 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=69 self=0 n=1
+      CoroutinesDelayedCalls  tot=69 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::VeiculoGTA.Start() [Invoke]  tot=42 self=8 n=94
+          GameObject.AddComponent  tot=27 self=11 n=658
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=42 self=0 n=1
+      LateBehaviourUpdate  tot=42 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::DinamicaTrafego.Start() [Invoke]  tot=34 self=11 n=94
+          GC.Collect  tot=22 self=22 n=1
+    Update.ScriptRunBehaviourUpdate  tot=27 self=0 n=1
+      BehaviourUpdate  tot=27 self=0 n=1
+===== quadro 604  311 ms
+PlayerLoop  tot=303 self=0 n=3
+  UpdateScene  tot=286 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=243 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=243 self=183 n=1
+        Loading.ReadObject  tot=54 self=1 n=4
+          Loading.LoadFileHeaders  tot=50 self=5 n=4
+            AsyncReadManager.SyncRequest  tot=45 self=0 n=48
+              File.Open  tot=29 self=29 n=4
+===== quadro 605  275 ms
+PlayerLoop  tot=267 self=0 n=3
+  UpdateScene  tot=250 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=166 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=166 self=108 n=1
+        Loading.ReadObject  tot=53 self=1 n=4
+          Loading.LoadFileHeaders  tot=48 self=6 n=4
+            AsyncReadManager.SyncRequest  tot=42 self=0 n=48
+              File.Open  tot=30 self=30 n=4
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=46 self=0 n=1
+      LateBehaviourUpdate  tot=46 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=41 self=2 n=17
+          Loading.ReadObject  tot=38 self=1 n=3
+            Loading.LoadFileHeaders  tot=35 self=3 n=3
+              AsyncReadManager.SyncRequest  tot=32 self=1 n=30
+                File.Open  tot=22 self=22 n=3
+===== quadro 609  1213 ms
+EditorLoop  tot=1113 self=1113 n=4
+PlayerLoop  tot=96 self=0 n=3
+  UpdateScene  tot=80 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=57 self=0 n=1
+      CoroutinesDelayedCalls  tot=57 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::LojaVitrineRodas.Start() [Coroutine: MoveNext] [Invoke]  tot=44 self=44 n=6
+===== quadro 611  307 ms
+PlayerLoop  tot=298 self=0 n=3
+  UpdateScene  tot=249 self=0 n=1
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=125 self=0 n=1
+      LateBehaviourUpdate  tot=125 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=119 self=2 n=18
+          Loading.ReadObject  tot=114 self=3 n=12
+            Loading.LoadFileHeaders  tot=107 self=5 n=12
+              AsyncReadManager.SyncRequest  tot=103 self=1 n=39
+                File.Open  tot=96 self=96 n=12
+    UniTaskLoopRunnerYieldUpdate  tot=91 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=91 self=58 n=1
+        Loading.ReadObject  tot=30 self=1 n=4
+          Loading.LoadFileHeaders  tot=28 self=1 n=4
+            AsyncReadManager.SyncRequest  tot=27 self=0 n=4
+              File.Open  tot=27 self=27 n=4
+  RenderPlayModeViewCameras  tot=49 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=49 self=0 n=1
+      Inl_UniversalRenderTotal  tot=49 self=0 n=1
+        Inl_RenderCameraStack  tot=48 self=0 n=1
+          Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=35 self=0 n=1
+            CullScriptable  tot=34 self=0 n=1
+              CullResults.CreateSharedRendererScene  tot=32 self=0 n=1
+                EndRenderQueueExtraction  tot=32 self=0 n=1
+                  QueuePrepareIntegrateMainThreadObjects  tot=32 self=0 n=1
+                    Loading.ReadObject  tot=31 self=1 n=2
+                      Loading.LoadFileHeaders  tot=29 self=0 n=2
+                        AsyncReadManager.SyncRequest  tot=28 self=0 n=2
+                          File.Open  tot=28 self=28 n=2
+===== quadro 612  357 ms
+PlayerLoop  tot=349 self=0 n=3
+  UpdateScene  tot=333 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=205 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=205 self=134 n=1
+        Loading.ReadObject  tot=65 self=2 n=8
+          Loading.LoadFileHeaders  tot=62 self=1 n=8
+            AsyncReadManager.SyncRequest  tot=61 self=0 n=8
+              File.Open  tot=60 self=60 n=8
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=90 self=0 n=1
+      LateBehaviourUpdate  tot=90 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=77 self=2 n=19
+          Loading.ReadObject  tot=73 self=2 n=6
+            Loading.LoadFileHeaders  tot=67 self=6 n=6
+              AsyncReadManager.SyncRequest  tot=60 self=1 n=60
+                File.Open  tot=46 self=46 n=6
+===== quadro 615  316 ms
+EditorLoop  tot=259 self=259 n=4
+PlayerLoop  tot=54 self=0 n=3
+  UpdateScene  tot=38 self=0 n=1
+===== quadro 617  242 ms
+PlayerLoop  tot=235 self=0 n=3
+  UpdateScene  tot=218 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=150 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=150 self=104 n=1
+        Loading.ReadObject  tot=43 self=8 n=4
+          Loading.LoadFileHeaders  tot=34 self=1 n=4
+            AsyncReadManager.SyncRequest  tot=33 self=0 n=4
+              File.Open  tot=33 self=33 n=4
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=31 self=0 n=1
+      LateBehaviourUpdate  tot=31 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=25 self=2 n=21
+          Loading.ReadObject  tot=22 self=0 n=3
+            Loading.LoadFileHeaders  tot=22 self=0 n=3
+              AsyncReadManager.SyncRequest  tot=21 self=0 n=3
+                File.Open  tot=21 self=21 n=3
+===== quadro 622  468 ms
+EditorLoop  tot=411 self=411 n=4
+PlayerLoop  tot=53 self=0 n=3
+  UpdateScene  tot=37 self=0 n=1
+===== quadro 624  163 ms
+PlayerLoop  tot=156 self=0 n=3
+  UpdateScene  tot=140 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=101 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=101 self=31 n=1
+        Loading.ReadObject  tot=68 self=2 n=4
+          Loading.LoadFileHeaders  tot=62 self=5 n=4
+            AsyncReadManager.SyncRequest  tot=56 self=0 n=48
+              File.Open  tot=31 self=31 n=4
+              File.Read  tot=25 self=25 n=48
+===== quadro 628  266 ms
+EditorLoop  tot=182 self=182 n=4
+PlayerLoop  tot=81 self=0 n=3
+  UpdateScene  tot=65 self=0 n=1
+    Update.ScriptRunBehaviourUpdate  tot=35 self=0 n=1
+      BehaviourUpdate  tot=35 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::DesvioNpc.Update() [Invoke]  tot=21 self=5 n=11
+===== quadro 631  220 ms
+PlayerLoop  tot=211 self=0 n=3
+  UpdateScene  tot=194 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=82 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=82 self=47 n=1
+        Loading.ReadObject  tot=32 self=1 n=4
+          Loading.LoadFileHeaders  tot=30 self=1 n=4
+            AsyncReadManager.SyncRequest  tot=30 self=0 n=4
+              File.Open  tot=30 self=30 n=4
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=76 self=0 n=1
+      LateBehaviourUpdate  tot=76 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=65 self=1 n=7
+          Loading.ReadObject  tot=62 self=0 n=3
+            Loading.LoadFileHeaders  tot=60 self=3 n=3
+              AsyncReadManager.SyncRequest  tot=57 self=2 n=30
+                File.Read  tot=30 self=30 n=30
+                File.Open  tot=25 self=25 n=3
+===== quadro 645  229 ms
+PlayerLoop  tot=221 self=0 n=3
+  UpdateScene  tot=113 self=0 n=1
+    Update.ScriptRunBehaviourUpdate  tot=54 self=0 n=1
+      BehaviourUpdate  tot=54 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.FutebolPES::PeladaPES.Update() [Invoke]  tot=46 self=6 n=1
+          Loading.ReadObject  tot=24 self=0 n=1
+  RenderPlayModeViewCameras  tot=108 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=107 self=0 n=1
+      Inl_UniversalRenderTotal  tot=107 self=0 n=1
+        Inl_RenderCameraStack  tot=107 self=0 n=1
+          Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=95 self=0 n=1
+            CullScriptable  tot=94 self=0 n=1
+              CullResults.CreateSharedRendererScene  tot=92 self=0 n=1
+                EndRenderQueueExtraction  tot=92 self=0 n=1
+                  QueuePrepareIntegrateMainThreadObjects  tot=92 self=0 n=1
+                    Loading.ReadObject  tot=89 self=0 n=3
+                      Loading.LoadFileHeaders  tot=84 self=4 n=3
+                        AsyncReadManager.SyncRequest  tot=81 self=0 n=3
+                          File.Open  tot=80 self=80 n=3
+===== quadro 646  269 ms
+PlayerLoop  tot=260 self=0 n=3
+  UpdateScene  tot=244 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=120 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=120 self=84 n=1
+        Loading.ReadObject  tot=33 self=1 n=4
+          Loading.LoadFileHeaders  tot=31 self=1 n=4
+            AsyncReadManager.SyncRequest  tot=31 self=0 n=4
+              File.Open  tot=30 self=30 n=4
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=57 self=0 n=1
+      LateBehaviourUpdate  tot=57 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=50 self=2 n=11
+          Loading.ReadObject  tot=46 self=1 n=3
+            Loading.LoadFileHeaders  tot=43 self=3 n=3
+              AsyncReadManager.SyncRequest  tot=40 self=0 n=30
+                File.Open  tot=25 self=25 n=3
+    Update.ScriptRunDelayedDynamicFrameRate  tot=39 self=0 n=1
+      CoroutinesDelayedCalls  tot=39 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::InstaladorObjetosRua.Start() [Coroutine: MoveNext] [Invoke]  tot=27 self=12 n=1
+===== quadro 651  332 ms
+EditorLoop  tot=281 self=281 n=4
+PlayerLoop  tot=48 self=0 n=3
+  UpdateScene  tot=32 self=0 n=1
+===== quadro 653  282 ms
+PlayerLoop  tot=274 self=0 n=3
+  UpdateScene  tot=257 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=156 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=156 self=86 n=1
+        Loading.ReadObject  tot=65 self=1 n=4
+          Loading.LoadFileHeaders  tot=61 self=4 n=4
+            AsyncReadManager.SyncRequest  tot=57 self=0 n=40
+              File.Open  tot=39 self=39 n=4
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=68 self=0 n=1
+      LateBehaviourUpdate  tot=68 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=47 self=2 n=13
+          Loading.ReadObject  tot=44 self=1 n=3
+            Loading.LoadFileHeaders  tot=42 self=3 n=3
+              AsyncReadManager.SyncRequest  tot=39 self=0 n=30
+                File.Open  tot=27 self=27 n=3
+===== quadro 658  552 ms
+EditorLoop  tot=499 self=499 n=4
+PlayerLoop  tot=49 self=0 n=3
+  UpdateScene  tot=31 self=0 n=1
+===== quadro 660  158 ms
+PlayerLoop  tot=149 self=0 n=3
+  UpdateScene  tot=131 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=55 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=55 self=52 n=1
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=49 self=0 n=1
+      LateBehaviourUpdate  tot=49 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=43 self=3 n=14
+          Loading.ReadObject  tot=40 self=14 n=3
+            Loading.LoadFileHeaders  tot=26 self=0 n=3
+              AsyncReadManager.SyncRequest  tot=25 self=0 n=3
+                File.Open  tot=25 self=25 n=3
+===== quadro 661  428 ms
+PlayerLoop  tot=419 self=0 n=3
+  UpdateScene  tot=399 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=345 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=345 self=191 n=1
+        Loading.ReadObject  tot=149 self=18 n=4
+          Loading.LoadFileHeaders  tot=127 self=6 n=4
+            AsyncReadManager.SyncRequest  tot=121 self=0 n=48
+              File.Read  tot=67 self=67 n=48
+              File.Open  tot=55 self=55 n=4
+===== quadro 664  299 ms
+EditorLoop  tot=222 self=222 n=4
+PlayerLoop  tot=69 self=0 n=3
+  UpdateScene  tot=46 self=0 n=1
+  RenderPlayModeViewCameras  tot=24 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=23 self=0 n=1
+      Inl_UniversalRenderTotal  tot=23 self=0 n=1
+        Inl_RenderCameraStack  tot=23 self=0 n=1
+===== quadro 666  150 ms
+PlayerLoop  tot=142 self=0 n=3
+  UpdateScene  tot=124 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=49 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=49 self=46 n=1
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=34 self=0 n=1
+      LateBehaviourUpdate  tot=34 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=27 self=2 n=16
+          Loading.ReadObject  tot=24 self=1 n=3
+            Loading.LoadFileHeaders  tot=23 self=0 n=3
+              AsyncReadManager.SyncRequest  tot=23 self=0 n=3
+                File.Open  tot=22 self=22 n=3
+===== quadro 667  154 ms
+PlayerLoop  tot=143 self=0 n=3
+  UpdateScene  tot=120 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=74 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=74 self=34 n=1
+        Loading.ReadObject  tot=37 self=1 n=4
+          Loading.LoadFileHeaders  tot=36 self=1 n=4
+            AsyncReadManager.SyncRequest  tot=35 self=0 n=4
+              File.Open  tot=34 self=34 n=4
+  RenderPlayModeViewCameras  tot=23 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=22 self=0 n=1
+      Inl_UniversalRenderTotal  tot=22 self=0 n=1
+        Inl_RenderCameraStack  tot=22 self=0 n=1
+===== quadro 670  394 ms
+EditorLoop  tot=286 self=286 n=4
+PlayerLoop  tot=104 self=0 n=3
+  UpdateScene  tot=84 self=0 n=1
+    Update.ScriptRunBehaviourUpdate  tot=28 self=0 n=1
+      BehaviourUpdate  tot=28 self=2 n=1
+  RenderPlayModeViewCameras  tot=20 self=0 n=1
+===== quadro 672  273 ms
+PlayerLoop  tot=265 self=0 n=3
+  UpdateScene  tot=246 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=157 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=157 self=114 n=1
+        Loading.ReadObject  tot=36 self=2 n=4
+          Loading.LoadFileHeaders  tot=34 self=1 n=4
+            AsyncReadManager.SyncRequest  tot=33 self=0 n=4
+              File.Open  tot=32 self=32 n=4
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=55 self=0 n=1
+      LateBehaviourUpdate  tot=55 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=48 self=2 n=8
+          Loading.ReadObject  tot=44 self=1 n=3
+            Loading.LoadFileHeaders  tot=40 self=4 n=3
+              AsyncReadManager.SyncRequest  tot=36 self=0 n=30
+                File.Open  tot=29 self=29 n=3
+===== quadro 678  166 ms
+EditorLoop  tot=116 self=116 n=4
+PlayerLoop  tot=46 self=0 n=3
+  UpdateScene  tot=29 self=0 n=1
+===== quadro 681  159 ms
+PlayerLoop  tot=150 self=0 n=3
+  UpdateScene  tot=133 self=0 n=1
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=51 self=0 n=1
+      LateBehaviourUpdate  tot=51 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=45 self=1 n=10
+          Loading.ReadObject  tot=42 self=1 n=3
+            Loading.LoadFileHeaders  tot=39 self=3 n=3
+              AsyncReadManager.SyncRequest  tot=36 self=0 n=30
+                File.Open  tot=29 self=29 n=3
+    UniTaskLoopRunnerYieldUpdate  tot=46 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=46 self=42 n=1
+===== quadro 685  325 ms
+PlayerLoop  tot=319 self=0 n=3
+  UpdateScene  tot=303 self=0 n=1
+    EarlyUpdate.UpdateTextureStreamingManager  tot=265 self=0 n=1
+      TextureStreamingManager.Update  tot=265 self=0 n=1
+        TextureStreamingManager.UpdateRenderers  tot=265 self=2 n=1
+          Loading.ReadObject  tot=262 self=1 n=4
+            Loading.ReadObjectThreaded  tot=219 self=0 n=4
+              ReadObjectFromSerializedFile  tot=219 self=1 n=4
+                AsyncReadManager.SyncRequest  tot=218 self=0 n=6
+                  File.Read  tot=218 self=218 n=6
+            Loading.LoadFileHeaders  tot=42 self=2 n=4
+              AsyncReadManager.SyncRequest  tot=39 self=0 n=4
+                File.Open  tot=39 self=39 n=4
+===== quadro 702  254 ms
+PlayerLoop  tot=246 self=0 n=3
+  UpdateScene  tot=230 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=205 self=0 n=1
+      CoroutinesDelayedCalls  tot=205 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse::Jogo.Carregamento() [Coroutine: MoveNext] [Invoke]  tot=201 self=12 n=1
+          Assembly-CSharp.dll!PipaVerse.Demo::Missao.MontarMundo() [Coroutine: MoveNext] [Invoke]  tot=84 self=5 n=1
+            Loading.ReadObject  tot=71 self=0 n=3
+              IntegrateAllThreadedObjects  tot=61 self=0 n=3
+                Loading.AwakeFromLoad  tot=61 self=0 n=247
+                  Loading.ReadObject  tot=60 self=0 n=14
+                    Loading.LoadFileHeaders  tot=35 self=9 n=3
+                      AsyncReadManager.SyncRequest  tot=26 self=0 n=3
+                        File.Open  tot=26 self=26 n=3
+                    Loading.ReadObjectThreaded  tot=25 self=0 n=14
+                      ReadObjectFromSerializedFile  tot=25 self=1 n=14
+                        AsyncReadManager.SyncRequest  tot=24 self=0 n=37
+                          File.Read  tot=24 self=24 n=37
+          GameObject.AddComponent  tot=76 self=1 n=47
+            Assembly-CSharp.dll!PipaVerse.Demo::VozDigo.Awake() [Invoke]  tot=75 self=0 n=1
+              Loading.ReadObject  tot=74 self=0 n=9
+                Loading.LoadFileHeaders  tot=74 self=22 n=9
+                  AsyncReadManager.SyncRequest  tot=52 self=0 n=9
+                    File.Open  tot=51 self=51 n=9
+===== quadro 703  175 ms
+PlayerLoop  tot=165 self=0 n=3
+  UpdateScene  tot=122 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=80 self=0 n=1
+      CoroutinesDelayedCalls  tot=80 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Demo::Missao.MontarMundo() [Coroutine: MoveNext] [Invoke]  tot=74 self=4 n=1
+          Loading.ReadObject  tot=67 self=4 n=3
+            IntegrateAllThreadedObjects  tot=41 self=0 n=3
+              Loading.AwakeFromLoad  tot=41 self=0 n=166
+                Loading.ReadObject  tot=41 self=0 n=14
+                  Loading.LoadFileHeaders  tot=22 self=3 n=3
+            Loading.LoadFileHeaders  tot=21 self=1 n=3
+              AsyncReadManager.SyncRequest  tot=20 self=0 n=3
+                File.Open  tot=20 self=20 n=3
+    Update.ScriptRunBehaviourUpdate  tot=23 self=0 n=1
+      BehaviourUpdate  tot=23 self=1 n=1
+  RenderPlayModeViewCameras  tot=43 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=42 self=0 n=1
+      Inl_UniversalRenderTotal  tot=42 self=0 n=1
+        Inl_RenderCameraStack  tot=42 self=0 n=1
+          Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=32 self=0 n=1
+            CullScriptable  tot=31 self=0 n=1
+              CullResults.CreateSharedRendererScene  tot=29 self=0 n=1
+                EndRenderQueueExtraction  tot=29 self=0 n=1
+                  QueuePrepareIntegrateMainThreadObjects  tot=28 self=0 n=1
+                    Loading.ReadObject  tot=27 self=0 n=2
+===== quadro 718  196 ms
+PlayerLoop  tot=187 self=0 n=3
+  UpdateScene  tot=169 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=144 self=0 n=1
+      CoroutinesDelayedCalls  tot=144 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Demo::Missao.MontarMundo() [Coroutine: MoveNext] [Invoke]  tot=140 self=1 n=1
+          Loading.ReadObject  tot=136 self=0 n=1
+            IntegrateAllThreadedObjects  tot=127 self=0 n=1
+              Loading.AwakeFromLoad  tot=127 self=0 n=182
+                Loading.ReadObject  tot=127 self=0 n=14
+                  Loading.LoadFileHeaders  tot=65 self=22 n=3
+                    AsyncReadManager.SyncRequest  tot=42 self=0 n=3
+                      File.Open  tot=42 self=42 n=3
+                  Loading.ReadObjectThreaded  tot=62 self=0 n=14
+                    ReadObjectFromSerializedFile  tot=62 self=0 n=14
+                      AsyncReadManager.SyncRequest  tot=61 self=4 n=29
+                        File.Read  tot=58 self=58 n=29
+===== quadro 719  162 ms
+PlayerLoop  tot=154 self=0 n=3
+  UpdateScene  tot=139 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=110 self=0 n=1
+      CoroutinesDelayedCalls  tot=110 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Demo::Missao.MontarMundo() [Coroutine: MoveNext] [Invoke]  tot=105 self=1 n=1
+          Loading.ReadObject  tot=102 self=0 n=1
+            IntegrateAllThreadedObjects  tot=77 self=0 n=1
+              Loading.AwakeFromLoad  tot=76 self=0 n=41
+                Loading.ReadObject  tot=76 self=0 n=8
+                  Loading.ReadObjectThreaded  tot=42 self=0 n=8
+                    ReadObjectFromSerializedFile  tot=42 self=1 n=8
+                      AsyncReadManager.SyncRequest  tot=42 self=0 n=26
+                        File.Read  tot=42 self=42 n=26
+                  Loading.LoadFileHeaders  tot=34 self=6 n=3
+                    AsyncReadManager.SyncRequest  tot=28 self=0 n=3
+                      File.Open  tot=28 self=28 n=3
+            Loading.LoadFileHeaders  tot=26 self=10 n=1
+===== quadro 722  316 ms
+PlayerLoop  tot=308 self=0 n=3
+  UpdateScene  tot=292 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=266 self=0 n=1
+      CoroutinesDelayedCalls  tot=266 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Demo::Missao.MontarMundo() [Coroutine: MoveNext] [Invoke]  tot=253 self=163 n=1
+          Loading.ReadObject  tot=70 self=0 n=2
+            IntegrateAllThreadedObjects  tot=47 self=0 n=2
+              Loading.AwakeFromLoad  tot=47 self=0 n=42
+                Loading.ReadObject  tot=47 self=0 n=8
+                  Loading.LoadFileHeaders  tot=26 self=6 n=3
+                    AsyncReadManager.SyncRequest  tot=20 self=0 n=3
+                  Loading.ReadObjectThreaded  tot=21 self=0 n=8
+                    ReadObjectFromSerializedFile  tot=21 self=0 n=8
+                      AsyncReadManager.SyncRequest  tot=20 self=3 n=22
+===== quadro 725  529 ms
+PlayerLoop  tot=381 self=0 n=3
+  UpdateScene  tot=366 self=0 n=1
+    Update.ScriptRunBehaviourUpdate  tot=209 self=0 n=1
+      BehaviourUpdate  tot=209 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::NpcsGenies.Update() [Invoke]  tot=195 self=3 n=1
+          Loading.ReadObject  tot=192 self=0 n=4
+            Loading.LockPersistentManager  tot=188 self=188 n=2
+    Update.ScriptRunDelayedDynamicFrameRate  tot=134 self=0 n=1
+      CoroutinesDelayedCalls  tot=134 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Demo::Missao.MontarMundo() [Coroutine: MoveNext] [Invoke]  tot=129 self=3 n=1
+          Loading.ReadObject  tot=122 self=0 n=1
+            Loading.LockPersistentManager  tot=44 self=44 n=1
+            IntegrateAllThreadedObjects  tot=39 self=0 n=1
+              Loading.AwakeFromLoad  tot=39 self=0 n=345
+                Loading.ReadObject  tot=39 self=0 n=20
+                  Loading.LoadFileHeaders  tot=23 self=2 n=3
+                    AsyncReadManager.SyncRequest  tot=21 self=0 n=3
+                      File.Open  tot=21 self=21 n=3
+            Loading.LoadFromActivationQueue stalled [wait for loading operation to finish]  tot=28 self=28 n=1
+EditorLoop  tot=145 self=145 n=4
+===== quadro 727  1182 ms
+PlayerLoop  tot=1174 self=0 n=3
+  UpdateScene  tot=1159 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=576 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=576 self=244 n=1
+        Loading.ReadObject  tot=322 self=2 n=4
+          Loading.LoadFileHeaders  tot=276 self=62 n=4
+            AsyncReadManager.SyncRequest  tot=213 self=0 n=520
+              File.Read  tot=144 self=144 n=520
+              File.Open  tot=69 self=69 n=4
+          Loading.ReadObjectThreaded  tot=45 self=0 n=4
+            ReadObjectFromSerializedFile  tot=44 self=38 n=4
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=483 self=0 n=1
+      LateBehaviourUpdate  tot=483 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=475 self=3 n=5
+          Loading.ReadObject  tot=468 self=3 n=6
+            Loading.LoadFileHeaders  tot=397 self=93 n=6
+              AsyncReadManager.SyncRequest  tot=304 self=3 n=780
+                File.Read  tot=239 self=239 n=780
+                File.Open  tot=62 self=62 n=6
+            Loading.ReadObjectThreaded  tot=68 self=0 n=6
+              ReadObjectFromSerializedFile  tot=67 self=58 n=6
+    Update.ScriptRunDelayedDynamicFrameRate  tot=78 self=0 n=1
+      CoroutinesDelayedCalls  tot=78 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Demo::Missao.MontarMundo() [Coroutine: MoveNext] [Invoke]  tot=68 self=2 n=1
+          Loading.ReadObject  tot=63 self=0 n=1
+            IntegrateAllThreadedObjects  tot=54 self=0 n=1
+              Loading.AwakeFromLoad  tot=54 self=0 n=245
+                Loading.ReadObject  tot=54 self=0 n=14
+                  Loading.ReadObjectThreaded  tot=29 self=0 n=14
+                    ReadObjectFromSerializedFile  tot=29 self=1 n=14
+                      AsyncReadManager.SyncRequest  tot=28 self=0 n=45
+                        File.Read  tot=28 self=28 n=45
+                  Loading.LoadFileHeaders  tot=25 self=3 n=3
+                    AsyncReadManager.SyncRequest  tot=22 self=0 n=3
+                      File.Open  tot=22 self=22 n=3
+===== quadro 728  1149 ms
+PlayerLoop  tot=1140 self=0 n=3
+  UpdateScene  tot=1125 self=0 n=1
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=553 self=0 n=1
+      LateBehaviourUpdate  tot=553 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=546 self=3 n=6
+          Loading.ReadObject  tot=541 self=2 n=6
+            Loading.LoadFileHeaders  tot=464 self=105 n=6
+              AsyncReadManager.SyncRequest  tot=359 self=4 n=780
+                File.Read  tot=299 self=299 n=780
+                File.Open  tot=56 self=56 n=6
+            Loading.ReadObjectThreaded  tot=74 self=0 n=6
+              ReadObjectFromSerializedFile  tot=74 self=64 n=6
+    UniTaskLoopRunnerYieldUpdate  tot=497 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=497 self=123 n=1
+        Loading.ReadObject  tot=368 self=4 n=4
+          Loading.LoadFileHeaders  tot=318 self=60 n=4
+            AsyncReadManager.SyncRequest  tot=258 self=1 n=520
+              File.Read  tot=218 self=218 n=520
+              File.Open  tot=38 self=38 n=4
+          Loading.ReadObjectThreaded  tot=45 self=0 n=4
+            ReadObjectFromSerializedFile  tot=45 self=38 n=4
+    Update.ScriptRunDelayedDynamicFrameRate  tot=53 self=0 n=1
+      CoroutinesDelayedCalls  tot=53 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Demo::Missao.MontarMundo() [Coroutine: MoveNext] [Invoke]  tot=45 self=2 n=1
+          Loading.ReadObject  tot=42 self=0 n=1
+            IntegrateAllThreadedObjects  tot=35 self=0 n=1
+              Loading.AwakeFromLoad  tot=35 self=0 n=53
+                Loading.ReadObject  tot=35 self=0 n=11
+                  Loading.LoadFileHeaders  tot=21 self=1 n=3
+                    AsyncReadManager.SyncRequest  tot=20 self=0 n=3
+                      File.Open  tot=20 self=20 n=3
+===== quadro 731  152 ms
+PlayerLoop  tot=141 self=0 n=3
+  UpdateScene  tot=125 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=51 self=0 n=1
+      CoroutinesDelayedCalls  tot=51 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Demo::Missao.MontarMundo() [Coroutine: MoveNext] [Invoke]  tot=46 self=2 n=1
+          Loading.ReadObject  tot=43 self=0 n=1
+            IntegrateAllThreadedObjects  tot=36 self=0 n=1
+              Loading.AwakeFromLoad  tot=36 self=0 n=41
+                Loading.ReadObject  tot=36 self=0 n=8
+                  Loading.LoadFileHeaders  tot=29 self=5 n=3
+                    AsyncReadManager.SyncRequest  tot=25 self=0 n=3
+                      File.Open  tot=24 self=24 n=3
+    EarlyUpdate.UpdateTextureStreamingManager  tot=42 self=0 n=1
+      TextureStreamingManager.Update  tot=42 self=0 n=1
+        TextureStreamingManager.UpdateRenderers  tot=42 self=1 n=1
+          Loading.ReadObject  tot=40 self=1 n=4
+            Loading.LoadFileHeaders  tot=38 self=1 n=4
+              AsyncReadManager.SyncRequest  tot=37 self=0 n=4
+                File.Open  tot=37 self=37 n=4
+===== quadro 740  216 ms
+PlayerLoop  tot=208 self=0 n=3
+  UpdateScene  tot=194 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=163 self=0 n=1
+      CoroutinesDelayedCalls  tot=163 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Demo::Missao.MontarMundo() [Coroutine: MoveNext] [Invoke]  tot=155 self=2 n=1
+          Loading.ReadObject  tot=148 self=0 n=1
+            Loading.LockPersistentManager  tot=57 self=57 n=1
+            IntegrateAllThreadedObjects  tot=50 self=0 n=1
+              Loading.AwakeFromLoad  tot=50 self=0 n=375
+                Loading.ReadObject  tot=50 self=0 n=20
+                  Loading.LoadFileHeaders  tot=26 self=4 n=3
+                    AsyncReadManager.SyncRequest  tot=22 self=0 n=3
+                      File.Open  tot=21 self=21 n=3
+                  Loading.ReadObjectThreaded  tot=24 self=0 n=20
+                    ReadObjectFromSerializedFile  tot=24 self=1 n=20
+                      AsyncReadManager.SyncRequest  tot=23 self=0 n=42
+                        File.Read  tot=23 self=23 n=42
+            Loading.LoadFromActivationQueue stalled [wait for loading operation to finish]  tot=31 self=31 n=1
+===== quadro 741  201 ms
+PlayerLoop  tot=191 self=0 n=3
+  UpdateScene  tot=176 self=0 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=81 self=0 n=1
+      CoroutinesDelayedCalls  tot=81 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Demo::Missao.MontarMundo() [Coroutine: MoveNext] [Invoke]  tot=63 self=5 n=1
+          Loading.ReadObject  tot=55 self=0 n=1
+            IntegrateAllThreadedObjects  tot=43 self=0 n=1
+              Loading.AwakeFromLoad  tot=43 self=0 n=317
+                Loading.ReadObject  tot=43 self=0 n=23
+                  Loading.ReadObjectThreaded  tot=21 self=0 n=23
+                    ReadObjectFromSerializedFile  tot=21 self=1 n=23
+                      AsyncReadManager.SyncRequest  tot=21 self=0 n=41
+                        File.Read  tot=21 self=21 n=41
+                  Loading.LoadFileHeaders  tot=21 self=1 n=3
+    EarlyUpdate.UpdateTextureStreamingManager  tot=52 self=0 n=1
+      TextureStreamingManager.Update  tot=52 self=0 n=1
+        TextureStreamingManager.UpdateRenderers  tot=52 self=1 n=1
+          Loading.ReadObject  tot=50 self=0 n=4
+            Loading.LoadFileHeaders  tot=32 self=3 n=4
+              AsyncReadManager.SyncRequest  tot=29 self=0 n=4
+                File.Open  tot=29 self=29 n=4
+===== quadro 742  509 ms
+PlayerLoop  tot=499 self=0 n=3
+  UpdateScene  tot=485 self=0 n=1
+    PreLateUpdate.ScriptRunBehaviourLateUpdate  tot=256 self=0 n=1
+      LateBehaviourUpdate  tot=256 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::TingirRoupas.LateUpdate() [Invoke]  tot=249 self=2 n=6
+          Loading.ReadObject  tot=245 self=1 n=3
+            Loading.LoadFileHeaders  tot=205 self=49 n=3
+              AsyncReadManager.SyncRequest  tot=156 self=0 n=390
+                File.Read  tot=128 self=128 n=390
+                File.Open  tot=28 self=28 n=3
+            Loading.ReadObjectThreaded  tot=39 self=0 n=3
+              ReadObjectFromSerializedFile  tot=39 self=32 n=3
+    UniTaskLoopRunnerYieldUpdate  tot=110 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=110 self=105 n=1
+    Update.ScriptRunDelayedDynamicFrameRate  tot=70 self=0 n=1
+      CoroutinesDelayedCalls  tot=70 self=0 n=1
+        Assembly-CSharp.dll!PipaVerse.Demo::Missao.MontarMundo() [Coroutine: MoveNext] [Invoke]  tot=62 self=2 n=1
+          Loading.ReadObject  tot=58 self=0 n=1
+            IntegrateAllThreadedObjects  tot=49 self=0 n=1
+              Loading.AwakeFromLoad  tot=49 self=0 n=335
+                Loading.ReadObject  tot=49 self=0 n=17
+                  Loading.LoadFileHeaders  tot=26 self=4 n=3
+                    AsyncReadManager.SyncRequest  tot=22 self=0 n=3
+                      File.Open  tot=22 self=22 n=3
+                  Loading.ReadObjectThreaded  tot=23 self=0 n=17
+                    ReadObjectFromSerializedFile  tot=23 self=0 n=17
+                      AsyncReadManager.SyncRequest  tot=23 self=0 n=38
+                        File.Read  tot=22 self=22 n=38
+    Update.ScriptRunBehaviourUpdate  tot=33 self=0 n=1
+      BehaviourUpdate  tot=33 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.GTA4::CerebroNpc.Update() [Invoke]  tot=24 self=0 n=30
+          GetComponentNullErrorMessage  tot=24 self=6 n=60
+===== quadro 757  313 ms
+PlayerLoop  tot=155 self=0 n=3
+  UpdateScene  tot=140 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=62 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=62 self=60 n=1
+    Update.ScriptRunBehaviourUpdate  tot=38 self=0 n=1
+      BehaviourUpdate  tot=38 self=1 n=1
+        Assembly-CSharp.dll!PipaVerse.Avatares::NpcsGenies.Update() [Invoke]  tot=21 self=5 n=1
+EditorLoop  tot=153 self=153 n=4
+===== quadro 759  558 ms
+PlayerLoop  tot=550 self=0 n=3
+  UpdateScene  tot=536 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=486 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=486 self=145 n=1
+        Loading.ReadObject  tot=333 self=1 n=4
+          Loading.LoadFileHeaders  tot=290 self=65 n=4
+            AsyncReadManager.SyncRequest  tot=225 self=1 n=520
+              File.Read  tot=187 self=187 n=520
+              File.Open  tot=37 self=37 n=4
+          Loading.ReadObjectThreaded  tot=42 self=0 n=4
+            ReadObjectFromSerializedFile  tot=42 self=37 n=4
+===== quadro 779  186 ms
+EditorLoop  tot=113 self=113 n=4
+PlayerLoop  tot=69 self=0 n=3
+  UpdateScene  tot=55 self=0 n=1
+    Update.ScriptRunBehaviourUpdate  tot=22 self=0 n=1
+      BehaviourUpdate  tot=22 self=1 n=1
+===== quadro 781  432 ms
+PlayerLoop  tot=421 self=0 n=3
+  UpdateScene  tot=405 self=0 n=1
+    UniTaskLoopRunnerYieldUpdate  tot=356 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=356 self=31 n=1
+        Loading.ReadObject  tot=322 self=2 n=4
+          Loading.LoadFileHeaders  tot=276 self=63 n=4
+            AsyncReadManager.SyncRequest  tot=213 self=2 n=520
+              File.Read  tot=178 self=178 n=520
+              File.Open  tot=33 self=33 n=4
+          Loading.ReadObjectThreaded  tot=44 self=0 n=4
+            ReadObjectFromSerializedFile  tot=44 self=37 n=4
+===== quadro 798  741 ms
+PlayerLoop  tot=729 self=0 n=3
+  UpdateScene  tot=710 self=0 n=1
+    GPUResidentDrawer  tot=650 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=650 self=0 n=1
+        GPUResidentDrawer.ProcessRenderers  tot=650 self=0 n=1
+          GPUResidentDrawer.ProcessRenderers  tot=649 self=0 n=1
+            GPUDrivenProcessor.EnableGPUDrivenRenderingAndDispatchRendererData  tot=649 self=0 n=1
+              UnityEngine.CoreModule.dll!UnityEngine.Rendering::GPUDrivenCallbacks.InvokeGPUDrivenRendererDataNativeCallback() [Invoke]  tot=521 self=0 n=1
+                GPUResidentInstanceBatcher.UpdateRendererInstancesAndBatches  tot=521 self=0 n=1
+                  InstanceCullingBatcher.BuildBatch  tot=521 self=2 n=1
+                    Loading.ReadObject  tot=508 self=1 n=40
+                      Loading.LoadFileHeaders  tot=480 self=44 n=40
+                        AsyncReadManager.SyncRequest  tot=436 self=1 n=40
+                          File.Open  tot=431 self=431 n=40
+                      Loading.ReadObjectThreaded  tot=25 self=0 n=40
+                        ReadObjectFromSerializedFile  tot=24 self=3 n=40
+                          AsyncReadManager.SyncRequest  tot=21 self=0 n=80
+                            File.Read  tot=21 self=21 n=80
+              Loading.ReadObject  tot=127 self=9 n=20
+                Loading.LoadFileHeaders  tot=116 self=2 n=20
+                  AsyncReadManager.SyncRequest  tot=115 self=0 n=20
+                    File.Open  tot=113 self=113 n=20
+    Update.ScriptRunBehaviourUpdate  tot=20 self=0 n=1
+      BehaviourUpdate  tot=20 self=1 n=1
+===== quadro 811  753 ms
+PlayerLoop  tot=746 self=0 n=3
+  UpdateScene  tot=639 self=0 n=1
+    GPUResidentDrawer  tot=590 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=590 self=0 n=1
+        GPUResidentDrawer.ProcessRenderers  tot=590 self=0 n=1
+          GPUResidentDrawer.ProcessRenderers  tot=589 self=0 n=1
+            GPUDrivenProcessor.EnableGPUDrivenRenderingAndDispatchRendererData  tot=589 self=0 n=1
+              UnityEngine.CoreModule.dll!UnityEngine.Rendering::GPUDrivenCallbacks.InvokeGPUDrivenRendererDataNativeCallback() [Invoke]  tot=473 self=0 n=1
+                GPUResidentInstanceBatcher.UpdateRendererInstancesAndBatches  tot=473 self=0 n=1
+                  InstanceCullingBatcher.BuildBatch  tot=472 self=1 n=1
+                    Loading.ReadObject  tot=460 self=1 n=38
+                      Loading.LoadFileHeaders  tot=421 self=35 n=38
+                        AsyncReadManager.SyncRequest  tot=387 self=1 n=38
+                          File.Open  tot=383 self=383 n=38
+                      Loading.ReadObjectThreaded  tot=37 self=0 n=38
+                        ReadObjectFromSerializedFile  tot=37 self=2 n=38
+                          AsyncReadManager.SyncRequest  tot=34 self=23 n=76
+              Loading.ReadObject  tot=116 self=5 n=21
+                Loading.LoadFileHeaders  tot=108 self=1 n=21
+                  AsyncReadManager.SyncRequest  tot=106 self=0 n=21
+                    File.Open  tot=105 self=105 n=21
+    Update.ScriptRunBehaviourUpdate  tot=21 self=0 n=1
+      BehaviourUpdate  tot=21 self=1 n=1
+  RenderPlayModeViewCameras  tot=106 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=106 self=0 n=1
+      Inl_UniversalRenderTotal  tot=106 self=0 n=1
+        Inl_RenderCameraStack  tot=106 self=0 n=1
+          Inl_UniversalRenderPipeline.RenderSingleCameraInternal: CameraPrincipal  tot=95 self=0 n=1
+            CullScriptable  tot=94 self=0 n=1
+              CullResults.CreateSharedRendererScene  tot=92 self=0 n=1
+                EndRenderQueueExtraction  tot=92 self=0 n=1
+                  QueuePrepareIntegrateMainThreadObjects  tot=92 self=1 n=1
+                    Loading.ReadObject  tot=85 self=3 n=14
+                      Loading.LoadFileHeaders  tot=80 self=4 n=14
+                        AsyncReadManager.SyncRequest  tot=76 self=0 n=14
+                          File.Open  tot=75 self=75 n=14
+===== quadro 824  391 ms
+PlayerLoop  tot=380 self=0 n=3
+  UpdateScene  tot=359 self=0 n=1
+    GPUResidentDrawer  tot=296 self=0 n=1
+      UnityEngine.CoreModule.dll!::UpdateFunction.Invoke() [Invoke]  tot=296 self=0 n=1
+        GPUResidentDrawer.ProcessRenderers  tot=295 self=0 n=1
+          GPUResidentDrawer.ProcessRenderers  tot=295 self=0 n=1
+            GPUDrivenProcessor.EnableGPUDrivenRenderingAndDispatchRendererData  tot=295 self=0 n=1
+              UnityEngine.CoreModule.dll!UnityEngine.Rendering::GPUDrivenCallbacks.InvokeGPUDrivenRendererDataNativeCallback() [Invoke]  tot=228 self=0 n=1
+                GPUResidentInstanceBatcher.UpdateRendererInstancesAndBatches  tot=228 self=0 n=1
+                  InstanceCullingBatcher.BuildBatch  tot=228 self=1 n=1
+                    Loading.ReadObject  tot=221 self=1 n=18
+                      Loading.LoadFileHeaders  tot=214 self=11 n=18
+                        AsyncReadManager.SyncRequest  tot=203 self=1 n=18
+                          File.Open  tot=201 self=201 n=18
+              Loading.ReadObject  tot=66 self=1 n=9
+                Loading.LoadFileHeaders  tot=63 self=1 n=9
+                  AsyncReadManager.SyncRequest  tot=62 self=0 n=9
+                    File.Open  tot=62 self=62 n=9
+    Update.ScriptRunBehaviourUpdate  tot=22 self=0 n=1
+      BehaviourUpdate  tot=22 self=1 n=1
+  RenderPlayModeViewCameras  tot=21 self=0 n=1
+    UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal() [Invoke]  tot=20 self=0 n=1
+      Inl_UniversalRenderTotal  tot=20 self=0 n=1
+        Inl_RenderCameraStack  tot=20 self=0 n=1

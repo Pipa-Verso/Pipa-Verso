@@ -1,0 +1,11 @@
+# PREPARO (uma vez, antes das provas deste grupo; Play já aberto com a cidade): na Fase B o diálogo do Digo ("Esse é o Marreco")
+# ficou aberto o tempo todo e a câmera presa nele; o jogador ficou no lago depois do t04. Fechar e pôr em modo livre:
+cd "D:/Pipa Verse/Pipa-Verse/tools"
+bash rs.sh db_modo_livre.cs 50          # fecha o diálogo, tira a missão/Prólogo, Missao em Livre (SemGravar=true)
+bash rs.sh fechar_dialogo.cs 50         # deve responder "aberto=False" ou "sem diálogo"
+# (a própria prova2 também fecha o diálogo e aborta se continuar aberto)
+bash rs.sh t04_prova2.cs 60             # ~115 s; roda sozinha
+# esperar 120 s e ler até a linha "FIM (jogador devolvido)":
+cat agentes_12-11/t04_nado/prova2.txt
+# fotos: agentes_12-11/t04_nado/fotos/t04_r2_{antes,depois}_{sup,supS,sub,subS}.png (devem mostrar o jogador nadando, sem caixa de diálogo)
+# Esperado: VEL_JOGO depois_sup ≈ 2,6 e depois_supS ≈ 3,5 m/s (antes 1,3/1,9); submerso real 1,60/2,20 (antes 0,81/0,81).

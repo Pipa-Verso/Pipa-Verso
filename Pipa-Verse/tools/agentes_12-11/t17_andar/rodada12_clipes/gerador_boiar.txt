@@ -1,0 +1,33 @@
+t17 rodada12 gerar boiar (Assets/PipaVerse/Animacoes/Genies/genies_boiar.fbx) 16/11 02:20:13
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+clipe atual: laço=True, loop pose=True, raiz assada na pose: giro=True Y=True XZ=True
+FBX generic: clipe 'Scene' 1,4667 s = 44 quadros a 30/s; clipe atual 1,4667 s; quadros medidos 44 (laço: o último = o primeiro no jogo)
+esqueleto FBX × avatar real (quadro 0): maior diferença de comprimento de osso 0,00 mm (RightHand)
+cópia só-rotação Blender → esqueleto real: diferença máx. dos pontos da perna 0,01 mm
+deriva do ciclo no Blender (quadril do último − do primeiro quadro): (0.000, -0.005, 0.000) m (0,005 m) → tirada linearmente: o clipe fica no lugar
+costura do laço no Blender (último × primeiro quadro, referencial do quadril): pernas 14,0 mm, mãos 43,2 mm — no jogo o último quadro = o primeiro (fica fora das medidas)
+frente do ciclo (mundo do Unity, sem a deriva): (0.43, 0.00, -0.90); velocidade natural do ciclo no Blender (pé apoiado × quadril): 0,000 m/s
+   BLENDER (FBX generic) pé esq: centro do vaivém -0.052 m, amplitude 0,231 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   BLENDER (FBX generic) pé dir: centro do vaivém +0.088 m, amplitude 0,169 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   BLENDER (FBX generic) quadril: altura média 0,748 m
+   ATUAL no avatar real pé esq: centro do vaivém -0.068 m, amplitude 0,259 m; deslize por apoio a 0,00 m/s: -24,4 cm (16 q, ponta)
+   ATUAL no avatar real pé dir: centro do vaivém +0.068 m, amplitude 0,215 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar real quadril: altura média 0,728 m
+   ATUAL no avatar real × Blender: pernas 276,6 mm, mãos 137,7 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém -0.052 m, amplitude 0,231 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX pé dir: centro do vaivém +0.088 m, amplitude 0,168 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX quadril: altura média 0,748 m
+   ATUAL no avatar do FBX × Blender: pernas 14,0 mm, mãos 42,0 mm
+alcance do humanoide (SetHumanPose × Blender, volta 0): pernas 0,3 mm (contato 0,2 mm), mãos 0,2 mm
+volta 0: erro dos pontos da perna (SetHumanPose × alvo corrigido) 0,3 mm; no clipe tocado × Blender 0,3 mm
+   NOVO pé esq: centro do vaivém -0.052 m, amplitude 0,231 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   NOVO pé dir: centro do vaivém +0.088 m, amplitude 0,169 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   NOVO quadril: altura média 0,748 m
+NOVO: pernas × Blender 0,3 mm (contato tornozelo/ponta 0,2 mm); mãos 0,2 mm (antes 137,7); quadril × Blender sem a deriva 0,1 mm; músculos fora de ±1: 0
+curvas que mais mudaram (atual → novo, diferença máx.): Right Foot Twist In-Out 2,583, LeftHand.Thumb.1 Stretched 2,411, RightHand.Thumb.1 Stretched 2,411, Right Lower Leg Twist In-Out 1,949, Right Foot Up-Down 1,136, Jaw Close 1,029, LeftHand.Index.Spread 0,894, LeftHand.Thumb.Spread 0,812, RightHand.Thumb.Spread 0,811, LeftHand.Index.3 Stretched 0,810
+BIOMECÂNICA (clipe novo no avatar real, 44 quadros): nenhuma junta fora; pior de cada: Left_cotovelo_flex +65°, Left_joelho_flex +97°, Left_joelho_hiperext +0°, Left_joelho_rot -24°, Left_ombro_abd -62°, Left_ombro_flex +57°, Left_punho -1°, Left_punho_lat +0°, Left_quadril_abd -44°, Left_quadril_flex +56°, Left_quadril_rot -41°, Left_tornozelo +27°, Right_cotovelo_flex +65°, Right_joelho_flex +97°, Right_joelho_hiperext +0°, Right_joelho_rot +25°, Right_ombro_abd -62°, Right_ombro_flex +57°, Right_punho -1°, Right_punho_lat +0°, Right_quadril_abd -44°, Right_quadril_flex +56°, Right_quadril_rot -41°, Right_tornozelo +27°
+portões: contato ≤ 10 mm; pernas ≤ 10,0 mm; mãos ≤ 15,0 mm; quadril ≤ 10 mm; alcance ≤ 30 mm; centros ≤ 15 mm; deslize ≤ 900,3 cm
+   GRAVADO pé esq: centro do vaivém -0.052 m, amplitude 0,231 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   GRAVADO pé dir: centro do vaivém +0.088 m, amplitude 0,169 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   GRAVADO quadril: altura média 0,748 m
+T17_GERADOR=OK boiar.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,3 mm (contato 0,2; antes 276,6), mãos 0,2 mm (antes 137,7), quadril 0,1 mm, biomecânica ok, centros -0.052/+0.088 m (Blender -0.052/+0.088; antes -0.068/+0.068), deslize máx 900,0 cm a 0,00 m/s (antes 900,0)

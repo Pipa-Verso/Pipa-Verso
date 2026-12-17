@@ -1,0 +1,9 @@
+t23 rodada6 — ORDEM (a partir de D:/Pipa Verse/Pipa-Verse/tools). Só prova; nada a aplicar (metal_compr.mat da G125 já fosco no disco desde 08:36:
+metallicFactor 0, roughnessFactor 0,6 — conferido de novo às 13/11 Fase F).
+Por que a rodada5 não rodou: gerar_prova5.py:29 punha "// (depois do teleporte)" no meio da linha 71 do modelo, que continua com
+"var set = new HashSet<Material>(...)" → 'set' virou comentário → CS0103 (2x) + CS0019 em cascata. Consertado em gerar_prova6.py.
+Compilação conferida FORA do Unity (Roslyn + Assembly-CSharp.dll/refs do Assembly-CSharp.csproj, agentes_12-11/nevoa_altura/compilar.py):
+  t23_prova5.cs → 2 erros CS0103 (reproduz a falha da Fase F); t23_prova6.cs → 0 erros.
+1) Play JÁ aberto com a cidade:  bash agentes_12-11/t23_texturas/rodada6/prova.sh   (~1 min; o prova.sh gera e COMPILA o .cs antes de chamar o Unity)
+   Critério: prova6.txt com "com o .mat do asset: N>0" e "valor gravado no disco metal_compr: metallicFactor=0,00 roughnessFactor=0,60";
+   fotos agentes_12-11/t23_texturas/fotos/prova6_antes_metal_G125_* (lâmina espelhada) × prova6_depois_* (fosca), mesma vista, peça no quadro.

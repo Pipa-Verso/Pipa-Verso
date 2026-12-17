@@ -1,0 +1,596 @@
+==== 01:31:55 rodada15
+== t02_manobras_bike1/rodada6_parado/aplicar.sh
+play=False compilando=False
+ok pose_montar_bmx.json
+play=False compilando=False
+compilando=False
+erros CS: 0
+ M PipaVerse-Unity63/ProjectSettings/NavMeshAreas.asset
+ M PipaVerse-Unity63/ProjectSettings/ProjectSettings.asset
+ M PipaVerse-Unity63/ProjectSettings/QualitySettings.asset
+ M PipaVerse-Unity63/ProjectSettings/TimelineSettings.asset
+ M PipaVerse-Unity63/ProjectSettings/VersionControlSettings.asset
+saida=0
+== t17_andar/rodada11_degraus/aplicar.sh
+play=False compilando=False
+TEXTO_OK
+cópia de antes: agentes_12-11/t17_andar/rodada11_degraus/antes/PesNoChao.cs
+PesNoChao.cs: 4 trechos aplicados
+PesNoChao.cs erros 0
+play=False compilando=True
+erros CS: 0
+ M PipaVerse-Unity63/ProjectSettings/NavMeshAreas.asset
+ M PipaVerse-Unity63/ProjectSettings/ProjectSettings.asset
+ M PipaVerse-Unity63/ProjectSettings/QualitySettings.asset
+ M PipaVerse-Unity63/ProjectSettings/TimelineSettings.asset
+ M PipaVerse-Unity63/ProjectSettings/VersionControlSettings.asset
+APLICADO t17 rodada11 01:34: PesNoChao relativo em degrau/rampa. Prova (Play da cidade): bash agentes_12-11/t17_andar/rodada11_degraus/prova.sh (degraus) + bash agentes_12-11/t17_andar/rodada10_andar/prova.sh (plano tem de continuar T17_PROVA10=PASSOU)
+saida=0
+== correr_pipa + clipes do FBX no avatar real
+play=False compilando=False
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/morador_correr_pipa.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":824,"executeMs":3035,"assemblyName":"PipelineRunScript_t17_clipe_morador_correr_pipa_281e805e955647708057cc9c4cfb6c3b","success":true,"result":"T17_GERADOR=ERRO portões: erro 24,0 mm > 10 mm; quadril 2300,0 mm > 10 mm (nada gravado)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_morador_correr_pipa.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar morador_correr_pipa (Assets/PipaVerse/Animacoes/Genies/genies_morador_correr_pipa.fbx) 16/11 01:34:11
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 0,7667 s = 92 quadros a 120/s; clipe atual 0,7667 s, laço=True
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (LeftShoulder)
+T-pose do avatar do FBX (genies_morador_correr_pipaAvatar) × avatar real, rotação local: Hips 4,6°  LeftUpperLeg 13,0°  RightUpperLeg 11,7°  LeftLowerLeg 35,2°  RightLowerLeg 32,5°  LeftFoot 129,7°  RightFoot 24,8°  LeftUpperArm 5,4°  RightUpperArm 71,4°  LeftLowerArm 4,0°  RightLowerArm 2,4°  LeftHand 8,6°  RightHand 52,9°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,02 mm (mesmos eixos de osso)
+frente do ciclo (mundo do Unity): (0.00, 0.00, 1.00); velocidade natural do ciclo no Blender (pé apoiado × quadril): 3,018 m/s
+   BLENDER (FBX generic) pé esq: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: +42,8 cm (18 q, ponta)
+   BLENDER (FBX generic) pé dir: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: -212,6 cm (8 q)
+   BLENDER (FBX generic) quadril: altura média 0,705 m
+   ATUAL no avatar real pé esq: centro do vaivém +0.016 m, amplitude 0,778 m; deslize por apoio a 3,02 m/s: nenhum apoio achado
+   ATUAL no avatar real pé dir: centro do vaivém +0.023 m, amplitude 0,764 m; deslize por apoio a 3,02 m/s: nenhum apoio achado
+   ATUAL no avatar real quadril: altura média 0,693 m
+   ATUAL no avatar real × Blender: pernas 318,6 mm, mãos 129,9 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX pé dir: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX quadril: altura média 0,680 m
+   ATUAL no avatar do FBX × Blender: pernas 46,7 mm, mãos 3,4 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 24,0 mm; no clipe tocado 24,0 mm
+volta 1: erro dos pontos da perna (SetHumanPose) 48,1 mm; no clipe tocado 24,0 mm
+volta 2: erro dos pontos da perna (SetHumanPose) 72,1 mm; no clipe tocado 24,0 mm
+volta 3: erro dos pontos da perna (SetHumanPose) 96,1 mm; no clipe tocado 24,0 mm
+   NOVO volta3 pé esq: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: +42,8 cm (18 q, ponta)
+   NOVO volta3 pé dir: centro do vaivém -0.008 m, amplitude 0,643 m; deslize por apoio a 3,02 m/s: -212,6 cm (8 q)
+   NOVO volta3 quadril: altura média 0,705 m
+NOVO: erro máx. dos pontos da perna × Blender 24,0 mm; mãos 0,6 mm (antes 129,9); quadril × Blender 2300,0 mm; músculos fora de ±1: 489
+curvas que mais mudaram (atual → novo, diferença máx.): Left Foot Twist In-Out 3,065, RootT.z 2,834, RightHand.Thumb.2 Stretched 2,341, LeftHand.Thumb.1 Stretched 2,312, Left Lower Leg Twist In-Out 2,308, Left Toes Up-Down 2,279, Left Foot Up-Down 1,843, RightHand.Thumb.Spread 1,710, RightHand.Thumb.1 Stretched 1,249, RightHand.Little.3 Stretched 1,209
+T17_GERADOR=ERRO portões: erro 24,0 mm > 10 mm; quadril 2300,0 mm > 10 mm (nada gravado)
+GERADOR NÃO DEU OK para morador_correr_pipa
+nada aplicado (morador_correr_pipa.anim igual ao antes)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/andar.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":229,"executeMs":1712,"assemblyName":"PipelineRunScript_t17_clipe_andar_de37f69a580e4b80899c2b61cb732782","success":true,"result":"T17_GERADOR=ERRO portões: erro 45,9 mm > 10 mm; mãos 34,8 mm > 15 mm; quadril 1077,2 mm > 10 mm (nada gravado)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_andar.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar andar (Assets/PipaVerse/Animacoes/Genies/genies_andar_natural.fbx) 16/11 01:34:16
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 1,1667 s = 35 quadros a 30/s; clipe atual 1,1667 s, laço=True
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (RightArm)
+T-pose do avatar do FBX (genies_andar_naturalAvatar) × avatar real, rotação local: Hips 9,4°  LeftUpperLeg 14,8°  RightUpperLeg 13,1°  LeftLowerLeg 37,5°  RightLowerLeg 10,8°  LeftFoot 32,3°  RightFoot 23,8°  LeftUpperArm 6,4°  RightUpperArm 4,8°  LeftLowerArm 2,1°  RightLowerArm 2,2°  LeftHand 3,2°  RightHand 11,2°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,00 mm (mesmos eixos de osso)
+frente do ciclo (mundo do Unity): (-0.02, 0.00, 1.00); velocidade natural do ciclo no Blender (pé apoiado × quadril): 0,799 m/s
+   BLENDER (FBX generic) pé esq: centro do vaivém -0.008 m, amplitude 0,561 m; deslize por apoio a 0,80 m/s: -69,4 cm (14 q)
+   BLENDER (FBX generic) pé dir: centro do vaivém -0.032 m, amplitude 0,538 m; deslize por apoio a 0,80 m/s: +26,5 cm (9 q)
+   BLENDER (FBX generic) quadril: altura média 0,663 m
+   ATUAL no avatar real pé esq: centro do vaivém -0.027 m, amplitude 0,596 m; deslize por apoio a 0,80 m/s: nenhum apoio achado
+   ATUAL no avatar real pé dir: centro do vaivém +0.125 m, amplitude 0,554 m; deslize por apoio a 0,80 m/s: nenhum apoio achado
+   ATUAL no avatar real quadril: altura média 0,746 m
+   ATUAL no avatar real × Blender: pernas 246,2 mm, mãos 49,7 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém -0.008 m, amplitude 0,560 m; deslize por apoio a 0,80 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX pé dir: centro do vaivém -0.028 m, amplitude 0,546 m; deslize por apoio a 0,80 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX quadril: altura média 0,684 m
+   ATUAL no avatar do FBX × Blender: pernas 46,2 mm, mãos 34,8 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 14,4 mm; no clipe tocado 45,9 mm
+volta 1: erro dos pontos da perna (SetHumanPose) 91,7 mm; no clipe tocado 45,9 mm
+volta 2: erro dos pontos da perna (SetHumanPose) 137,6 mm; no clipe tocado 45,9 mm
+volta 3: erro dos pontos da perna (SetHumanPose) 183,5 mm; no clipe tocado 45,9 mm
+   NOVO volta3 pé esq: centro do vaivém -0.008 m, amplitude 0,561 m; deslize por apoio a 0,80 m/s: -69,4 cm (14 q)
+   NOVO volta3 pé dir: centro do vaivém -0.032 m, amplitude 0,538 m; deslize por apoio a 0,80 m/s: +26,5 cm (9 q)
+   NOVO volta3 quadril: altura média 0,663 m
+NOVO: erro máx. dos pontos da perna × Blender 45,9 mm; mãos 34,8 mm (antes 49,7); quadril × Blender 1077,2 mm; músculos fora de ±1: 26
+curvas que mais mudaram (atual → novo, diferença máx.): LeftHand.Thumb.1 Stretched 2,335, RightHand.Thumb.1 Stretched 1,898, RootT.z 1,410, LeftHand.Middle.Spread 1,161, LeftHand.Ring.Spread 1,137, Jaw Close 1,029, LeftHand.Index.Spread 0,846, RightHand.Thumb.2 Stretched 0,692, Left Foot Up-Down 0,632, Right Upper Leg Twist In-Out 0,546
+T17_GERADOR=ERRO portões: erro 45,9 mm > 10 mm; mãos 34,8 mm > 15 mm; quadril 1077,2 mm > 10 mm (nada gravado)
+GERADOR NÃO DEU OK para andar
+nada aplicado (andar.anim igual ao antes)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/pegar_chao.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":210,"executeMs":3178,"assemblyName":"PipelineRunScript_t17_clipe_pegar_chao_ab8d8aafa39f40e2abe4d1828b8c6068","success":true,"result":"T17_GERADOR=OK pegar_chao.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 8,4 mm (antes 267,6), mãos 3,7 mm (antes 113,6)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_pegar_chao.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar pegar_chao (Assets/PipaVerse/Animacoes/Genies/genies_pegar_chao_genies.fbx) 16/11 01:34:19
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 3,3000 s = 99 quadros a 30/s; clipe atual 3,3000 s, laço=False
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (LeftForeArm)
+T-pose do avatar do FBX (genies_pegar_chao_geniesAvatar) × avatar real, rotação local: Hips 10,9°  LeftUpperLeg 20,0°  RightUpperLeg 20,4°  LeftLowerLeg 30,3°  RightLowerLeg 31,4°  LeftFoot 39,5°  RightFoot 28,4°  LeftUpperArm 4,8°  RightUpperArm 6,9°  LeftLowerArm 1,6°  RightLowerArm 1,4°  LeftHand 9,6°  RightHand 9,6°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,00 mm (mesmos eixos de osso)
+   BLENDER (FBX generic) pé esq: centro do vaivém -0.011 m, amplitude 0,170 m
+   BLENDER (FBX generic) pé dir: centro do vaivém +0.001 m, amplitude 0,157 m
+   BLENDER (FBX generic) quadril: altura média 0,532 m
+   ATUAL no avatar real pé esq: centro do vaivém +0.033 m, amplitude 0,151 m
+   ATUAL no avatar real pé dir: centro do vaivém +0.068 m, amplitude 0,183 m
+   ATUAL no avatar real quadril: altura média 0,599 m
+   ATUAL no avatar real × Blender: pernas 267,6 mm, mãos 113,6 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém -0.011 m, amplitude 0,169 m
+   ATUAL no avatar do FBX pé dir: centro do vaivém +0.001 m, amplitude 0,158 m
+   ATUAL no avatar do FBX quadril: altura média 0,532 m
+   ATUAL no avatar do FBX × Blender: pernas 9,7 mm, mãos 3,5 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 8,4 mm; no clipe tocado 8,4 mm
+volta 1: erro dos pontos da perna (SetHumanPose) 16,8 mm; no clipe tocado 8,4 mm
+volta 2: erro dos pontos da perna (SetHumanPose) 25,2 mm; no clipe tocado 8,4 mm
+volta 3: erro dos pontos da perna (SetHumanPose) 33,6 mm; no clipe tocado 8,4 mm
+   NOVO volta3 pé esq: centro do vaivém -0.011 m, amplitude 0,170 m
+   NOVO volta3 pé dir: centro do vaivém +0.001 m, amplitude 0,157 m
+   NOVO volta3 quadril: altura média 0,532 m
+NOVO: erro máx. dos pontos da perna × Blender 8,4 mm; mãos 3,7 mm (antes 113,6); quadril × Blender 0,0 mm; músculos fora de ±1: 71
+curvas que mais mudaram (atual → novo, diferença máx.): RightHand.Thumb.1 Stretched 2,336, LeftHand.Thumb.1 Stretched 2,313, Head Nod Down-Up 1,259, Jaw Close 1,029, Head Tilt Left-Right 0,982, LeftHand.Index.Spread 0,894, LeftHand.Index.3 Stretched 0,810, LeftHand.Index.2 Stretched 0,809, RightHand.Index.2 Stretched 0,809, RightHand.Index.3 Stretched 0,809
+   GRAVADO pé esq: centro do vaivém -0.011 m, amplitude 0,170 m
+   GRAVADO pé dir: centro do vaivém +0.001 m, amplitude 0,157 m
+   GRAVADO quadril: altura média 0,532 m
+T17_GERADOR=OK pegar_chao.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 8,4 mm (antes 267,6), mãos 3,7 mm (antes 113,6)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/pular_correndo.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":190,"executeMs":1915,"assemblyName":"PipelineRunScript_t17_clipe_pular_correndo_e5de7767128a45ae9210b5df54f17a77","success":true,"result":"T17_GERADOR=OK pular_correndo.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,3 mm (antes 271,9), mãos 0,2 mm (antes 70,6)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_pular_correndo.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar pular_correndo (Assets/PipaVerse/Animacoes/Genies/genies_pular_correndo.fbx) 16/11 01:34:24
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 0,6667 s = 20 quadros a 30/s; clipe atual 0,6667 s, laço=False
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (LeftLeg)
+T-pose do avatar do FBX (genies_pular_correndoAvatar) × avatar real, rotação local: Hips 7,5°  LeftUpperLeg 4,6°  RightUpperLeg 18,4°  LeftLowerLeg 18,3°  RightLowerLeg 38,1°  LeftFoot 29,7°  RightFoot 25,2°  LeftUpperArm 8,9°  RightUpperArm 7,2°  LeftLowerArm 3,1°  RightLowerArm 4,9°  LeftHand 17,8°  RightHand 17,5°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,01 mm (mesmos eixos de osso)
+   BLENDER (FBX generic) pé esq: centro do vaivém +0.066 m, amplitude 0,772 m
+   BLENDER (FBX generic) pé dir: centro do vaivém -0.173 m, amplitude 0,614 m
+   BLENDER (FBX generic) quadril: altura média 0,756 m
+   ATUAL no avatar real pé esq: centro do vaivém +0.157 m, amplitude 0,801 m
+   ATUAL no avatar real pé dir: centro do vaivém -0.141 m, amplitude 0,674 m
+   ATUAL no avatar real quadril: altura média 0,760 m
+   ATUAL no avatar real × Blender: pernas 271,9 mm, mãos 70,6 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém +0.066 m, amplitude 0,772 m
+   ATUAL no avatar do FBX pé dir: centro do vaivém -0.173 m, amplitude 0,614 m
+   ATUAL no avatar do FBX quadril: altura média 0,756 m
+   ATUAL no avatar do FBX × Blender: pernas 5,4 mm, mãos 0,1 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 0,3 mm; no clipe tocado 0,3 mm
+   NOVO volta0 pé esq: centro do vaivém +0.066 m, amplitude 0,772 m
+   NOVO volta0 pé dir: centro do vaivém -0.173 m, amplitude 0,614 m
+   NOVO volta0 quadril: altura média 0,756 m
+NOVO: erro máx. dos pontos da perna × Blender 0,3 mm; mãos 0,2 mm (antes 70,6); quadril × Blender 0,0 mm; músculos fora de ±1: 27
+curvas que mais mudaram (atual → novo, diferença máx.): RightHand.Thumb.1 Stretched 2,793, LeftHand.Thumb.1 Stretched 2,070, RightHand.Middle.Spread 1,592, RightHand.Ring.Spread 1,586, Jaw Close 1,029, LeftHand.Index.Spread 0,855, Left Upper Leg Twist In-Out 0,642, Left Foot Up-Down 0,599, RightHand.Little.Spread 0,591, LeftHand.Thumb.2 Stretched 0,557
+   GRAVADO pé esq: centro do vaivém +0.066 m, amplitude 0,772 m
+   GRAVADO pé dir: centro do vaivém -0.173 m, amplitude 0,614 m
+   GRAVADO quadril: altura média 0,756 m
+T17_GERADOR=OK pular_correndo.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,3 mm (antes 271,9), mãos 0,2 mm (antes 70,6)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/recolher.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":190,"executeMs":1866,"assemblyName":"PipelineRunScript_t17_clipe_recolher_93f7c09afb4847c7b83f308e92f02fb0","success":true,"result":"T17_GERADOR=OK recolher.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,2 mm (antes 56,5), mãos 0,2 mm (antes 115,8), centros -0.013/-0.013 m (Blender -0.013/-0.013; antes -0.013/-0.013), deslize máx 900,0 cm a 0,00 m/s (antes 900,0)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_recolher.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar recolher (Assets/PipaVerse/Animacoes/Genies/genies_recolher_pipa.fbx) 16/11 01:34:27
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 0,6000 s = 18 quadros a 30/s; clipe atual 0,6000 s, laço=True
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (LeftForeArm)
+T-pose do avatar do FBX (genies_recolher_pipaAvatar) × avatar real, rotação local: Hips 0,0°  LeftUpperLeg 9,1°  RightUpperLeg 9,1°  LeftLowerLeg 19,6°  RightLowerLeg 19,6°  LeftFoot 10,5°  RightFoot 10,5°  LeftUpperArm 10,3°  RightUpperArm 10,9°  LeftLowerArm 4,0°  RightLowerArm 4,3°  LeftHand 86,6°  RightHand 86,1°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,00 mm (mesmos eixos de osso)
+frente do ciclo (mundo do Unity): (0.00, 0.00, 1.00); velocidade natural do ciclo no Blender (pé apoiado × quadril): 0,000 m/s
+   BLENDER (FBX generic) pé esq: centro do vaivém -0.013 m, amplitude 0,000 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   BLENDER (FBX generic) pé dir: centro do vaivém -0.013 m, amplitude 0,000 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   BLENDER (FBX generic) quadril: altura média 0,733 m
+   ATUAL no avatar real(SampleAnimation) pé esq: centro do vaivém -0.013 m, amplitude 0,000 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar real(SampleAnimation) pé dir: centro do vaivém -0.013 m, amplitude 0,000 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar real(SampleAnimation) quadril: altura média 0,768 m
+   ATUAL no avatar real × Blender: pernas 56,5 mm, mãos 115,8 mm (referencial do quadril)
+   ATUAL no avatar do FBX(SampleAnimation) pé esq: centro do vaivém -0.013 m, amplitude 0,000 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX(SampleAnimation) pé dir: centro do vaivém -0.013 m, amplitude 0,000 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX(SampleAnimation) quadril: altura média 0,733 m
+   ATUAL no avatar do FBX × Blender: pernas 0,1 mm, mãos 0,2 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 0,2 mm; no clipe tocado 0,2 mm
+   NOVO volta0(SampleAnimation) pé esq: centro do vaivém -0.013 m, amplitude 0,000 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   NOVO volta0(SampleAnimation) pé dir: centro do vaivém -0.013 m, amplitude 0,000 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   NOVO volta0(SampleAnimation) quadril: altura média 0,733 m
+NOVO: erro máx. dos pontos da perna × Blender 0,2 mm; mãos 0,2 mm (antes 115,8); quadril × Blender 0,0 mm; músculos fora de ±1: 46
+curvas que mais mudaram (atual → novo, diferença máx.): LeftHand.Middle.Spread 6,496, LeftHand.Ring.Spread 5,775, RightHand.Thumb.1 Stretched 4,999, RightHand.Middle.Spread 4,735, RightHand.Ring.Spread 4,234, LeftHand.Thumb.1 Stretched 3,650, RightHand.Thumb.Spread 3,431, LeftHand.Little.Spread 1,839, LeftHand.Thumb.Spread 1,643, Right Hand In-Out 1,356
+   GRAVADO(SampleAnimation) pé esq: centro do vaivém -0.013 m, amplitude 0,000 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   GRAVADO(SampleAnimation) pé dir: centro do vaivém -0.013 m, amplitude 0,000 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   GRAVADO(SampleAnimation) quadril: altura média 0,733 m
+T17_GERADOR=OK recolher.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,2 mm (antes 56,5), mãos 0,2 mm (antes 115,8), centros -0.013/-0.013 m (Blender -0.013/-0.013; antes -0.013/-0.013), deslize máx 900,0 cm a 0,00 m/s (antes 900,0)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/boiar.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":243,"executeMs":1956,"assemblyName":"PipelineRunScript_t17_clipe_boiar_9098d4b8985e4e219f3544a1069095bb","success":true,"result":"T17_GERADOR=ERRO portões: erro 14,0 mm > 10 mm; mãos 43,2 mm > 15 mm (nada gravado)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_boiar.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar boiar (Assets/PipaVerse/Animacoes/Genies/genies_boiar.fbx) 16/11 01:34:32
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 1,4667 s = 44 quadros a 30/s; clipe atual 1,4667 s, laço=True
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (RightHand)
+T-pose do avatar do FBX (genies_boiarAvatar) × avatar real, rotação local: Hips 12,0°  LeftUpperLeg 23,9°  RightUpperLeg 22,8°  LeftLowerLeg 34,2°  RightLowerLeg 33,7°  LeftFoot 22,0°  RightFoot 173,6°  LeftUpperArm 7,7°  RightUpperArm 7,7°  LeftLowerArm 4,9°  RightLowerArm 4,9°  LeftHand 55,5°  RightHand 55,5°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,01 mm (mesmos eixos de osso)
+frente do ciclo (mundo do Unity): (0.45, 0.00, -0.89); velocidade natural do ciclo no Blender (pé apoiado × quadril): 0,000 m/s
+   BLENDER (FBX generic) pé esq: centro do vaivém -0.055 m, amplitude 0,231 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   BLENDER (FBX generic) pé dir: centro do vaivém +0.091 m, amplitude 0,166 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   BLENDER (FBX generic) quadril: altura média 0,745 m
+   ATUAL no avatar real pé esq: centro do vaivém -0.073 m, amplitude 0,257 m; deslize por apoio a 0,00 m/s: -24,0 cm (16 q, ponta)
+   ATUAL no avatar real pé dir: centro do vaivém +0.071 m, amplitude 0,212 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar real quadril: altura média 0,727 m
+   ATUAL no avatar real × Blender: pernas 276,6 mm, mãos 137,7 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém -0.056 m, amplitude 0,230 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX pé dir: centro do vaivém +0.090 m, amplitude 0,165 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX quadril: altura média 0,748 m
+   ATUAL no avatar do FBX × Blender: pernas 14,0 mm, mãos 43,2 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 0,3 mm; no clipe tocado 14,0 mm
+volta 1: erro dos pontos da perna (SetHumanPose) 28,0 mm; no clipe tocado 14,0 mm
+volta 2: erro dos pontos da perna (SetHumanPose) 42,0 mm; no clipe tocado 14,0 mm
+volta 3: erro dos pontos da perna (SetHumanPose) 55,9 mm; no clipe tocado 14,0 mm
+   NOVO volta3 pé esq: centro do vaivém -0.055 m, amplitude 0,231 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   NOVO volta3 pé dir: centro do vaivém +0.091 m, amplitude 0,166 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   NOVO volta3 quadril: altura média 0,745 m
+NOVO: erro máx. dos pontos da perna × Blender 14,0 mm; mãos 43,2 mm (antes 137,7); quadril × Blender 5,1 mm; músculos fora de ±1: 0
+curvas que mais mudaram (atual → novo, diferença máx.): Right Foot Twist In-Out 2,583, LeftHand.Thumb.1 Stretched 2,411, RightHand.Thumb.1 Stretched 2,411, Right Lower Leg Twist In-Out 1,949, Right Foot Up-Down 1,136, Jaw Close 1,029, LeftHand.Index.Spread 0,894, LeftHand.Thumb.Spread 0,812, RightHand.Thumb.Spread 0,811, LeftHand.Index.3 Stretched 0,810
+T17_GERADOR=ERRO portões: erro 14,0 mm > 10 mm; mãos 43,2 mm > 15 mm (nada gravado)
+GERADOR NÃO DEU OK para boiar
+nada aplicado (boiar.anim igual ao antes)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/nadar.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":187,"executeMs":2143,"assemblyName":"PipelineRunScript_t17_clipe_nadar_f84c515b56e844d98de507d6ae3ca399","success":true,"result":"T17_GERADOR=ERRO portões: erro 57,2 mm > 10 mm; mãos 44,2 mm > 15 mm (nada gravado)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_nadar.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar nadar (Assets/PipaVerse/Animacoes/Genies/genies_nadar.fbx) 16/11 01:34:36
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 1,3667 s = 41 quadros a 30/s; clipe atual 1,3667 s, laço=True
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (LeftForeArm)
+T-pose do avatar do FBX (genies_nadarAvatar) × avatar real, rotação local: Hips 18,0°  LeftUpperLeg 4,7°  RightUpperLeg 6,3°  LeftLowerLeg 38,2°  RightLowerLeg 23,2°  LeftFoot 35,2°  RightFoot 31,7°  LeftUpperArm 2,8°  RightUpperArm 12,7°  LeftLowerArm 3,7°  RightLowerArm 0,9°  LeftHand 48,3°  RightHand 46,8°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,04 mm (mesmos eixos de osso)
+frente do ciclo (mundo do Unity): (0.04, 0.00, -1.00); velocidade natural do ciclo no Blender (pé apoiado × quadril): 0,000 m/s
+   BLENDER (FBX generic) pé esq: centro do vaivém +0.618 m, amplitude 0,060 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   BLENDER (FBX generic) pé dir: centro do vaivém +0.624 m, amplitude 0,060 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   BLENDER (FBX generic) quadril: altura média 0,815 m
+   ATUAL no avatar real pé esq: centro do vaivém +0.654 m, amplitude 0,023 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar real pé dir: centro do vaivém +0.655 m, amplitude 0,031 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar real quadril: altura média 0,813 m
+   ATUAL no avatar real × Blender: pernas 434,4 mm, mãos 190,5 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém +0.616 m, amplitude 0,064 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX pé dir: centro do vaivém +0.625 m, amplitude 0,060 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX quadril: altura média 0,818 m
+   ATUAL no avatar do FBX × Blender: pernas 57,3 mm, mãos 102,8 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 0,3 mm; no clipe tocado 57,2 mm
+volta 1: erro dos pontos da perna (SetHumanPose) 114,4 mm; no clipe tocado 57,2 mm
+volta 2: erro dos pontos da perna (SetHumanPose) 171,6 mm; no clipe tocado 57,2 mm
+volta 3: erro dos pontos da perna (SetHumanPose) 228,7 mm; no clipe tocado 57,2 mm
+   NOVO volta3 pé esq: centro do vaivém +0.618 m, amplitude 0,060 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   NOVO volta3 pé dir: centro do vaivém +0.624 m, amplitude 0,060 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   NOVO volta3 quadril: altura média 0,815 m
+NOVO: erro máx. dos pontos da perna × Blender 57,2 mm; mãos 44,2 mm (antes 190,5); quadril × Blender 5,9 mm; músculos fora de ±1: 23
+curvas que mais mudaram (atual → novo, diferença máx.): LeftHand.Thumb.1 Stretched 1,921, RightHand.Thumb.1 Stretched 1,741, Jaw Close 1,029, Right Forearm Twist In-Out 0,995, LeftHand.Index.Spread 0,894, LeftHand.Index.3 Stretched 0,810, LeftHand.Index.2 Stretched 0,809, RightHand.Index.2 Stretched 0,809, RightHand.Index.3 Stretched 0,809, RightHand.Thumb.Spread 0,751
+T17_GERADOR=ERRO portões: erro 57,2 mm > 10 mm; mãos 44,2 mm > 15 mm (nada gravado)
+GERADOR NÃO DEU OK para nadar
+nada aplicado (nadar.anim igual ao antes)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/reacao_cambalear.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":309,"executeMs":1926,"assemblyName":"PipelineRunScript_t17_clipe_reacao_cambalear_9c78ce0b6b16487cbc1dc1c2567e3d34","success":true,"result":"T17_GERADOR=OK reacao_cambalear.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,3 mm (antes 89,5), mãos 0,2 mm (antes 21,8)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_reacao_cambalear.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar reacao_cambalear (Assets/PipaVerse/Animacoes/Genies/genies_reacao_cambalear.fbx) 16/11 01:34:39
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 0,9667 s = 29 quadros a 30/s; clipe atual 0,9667 s, laço=False
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (RightHand)
+T-pose do avatar do FBX (genies_reacao_cambalearAvatar) × avatar real, rotação local: Hips 0,0°  LeftUpperLeg 13,5°  RightUpperLeg 13,5°  LeftLowerLeg 25,6°  RightLowerLeg 25,6°  LeftFoot 12,4°  RightFoot 12,4°  LeftUpperArm 4,0°  RightUpperArm 4,0°  LeftLowerArm 1,6°  RightLowerArm 1,6°  LeftHand 5,1°  RightHand 5,1°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,01 mm (mesmos eixos de osso)
+   BLENDER (FBX generic) pé esq: centro do vaivém +0.093 m, amplitude 0,186 m
+   BLENDER (FBX generic) pé dir: centro do vaivém +0.007 m, amplitude 0,121 m
+   BLENDER (FBX generic) quadril: altura média 0,705 m
+   ATUAL no avatar real pé esq: centro do vaivém +0.090 m, amplitude 0,205 m
+   ATUAL no avatar real pé dir: centro do vaivém -0.006 m, amplitude 0,126 m
+   ATUAL no avatar real quadril: altura média 0,751 m
+   ATUAL no avatar real × Blender: pernas 89,5 mm, mãos 21,8 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém +0.093 m, amplitude 0,186 m
+   ATUAL no avatar do FBX pé dir: centro do vaivém +0.007 m, amplitude 0,121 m
+   ATUAL no avatar do FBX quadril: altura média 0,705 m
+   ATUAL no avatar do FBX × Blender: pernas 0,3 mm, mãos 0,1 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 0,3 mm; no clipe tocado 0,3 mm
+   NOVO volta0 pé esq: centro do vaivém +0.093 m, amplitude 0,186 m
+   NOVO volta0 pé dir: centro do vaivém +0.007 m, amplitude 0,121 m
+   NOVO volta0 quadril: altura média 0,705 m
+NOVO: erro máx. dos pontos da perna × Blender 0,3 mm; mãos 0,2 mm (antes 21,8); quadril × Blender 0,0 mm; músculos fora de ±1: 0
+curvas que mais mudaram (atual → novo, diferença máx.): RightHand.Thumb.1 Stretched 2,075, LeftHand.Thumb.1 Stretched 2,075, RightHand.Middle.Spread 1,130, LeftHand.Middle.Spread 1,130, RightHand.Ring.Spread 1,115, LeftHand.Ring.Spread 1,114, Jaw Close 1,029, LeftHand.Index.Spread 0,824, LeftHand.Thumb.2 Stretched 0,655, RightHand.Thumb.2 Stretched 0,655
+   GRAVADO pé esq: centro do vaivém +0.093 m, amplitude 0,186 m
+   GRAVADO pé dir: centro do vaivém +0.007 m, amplitude 0,121 m
+   GRAVADO quadril: altura média 0,705 m
+T17_GERADOR=OK reacao_cambalear.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,3 mm (antes 89,5), mãos 0,2 mm (antes 21,8)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/reacao_cair.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":191,"executeMs":1965,"assemblyName":"PipelineRunScript_t17_clipe_reacao_cair_fab2109db0034878b2deae2369e610d9","success":true,"result":"T17_GERADOR=OK reacao_cair.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,3 mm (antes 138,0), mãos 9,9 mm (antes 26,0)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_reacao_cair.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar reacao_cair (Assets/PipaVerse/Animacoes/Genies/genies_reacao_cair.fbx) 16/11 01:34:43
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 1,5000 s = 45 quadros a 30/s; clipe atual 1,5000 s, laço=False
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (RightHand)
+T-pose do avatar do FBX (genies_reacao_cairAvatar) × avatar real, rotação local: Hips 0,0°  LeftUpperLeg 13,5°  RightUpperLeg 14,2°  LeftLowerLeg 25,6°  RightLowerLeg 27,1°  LeftFoot 12,4°  RightFoot 13,2°  LeftUpperArm 4,0°  RightUpperArm 4,0°  LeftLowerArm 1,6°  RightLowerArm 1,6°  LeftHand 5,1°  RightHand 5,1°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,01 mm (mesmos eixos de osso)
+   BLENDER (FBX generic) pé esq: centro do vaivém +0.306 m, amplitude 0,611 m
+   BLENDER (FBX generic) pé dir: centro do vaivém +0.255 m, amplitude 0,630 m
+   BLENDER (FBX generic) quadril: altura média 0,319 m
+   ATUAL no avatar real pé esq: centro do vaivém +0.321 m, amplitude 0,667 m
+   ATUAL no avatar real pé dir: centro do vaivém +0.275 m, amplitude 0,717 m
+   ATUAL no avatar real quadril: altura média 0,352 m
+   ATUAL no avatar real × Blender: pernas 138,0 mm, mãos 26,0 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém +0.306 m, amplitude 0,611 m
+   ATUAL no avatar do FBX pé dir: centro do vaivém +0.255 m, amplitude 0,630 m
+   ATUAL no avatar do FBX quadril: altura média 0,319 m
+   ATUAL no avatar do FBX × Blender: pernas 0,4 mm, mãos 9,0 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 0,3 mm; no clipe tocado 0,3 mm
+   NOVO volta0 pé esq: centro do vaivém +0.306 m, amplitude 0,611 m
+   NOVO volta0 pé dir: centro do vaivém +0.255 m, amplitude 0,630 m
+   NOVO volta0 quadril: altura média 0,319 m
+NOVO: erro máx. dos pontos da perna × Blender 0,3 mm; mãos 9,9 mm (antes 26,0); quadril × Blender 0,0 mm; músculos fora de ±1: 26
+curvas que mais mudaram (atual → novo, diferença máx.): LeftHand.Thumb.1 Stretched 2,171, RightHand.Thumb.1 Stretched 2,170, RightHand.Middle.Spread 1,130, LeftHand.Middle.Spread 1,130, RightHand.Ring.Spread 1,115, LeftHand.Ring.Spread 1,114, Jaw Close 1,029, LeftHand.Index.Spread 0,876, LeftHand.Index.3 Stretched 0,677, RightHand.Index.3 Stretched 0,676
+   GRAVADO pé esq: centro do vaivém +0.306 m, amplitude 0,611 m
+   GRAVADO pé dir: centro do vaivém +0.255 m, amplitude 0,630 m
+   GRAVADO quadril: altura média 0,319 m
+T17_GERADOR=OK reacao_cair.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,3 mm (antes 138,0), mãos 9,9 mm (antes 26,0)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/reacao_levantar.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":189,"executeMs":2163,"assemblyName":"PipelineRunScript_t17_clipe_reacao_levantar_3fa22a0a015c40318ba145bccf060d0d","success":true,"result":"T17_GERADOR=OK reacao_levantar.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,3 mm (antes 221,9), mãos 0,2 mm (antes 101,7)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_reacao_levantar.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar reacao_levantar (Assets/PipaVerse/Animacoes/Genies/genies_reacao_levantar.fbx) 16/11 01:34:46
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 1,9667 s = 59 quadros a 30/s; clipe atual 1,9667 s, laço=False
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (LeftForeArm)
+T-pose do avatar do FBX (genies_reacao_levantarAvatar) × avatar real, rotação local: Hips 3,0°  LeftUpperLeg 17,8°  RightUpperLeg 17,4°  LeftLowerLeg 38,7°  RightLowerLeg 37,6°  LeftFoot 15,0°  RightFoot 23,4°  LeftUpperArm 4,8°  RightUpperArm 4,8°  LeftLowerArm 10,5°  RightLowerArm 10,5°  LeftHand 86,2°  RightHand 86,2°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,01 mm (mesmos eixos de osso)
+   BLENDER (FBX generic) pé esq: centro do vaivém +0.305 m, amplitude 0,610 m
+   BLENDER (FBX generic) pé dir: centro do vaivém +0.285 m, amplitude 0,570 m
+   BLENDER (FBX generic) quadril: altura média 0,303 m
+   ATUAL no avatar real pé esq: centro do vaivém +0.359 m, amplitude 0,613 m
+   ATUAL no avatar real pé dir: centro do vaivém +0.351 m, amplitude 0,601 m
+   ATUAL no avatar real quadril: altura média 0,304 m
+   ATUAL no avatar real × Blender: pernas 221,9 mm, mãos 101,7 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém +0.305 m, amplitude 0,610 m
+   ATUAL no avatar do FBX pé dir: centro do vaivém +0.285 m, amplitude 0,570 m
+   ATUAL no avatar do FBX quadril: altura média 0,303 m
+   ATUAL no avatar do FBX × Blender: pernas 3,3 mm, mãos 0,2 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 0,3 mm; no clipe tocado 0,3 mm
+   NOVO volta0 pé esq: centro do vaivém +0.305 m, amplitude 0,610 m
+   NOVO volta0 pé dir: centro do vaivém +0.285 m, amplitude 0,570 m
+   NOVO volta0 quadril: altura média 0,303 m
+NOVO: erro máx. dos pontos da perna × Blender 0,3 mm; mãos 0,2 mm (antes 101,7); quadril × Blender 0,0 mm; músculos fora de ±1: 34
+curvas que mais mudaram (atual → novo, diferença máx.): RightHand.Middle.Spread 3,561, LeftHand.Middle.Spread 3,560, RightHand.Ring.Spread 3,477, LeftHand.Ring.Spread 3,477, RightHand.Thumb.1 Stretched 2,845, LeftHand.Thumb.1 Stretched 2,845, LeftHand.Index.Spread 1,770, RightHand.Thumb.Spread 1,690, LeftHand.Thumb.Spread 1,689, RightHand.Little.Spread 1,287
+   GRAVADO pé esq: centro do vaivém +0.305 m, amplitude 0,610 m
+   GRAVADO pé dir: centro do vaivém +0.285 m, amplitude 0,570 m
+   GRAVADO quadril: altura média 0,303 m
+T17_GERADOR=OK reacao_levantar.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,3 mm (antes 221,9), mãos 0,2 mm (antes 101,7)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/cadeira_sentar.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":189,"executeMs":1987,"assemblyName":"PipelineRunScript_t17_clipe_cadeira_sentar_4c6bc23a5e8f41e591e9cc0a959af630","success":true,"result":"T17_GERADOR=OK cadeira_sentar.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,0 mm (antes 80,3), mãos 5,4 mm (antes 36,0)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_cadeira_sentar.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar cadeira_sentar (Assets/PipaVerse/Animacoes/Genies/genies_cadeira_sentar.fbx) 16/11 01:34:50
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 1,8000 s = 54 quadros a 30/s; clipe atual 1,8000 s, laço=False
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (LeftForeArm)
+T-pose do avatar do FBX (genies_cadeira_sentarAvatar) × avatar real, rotação local: Hips 3,0°  LeftUpperLeg 11,9°  RightUpperLeg 11,9°  LeftLowerLeg 16,9°  RightLowerLeg 16,9°  LeftFoot 8,0°  RightFoot 8,0°  LeftUpperArm 2,9°  RightUpperArm 2,9°  LeftLowerArm 1,7°  RightLowerArm 1,7°  LeftHand 2,4°  RightHand 2,4°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,00 mm (mesmos eixos de osso)
+   BLENDER (FBX generic) pé esq: centro do vaivém +0.206 m, amplitude 0,411 m
+   BLENDER (FBX generic) pé dir: centro do vaivém +0.206 m, amplitude 0,411 m
+   BLENDER (FBX generic) quadril: altura média 0,724 m
+   ATUAL no avatar real pé esq: centro do vaivém +0.216 m, amplitude 0,458 m
+   ATUAL no avatar real pé dir: centro do vaivém +0.216 m, amplitude 0,458 m
+   ATUAL no avatar real quadril: altura média 0,761 m
+   ATUAL no avatar real × Blender: pernas 80,3 mm, mãos 36,0 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém +0.206 m, amplitude 0,411 m
+   ATUAL no avatar do FBX pé dir: centro do vaivém +0.206 m, amplitude 0,411 m
+   ATUAL no avatar do FBX quadril: altura média 0,724 m
+   ATUAL no avatar do FBX × Blender: pernas 0,0 mm, mãos 3,0 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 0,0 mm; no clipe tocado 0,0 mm
+   NOVO volta0 pé esq: centro do vaivém +0.206 m, amplitude 0,411 m
+   NOVO volta0 pé dir: centro do vaivém +0.206 m, amplitude 0,411 m
+   NOVO volta0 quadril: altura média 0,724 m
+NOVO: erro máx. dos pontos da perna × Blender 0,0 mm; mãos 5,4 mm (antes 36,0); quadril × Blender 0,0 mm; músculos fora de ±1: 168
+curvas que mais mudaram (atual → novo, diferença máx.): RightHand.Thumb.1 Stretched 2,165, LeftHand.Thumb.1 Stretched 2,165, Jaw Close 1,029, RightHand.Middle.Spread 0,871, LeftHand.Middle.Spread 0,870, RightHand.Ring.Spread 0,853, LeftHand.Ring.Spread 0,852, LeftHand.Index.Spread 0,852, LeftHand.Index.3 Stretched 0,490, RightHand.Index.3 Stretched 0,490
+   GRAVADO pé esq: centro do vaivém +0.206 m, amplitude 0,411 m
+   GRAVADO pé dir: centro do vaivém +0.206 m, amplitude 0,411 m
+   GRAVADO quadril: altura média 0,724 m
+T17_GERADOR=OK cadeira_sentar.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,0 mm (antes 80,3), mãos 5,4 mm (antes 36,0)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/cadeira_sentado.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":187,"executeMs":2215,"assemblyName":"PipelineRunScript_t17_clipe_cadeira_sentado_7cd5e62dfd9848b98a0a647b126e797c","success":true,"result":"T17_GERADOR=OK cadeira_sentado.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,0 mm (antes 142,9), mãos 0,0 mm (antes 85,0), centros +0.410/+0.410 m (Blender +0.410/+0.410; antes +0.512/+0.512), deslize máx 0,0 cm a 0,00 m/s (antes 0,0)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_cadeira_sentado.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar cadeira_sentado (Assets/PipaVerse/Animacoes/Genies/genies_cadeira_sentado.fbx) 16/11 01:34:53
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 4,0000 s = 120 quadros a 30/s; clipe atual 4,0000 s, laço=True
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (RightForeArm)
+T-pose do avatar do FBX (genies_cadeira_sentadoAvatar) × avatar real, rotação local: Hips 2,0°  LeftUpperLeg 13,2°  RightUpperLeg 13,2°  LeftLowerLeg 34,0°  RightLowerLeg 34,0°  LeftFoot 3,9°  RightFoot 3,9°  LeftUpperArm 2,8°  RightUpperArm 2,8°  LeftLowerArm 3,0°  RightLowerArm 3,0°  LeftHand 36,1°  RightHand 36,1°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,00 mm (mesmos eixos de osso)
+frente do ciclo (mundo do Unity): (0.00, 0.00, 1.00); velocidade natural do ciclo no Blender (pé apoiado × quadril): 0,000 m/s
+   BLENDER (FBX generic) pé esq: centro do vaivém +0.410 m, amplitude 0,127 m; deslize por apoio a 0,00 m/s: +0,0 cm (33 q), +0,0 cm (33 q)
+   BLENDER (FBX generic) pé dir: centro do vaivém +0.410 m, amplitude 0,127 m; deslize por apoio a 0,00 m/s: +0,0 cm (33 q), +0,0 cm (33 q)
+   BLENDER (FBX generic) quadril: altura média 0,694 m
+   ATUAL no avatar real pé esq: centro do vaivém +0.512 m, amplitude 0,108 m; deslize por apoio a 0,00 m/s: +0,0 cm (13 q), +0,0 cm (13 q)
+   ATUAL no avatar real pé dir: centro do vaivém +0.512 m, amplitude 0,108 m; deslize por apoio a 0,00 m/s: +0,0 cm (13 q), +0,0 cm (13 q)
+   ATUAL no avatar real quadril: altura média 0,700 m
+   ATUAL no avatar real × Blender: pernas 142,9 mm, mãos 85,0 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém +0.410 m, amplitude 0,127 m; deslize por apoio a 0,00 m/s: +0,0 cm (33 q), +0,0 cm (33 q)
+   ATUAL no avatar do FBX pé dir: centro do vaivém +0.410 m, amplitude 0,127 m; deslize por apoio a 0,00 m/s: +0,0 cm (33 q), +0,0 cm (33 q)
+   ATUAL no avatar do FBX quadril: altura média 0,694 m
+   ATUAL no avatar do FBX × Blender: pernas 0,2 mm, mãos 0,1 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 0,0 mm; no clipe tocado 0,0 mm
+   NOVO volta0 pé esq: centro do vaivém +0.410 m, amplitude 0,127 m; deslize por apoio a 0,00 m/s: +0,0 cm (33 q), +0,0 cm (33 q)
+   NOVO volta0 pé dir: centro do vaivém +0.410 m, amplitude 0,127 m; deslize por apoio a 0,00 m/s: +0,0 cm (33 q), +0,0 cm (33 q)
+   NOVO volta0 quadril: altura média 0,694 m
+NOVO: erro máx. dos pontos da perna × Blender 0,0 mm; mãos 0,0 mm (antes 85,0); quadril × Blender 0,0 mm; músculos fora de ±1: 0
+curvas que mais mudaram (atual → novo, diferença máx.): Jaw Close 1,029, Right Hand In-Out 0,848, Left Hand In-Out 0,847, RightHand.Ring.Spread 0,717, LeftHand.Ring.Spread 0,717, RightHand.Middle.Spread 0,694, LeftHand.Middle.Spread 0,694, LeftHand.Index.3 Stretched 0,490, RightHand.Index.3 Stretched 0,490, Left Lower Leg Stretch 0,425
+   GRAVADO pé esq: centro do vaivém +0.410 m, amplitude 0,127 m; deslize por apoio a 0,00 m/s: +0,0 cm (33 q), +0,0 cm (33 q)
+   GRAVADO pé dir: centro do vaivém +0.410 m, amplitude 0,127 m; deslize por apoio a 0,00 m/s: +0,0 cm (33 q), +0,0 cm (33 q)
+   GRAVADO quadril: altura média 0,694 m
+T17_GERADOR=OK cadeira_sentado.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,0 mm (antes 142,9), mãos 0,0 mm (antes 85,0), centros +0.410/+0.410 m (Blender +0.410/+0.410; antes +0.512/+0.512), deslize máx 0,0 cm a 0,00 m/s (antes 0,0)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/cadeira_levantar.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":298,"executeMs":2006,"assemblyName":"PipelineRunScript_t17_clipe_cadeira_levantar_0117708fe8344b37a0a39fcd5c10f505","success":true,"result":"T17_GERADOR=OK cadeira_levantar.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,0 mm (antes 139,1), mãos 5,4 mm (antes 84,9)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_cadeira_levantar.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar cadeira_levantar (Assets/PipaVerse/Animacoes/Genies/genies_cadeira_levantar.fbx) 16/11 01:34:57
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 1,8000 s = 54 quadros a 30/s; clipe atual 1,8000 s, laço=False
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (RightForeArm)
+T-pose do avatar do FBX (genies_cadeira_levantarAvatar) × avatar real, rotação local: Hips 2,0°  LeftUpperLeg 13,2°  RightUpperLeg 13,2°  LeftLowerLeg 34,0°  RightLowerLeg 34,0°  LeftFoot 3,9°  RightFoot 3,9°  LeftUpperArm 2,8°  RightUpperArm 2,8°  LeftLowerArm 3,0°  RightLowerArm 3,0°  LeftHand 36,1°  RightHand 36,1°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,00 mm (mesmos eixos de osso)
+   BLENDER (FBX generic) pé esq: centro do vaivém +0.206 m, amplitude 0,411 m
+   BLENDER (FBX generic) pé dir: centro do vaivém +0.206 m, amplitude 0,411 m
+   BLENDER (FBX generic) quadril: altura média 0,724 m
+   ATUAL no avatar real pé esq: centro do vaivém +0.287 m, amplitude 0,458 m
+   ATUAL no avatar real pé dir: centro do vaivém +0.287 m, amplitude 0,458 m
+   ATUAL no avatar real quadril: altura média 0,724 m
+   ATUAL no avatar real × Blender: pernas 139,1 mm, mãos 84,9 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém +0.206 m, amplitude 0,411 m
+   ATUAL no avatar do FBX pé dir: centro do vaivém +0.206 m, amplitude 0,411 m
+   ATUAL no avatar do FBX quadril: altura média 0,724 m
+   ATUAL no avatar do FBX × Blender: pernas 0,2 mm, mãos 2,7 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 0,0 mm; no clipe tocado 0,0 mm
+   NOVO volta0 pé esq: centro do vaivém +0.206 m, amplitude 0,411 m
+   NOVO volta0 pé dir: centro do vaivém +0.206 m, amplitude 0,411 m
+   NOVO volta0 quadril: altura média 0,724 m
+NOVO: erro máx. dos pontos da perna × Blender 0,0 mm; mãos 5,4 mm (antes 84,9); quadril × Blender 0,0 mm; músculos fora de ±1: 168
+curvas que mais mudaram (atual → novo, diferença máx.): Jaw Close 1,029, Left Hand In-Out 0,875, Right Hand In-Out 0,875, RightHand.Ring.Spread 0,717, LeftHand.Ring.Spread 0,717, RightHand.Middle.Spread 0,694, LeftHand.Middle.Spread 0,694, LeftHand.Index.3 Stretched 0,490, RightHand.Index.3 Stretched 0,490, Left Lower Leg Stretch 0,428
+   GRAVADO pé esq: centro do vaivém +0.206 m, amplitude 0,411 m
+   GRAVADO pé dir: centro do vaivém +0.206 m, amplitude 0,411 m
+   GRAVADO quadril: altura média 0,724 m
+T17_GERADOR=OK cadeira_levantar.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,0 mm (antes 139,1), mãos 5,4 mm (antes 84,9)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/subir_escada.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":189,"executeMs":1915,"assemblyName":"PipelineRunScript_t17_clipe_subir_escada_66554b16543c46849b47f4b6f0f92112","success":true,"result":"T17_GERADOR=ERRO portões: erro 18,2 mm > 10 mm; mãos 31,1 mm > 15 mm; quadril 657,4 mm > 10 mm (nada gravado)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_subir_escada.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar subir_escada (Assets/PipaVerse/Animacoes/Genies/genies_cmu_subir_escada.fbx) 16/11 01:35:00
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 1,7667 s = 53 quadros a 30/s; clipe atual 1,7667 s, laço=True
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (LeftLeg)
+T-pose do avatar do FBX (genies_cmu_subir_escadaAvatar) × avatar real, rotação local: Hips 24,4°  LeftUpperLeg 28,6°  RightUpperLeg 29,2°  LeftLowerLeg 35,0°  RightLowerLeg 34,8°  LeftFoot 31,4°  RightFoot 55,0°  LeftUpperArm 6,2°  RightUpperArm 3,0°  LeftLowerArm 0,5°  RightLowerArm 1,5°  LeftHand 4,7°  RightHand 13,6°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,00 mm (mesmos eixos de osso)
+frente do ciclo (mundo do Unity): (0.88, 0.00, 0.47); velocidade natural do ciclo no Blender (pé apoiado × quadril): 0,000 m/s
+   BLENDER (FBX generic) pé esq: centro do vaivém -0.083 m, amplitude 0,154 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   BLENDER (FBX generic) pé dir: centro do vaivém +0.053 m, amplitude 0,180 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   BLENDER (FBX generic) quadril: altura média 1,359 m
+   ATUAL no avatar real pé esq: centro do vaivém -0.007 m, amplitude 0,184 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar real pé dir: centro do vaivém +0.128 m, amplitude 0,218 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar real quadril: altura média 1,345 m
+   ATUAL no avatar real × Blender: pernas 336,6 mm, mãos 166,3 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém -0.079 m, amplitude 0,170 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX pé dir: centro do vaivém +0.055 m, amplitude 0,199 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX quadril: altura média 1,169 m
+   ATUAL no avatar do FBX × Blender: pernas 25,5 mm, mãos 30,9 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 2,3 mm; no clipe tocado 18,2 mm
+volta 1: erro dos pontos da perna (SetHumanPose) 36,3 mm; no clipe tocado 18,2 mm
+volta 2: erro dos pontos da perna (SetHumanPose) 54,5 mm; no clipe tocado 18,2 mm
+volta 3: erro dos pontos da perna (SetHumanPose) 72,7 mm; no clipe tocado 18,2 mm
+   NOVO volta3 pé esq: centro do vaivém -0.083 m, amplitude 0,154 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   NOVO volta3 pé dir: centro do vaivém +0.053 m, amplitude 0,180 m; deslize por apoio a 0,00 m/s: nenhum apoio achado
+   NOVO volta3 quadril: altura média 1,352 m
+NOVO: erro máx. dos pontos da perna × Blender 18,2 mm; mãos 31,1 mm (antes 166,3); quadril × Blender 657,4 mm; músculos fora de ±1: 59
+curvas que mais mudaram (atual → novo, diferença máx.): RightHand.Thumb.1 Stretched 2,327, LeftHand.Thumb.1 Stretched 2,274, RightHand.Middle.Spread 1,173, RightHand.Ring.Spread 1,149, Right Foot Up-Down 1,101, LeftHand.Middle.Spread 1,059, LeftHand.Ring.Spread 1,033, Jaw Close 1,029, RootT.z 0,952, LeftHand.Index.Spread 0,852
+T17_GERADOR=ERRO portões: erro 18,2 mm > 10 mm; mãos 31,1 mm > 15 mm; quadril 657,4 mm > 10 mm (nada gravado)
+GERADOR NÃO DEU OK para subir_escada
+nada aplicado (subir_escada.anim igual ao antes)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/descer_escada.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":187,"executeMs":1997,"assemblyName":"PipelineRunScript_t17_clipe_descer_escada_52ee3fa7464b4cd7b41132ca832e1e71","success":true,"result":"T17_GERADOR=ERRO portões: erro 287,2 mm > 10 mm; mãos 144,0 mm > 15 mm; quadril 657,3 mm > 10 mm (nada gravado)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_descer_escada.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar descer_escada (Assets/PipaVerse/Animacoes/Genies/genies_cmu_descer_escada.fbx) 16/11 01:35:04
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 1,6667 s = 50 quadros a 30/s; clipe atual 1,6667 s, laço=True
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (LeftForeArm)
+T-pose do avatar do FBX (genies_cmu_descer_escadaAvatar) × avatar real, rotação local: Hips 16,6°  LeftUpperLeg 29,8°  RightUpperLeg 29,5°  LeftLowerLeg 36,3°  RightLowerLeg 10,9°  LeftFoot 39,6°  RightFoot 23,8°  LeftUpperArm 4,6°  RightUpperArm 4,3°  LeftLowerArm 0,8°  RightLowerArm 0,9°  LeftHand 6,9°  RightHand 2,8°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,00 mm (mesmos eixos de osso)
+frente do ciclo (mundo do Unity): (-0.59, 0.00, -0.80); velocidade natural do ciclo no Blender (pé apoiado × quadril): -0,133 m/s
+   BLENDER (FBX generic) pé esq: centro do vaivém +0.053 m, amplitude 0,295 m; deslize por apoio a -0,13 m/s: -7,2 cm (15 q)
+   BLENDER (FBX generic) pé dir: centro do vaivém -0.040 m, amplitude 0,353 m; deslize por apoio a -0,13 m/s: nenhum apoio achado
+   BLENDER (FBX generic) quadril: altura média 0,037 m
+   ATUAL no avatar real pé esq: centro do vaivém +0.004 m, amplitude 0,505 m; deslize por apoio a -0,13 m/s: nenhum apoio achado
+   ATUAL no avatar real pé dir: centro do vaivém -0.034 m, amplitude 0,350 m; deslize por apoio a -0,13 m/s: nenhum apoio achado
+   ATUAL no avatar real quadril: altura média 0,263 m
+   ATUAL no avatar real × Blender: pernas 449,6 mm, mãos 103,5 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém +0.042 m, amplitude 0,331 m; deslize por apoio a -0,13 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX pé dir: centro do vaivém -0.055 m, amplitude 0,297 m; deslize por apoio a -0,13 m/s: nenhum apoio achado
+   ATUAL no avatar do FBX quadril: altura média 0,235 m
+   ATUAL no avatar do FBX × Blender: pernas 326,1 mm, mãos 144,0 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 32,4 mm; no clipe tocado 287,2 mm
+volta 1: erro dos pontos da perna (SetHumanPose) 574,4 mm; no clipe tocado 287,2 mm
+volta 2: erro dos pontos da perna (SetHumanPose) 861,6 mm; no clipe tocado 287,2 mm
+volta 3: erro dos pontos da perna (SetHumanPose) 1148,9 mm; no clipe tocado 287,2 mm
+   NOVO volta3 pé esq: centro do vaivém +0.053 m, amplitude 0,295 m; deslize por apoio a -0,13 m/s: -7,2 cm (15 q)
+   NOVO volta3 pé dir: centro do vaivém -0.040 m, amplitude 0,353 m; deslize por apoio a -0,13 m/s: nenhum apoio achado
+   NOVO volta3 quadril: altura média 0,044 m
+NOVO: erro máx. dos pontos da perna × Blender 287,2 mm; mãos 144,0 mm (antes 103,5); quadril × Blender 657,3 mm; músculos fora de ±1: 78
+curvas que mais mudaram (atual → novo, diferença máx.): RightHand.Thumb.1 Stretched 2,065, LeftHand.Thumb.1 Stretched 2,050, Head Tilt Left-Right 1,796, Head Turn Left-Right 1,179, Jaw Close 1,029, Right Foot Twist In-Out 0,958, Left Upper Leg Twist In-Out 0,953, Left Lower Leg Twist In-Out 0,927, RootT.z 0,855, LeftHand.Index.Spread 0,852
+T17_GERADOR=ERRO portões: erro 287,2 mm > 10 mm; mãos 144,0 mm > 15 mm; quadril 657,3 mm > 10 mm (nada gravado)
+GERADOR NÃO DEU OK para descer_escada
+nada aplicado (descer_escada.anim igual ao antes)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/travessia_045.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":193,"executeMs":1990,"assemblyName":"PipelineRunScript_t17_clipe_travessia_045_4d7f6d59a97b4c40ab68aeae75db3e7d","success":true,"result":"T17_GERADOR=OK travessia_045.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,4 mm (antes 177,5), mãos 7,0 mm (antes 26,9)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_travessia_045.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar travessia_045 (Assets/PipaVerse/Animacoes/Genies/genies_travessia_045.fbx) 16/11 01:35:07
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 1,4000 s = 42 quadros a 30/s; clipe atual 1,4000 s, laço=False
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (RightToeBase)
+T-pose do avatar do FBX (genies_travessia_045Avatar) × avatar real, rotação local: Hips 1,0°  LeftUpperLeg 10,2°  RightUpperLeg 14,9°  LeftLowerLeg 17,9°  RightLowerLeg 37,1°  LeftFoot 8,6°  RightFoot 18,8°  LeftUpperArm 4,9°  RightUpperArm 4,9°  LeftLowerArm 3,4°  RightLowerArm 3,4°  LeftHand 8,6°  RightHand 8,6°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,00 mm (mesmos eixos de osso)
+   BLENDER (FBX generic) pé esq: centro do vaivém -0.061 m, amplitude 0,370 m
+   BLENDER (FBX generic) pé dir: centro do vaivém +0.186 m, amplitude 0,509 m
+   BLENDER (FBX generic) quadril: altura média 0,968 m
+   ATUAL no avatar real pé esq: centro do vaivém -0.081 m, amplitude 0,402 m
+   ATUAL no avatar real pé dir: centro do vaivém +0.264 m, amplitude 0,592 m
+   ATUAL no avatar real quadril: altura média 1,016 m
+   ATUAL no avatar real × Blender: pernas 177,5 mm, mãos 26,9 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém -0.061 m, amplitude 0,370 m
+   ATUAL no avatar do FBX pé dir: centro do vaivém +0.186 m, amplitude 0,509 m
+   ATUAL no avatar do FBX quadril: altura média 0,968 m
+   ATUAL no avatar do FBX × Blender: pernas 0,4 mm, mãos 5,8 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 0,4 mm; no clipe tocado 0,4 mm
+   NOVO volta0 pé esq: centro do vaivém -0.061 m, amplitude 0,370 m
+   NOVO volta0 pé dir: centro do vaivém +0.186 m, amplitude 0,509 m
+   NOVO volta0 quadril: altura média 0,968 m
+NOVO: erro máx. dos pontos da perna × Blender 0,4 mm; mãos 7,0 mm (antes 26,9); quadril × Blender 0,0 mm; músculos fora de ±1: 6
+curvas que mais mudaram (atual → novo, diferença máx.): RightHand.Thumb.1 Stretched 2,293, LeftHand.Thumb.1 Stretched 2,293, RightHand.Middle.Spread 1,112, LeftHand.Middle.Spread 1,112, RightHand.Ring.Spread 1,093, LeftHand.Ring.Spread 1,092, Jaw Close 1,029, LeftHand.Index.Spread 0,852, LeftHand.Index.3 Stretched 0,490, RightHand.Index.3 Stretched 0,489
+   GRAVADO pé esq: centro do vaivém -0.061 m, amplitude 0,370 m
+   GRAVADO pé dir: centro do vaivém +0.186 m, amplitude 0,509 m
+   GRAVADO quadril: altura média 0,968 m
+T17_GERADOR=OK travessia_045.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,4 mm (antes 177,5), mãos 7,0 mm (antes 26,9)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/travessia_085.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":195,"executeMs":1466,"assemblyName":"PipelineRunScript_t17_clipe_travessia_085_c57b68b4364d4e2aa71281a5ee33966a","success":true,"result":"T17_GERADOR=ERRO eixos dos ossos do FBX ≠ esqueleto real (cópia > 2 mm)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_travessia_085.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar travessia_085 (Assets/PipaVerse/Animacoes/Genies/genies_travessia_085.fbx) 16/11 01:35:11
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 2,4667 s = 74 quadros a 30/s; clipe atual 2,4667 s, laço=False
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (RightToeBase)
+T-pose do avatar do FBX (genies_travessia_085Avatar) × avatar real, rotação local: Hips 1,0°  LeftUpperLeg 9,7°  RightUpperLeg 9,8°  LeftLowerLeg 17,0°  RightLowerLeg 17,0°  LeftFoot 8,3°  RightFoot 8,2°  LeftUpperArm 4,9°  RightUpperArm 4,9°  LeftLowerArm 3,3°  RightLowerArm 3,3°  LeftHand 6,3°  RightHand 6,3°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 92,72 mm (mesmos eixos de osso)
+T17_GERADOR=ERRO eixos dos ossos do FBX ≠ esqueleto real (cópia > 2 mm)
+GERADOR NÃO DEU OK para travessia_085
+nada aplicado (travessia_085.anim igual ao antes)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/travessia_135.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":184,"executeMs":1585,"assemblyName":"PipelineRunScript_t17_clipe_travessia_135_014585b6208742d7ac8d69aca85e1092","success":true,"result":"T17_GERADOR=ERRO eixos dos ossos do FBX ≠ esqueleto real (cópia > 2 mm)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_travessia_135.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar travessia_135 (Assets/PipaVerse/Animacoes/Genies/genies_travessia_135.fbx) 16/11 01:35:14
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 2,4667 s = 74 quadros a 30/s; clipe atual 2,4667 s, laço=False
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (LeftFoot)
+T-pose do avatar do FBX (genies_travessia_135Avatar) × avatar real, rotação local: Hips 1,0°  LeftUpperLeg 9,7°  RightUpperLeg 9,8°  LeftLowerLeg 17,0°  RightLowerLeg 17,0°  LeftFoot 8,3°  RightFoot 8,2°  LeftUpperArm 5,3°  RightUpperArm 5,3°  LeftLowerArm 3,2°  RightLowerArm 3,2°  LeftHand 7,0°  RightHand 7,0°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 121,68 mm (mesmos eixos de osso)
+T17_GERADOR=ERRO eixos dos ossos do FBX ≠ esqueleto real (cópia > 2 mm)
+GERADOR NÃO DEU OK para travessia_135
+nada aplicado (travessia_135.anim igual ao antes)
+cópia de antes: agentes_12-11/t17_andar/rodada11_correr_pipa/antes/travessia_200.anim(.meta)
+Comando	Sucesso	Resultado	Parâmetros
+run_script	true	{"diagnostics":[],"compileMs":351,"executeMs":2236,"assemblyName":"PipelineRunScript_t17_clipe_travessia_200_2d3e91d1b0544743965c01ee74e1860c","success":true,"result":"T17_GERADOR=OK travessia_200.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,3 mm (antes 103,2), mãos 7,0 mm (antes 28,2)"}	{"file":"D:/Pipa Verse/Pipa-Verse/tools/ue/rs/t17_clipe_travessia_200.cs","entry":"Script.Run","timeout_ms":"600000","references":"[\"UnityEngine.ImageConversionModule\",\"UnityEngine.PhysicsModule\",\"Unity.Collections\",\"Unity.RenderPipelines.Universal.Runtime\",\"Newtonsoft.Json\",\"Unity.AI.Navigation\"]"}
+t17 rodada11 gerar travessia_200 (Assets/PipaVerse/Animacoes/Genies/genies_travessia_200.fbx) 16/11 01:35:17
+avatar REAL: EsqueletoAvatar_Humanoide (Assets/PipaVerse/AvatarProprio/EsqueletoAvatar_Humanoide.asset) no Assets/PipaVerse/Resources/AvatarProprio/EsqueletoAvatar.prefab
+FBX generic: clipe 'Scene' 3,9000 s = 117 quadros a 30/s; clipe atual 3,9000 s, laço=False
+esqueleto FBX × avatar real: maior diferença de comprimento de osso 0,00 mm (LeftLeg)
+T-pose do avatar do FBX (genies_travessia_200Avatar) × avatar real, rotação local: Hips 1,0°  LeftUpperLeg 10,4°  RightUpperLeg 10,4°  LeftLowerLeg 18,0°  RightLowerLeg 18,2°  LeftFoot 8,6°  RightFoot 8,8°  LeftUpperArm 4,9°  RightUpperArm 4,9°  LeftLowerArm 3,4°  RightLowerArm 3,4°  LeftHand 8,6°  RightHand 8,6°  
+cópia Blender → esqueleto real: diferença máx. dos pontos da perna 0,01 mm (mesmos eixos de osso)
+   BLENDER (FBX generic) pé esq: centro do vaivém -0.155 m, amplitude 0,521 m
+   BLENDER (FBX generic) pé dir: centro do vaivém -0.117 m, amplitude 0,729 m
+   BLENDER (FBX generic) quadril: altura média 1,911 m
+   ATUAL no avatar real pé esq: centro do vaivém -0.174 m, amplitude 0,572 m
+   ATUAL no avatar real pé dir: centro do vaivém -0.122 m, amplitude 0,834 m
+   ATUAL no avatar real quadril: altura média 1,998 m
+   ATUAL no avatar real × Blender: pernas 103,2 mm, mãos 28,2 mm (referencial do quadril)
+   ATUAL no avatar do FBX pé esq: centro do vaivém -0.155 m, amplitude 0,521 m
+   ATUAL no avatar do FBX pé dir: centro do vaivém -0.117 m, amplitude 0,729 m
+   ATUAL no avatar do FBX quadril: altura média 1,911 m
+   ATUAL no avatar do FBX × Blender: pernas 0,4 mm, mãos 4,8 mm
+volta 0: erro dos pontos da perna (SetHumanPose) 0,3 mm; no clipe tocado 0,3 mm
+   NOVO volta0 pé esq: centro do vaivém -0.155 m, amplitude 0,521 m
+   NOVO volta0 pé dir: centro do vaivém -0.117 m, amplitude 0,729 m
+   NOVO volta0 quadril: altura média 1,911 m
+NOVO: erro máx. dos pontos da perna × Blender 0,3 mm; mãos 7,0 mm (antes 28,2); quadril × Blender 0,0 mm; músculos fora de ±1: 437
+curvas que mais mudaram (atual → novo, diferença máx.): RightHand.Thumb.1 Stretched 2,293, LeftHand.Thumb.1 Stretched 2,293, RightHand.Middle.Spread 2,208, LeftHand.Middle.Spread 2,207, RightHand.Ring.Spread 2,206, LeftHand.Ring.Spread 2,204, RightHand.Thumb.Spread 1,927, LeftHand.Thumb.Spread 1,926, LeftHand.Index.1 Stretched 1,513, RightHand.Index.1 Stretched 1,513
+   GRAVADO pé esq: centro do vaivém -0.155 m, amplitude 0,521 m
+   GRAVADO pé dir: centro do vaivém -0.117 m, amplitude 0,729 m
+   GRAVADO quadril: altura média 1,911 m
+T17_GERADOR=OK travessia_200.anim regerado no avatar EsqueletoAvatar_Humanoide: pernas × Blender 0,3 mm (antes 103,2), mãos 7,0 mm (antes 28,2)
+play=False compilando=False
+erros CS: 0
+ M PipaVerse-Unity63/ProjectSettings/NavMeshAreas.asset
+ M PipaVerse-Unity63/ProjectSettings/ProjectSettings.asset
+ M PipaVerse-Unity63/ProjectSettings/QualitySettings.asset
+ M PipaVerse-Unity63/ProjectSettings/TimelineSettings.asset
+ M PipaVerse-Unity63/ProjectSettings/VersionControlSettings.asset
+PARCIAL/NADA: ver gerador_<nome>.txt
+saida=5

@@ -1,0 +1,81 @@
+--- agentes_12-11/t33_duracao_dia/antes/CicloDiaNoite.cs	2026-11-12 11:10:18.234664700 -0300
++++ agentes_12-11/t33_duracao_dia/CicloDiaNoite.cs	2026-11-12 11:11:48.866465300 -0300
+@@ -10,8 +10,8 @@
+ {
+     /// <summary>
+     /// Passar das horas e ciclo de dia e noite (09/10/2026, Eduardo: "a cada meia hora o jogo precisa mudar do dia para
+-    /// noite, com amanhecer e entardecer"). Um dia do jogo = 1 hora real: 06h→18h (dia) em 30 min e 18h→06h (noite) em 30 min,
+-    /// ou seja, 1 hora do jogo = 2,5 min reais. Amanhecer ~05h–07h30 e entardecer ~16h30–19h.
++    /// noite, com amanhecer e entardecer"). Desde 12/11/2026 (t33): dia 05h→19h em 30 min reais e noite 19h→05h em 5 min reais
++    /// (ver <see cref="AjustesCiclo"/>). Amanhecer ~05h–07h30 e entardecer ~16h30–19h (contam como dia).
+     /// O que muda com a hora (tudo partindo do visual de dia que a cena já tinha, guardado no início):
+     /// sol (altura, direção, cor, força) — à noite a mesma luz vira a lua, fraca e azulada; céu (tinta e exposição do
+     /// panorama); luz ambiente; névoa; reflexos; pós-processamento (exposição e balanço de branco).
+@@ -22,10 +22,42 @@
+     public class CicloDiaNoite : MonoBehaviour
+     {
+         // ------------------------------------------------ ajustes
+-        public const float MINUTOS_REAIS_POR_DIA = 20f;           // 03/11/2026 (Eduardo: "uns 10 min de dia e 3, 4 de noite"): 10 min reais de dia (era 60 = 30 de dia)
+-        /// <summary>03/11/2026 (Eduardo: "nunca fica de dia"): à noite o relógio anda este tanto mais rápido — 30 min de noite viram
+-        /// ~12 min (o dia continua com 30).</summary>
+-        public const float FATOR_RELOGIO_NOITE = 3f;   // noite = 10 min / 3 ≈ 3,3 min reais
++        /// <summary>
++        /// Duração do dia e da noite em tempo real (12/11/2026, t33 — Eduardo: "o dia tem que durar muito mais que a noite, o dia
++        /// dura 30 minutos e a noite 5 minutos"). DIA = 05h00→19h00 do jogo (14 h, já com o amanhecer 05h–07h30 e o entardecer
++        /// 16h30–19h); NOITE = 19h00→05h00 (10 h). Padrões: 30 min reais de dia e 5 de noite (1 h do jogo = 128,6 s de dia e 30 s
++        /// de noite; ciclo inteiro = 35 min). Dados: Resources/ciclo_dia_noite.json (mesmos nomes de campo) sobrescreve os padrões.
++        /// Substitui MINUTOS_REAIS_POR_DIA = 20 e FATOR_RELOGIO_NOITE = 3 (10 min de dia e ~3,3 de noite, 03/11).
++        /// </summary>
++        [System.Serializable]
++        public class AjustesCiclo
++        {
++            public float minutosReaisDia = 30f, minutosReaisNoite = 5f;
++            public float horaInicioDia = 5f, horaFimDia = 19f;
++        }
++        static AjustesCiclo ajustesCiclo;
++        /// <summary>Ajustes em uso (lidos uma vez de Resources/ciclo_dia_noite.json, se existir).</summary>
++        public static AjustesCiclo Ajustes
++        {
++            get
++            {
++                if (ajustesCiclo != null) return ajustesCiclo;
++                var a = new AjustesCiclo();
++                var ta = Resources.Load<TextAsset>("ciclo_dia_noite");
++                if (ta != null) { try { JsonUtility.FromJsonOverwrite(ta.text, a); } catch (System.Exception e) { Debug.LogWarning("ciclo_dia_noite.json: " + e.Message); } }
++                a.horaInicioDia = Mathf.Clamp(a.horaInicioDia, 0f, 23f); a.horaFimDia = Mathf.Clamp(a.horaFimDia, a.horaInicioDia + 1f, 24f);
++                a.minutosReaisDia = Mathf.Max(0.5f, a.minutosReaisDia); a.minutosReaisNoite = Mathf.Max(0.5f, a.minutosReaisNoite);
++                return ajustesCiclo = a;
++            }
++        }
++        /// <summary>Hora h (0–24) está no período de DIA (amanhecer e entardecer incluídos)?</summary>
++        public static bool EhPeriodoDia(float h) => h >= Ajustes.horaInicioDia && h < Ajustes.horaFimDia;
++        /// <summary>Segundos reais que 1 hora do jogo leva, na hora h (dia ou noite).</summary>
++        public static float SegundosReaisPorHora(float h)
++        {
++            var a = Ajustes; float horasDia = a.horaFimDia - a.horaInicioDia;
++            return EhPeriodoDia(h) ? a.minutosReaisDia * 60f / horasDia : a.minutosReaisNoite * 60f / (24f - horasDia);
++        }
+         const float HORA_INICIAL = 8f;
+         const float ELEVACAO_MAX = 62f, ELEVACAO_LUA = 38f;
+         // 21/10/2026 (T27, Eduardo: "as luzes dos postes não estão iluminando nada, só tem o ponto de luz"): antes eram 32 pontuais
+@@ -148,8 +180,18 @@
+         {
+             if (Modo == ModoDiaNoite.Automatico || horaForcada)
+             {
+-                Hora += 24f / (MINUTOS_REAIS_POR_DIA * 60f) * dt * Mathf.Lerp(1f, FATOR_RELOGIO_NOITE, Noite);
+-                if (Hora >= 24f) Hora -= 24f;
++                // 12/11/2026 (t33): ritmo do período (dia/noite); se o quadro cruza 05h/19h, o resto do quadro anda no ritmo novo
++                float h = Hora, resta = dt;
++                for (int i = 0; i < 3 && resta > 0f; i++)
++                {
++                    float limite = EhPeriodoDia(h) ? Ajustes.horaFimDia : Ajustes.horaInicioDia;
++                    float ate = Mathf.Repeat(limite - h, 24f); if (ate <= 0f) ate = 24f;
++                    float spH = SegundosReaisPorHora(h), passo = resta / spH;
++                    if (passo < ate) { h += passo; resta = 0f; }
++                    else { h = limite + 1e-4f; resta -= ate * spH; }
++                    h = Mathf.Repeat(h, 24f);
++                }
++                Hora = h;
+                 return;
+             }
+             if (horaTrocaDe < 0f) { Hora = HoraDoModo(Modo); return; }

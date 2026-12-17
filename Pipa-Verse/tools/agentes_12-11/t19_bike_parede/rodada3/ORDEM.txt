@@ -1,0 +1,9 @@
+t19 — rodada 3 (13/11). CORREÇÃO (1 linha no Pedalar.cs) + PROVA.
+1) Editor FORA do Play, com a trava do Unity (a partir de tools/):  bash agentes_12-11/t19_bike_parede/rodada3/aplicar.sh
+   (so_play → travas/Pedalar.cs → cópia em rodada3/antes/ → confere o trecho → grava → espera compilar → conta error CS; erro meu = desfaz)
+   Conferido fora do editor (13/11): o patch bate 1 vez no Pedalar.cs atual, compila sem erro (Pedalar+Bicicleta+GuidaoBike+ManobraBmx
+   contra o Assembly-CSharp), e o desfazer volta o arquivo byte a byte.
+2) Play novo com a cidade:  bash agentes_12-11/t19_bike_parede/rodada3/prova.sh  (t19_prova3.cs, ~3 min de relógio)
+CRITÉRIO: DEPOIS raspão 12°/25° na bike, vel. mín. dentro do corredor ≥ 70 % da entrada, 0 s parado (rodada2: 3,31/7,41 m/s — passou);
+frente 85° devagar: não cai; frente 80° a 9 m/s: "CAIU/desceu" (rodada2: ficou na bike — é o que esta correção resolve).
+Desfazer: bash agentes_12-11/t19_bike_parede/rodada3/desfazer.sh

@@ -1,0 +1,11 @@
+--- agentes_12-11/t33_duracao_dia/antes/ChuvaClima.cs	2026-11-12 11:10:18.831649400 -0300
++++ agentes_12-11/t33_duracao_dia/ChuvaClima.cs	2026-11-12 11:11:08.948133500 -0300
+@@ -47,7 +47,7 @@
+         const float TRANSICAO_TESTE = 8f;   // atalho de teste: troca suave, mas rápida
+ 
+         float Rnd() => (float)rnd.NextDouble();
+-        static float SegundosPorHora => CicloDiaNoite.MINUTOS_REAIS_POR_DIA * 60f / 24f;   // 150 s
++        static float SegundosPorHora => CicloDiaNoite.SegundosReaisPorHora(CicloDiaNoite.Hora);   // 12/11 (t33): 128,6 s de dia, 30 s de noite
+         float Hora => CicloDiaNoite.Instancia != null ? CicloDiaNoite.Hora : relogioProprio;
+         float HoraAbs => dia * 24f + Hora;
+ 

@@ -1,0 +1,62 @@
+--- "D:/Pipa Verse/Pipa-Verse/tools/agentes_12-11/t36_resolucao/antes/PerfilGrafico.cs"	2026-11-12 11:12:28.755344100 -0300
++++ "D:/Pipa Verse/Pipa-Verse/tools/agentes_12-11/t36_resolucao/novo/PerfilGrafico.cs"	2026-11-12 11:14:10.079865000 -0300
+@@ -18,6 +18,8 @@
+         static void AntesDoMundo()
+         {
+             int q = Demo.QualidadeAuto.NivelInicial();
++            NivelNitidez = Demo.QualidadeAuto.Nitidez(q, Demo.QualidadeAuto.Manual);
++            ultimaEscala = -1f; ultimaTela = Vector2Int.zero;
+             AplicarUrp(q);
+             ArgumentosDeTeste();
+             Debug.Log($"[PerfilGrafico] antes do mundo: nível {q} ({Demo.QualidadeAuto.Descricao})");
+@@ -49,10 +51,40 @@
+             return Mathf.Min(Demo.MenuInicial.MaquinaFraca ? 0.7f : 0.8f, teto);
+         }
+ 
++        /// <summary>
++        /// Nível que decide a nitidez (escala do render interno e antisserrilhado) — 12/11/2026 (t36): o escolhido pelo jogador ou, no
++        /// Automático, o da máquina, fixo na sessão (<see cref="Demo.QualidadeAuto.Nitidez"/>). −1 = ainda não decidido (usa o nível).
++        /// </summary>
++        public static int NivelNitidez { get; private set; } = -1;
++        public static void DefinirNitidez(int n) => NivelNitidez = Mathf.Clamp(n, 0, 2);
++
++        static float ultimaEscala = -1f; static Vector2Int ultimaTela;
++        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
++        static void ZerarSessao() { NivelNitidez = -1; ultimaEscala = -1f; ultimaTela = Vector2Int.zero; }
++
++        /// <summary>Escala atual do render interno no asset URP (−1 sem URP).</summary>
++        public static float EscalaAtual => UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset u ? u.renderScale : -1f;
++
++        /// <summary>
++        /// 12/11/2026 (t36): registra no log QUALQUER troca da escala do render ou do tamanho da tela, venha de onde vier. Chamado a
++        /// cada quadro de jogo (JogoDemo.AjusteAutomatico) e no fim de <see cref="AplicarUrp"/>.
++        /// </summary>
++        public static void Vigiar(string motivo = "")
++        {
++            float e = EscalaAtual;
++            var tela = new Vector2Int(Screen.width, Screen.height);
++            if (ultimaEscala >= 0f && Mathf.Abs(e - ultimaEscala) > 0.001f)
++                Debug.Log($"[Resolucao] render interno {ultimaEscala:F2} → {e:F2} ({Mathf.RoundToInt(tela.y * e)}p) — {(motivo.Length > 0 ? motivo : "trocado fora do PerfilGrafico")}");
++            if (ultimaTela != Vector2Int.zero && tela != ultimaTela)
++                Debug.Log($"[Resolucao] tela {ultimaTela.x}x{ultimaTela.y} → {tela.x}x{tela.y} ({Screen.fullScreenMode})");
++            ultimaEscala = e; ultimaTela = tela;
++        }
++
+         public static void AplicarUrp(int q)
+         {
+             if (!(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)) return;
+-            urp.renderScale = EscalaRender(q);
++            int n = NivelNitidez >= 0 ? NivelNitidez : q;
++            urp.renderScale = EscalaRender(n);
+             urp.upscalingFilter = UpscalingFilterSelection.FSR;
+             // Sombras: a câmera fica a 5,5 m (até 10 m) do jogador; a primeira cascata cobre 12 m para ele estar sempre na mais
+             // nítida. 20/10/2026 (60 fps): cada cascata redesenha todos os objetos com sombra; alta 4→2 cascatas (90→70 m), média 3→2
+@@ -70,6 +102,8 @@
+             if (LodBiasTeste > 0f) QualitySettings.lodBias = LodBiasTeste;   // teste A/B (-lodbias): o PcFraco/qualidade não sobrescrevem
+             OrcamentoVideo.AplicarUrp(urp);   // 06/11/2026 (agente RR): perfil mínimo (placa até 1 GB / RAM até 6 GB) por cima do nível
+             Horizonte.Aplicar(q);   // 05/11/2026 (agente DD): corte distante, névoa, oclusão e tamanho mínimo da GPU por perfil
++            if (ultimaEscala < 0f) Debug.Log($"[Resolucao] início: render interno {urp.renderScale:F2} ({Mathf.RoundToInt(Screen.height * urp.renderScale)}p), tela {Screen.width}x{Screen.height}, nível {q}, nitidez {n}");
++            Vigiar($"nível {q}, nitidez {n}");
+         }
+     }
+ }

@@ -1,0 +1,13 @@
+t02 — rodada 5 (13/11, preparada pelo avaliador da Fase E). Só PROVA — nada a aplicar em Assets (o código do t02 já está no Pedalar.cs:692-722).
+Play JÁ aberto com a cidade; a partir de tools/:  bash agentes_12-11/t02_manobras_bike1/rodada5/prova.sh   (~16 s de jogo)
+Por que de novo: a prova4 tinha 3 erros DE MEDIDA (ver relatorio.md "Fase E"):
+ 1) "dentro 61,9/89,5 mm" impossível (pedal tem 16,8 mm de espessura → máx. 8,4 mm): Pedal.003 com escala negativa + Abs; e cada pé
+    contra os dois pedais. prova5: escala em módulo, cada vértice é do pé mais perto, cada pé só contra o SEU pedal, sai folga OU profundidade.
+ 2) o "pedalando 1,5 s" e o Espaço do pulo D caíram num trecho em que o corpo nem pedalava (joelhos 158/158, mãos a 0,5–0,7 m das
+    manoplas até k≈3,5 s) → pulo D não saiu. prova5: registra o estado do Pedalar (manobra/parado/chão) desde k=0 e só aperta Espaço
+    com ele pronto (até 3 tentativas); contato pedalando = 10 amostras em 1 s.
+CRITÉRIO (Lei do Eduardo, CLAUDE.md item 5): folga pé×pedal ≤ 8 mm e NADA DENTRO > 1 mm (pose parada, pedalando, no ar D e A);
+no ar=True nos 2 pulos; inclinação > 5°; DESVIO corpo×bike ≤ 1° depois dos primeiros 0,15 s da decolagem.
+Se o contato der DENTRO > 1 mm com a medida certa (a prova4 já viu 5,4–6,0 mm no Pedal.002, que tem escala positiva — esse número
+é real), o defeito é da POSE aprovada (pose_bmx_bunnyhop / pedalar) e a correção é no Blender (memória feedback-blender-primeiro).
+Compila sem erro contra o Assembly-CSharp atual (csc do Unity 6000.3.25f1, 13/11 09:20).

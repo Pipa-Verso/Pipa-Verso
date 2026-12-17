@@ -1,0 +1,77 @@
+cena ReeloCity carregada=True raizes=22 path=Assets/PipaVerse/Cenas/ReeloCity.unity
+RAIZ Pontos ativo=True filhos=32 comps=Transform
+RAIZ Sol ativo=True filhos=1 comps=Transform,Light
+RAIZ PosProcessamento ativo=True filhos=1 comps=Transform,Volume
+RAIZ ModelosCenario ativo=True filhos=275 comps=Transform
+RAIZ Moradores ativo=True filhos=760 comps=Transform
+RAIZ Jogador ativo=True filhos=1 comps=Transform,Personagem
+RAIZ Jogo ativo=True filhos=1 comps=Transform,Jogo
+RAIZ CameraPrincipal ativo=True filhos=1 comps=Transform,Camera,UniversalAdditionalCameraData,DistanciaDeCorte
+RAIZ Navegacao ativo=True filhos=1 comps=Transform,NavMeshSurface
+RAIZ Interiores ativo=True filhos=603 comps=Transform
+RAIZ EscadasLaje ativo=True filhos=1524 comps=Transform
+RAIZ EscadasFerro ativo=True filhos=371 comps=Transform
+RAIZ EscadasMao ativo=True filhos=349 comps=Transform
+RAIZ ReeloCityBairros ativo=True filhos=96297 comps=Transform
+RAIZ FaunaCidade ativo=True filhos=63 comps=Transform
+RAIZ Bicicletas ativo=True filhos=185 comps=Transform
+RAIZ Navegacao_PracaVento ativo=True filhos=1 comps=Transform,NavMeshSurface
+RAIZ Interiores_Antigos ativo=False filhos=856 comps=Transform
+RAIZ Skates ativo=True filhos=79 comps=Transform
+RAIZ Lojas_Rodas ativo=True filhos=303 comps=Transform
+RAIZ Grind_Cidade ativo=True filhos=95 comps=Transform
+RAIZ PovoarArena ativo=True filhos=53 comps=Transform
+SALA Interior_pipas ativo=False pos=(0.00, 0.00, 0.00) rot=(0.00, 0.00, 0.00) esc=(1.00, 1.00, 1.00) renderers=0 luzes=0 audio=0 prefab=False tipos=Transform,BoxCollider,ReflectionProbe
+SALA Interior_roupas ativo=False pos=(0.00, 0.00, 0.00) rot=(0.00, 0.00, 0.00) esc=(1.00, 1.00, 1.00) renderers=16 luzes=0 audio=0 prefab=False tipos=Transform,MeshFilter,BoxCollider,MeshRenderer,Cortina,ReflectionProbe
+SALA Interior_barbearia ativo=False pos=(0.00, 0.00, 0.00) rot=(0.00, 0.00, 0.00) esc=(1.00, 1.00, 1.00) renderers=7 luzes=0 audio=0 prefab=False tipos=Transform,MeshCollider,MeshFilter,MeshRenderer,LODGroup,BoxCollider,ReflectionProbe
+SALA Interior_prologo_adulto ativo=False pos=(-800.00, 300.00, -800.00) rot=(0.00, 0.00, 0.00) esc=(1.00, 1.00, 1.00) renderers=154 luzes=3 audio=0 prefab=False tipos=Transform,MeshFilter,MeshRenderer,MeshCollider,Light,CapsuleCollider
+   - cena ativo=True comps=Transform filhos=60
+   - entrada ativo=True comps=Transform filhos=0
+   - luz0 ativo=True comps=Transform,Light filhos=0
+   - luz1 ativo=True comps=Transform,Light filhos=0
+   - luz2 ativo=True comps=Transform,Light filhos=0
+   - Carretel_v3 ativo=True comps=Transform,CapsuleCollider filhos=6
+   LUZ luz0 Point int=1,1 range=6 sombras=None modo=Realtime
+   LUZ luz1 Point int=0,6 range=2,5 sombras=None modo=Realtime
+   LUZ luz2 Spot int=2,2 range=7 sombras=None modo=Realtime
+SALA Interior_prologo_crianca ativo=False pos=(-800.00, 300.00, -780.00) rot=(0.00, 0.00, 0.00) esc=(1.00, 1.00, 1.00) renderers=52 luzes=2 audio=0 prefab=False tipos=Transform,MeshFilter,MeshRenderer,MeshCollider,PipaDecorativa,Light
+   - cena ativo=True comps=Transform filhos=44
+   - entrada ativo=True comps=Transform filhos=0
+   - luz0 ativo=True comps=Transform,Light filhos=0
+   - luz1 ativo=True comps=Transform,Light filhos=0
+   LUZ luz0 Point int=0,9 range=6 sombras=None modo=Realtime
+   LUZ luz1 Spot int=3 range=7 sombras=None modo=Realtime
+SALA Interior_casa ativo=False pos=(-800.00, 300.00, -740.00) rot=(0.00, 0.00, 0.00) esc=(1.00, 1.00, 1.00) renderers=127 luzes=2 audio=0 prefab=False tipos=Transform,MeshFilter,MeshRenderer,MeshCollider,PipaDecorativa,Light
+OBJ Jogo raiz=Jogo cena=ReeloCity ativo=True pos=(0.00, 0.00, 0.00) comps=Transform,Jogo filhos=0 tag=Untagged layer=0
+OBJ Jogador raiz=Jogador cena=ReeloCity ativo=True pos=(4.00, 0.16, 56.50) comps=Transform,Personagem filhos=0 tag=Untagged layer=0
+OBJ Main Camera = null
+OBJ Digo raiz=Moradores cena=ReeloCity ativo=True pos=(8.00, 3.00, 31.00) comps=Transform,Personagem filhos=2 tag=Untagged layer=0
+Camera.main=CameraPrincipal raiz=CameraPrincipal comps=Transform,Camera,UniversalAdditionalCameraData,DistanciaDeCorte
+JOGO em Jogo (raiz Jogo) comps=Transform,Jogo
+   m_Script=Assets/PipaVerse/Scripts/Jogo.cs
+   manifesto=Assets/PipaVerse/Mundo/reelo_city.json
+   prefabVassoura=Assets/PipaVerse/Objetos/vassoura/vassoura.gltf
+   prefabLata=Assets/PipaVerse/Objetos/lata/lata.gltf
+   prefabCelular=Assets/PipaVerse/Objetos/celular/celular.gltf
+   prefabCadeira=Assets/PipaVerse/Objetos/cadeira/cadeira.gltf
+   amarelinha=Assets/PipaVerse/Texturas/amarelinha.png
+   icones[12]
+   jogaveis[6]
+   cachorro
+   prefabCarretel=Assets/PipaVerse/Acessorios/carretel/carretel.gltf
+   acessorios[10]
+   roupasGenies[24]
+   rivalAgressividade
+   moradoresLigados
+   marcadores
+   alcanceResgatePoste
+   alcanceGuardaRoupa
+   alcanceEspelho
+   espelhoDaCasaMudaVisual
+VOLUME PosProcessamento raiz=PosProcessamento global=True prio=0 perfil=Assets/PipaVerse/Config/PosProcessamento.asset:PosProcessamento comps=Transform,Volume
+DIRECIONAL Sol raiz=Sol ativo=True int=1,655211 cor=RGBA(1.000, 0.788, 0.541, 1.000)
+RENDER fog=True modo=Linear cor=RGBA(0.737, 0.851, 0.961, 1.000) dens=0,01 ini=200 fim=650 sky=Ceu Assets/PipaVerse/Materiais/Ceu.mat sol=Sol amb=Trilight ambInt=1 refl=Skybox reflInt=1 reflRes=128 bounces=1
+LIGHTMAPS n=0 probes=0 lightingSettings=null lightingData=Resources/unity_builtin_extra
+EventSystems=0 
+ReflectionProbes=6 reflexo@Interiores_Antigos,reflexo@Interiores_Antigos,reflexo@Interiores_Antigos,reflexo@Interiores,reflexo@Interiores,reflexo@Interiores
+AudioListeners=
