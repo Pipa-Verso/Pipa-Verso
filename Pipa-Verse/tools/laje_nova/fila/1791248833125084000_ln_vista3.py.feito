@@ -1,0 +1,5 @@
+import bpy
+from mathutils import Vector
+w = bpy.context.window_manager.windows[0]; ar = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]
+rv = ar.spaces.active.region_3d
+rv.view_location = Vector((-30, -55.5, 1.7)); rv.view_distance = 9; rv.view_rotation = Vector((0.95, -0.25, 0.12)).normalized().to_track_quat('Z', 'Y')

@@ -1,0 +1,28 @@
+# varre o bairro em grade de 0,25 m: ponto onde algo (não árvore/poste/lona) está ACIMA do asfalto
+import bpy, collections
+from mathutils import Vector
+sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+IGN = ("Arvore", "Arbusto", "Postes_", "Lona", "Bandeir", "Vaso", "Sinalizacao", "Bueiros")
+asf = bpy.data.objects["Asfalto"]
+cs = [asf.matrix_world @ Vector(c) for c in asf.bound_box]
+x0, x1 = min(c.x for c in cs), max(c.x for c in cs); y0, y1 = min(c.y for c in cs), max(c.y for c in cs)
+achou = collections.defaultdict(list)
+x = x0
+while x < x1:
+    y = y0
+    while y < y1:
+        o = Vector((x, y, 300)); topo = None
+        for _ in range(15):
+            ok, loc, n, i, ob, mw = sc.ray_cast(dg, o, Vector((0, 0, -1)))
+            if not ok: break
+            if ob.name.startswith(IGN): o = loc - Vector((0, 0, 0.01)); continue
+            if ob.name == "Asfalto":
+                if topo and 0.03 < topo[1] - loc.z < 3.0: achou[topo[0]].append((round(x, 1), round(y, 1), round(topo[1] - loc.z, 2)))
+                break
+            if topo is None: topo = (ob.name, loc.z)
+            o = loc - Vector((0, 0, 0.01))
+        y += 0.25
+    x += 0.25
+for nome, l in sorted(achou.items(), key=lambda kv: -len(kv[1])):
+    hs = [h for *_, h in l]
+    print(nome, len(l), "pontos; altura acima do asfalto", min(hs), "a", max(hs), "x", min(p[0] for p in l), max(p[0] for p in l), "y", min(p[1] for p in l), max(p[1] for p in l))

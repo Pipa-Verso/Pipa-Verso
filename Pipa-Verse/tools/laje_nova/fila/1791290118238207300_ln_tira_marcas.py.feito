@@ -1,0 +1,6 @@
+import bpy
+c = bpy.data.collections.get("TMP_marcas")
+if c:
+    bpy.data.batch_remove(ids=list(c.objects)); bpy.data.collections.remove(c)
+for m in [m for m in bpy.data.materials if m.name.startswith("TMP_")]: bpy.data.materials.remove(m)
+print("marcas fora")

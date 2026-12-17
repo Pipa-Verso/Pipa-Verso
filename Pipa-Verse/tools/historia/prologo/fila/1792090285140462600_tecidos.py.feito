@@ -1,0 +1,321 @@
+# Tecidos e texturas realistas dos quartos do Prólogo (pedido do Eduardo, 15/10/2026: "tecido com aspecto de tecido, lençol
+# bagunçado e travesseiro amarrotado"). Rodar DEPOIS de gerar_quartos.py, pela fila do Blender do Prólogo.
+#  - texturas PBR do Poly Haven (CC0) em Texturas gratuitas/polyhaven: cor × AO, normal, rugosidade
+#  - lençol, edredom, travesseiros e roupas por SIMULAÇÃO DE PANO (Cloth): caem sobre o colchão e enrugam de verdade;
+#    o resultado é aplicado na malha (o Unity recebe a forma final, sem simulação)
+import bpy, bmesh, math, os, random
+from mathutils import Vector, Matrix
+
+PH = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\Texturas gratuitas\polyhaven"
+SAIDA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\prologo\Prologo_Quartos.blend"
+random.seed(7)
+cena = bpy.context.scene
+
+
+# ------------------------------------------------------------------ materiais PBR
+def mat_ph(nome, tex, escala=1.0, tinta=None, normal=1.0, brilho_tecido=0.0):
+    m = bpy.data.materials.get(nome)
+    if m:
+        bpy.data.materials.remove(m)
+    m = bpy.data.materials.new(nome)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (escala, escala, escala)
+    nt.links.new(coord.outputs["UV"], mp.inputs["Vector"])
+
+    def img(n, cor):
+        p = os.path.join(PH, tex, n + ".jpg")
+        if not os.path.exists(p):
+            return None
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(p, check_existing=True)
+        if not cor:
+            t.image.colorspace_settings.name = "Non-Color"
+        nt.links.new(mp.outputs["Vector"], t.inputs["Vector"])
+        return t
+
+    cor, ao = img("cor", True), img("ao", False)
+    saida = cor.outputs["Color"]
+    if ao:
+        mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs["Factor"].default_value = 0.8
+        nt.links.new(saida, mx.inputs[6]); nt.links.new(ao.outputs["Color"], mx.inputs[7]); saida = mx.outputs[2]
+    if tinta:
+        mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs["Factor"].default_value = 1.0
+        nt.links.new(saida, mx.inputs[6]); mx.inputs[7].default_value = (*tinta, 1); saida = mx.outputs[2]
+    nt.links.new(saida, b.inputs["Base Color"])
+    r = img("rugosidade", False)
+    if r:
+        nt.links.new(r.outputs["Color"], b.inputs["Roughness"])
+    n = img("normal", False)
+    if n:
+        nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = normal
+        nt.links.new(n.outputs["Color"], nm.inputs["Color"]); nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+    if brilho_tecido > 0:
+        b.inputs["Sheen Weight"].default_value = brilho_tecido
+        b.inputs["Sheen Roughness"].default_value = 0.6
+    return m
+
+
+def obj(nome):
+    return bpy.data.objects.get(nome)
+
+
+def objs_da(colecao, prefixo):
+    return [o for o in bpy.data.collections[colecao].all_objects if o.name.startswith(prefixo)]
+
+
+def pintar(colecao, prefixos, m):
+    for p in prefixos:
+        for o in objs_da(colecao, p):
+            if o.type == "MESH":
+                o.data.materials.clear(); o.data.materials.append(m)
+
+
+# ------------------------------------------------------------------ paredes, pisos e madeira (realistas)
+C, A = "Quarto_Crianca", "Quarto_Adulto"
+pintar(C, ["Parede_"], mat_ph("PH_Parede_Amarela", "yellow_plaster_02", 0.5, normal=0.8))
+pintar(C, ["Piso"], mat_ph("PH_Piso_Vermelhao", "painted_concrete", 0.6, tinta=(0.62, 0.13, 0.08), normal=0.4))
+pintar(C, ["Cama_Estrado", "Cama_Cabeceira", "Mesa_", "Banquinho", "Prateleira", "Espelho_Moldura", "GuardaRoupa_Divisao"],
+       mat_ph("PH_Madeira_Gasta", "wood_table_worn", 1.0))
+for o in objs_da(C, "GuardaRoupa"):
+    if o.name == "GuardaRoupa":
+        o.data.materials.clear(); o.data.materials.append(mat_ph("PH_Madeira_Escura", "dark_wood", 1.0))
+pintar(A, ["Parede_", "Armario"], mat_ph("PH_Parede_Cinza", "plastered_wall_02", 0.5, tinta=(0.86, 0.88, 0.92), normal=0.8))
+pintar(A, ["Piso"], mat_ph("PH_Laminado", "laminate_floor_02", 0.45))
+pintar(A, ["Escrivaninha"], mat_ph("PH_Carvalho_Preto", "black_oak_veneer", 1.0))
+for o in objs_da(A, "Escrivaninha_Pe"):
+    o.data.materials.clear(); o.data.materials.append(bpy.data.materials["Plastico_Preto"])
+
+m_colchao = mat_ph("PH_Colchao_Pique", "waffle_pique_cotton", 3.0, tinta=(1.0, 1.0, 1.0), brilho_tecido=0.3)
+pintar(C, ["Cama_Colchao"], m_colchao)
+pintar(A, ["Cama_Colchao"], m_colchao)
+
+# ------------------------------------------------------------------ tecidos antigos (caixas) saem
+for n in ("Cama_Lencol", "Cama_Travesseiro", "Cama_Edredom", "Cama_Travesseiro0", "Cama_Travesseiro1"):
+    for colec in (C, A):
+        for o in list(bpy.data.collections[colec].objects):
+            if o.name == n or o.name.startswith(n + "."):
+                bpy.data.objects.remove(o, do_unlink=True)
+for o in list(bpy.data.objects):
+    if o.name.startswith(("Roupa_", "Lencol_", "Edredom_", "Travesseiro_")):
+        bpy.data.objects.remove(o, do_unlink=True)
+
+
+# ------------------------------------------------------------------ malhas de pano
+def grade(nome, colec, larg, comp, nx, ny, pos, mascara=None):
+    """Grade plana (XY) larg×comp com nx×ny divisões; mascara(x,y)->bool recorta o contorno (camiseta, bermuda)."""
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=nx, y_segments=ny, size=0.5)
+    for v in bm.verts:
+        v.co.x *= larg; v.co.y *= comp
+    if mascara:
+        fora = [f for f in bm.faces if not mascara(f.calc_center_median().x / larg, f.calc_center_median().y / comp)]
+        bmesh.ops.delete(bm, geom=fora, context="FACES")
+        sol = [v for v in bm.verts if not v.link_faces]
+        bmesh.ops.delete(bm, geom=sol, context="VERTS")
+    uv = bm.loops.layers.uv.new("UV")
+    for f in bm.faces:
+        for l in f.loops:
+            l[uv].uv = (l.vert.co.x + 0.5, l.vert.co.y + 0.5)
+    me = bpy.data.meshes.new(nome)
+    bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(nome, me)
+    bpy.data.collections[colec].objects.link(o)
+    o.location = pos
+    for p in me.polygons:
+        p.use_smooth = True
+    return o
+
+
+def rugas(o, forte, tamanho, nome="rugas"):
+    """Rugas de repouso: deslocamento por ruído ANTES do pano — a simulação mantém o tecido amarrotado."""
+    t = bpy.data.textures.get(f"Ruido_{nome}_{tamanho}") or bpy.data.textures.new(f"Ruido_{nome}_{tamanho}", "CLOUDS")
+    t.noise_scale = tamanho; t.noise_depth = 2
+    d = o.modifiers.new(nome, "DISPLACE")
+    d.texture = t; d.strength = forte; d.mid_level = 0.5; d.direction = "Z"; d.texture_coords = "GLOBAL"
+    return d
+
+
+def pano(o, massa=0.15, tensao=8, flexao=0.05, pressao=None, gravidade=True, auto=True, encolher=0.0):
+    c = o.modifiers.new("pano", "CLOTH")
+    s = c.settings
+    s.quality = 8; s.mass = massa
+    s.tension_stiffness = tensao; s.compression_stiffness = tensao; s.shear_stiffness = tensao
+    s.bending_stiffness = flexao
+    s.air_damping = 1.5
+    s.shrink_min = encolher
+    if pressao is not None:
+        s.use_pressure = True; s.uniform_pressure_force = pressao
+    if not gravidade:
+        s.effector_weights.gravity = 0.0
+    cs = c.collision_settings
+    cs.use_collision = True; cs.distance_min = 0.004; cs.collision_quality = 4
+    cs.use_self_collision = auto; cs.self_distance_min = 0.004
+    c.point_cache.frame_start = 1; c.point_cache.frame_end = 250
+    return c
+
+
+def colisor(o, dist=0.005):
+    if o is None:
+        return
+    if not any(m.type == "COLLISION" for m in o.modifiers):
+        o.modifiers.new("colisao", "COLLISION")
+    o.collision.thickness_outer = dist; o.collision.cloth_friction = 8
+
+
+def sem_colisor(o):
+    for m in list(o.modifiers):
+        if m.type == "COLLISION":
+            o.modifiers.remove(m)
+
+
+def simular(objs, quadros):
+    for c in bpy.data.objects:
+        for m in c.modifiers:
+            if m.type == "CLOTH":
+                m.point_cache.frame_end = quadros + 1
+    cena.frame_start = 1; cena.frame_end = quadros + 1
+    for f in range(1, quadros + 1):
+        cena.frame_set(f)
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in objs:
+        ev = o.evaluated_get(dg)
+        me = bpy.data.meshes.new_from_object(ev)
+        velho = o.data
+        o.modifiers.clear()
+        o.data = me
+        bpy.data.meshes.remove(velho)
+    cena.frame_set(1)
+
+
+def espessura(o, e):
+    s = o.modifiers.new("espessura", "SOLIDIFY"); s.thickness = e; s.offset = 1.0
+
+
+def sub(o, n=1):
+    s = o.modifiers.new("suave", "SUBSURF"); s.levels = n; s.render_levels = n
+
+
+def travesseiro(nome, colec, tam, pos, rot, m):
+    """Cubo subdividido inflado por pressão (sem gravidade): estufa e amassa nas bordas como travesseiro de verdade."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * tam[0], v.co.y * tam[1], v.co.z * tam[2] * 0.45))
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=14, use_grid_fill=True)
+    me = bpy.data.meshes.new(nome); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(nome, me)
+    bpy.data.collections[colec].objects.link(o)
+    o.location = pos; o.rotation_euler = (0, 0, math.radians(rot))
+    uv = me.uv_layers.new(name="UV")
+    for l in me.loops:
+        co = me.vertices[l.vertex_index].co
+        uv.data[l.index].uv = (co.x * 2 + 0.5, co.y * 2 + co.z + 0.5)
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(m)
+    rugas(o, 0.012, 0.05, "amassado")
+    pano(o, massa=0.3, tensao=12, flexao=0.02, pressao=6.0, gravidade=False, auto=False, encolher=0.08)
+    return o
+
+
+def camiseta(x, y):   # contorno de camiseta em coordenadas normalizadas (-0,5..0,5)
+    ax, ay = abs(x), y
+    corpo = ax < 0.30 and ay < 0.30
+    manga = ay > 0.12 and ay < 0.42 and ax < 0.5 and (ay - 0.12) > (ax - 0.30) * 0.4 and ax >= 0.30 - 1e-3
+    gola = ay > 0.36 and ax < 0.11
+    ombro = ay >= 0.30 and ay < 0.42 and ax < 0.30
+    return (corpo or manga or ombro) and not gola
+
+
+def bermuda(x, y):
+    ax = abs(x)
+    cintura = y > 0.18 and ax < 0.42
+    pernas = y <= 0.18 and ax < 0.46 and ax > 0.04 + (0.18 - y) * 0.05
+    return cintura or pernas
+
+
+# ======================================================================= CRIANÇA: lençol de linho azul, travesseiro, roupas
+cx, cy, topo = 2.70, 1.55, 0.48
+colchaoC, estrado, cabeceira = obj("Cama_Colchao"), obj("Cama_Estrado"), obj("Cama_Cabeceira")
+paredeD = obj("Parede_Direita")
+for o in (colchaoC, estrado, cabeceira, paredeD, obj("Piso")):
+    colisor(o)
+
+m_linho = mat_ph("PH_Lencol_Linho_Azul", "rough_linen", 2.5, brilho_tecido=0.5)
+lencol = grade("Lencol_Crianca", C, 1.45, 1.75, 58, 70, (cx - 0.04, cy - 0.18, topo + 0.10))
+lencol.rotation_euler = (0, 0, math.radians(-6))
+lencol.data.materials.append(m_linho)
+rugas(lencol, 0.10, 0.35, "dobras"); rugas(lencol, 0.025, 0.08, "rugas")
+pano(lencol, massa=0.12, tensao=6, flexao=0.02)
+simular([lencol], 70)
+espessura(lencol, 0.003); sub(lencol, 1)
+colisor(lencol, 0.003)
+
+m_fronha = mat_ph("PH_Fronha_Algodao", "cotton_jersey", 3.0, tinta=(0.95, 0.95, 0.97), brilho_tecido=0.5)
+tv = travesseiro("Travesseiro_Crianca", C, (0.56, 0.36, 0.30), (cx + 0.02, cy + 0.70, topo + 0.10), 7, m_fronha)
+
+# roupas: três conjuntos (camiseta + bermuda) caídos sobre o lençol
+roupas = []
+pecas = [((0.82, 0.16, 0.14), "jersey_melange"), ((0.98, 0.78, 0.15), "cotton_jersey"), ((0.22, 0.62, 0.38), "cotton_jersey")]
+bermudas = [("denim_fabric_03", None), ("jogging_melange", (0.25, 0.25, 0.28)), ("cotton_jersey", (0.55, 0.42, 0.28))]
+for i in range(3):
+    y = cy + 0.30 - i * 0.50
+    mc = mat_ph(f"PH_Camiseta_{i + 1}", pecas[i][1], 4.0, tinta=pecas[i][0], brilho_tecido=0.6)
+    c = grade(f"Roupa_{i + 1}_Camiseta", C, 0.48, 0.50, 34, 36, (cx - 0.10, y, topo + 0.08 + i * 0.01), camiseta)
+    c.rotation_euler = (0, 0, math.radians(90 + random.uniform(-14, 14)))
+    c.data.materials.append(mc); rugas(c, 0.03, 0.10)
+    pano(c, massa=0.05, tensao=5, flexao=0.01, auto=False)
+    mb = mat_ph(f"PH_Bermuda_{i + 1}", bermudas[i][0], 4.0, tinta=bermudas[i][1], brilho_tecido=0.3)
+    b = grade(f"Roupa_{i + 1}_Bermuda", C, 0.40, 0.42, 30, 32, (cx + 0.24, y - 0.02, topo + 0.10 + i * 0.01), bermuda)
+    b.rotation_euler = (0, 0, math.radians(90 + random.uniform(-12, 12)))
+    b.data.materials.append(mb); rugas(b, 0.025, 0.10)
+    pano(b, massa=0.08, tensao=8, flexao=0.03, auto=False)
+    roupas += [c, b]
+simular([tv] + roupas, 45)
+for o in roupas:
+    espessura(o, 0.0025); sub(o, 1)
+sub(tv, 1)
+sem_colisor(lencol)
+
+# ======================================================================= ADULTO: lençol de algodão, edredom amontoado, 2 travesseiros
+O = 6.0
+bx, by, topoA = O + 2.65, 1.30, 0.53
+colchaoA = [o for o in bpy.data.collections[A].objects if o.name.startswith("Cama_Colchao")][0]
+baseA = [o for o in bpy.data.collections[A].objects if o.name.startswith("Cama_Base")][0]
+paredeDA = [o for o in bpy.data.collections[A].objects if o.name.startswith("Parede_Direita")][0]
+pisoA = [o for o in bpy.data.collections[A].objects if o.name.startswith("Piso")][0]
+for o in (colchaoA, baseA, paredeDA, pisoA):
+    colisor(o)
+for o in (colchaoC, estrado, cabeceira, paredeD, obj("Piso")):
+    sem_colisor(o)
+
+m_lencolA = mat_ph("PH_Lencol_Terlenka", "terlenka", 2.5, tinta=(0.92, 0.90, 0.86), brilho_tecido=0.5)
+lencolA = grade("Lencol_Adulto", A, 1.90, 2.10, 70, 76, (bx, by - 0.02, topoA + 0.08))
+lencolA.data.materials.append(m_lencolA)
+rugas(lencolA, 0.06, 0.4, "dobras"); rugas(lencolA, 0.02, 0.08, "rugas")
+pano(lencolA, massa=0.12, tensao=6, flexao=0.02)
+simular([lencolA], 60)
+espessura(lencolA, 0.003); sub(lencolA, 1)
+colisor(lencolA, 0.004)
+
+m_edredom = mat_ph("PH_Edredom_Moletom", "jogging_melange", 2.0, tinta=(0.55, 0.57, 0.62), brilho_tecido=0.6)
+edredom = grade("Edredom_Adulto", A, 1.55, 1.30, 56, 48, (bx - 0.12, by - 0.38, topoA + 0.45))
+edredom.rotation_euler = (math.radians(4), math.radians(-10), math.radians(14))
+edredom.data.materials.append(m_edredom)
+rugas(edredom, 0.28, 0.45, "dobras"); rugas(edredom, 0.04, 0.12, "rugas")
+pano(edredom, massa=0.4, tensao=10, flexao=0.15)
+m_fronhaA = mat_ph("PH_Fronha_Cinza", "cotton_jersey", 3.0, tinta=(0.62, 0.64, 0.68), brilho_tecido=0.5)
+tA1 = travesseiro("Travesseiro_Adulto_1", A, (0.60, 0.40, 0.30), (bx - 0.33, by + 0.72, topoA + 0.10), -5, m_fronhaA)
+tA2 = travesseiro("Travesseiro_Adulto_2", A, (0.60, 0.40, 0.30), (bx + 0.34, by + 0.66, topoA + 0.14), 16, m_fronhaA)
+simular([edredom, tA1, tA2], 70)
+espessura(edredom, 0.035); sub(edredom, 1); sub(tA1, 1); sub(tA2, 1)
+sem_colisor(lencolA)
+for o in (colchaoA, baseA, paredeDA, pisoA):
+    sem_colisor(o)
+
+bpy.ops.wm.save_as_mainfile(filepath=SAIDA)
+print("tecidos ok:", [o.name for o in [lencol, tv, lencolA, edredom, tA1, tA2] + roupas])

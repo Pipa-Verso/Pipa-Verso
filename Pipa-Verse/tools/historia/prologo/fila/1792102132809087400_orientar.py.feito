@@ -1,0 +1,22 @@
+import bpy, os
+from mathutils import Vector
+PASTA = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\Elementos do quarto"
+for arq in ("cama de solteiro e abajur.glb", "Cama casal.glb", "Cadeira.glb", "Computador.glb"):
+    antes = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(PASTA, arq))
+    novos = [o for o in bpy.data.objects if o not in antes]
+    bpy.context.view_layer.update()
+    vs = [(o.name, [m.name for m in o.data.materials], o.matrix_world @ v.co) for o in novos if o.type == "MESH" for v in o.data.vertices]
+    zs = [p.z for _, _, p in vs]; H = max(zs) - min(zs)
+    alto = [p for _, _, p in vs if p.z > min(zs) + 0.8 * H]
+    c = sum((p for _, _, p in vs), Vector()) / len(vs)
+    ca = sum(alto, Vector()) / len(alto)
+    print(f"== {arq}: centro {tuple(round(x,3) for x in c)} parte alta (80%+) centro {tuple(round(x,3) for x in ca)}")
+    grupos = {}
+    for n, m, p in vs:
+        k = n + str(m[:1]); grupos.setdefault(k, []).append(p)
+    for k, ps in grupos.items():
+        mn = Vector((min(p.x for p in ps), min(p.y for p in ps), min(p.z for p in ps))); mx = Vector((max(p.x for p in ps), max(p.y for p in ps), max(p.z for p in ps)))
+        if len(ps) > 300 or arq.startswith("cama de"):
+            print("   ", k[:40], "min", tuple(round(x,2) for x in mn), "max", tuple(round(x,2) for x in mx))
+    for o in novos: bpy.data.objects.remove(o, do_unlink=True)

@@ -1,0 +1,59 @@
+
+
+# ---------------------------------------------------------------- referências {fileID, guid, type} do EditorJsonUtility
+## 29/11 (integração): o EditorJsonUtility grava referência a asset como {"fileID":N,"guid":"...","type":T} (e não instanceID).
+## O id dos recursos convertidos é "<guid>_<fileID>" (mesmo Id() do exportador): material/malha/textura saem direto; o resto
+## (TextAsset, prefab, áudio) pelo caminho do asset (tools/godot/guid_map.tsv, gerado de .meta por gerar_guid_map.py).
+var _guid_map := {}
+
+
+func _caminho_do_guid(guid: String) -> String:
+	if _guid_map.is_empty():
+		var p := ProjectSettings.globalize_path("res://").path_join("../tools/godot/guid_map.tsv").simplify_path()
+		for l in FileAccess.get_file_as_string(p).split("\n", false):
+			var c := l.strip_edges().split("\t")
+			if c.size() >= 2:
+				_guid_map[c[0]] = c[1]
+	return _guid_map.get(guid, "")
+
+
+func _resolver_guid(v: Dictionary, atual):
+	var guid := String(v.get("guid", ""))
+	if guid == "" or guid.begins_with("0000000000000000"):
+		return null
+	var id := guid + "_" + str(int(v.get("fileID", 0))).replace("-", "n")
+	if ResourceLoader.exists(MAT_DIR + id + ".tres"):
+		return load(MAT_DIR + id + ".tres")
+	if ResourceLoader.exists(MALHA_DIR + id + ".res"):
+		return load(MALHA_DIR + id + ".res")
+	if texturas.has(id) and ResourceLoader.exists(TEX_DIR + String(texturas[id])):
+		return load(TEX_DIR + String(texturas[id]))
+	var caminho := _caminho_do_guid(guid)
+	if caminho == "":
+		return null
+	var ext := caminho.get_extension().to_lower()
+	if atual is PackedByteArray:
+		return Recursos.bytes_de_asset(caminho)
+	if ext in ["json", "txt", "csv", "xml", "bytes"]:
+		# TextAsset: o porte guarda o texto (String) ou o caminho; devolve o texto
+		return Recursos.texto_de_asset(caminho)
+	if ext in ["wav", "mp3", "ogg"]:
+		var a := "res://audio/unity/" + caminho.trim_prefix("Assets/")
+		if ResourceLoader.exists(a):
+			return load(a)
+		var rel := caminho.substr(caminho.find("Resources/") + 10) if caminho.contains("Resources/") else ""
+		return load("res://recursos/" + rel) if rel != "" and ResourceLoader.exists("res://recursos/" + rel) else null
+	if ext in ["prefab", "unity"]:
+		var cena := Recursos.de_asset_caminho(caminho)
+		return load(cena) if cena != "" and ResourceLoader.exists(cena) else null
+	if ext in ["png", "jpg", "jpeg", "tga"]:
+		var rel2 := caminho.substr(caminho.find("Resources/") + 10) if caminho.contains("Resources/") else ""
+		if rel2 != "" and ResourceLoader.exists("res://recursos/" + rel2):
+			return load("res://recursos/" + rel2)
+	# ScriptableObject convertido pelo --resources (res://recursos/<rel>.tres)
+	if ext == "asset" and caminho.contains("Resources/"):
+		var so := "res://recursos/" + caminho.substr(caminho.find("Resources/") + 10).get_basename() + ".tres"
+		if ResourceLoader.exists(so):
+			return load(so)
+	avisos.append("ref não resolvida: %s (%s)" % [caminho, id])
+	return null

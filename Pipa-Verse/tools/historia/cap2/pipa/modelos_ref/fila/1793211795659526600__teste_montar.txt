@@ -1,0 +1,23 @@
+montada Leao 12 objetos
+montada Raia_estrela_laranja 11 objetos
+montada Losango_chevron 16 objetos
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\historia\cap2\pipa\modelos_ref\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\historia\cap2\pipa\modelos_ref\fila\1793211795659526600__teste_montar.py", line 3, in <module>
+    exec(compile(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/historia/cap2/pipa/modelos_ref/montar.py", encoding="utf-8").read(), "montar.py", "exec"), {"__name__": "__fila__", "bpy": bpy, "SO": SO})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "montar.py", line 373, in <module>
+    montar(d, col)
+    ~~~~~~^^^^^^^^
+  File "montar.py", line 319, in montar
+    NT = ca.get("tiras", 40); msac = m_tecido(ca["cores"][0], cs[0], "plastico")
+                                     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "montar.py", line 75, in m_tecido
+    if tipo == "plastico": return mat_base(f"Ref_sacola_{nome}", rug=0.3, cor=cor, tex_cor=img(f"{TEXA}/sacola_neutra_cor.png"), tex_n=N_PAPEL, forca_n=0.7, esc_n=(3, 3))
+                                                                                           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "montar.py", line 33, in img
+    i = bpy.data.images.load(caminho, check_existing=True)
+RuntimeError: Error: Cannot read 'C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/cenarios/pipa_realista/tex_APROVADO_2026-10-17/sacola_neutra_cor.png': No such file or directory
+

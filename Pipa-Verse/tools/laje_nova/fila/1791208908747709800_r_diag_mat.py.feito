@@ -1,0 +1,11 @@
+import bpy
+for n in ("mata_folha_A", "mata_folha_B", "mata_casca", "Poste.001", "Caixa D´água"):
+    m = bpy.data.materials.get(n)
+    if not m: print(n, "nao existe"); continue
+    print(n, "blend", getattr(m, "surface_render_method", "?"), "diffuse", tuple(round(c, 2) for c in m.diffuse_color))
+    for nd in m.node_tree.nodes:
+        if nd.type == 'TEX_IMAGE':
+            im = nd.image
+            print("   img", im.name if im else None, im.filepath if im else "", "packed", bool(im and im.packed_file), "size", tuple(im.size) if im else None, "has_data", im.has_data if im else None)
+        elif nd.type == 'BSDF_PRINCIPLED':
+            print("   bsdf base linked", nd.inputs["Base Color"].is_linked, "alpha linked", nd.inputs["Alpha"].is_linked)

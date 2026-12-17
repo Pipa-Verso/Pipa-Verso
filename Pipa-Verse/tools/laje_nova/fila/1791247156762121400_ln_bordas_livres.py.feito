@@ -1,0 +1,37 @@
+# borda sem proteção: ponto pisável a 18 m cujo vizinho (0,3 m) cai mais de 0,5 m e não há grade/mureta entre eles
+import bpy, sys, collections
+from mathutils import Vector
+sys.path.insert(0, r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova")
+from ln_geo import *
+from ln_planta import *
+sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+def piso(x, y, z):
+    ok, loc, n, i, ob, mw = sc.ray_cast(dg, Vector((x, y, z + 0.25)), Vector((0, 0, -1)), distance=2.5)
+    return loc.z if ok and n.z > 0.7 else None
+def dentro_solido(x, y, z):
+    ok, loc, n, i, ob, mw = sc.ray_cast(dg, Vector((x, y, z + 0.05)), Vector((0, 0, 1)), distance=3.0)
+    return ok and n.z > 0.2
+def barreira(a, b):
+    d = b - a; ok, loc, n, i, ob, mw = sc.ray_cast(dg, a, d.normalized(), distance=d.length + 0.05)
+    return ok
+achados = collections.defaultdict(list)
+for nome, pa, pb, larg, z in PONTES:
+    A, B = Vector(P(*pa)), Vector(P(*pb))
+    x0, x1 = min(A.x, B.x) - 3, max(A.x, B.x) + 3; y0, y1 = min(A.y, B.y) - 3.5, max(A.y, B.y) + 3.5
+    x = x0
+    while x <= x1:
+        y = y0
+        while y <= y1:
+            zp = piso(x, y, z)
+            if zp is not None and abs(zp - z) < 0.3 and not dentro_solido(x, y, zp):
+                for dx, dy in ((0.3, 0), (-0.3, 0), (0, 0.3), (0, -0.3)):
+                    if dentro_solido(x + dx, y + dy, zp): continue          # vizinho é mureta/parede: protegido
+                    zv = piso(x + dx, y + dy, z)
+                    if zv is None or zv < zp - 0.5:
+                        a = Vector((x, y, zp + 0.6)); b = Vector((x + dx, y + dy, zp + 0.6))
+                        a2 = Vector((x, y, zp + 0.15)); b2 = Vector((x + dx, y + dy, zp + 0.15))
+                        if not barreira(a, b) and not barreira(a2, b2): achados[nome].append((round(x, 2), round(y, 2)))
+            y += 0.15
+        x += 0.15
+for k, v in achados.items(): print(k, len(v), "pontos de borda sem proteção; ex.", v[:8])
+print("pontes verificadas:", [p[0] for p in PONTES])

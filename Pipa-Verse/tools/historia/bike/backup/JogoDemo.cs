@@ -1,0 +1,1036 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
+using PipaVerse.Demo;
+using PipaVerse.UI;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+#if GENIES_SDK
+using Cysharp.Threading.Tasks;
+#endif
+
+namespace PipaVerse
+{
+    public enum TelaDemo { Menu, Criacao, Jogo, Pausa }
+
+    /// <summary>
+    /// Camada da demo sobre o jogo: menu → criação do personagem → missão
+    /// introdutória (Missao) → exploração livre com lojas, barbearia,
+    /// colecionáveis, inventário (bag) e moedas. O progresso fica salvo.
+    /// </summary>
+    public partial class Jogo
+    {
+        TelaDemo tela = TelaDemo.Menu;
+        bool revisaoFotos;
+        EstadoDemo estado;
+        MenuInicial menu;
+        CriacaoPersonagem criacao;
+        /// <summary>Único rig do player: avatar Genies com seu próprio Animator.</summary>
+        Avatares.AvatarJogador avatarJogador;
+#if GENIES_SDK
+        CriacaoGenies criacaoGenies;
+#endif
+        Dialogo dialogo;
+        Inventario inventario;
+        Missao missao;
+        /// <summary>Campanha da Bíblia Mestra (capítulos em Resources/Historia/capitulos).</summary>
+        Historia.MotorHistoria historia;
+        Dictionary<string, Vector3> pontosHistoria;
+        GameObject bagObj, boneObj, roupaCimaObj, roupaBaixoObj;
+        CarretelNaMao carretelJogador;
+        int moedasMostradas = -1, safiraMostrada = -1;
+        EstadoPipa estadoPipaAnterior;
+        Vector3 lojaPipas, lojaRoupas, barbearia;
+        static bool irDiretoParaCriacao;
+
+        AcessorioDef Acessorio(string id)
+        {
+            foreach (var a in acessorios) if (a != null && a.id == id) return a;
+            return null;
+        }
+
+        /// <summary>Alguns moradores usam os bonés, chapéu e mochilas da pasta de objetos.</summary>
+        void VestirMoradores()
+        {
+            // 26/09/2026: os NPCs ficam idênticos aos modelos que o Eduardo criou no Meshy,
+            // sem boné nem mochila por cima (nenhum deles tem nos modelos)
+            if (NpcsIdenticosAosModelos) return;
+            var mapa = new Dictionary<string, string>
+            {
+                { "Vendedor da loja de pipas", "bone_snapback" },
+                { "Pedestre apressado", "bone_ny" },
+
+                { "Passeante da praça", "chapeu_bucket" },
+                { "Adolescente do campinho", "mochila_converse" },
+                { "Moça no mirante", "mochila_liderpapel" },
+                { "Adolescente no topo da escadaria", "mochila_montblank" },
+                { "Criança na amarelinha 2", "mochila_bat" },
+            };
+            foreach (var mo in moradores)
+            {
+                // com visual Genies o morador segue a imagem de referência: sem boné nem mochila do modelo antigo
+                if (ComVisualGenies(mo.name)) continue;
+                if (mapa.TryGetValue(mo.name, out var id)) Vestuario.Vestir(mo.transform, Acessorio(id));
+                // o adolescente do campinho também usa boné (além da mochila)
+                if (mo.name == "Adolescente do campinho") Vestuario.Vestir(mo.transform, Acessorio("bone_iranam"));
+            }
+        }
+
+        const bool NpcsIdenticosAosModelos = true;
+
+        static bool ComVisualGenies(string nome)
+        {
+#if GENIES_SDK
+            return Avatares.NpcsGenies.TemVisual(nome);
+#else
+            return false;
+#endif
+        }
+
+        void IniciarDemo()
+        {
+            VestirMoradores();
+            estado = EstadoDemo.Carregar();
+            var nomes = new string[jogaveis.Length];
+            for (int i = 0; i < jogaveis.Length; i++) nomes[i] = jogaveis[i].nome;
+#if !GENIES_SDK
+            // sem o Genies (celular/web), os modelos do jogador vêm da barbearia; no PC o jogador é só Genies
+            Catalogo.AdicionarVisuais(nomes);
+#endif
+            Catalogo.AdicionarRoupasGenies(roupasGenies);
+
+            var m = JObject.Parse(manifesto.text);
+            var pontos = (JObject)m["pontos"];
+            lojaPipas = Pos(pontos["lojaPipas"]);
+            lojaRoupas = Pos(pontos["lojaRoupas"]);
+            // barbearia: porta da casa ao lado da loja de pipas (mesma calçada das lojas)
+            barbearia = lojaPipas + new Vector3(14.78f, 0f, 0f);   // porta de vidro da Barbearia da Quebrada (x 39,78), 08/10
+
+            var canvas = hud.canvas;
+            // menus e criação num canvas próprio, acima da HUD (a HUD some enquanto estão abertos)
+            var mgo = new GameObject("Menus", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            mgo.transform.SetParent(transform, false);
+            var menus = mgo.GetComponent<Canvas>();
+            menus.renderMode = RenderMode.ScreenSpaceOverlay;
+            menus.sortingOrder = 30;
+            var sc = mgo.GetComponent<CanvasScaler>();
+            sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            sc.referenceResolution = new Vector2(1280, 720);
+            sc.matchWidthOrHeight = 0.5f;
+            mgo.AddComponent<UI.EscalaResponsiva>();
+            dialogo = gameObject.AddComponent<Dialogo>();
+            dialogo.Configurar(canvas, entrada);
+            inventario = gameObject.AddComponent<Inventario>();
+            inventario.Configurar(canvas, estado);
+            inventario.aoMudarEquipamento = AoMudarEquipamentoComPrevia;
+            ConfigurarEquipamento();
+            inventario.aoSelecionar = AoSelecionarNaLoja;
+            inventario.aoFechar = EncerrarCenaLoja;
+            criacao = gameObject.AddComponent<CriacaoPersonagem>();
+            criacao.Configurar(menus, nomes, jogador.transform);
+            criacao.aoTrocarModelo = AplicarModelo;
+            criacao.aoConfirmar = ConfirmarCriacao;
+            avatarJogador = gameObject.AddComponent<Avatares.AvatarJogador>();
+            avatarJogador.ConfigurarJogador(jogador);
+            avatarJogador.AoCarregar += ok => { if (ok) PrenderNoVisual(); };
+#if GENIES_SDK
+            criacaoGenies = gameObject.AddComponent<CriacaoGenies>();
+            criacaoGenies.Configurar(menus, avatarJogador, jogador.transform, roupasGenies);
+            criacaoGenies.aoConfirmar = ConfirmarCriacaoGenies;
+            criacaoGenies.aoFecharBarbearia = FecharBarbearia;
+            criacaoGenies.aoSairBarbearia = CancelarBarbearia;
+            // moradores com avatar Genies (o Digo continua com o modelo dele)
+            gameObject.AddComponent<Avatares.NpcsGenies>();
+            // já existe avatar salvo: carrega enquanto o menu está aberto
+            avatarJogador.Carregar(estado.avatarGenies).Forget();
+#endif
+            menu = gameObject.AddComponent<MenuInicial>();
+            menu.Configurar(menus);
+            telaCarregando = gameObject.AddComponent<TelaCarregando>();
+            telaCarregando.Configurar(menus);
+            // começar/continuar passam pela tela de carregamento: o jogo monta por baixo e ela some quando tudo está pronto
+            // 15/10/2026 (Bíblia Mestra): jogo novo começa pelo Prólogo; a criação do personagem acontece dentro dele
+            menu.aoComecar = () => JogoNovoComCutscene(IniciarPrologo);   // 16/10: Cutscene 1 (O Adulto) antes do carregamento
+            menu.aoContinuar = () => ComCarregamento(ContinuarExplorando);
+            menu.aoReiniciar = Reiniciar;
+            menu.aoVoltar = () => { menu.Mostrar(false); tela = TelaDemo.Jogo; Time.timeScale = 1f; };
+            menu.aoMudarSensibilidade = s => rig.sensibilidade = 0.0025f * s;
+            menu.aoMudarQualidade = Qualidade;
+            menu.AplicarSalvas();
+            foreach (var arg in System.Environment.GetCommandLineArgs())
+                if (arg == "-revisao") { StartCoroutine(RevisaoAutomatica()); break; }
+
+            // ------------------------------------------------ missão
+            missao = gameObject.AddComponent<Missao>();
+            missao.jogador = jogador;
+            missao.digoP = npcDigo;
+            missao.digo = npcDigo != null ? (npcDigo.GetComponent<PersonagemMovel>() ?? npcDigo.gameObject.AddComponent<PersonagemMovel>()) : null;
+            missao.dialogo = dialogo;
+            missao.hud = hud;
+            missao.gps = gps;
+            missao.pipaJogador = pipa;
+            missao.vento = vento;
+            missao.entrada = entrada;
+            missao.estado = estado;
+            missao.criancas = jogaveis;
+            missao.carretel = () => prefabCarretel != null ? Instantiate(prefabCarretel) : null;
+            missao.vestir = (t, i) =>
+            {
+                // metade dos empinadores com boné ou mochila (variedade na praça)
+                string[] ops = { "bone_ny", "mochila_converse", "bone_iranam", "mochila_kawaii", "chapeu_bucket", "mochila_montblank", "bone_snapback", "mochila_bat" };
+                if (!NpcsIdenticosAosModelos && i % 2 == 0) Vestuario.Vestir(t, Acessorio(ops[(i / 2) % ops.Length]));
+            };
+            missao.modeloCachorro = cachorro;
+            missao.spawn = spawn;
+            missao.praca = praca;
+            missao.pontoDigo = digoPos;
+            missao.aoConcluir = AoConcluirIntro;
+            missao.naBike = () => pedalar != null && pedalar.Ativo;
+            missao.planando = () => planador != null && planador.Ativo;
+
+            // ------------------------------------------------ campanha (Bíblia Mestra, 15/10/2026)
+            historia = gameObject.AddComponent<Historia.MotorHistoria>();
+            historia.hud = hud;
+            historia.dialogo = dialogo;
+            historia.gps = gps;
+            historia.entrada = entrada;
+            historia.estado = estado;
+            historia.posJogador = () => jogador.Posicao;
+            historia.resolverPonto = PontoHistoria;
+            historia.CarregarCapitulos();
+            RegistrarEventosCapitulo1();
+            missao.aoComecarCampanha = () => historia.Continuar();
+
+            // ------------------------------------------------ lojas, barbearia, colecionáveis
+            Interativos.Criar("loja_pipas", lojaPipas, "entrar na Reelo Pipas (loja de pipas)", 3f, () => EntrarInterior("pipas")); // loja por dentro: JogoInteriores
+            Interativos.Criar("loja_roupas", lojaRoupas, "entrar na Reelo Wear (roupas e bags)", 3f, () => EntrarInterior("roupas"));
+            // ConstruirBarbearia();   // 08/10: a fachada nova da Barbearia da Quebrada (Lojas_Reelo) substitui a placa e o poste antigos
+            Interativos.Criar("barbearia", barbearia, "entrar na Barbearia da Quebrada", 3f, () => EntrarInterior("barbearia"));
+            if (!estado.Tem("col_carretel"))
+                Interativos.Colecionavel("linha_60", Chao(lojaPipas + new Vector3(-2.5f, 0f, 0.9f)), _ => ColetarEquip("col_carretel", "Carretel nível 2 com linha de 60 m", e => Equip.CriarCarretelComLinha(e, 2, "colecionavel")));
+            if (!estado.Tem("col_rabiola"))
+                Interativos.Colecionavel("rabiola_colorida", Chao(lojaPipas + new Vector3(3.2f, 0f, 0.9f)), _ => ColetarEquip("col_rabiola", "Rabiola nível 2", e => Equip.CriarItem(e, "rabiola", 2, "colecionavel")));
+
+            // ------------------------------------------------ tela inicial
+            CameraCenica();
+            hud.Moedas(estado.reeloCoins, estado.reeloRubis);
+            // "Começar de novo" (Reiniciar) também é jogo novo: começa pelo Prólogo (15/10/2026; antes ia para a criação antiga e o tutorial)
+            if (irDiretoParaCriacao) { irDiretoParaCriacao = false; JogoNovoComCutscene(IniciarPrologo); }
+            else { menu.Mostrar(true, false, !string.IsNullOrEmpty(estado.nome)); tela = TelaDemo.Menu; }
+        }
+
+        Vector3 Chao(Vector3 p) => new Vector3(p.x, AlturaChao(p.x, p.z) + 0.05f, p.z);
+
+        /// <summary>Ponto da campanha: nome em Resources/Historia/pontos.json ({"nome":[x,y,z]} ou [x,z]) ou [x,y,z]/[x,z] direto.</summary>
+        Vector3? PontoHistoria(JToken t)
+        {
+            if (t is JArray a) return PontoDe(a);
+            if (pontosHistoria == null)
+            {
+                pontosHistoria = new Dictionary<string, Vector3>();
+                var ta = Resources.Load<TextAsset>("Historia/pontos");
+                if (ta != null) foreach (var kv in JObject.Parse(ta.text)) if (kv.Value is JArray pa) pontosHistoria[kv.Key] = PontoDe(pa);
+            }
+            return t != null && pontosHistoria.TryGetValue((string)t, out var p) ? p : (Vector3?)null;
+        }
+
+        Vector3 PontoDe(JArray a)
+        {
+            float x = (float)a[0], z = (float)a[a.Count - 1];
+            return new Vector3(x, a.Count >= 3 ? (float)a[1] : AlturaChao(x, z), z);
+        }
+
+        void CameraCenica()
+        {
+            var cam = rig.camera.transform;
+            cam.position = spawn + new Vector3(-6f, 9f, 16f);
+            cam.LookAt(spawn + new Vector3(8f, 3f, -40f));
+        }
+
+        /// <summary>
+        /// Níveis de qualidade. Alta: sombras 4096 em 4 cascatas, MSAA 4× + SMAA.
+        /// Média: sombras 2048 em 2 cascatas, SMAA, resolução cheia. Baixa (celular):
+        /// sombras 1024, resolução 75% com FSR, FXAA.
+        /// </summary>
+        void Qualidade(int q)
+        {
+            if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+            {
+                // 12/10 (desempenho): placa integrada/fraca na baixa desenha 65% e o FSR reconstrói (Vega 8 ficava a 35–45 ms por quadro)
+                urp.renderScale = q == 0 ? (Demo.MenuInicial.MaquinaFraca ? 0.65f : 0.75f) : 1f;
+                urp.upscalingFilter = UpscalingFilterSelection.FSR;
+                // Sombras: a câmera fica a 5,5 m (até 10 m) do jogador; a primeira cascata cobre
+                // 12 m para ele estar sempre na mais nítida. O bias do URP é multiplicado pelo
+                // tamanho do texel da cascata (e ×2,5 com sombra suave): valores baixos aqui dão
+                // ~1 cm perto da câmera e a sombra encosta no pé (com 1/1 eram 13–50 cm).
+                urp.shadowDistance = q == 0 ? 35f : q == 1 ? 60f : 90f;
+                urp.shadowCascadeCount = q == 0 ? 1 : q == 1 ? 3 : 4;
+                urp.cascade3Split = new Vector2(12f / 60f, 30f / 60f);
+                urp.cascade4Split = new Vector3(12f / 90f, 30f / 90f, 55f / 90f);
+                urp.cascadeBorder = 0.15f;
+                urp.mainLightShadowmapResolution = q == 0 ? 1024 : q == 1 ? 2048 : 4096;
+                urp.shadowDepthBias = 0.25f;
+                urp.shadowNormalBias = q == 0 ? 0.4f : 0.3f;
+                urp.msaaSampleCount = q == 2 ? 4 : 1;
+            }
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                var d = cam.GetUniversalAdditionalCameraData();
+                d.antialiasing = q == 0 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+                d.antialiasingQuality = q == 2 ? AntialiasingQuality.High : AntialiasingQuality.Medium;
+                d.renderPostProcessing = true;
+            }
+            // oclusão de ambiente (contato dos pés, cantos, debaixo dos carros): média e alta usam o
+            // renderer 0 (com SSAO); a baixa usa o 1 (sem). A feature nunca é desligada no asset —
+            // desligada, o build descartava os recursos dela.
+            if (cam != null) cam.GetUniversalAdditionalCameraData().SetRenderer(q >= 1 ? 0 : 1);
+            if (q >= 1) GarantirVolume();
+            // 12/10 (desempenho): na baixa o bloom (brilho) fica desligado — é dos efeitos mais caros em placa integrada
+            var volCena = FindAnyObjectByType<Volume>();
+            if (volCena != null && volCena.profile != null && volCena.profile.TryGet(out Bloom bloomCena)) bloomCena.active = q >= 1;
+            fpsJanela = 0f; fpsQuadros = 0;
+        }
+
+        bool volumePronto;
+        /// <summary>Tom, contraste e bloom leves. O volume da cena estava vazio.</summary>
+        void GarantirVolume()
+        {
+            if (volumePronto) return;
+            var vol = FindAnyObjectByType<Volume>();
+            if (vol == null)
+            {
+                var go = new GameObject("VolumeRealce");
+                vol = go.AddComponent<Volume>();
+                vol.isGlobal = true;
+                vol.priority = 12f;
+            }
+            var profile = vol.profile;
+            if (profile == null) return;
+            if (!profile.TryGet(out Tonemapping tom)) tom = profile.Add<Tonemapping>(true);
+            tom.active = true;
+            tom.mode.Override(TonemappingMode.ACES);
+            if (!profile.TryGet(out ColorAdjustments cor)) cor = profile.Add<ColorAdjustments>(true);
+            cor.active = true;
+            cor.postExposure.Override(0.15f);
+            cor.contrast.Override(12f);
+            cor.saturation.Override(8f);
+            cor.colorFilter.Override(new Color(1f, 0.985f, 0.96f));
+            if (!profile.TryGet(out Bloom bloom)) bloom = profile.Add<Bloom>(true);
+            bloom.active = true;
+            bloom.threshold.Override(1.05f);
+            bloom.intensity.Override(0.25f);
+            bloom.scatter.Override(0.6f);
+            if (!profile.TryGet(out Vignette vig)) vig = profile.Add<Vignette>(true);
+            vig.active = true;
+            vig.intensity.Override(0.14f);
+            vig.smoothness.Override(0.42f);
+            volumePronto = true;
+        }
+
+        // ajuste automático: mede o fps durante o jogo e baixa um nível se ficar abaixo de 28
+        float fpsJanela; int fpsQuadros; float fpsEspera = 6f;
+        void AjusteAutomatico()
+        {
+            if (menu == null || menu.escolhaManual || menu.Qualidade == 0 || Time.timeScale == 0f) return;
+            float dt = Time.unscaledDeltaTime;
+            if (fpsEspera > 0f) { fpsEspera -= dt; return; } // deixa o carregamento assentar
+            fpsJanela += dt; fpsQuadros++;
+            if (fpsJanela < 5f) return;
+            float fps = fpsQuadros / fpsJanela;
+            fpsJanela = 0f; fpsQuadros = 0;
+            if (fps < 28f) { menu.BaixarQualidade(); fpsEspera = 3f; }
+        }
+
+        // ================================================================ telas
+        TelaCarregando telaCarregando;
+
+        void ComCarregamento(System.Action depois) => StartCoroutine(Carregamento(depois));
+
+        /// <summary>
+        /// Barra de carregamento: avatar do jogador (35 %), moradores Genies da cidade (50 %, um a um) e a cena assentando
+        /// (15 %, ao menos 1,2 s). Pronto (ou 90 s no máximo), monta o jogo por baixo e a tela some.
+        /// </summary>
+        IEnumerator Carregamento(System.Action depois)
+        {
+            menu.Mostrar(false);
+            telaCarregando.Mostrar();
+            float t0 = Time.realtimeSinceStartup;
+            while (true)
+            {
+                float t = Time.realtimeSinceStartup - t0;
+                bool avOk = true; float pAv = 1f, pNpc = 1f; int ok = 0, tot = 0;
+#if GENIES_SDK
+                avOk = avatarJogador == null || avatarJogador.Pronto || !avatarJogador.Carregando;
+                pAv = avOk ? 1f : Mathf.Clamp01(t / 10f) * 0.8f;
+                if (Avatares.NpcsGenies.Ativo && FindFirstObjectByType<Avatares.NpcsGenies>() != null)
+                {
+                    tot = Avatares.NpcsGenies.Total; ok = Avatares.NpcsGenies.Prontos;
+                    pNpc = tot < 0 ? 0f : tot == 0 ? 1f : Mathf.Clamp01(ok / (float)tot);
+                }
+#endif
+                float pCena = Mathf.Clamp01(t / 1.2f);
+                string txt = !avOk ? "Preparando o seu avatar..." : pNpc < 1f ? (tot > 0 ? $"Chamando os moradores ({ok}/{tot})..." : "Chamando os moradores...") : "Ajustando o vento...";
+                telaCarregando.Progresso(0.35f * pAv + 0.5f * pNpc + 0.15f * pCena, txt);
+                if ((avOk && pNpc >= 1f && pCena >= 1f) || t > 90f) break;
+                yield return null;
+            }
+            depois?.Invoke();
+            yield return null; yield return null;          // um quadro do jogo já montado por baixo
+            telaCarregando.Concluir(null);
+        }
+
+        void AbrirCriacao()
+        {
+            menu.Mostrar(false);
+            tela = TelaDemo.Criacao;
+            entrada.SoltarMouse();
+            jogador.Teleportar(spawn);
+            jogador.transform.rotation = Tri.Rot(0f);
+#if GENIES_SDK
+            {
+                // motor com o primeiro modelo; o visual é o avatar Genies (carregado aqui se ainda não houver)
+                AplicarModelo(Mathf.Clamp(estado.modelo, 0, Mathf.Max(0, jogaveis.Length - 1)));
+                criacaoGenies.Mostrar(true, estado.nome);
+                if (!avatarJogador.Pronto) avatarJogador.Carregar(estado.avatarGenies).Forget();
+                return;
+            }
+#endif
+#pragma warning disable CS0162
+            criacao.Mostrar(true, Mathf.Clamp(estado.modelo, 0, Mathf.Max(0, jogaveis.Length - 1)));
+#pragma warning restore CS0162
+        }
+
+#if GENIES_SDK
+        void ConfirmarCriacaoGenies(string nome, string definicao)
+        {
+            int modelo = Mathf.Clamp(estado.modelo, 0, Mathf.Max(0, jogaveis.Length - 1));
+            estado.Resetar();
+            estado.nome = nome;
+            estado.modelo = modelo;
+            estado.avatarGenies = definicao ?? "";
+            estado.roupaCima = criacaoGenies.RoupaCimaLocal;
+            estado.roupaBaixo = criacaoGenies.RoupaBaixoLocal;
+            foreach (var roupa in new[] { estado.roupaCima, estado.roupaBaixo })
+                if (!string.IsNullOrEmpty(roupa) && !estado.Tem(roupa)) estado.itens.Add(roupa);
+            estado.itens.Add("visual_" + modelo);
+            estado.bag = "mochila_azul_laranja";
+            estado.itens.Add(estado.bag);
+            estado.Salvar();
+            criacaoGenies.Mostrar(false);
+            AplicarModelo(modelo);
+            AplicarEquipamento();
+            EntrarNoJogo();
+            missao.Iniciar();
+        }
+
+        void FecharBarbearia()
+        {
+            estado.avatarGenies = avatarJogador.Definicao();
+            estado.Salvar();
+            criacaoGenies.Mostrar(false);
+            PrenderNoVisual();
+            EncerrarCenaLoja();
+            EntrarNoJogo();
+        }
+
+        void CancelarBarbearia() => CancelarBarbeariaAsync().Forget();
+
+        async UniTask CancelarBarbeariaAsync()
+        {
+            criacaoGenies.Mostrar(false);
+            if (!await avatarJogador.Carregar(estado.avatarGenies))
+            {
+                criacaoGenies.Mostrar(true, estado.nome, barbearia: true);
+                hud.Toast("Não foi possível restaurar o avatar salvo. Tente novamente.", "ruim", 3f);
+                return;
+            }
+            PrenderNoVisual();
+            EncerrarCenaLoja();
+            EntrarNoJogo();
+        }
+#endif
+
+        void ConfirmarCriacao(int modelo, string nome)
+        {
+            estado.Resetar();
+            estado.nome = nome;
+            estado.modelo = modelo;
+            estado.itens.Add("visual_" + modelo);
+            // mochila inicial conforme o visual (modelos de menina começam com a coelhinho)
+            bool menina = jogaveis.Length > modelo && jogaveis[modelo].prefab != null && jogaveis[modelo].prefab.name.Contains("menina");
+            estado.bag = menina ? "mochila_kawaii" : "mochila_azul_laranja";
+            estado.itens.Add(estado.bag);
+            estado.Salvar();
+            criacao.Mostrar(false);
+            AplicarModelo(modelo);
+            AplicarEquipamento();
+            EntrarNoJogo();
+            missao.Iniciar();
+        }
+
+        void ContinuarExplorando()
+        {
+            menu.Mostrar(false);
+            AplicarModelo(estado.modelo);
+            AplicarEquipamento();
+            EntrarNoJogo();
+            if (estado.introConcluida)
+            {
+                jogador.Teleportar(praca + new Vector3(-4f, 0f, 6f));
+                missao.IniciarLivre();
+            }
+            // 15/10/2026: quem saiu no meio do Prólogo volta para o começo dele; quem já fez o Prólogo recebe a pergunta do Digo
+            else if (!estado.campanha.prologoConcluido) IniciarPrologo();
+            // missão da campanha em andamento: retoma do último passo salvo
+            else if (!string.IsNullOrEmpty(estado.campanha.missao)) { jogador.Teleportar(spawn); missao.SairDoConvite(); historia.Continuar(); }
+            else { jogador.Teleportar(spawn); missao.PerguntarTutorialAposPrologo(); }
+        }
+
+        void EsconderCorpo(bool esconder)
+        {
+            if (jogador != null) jogador.Visivel(!esconder);
+            if (avatarJogador != null && avatarJogador.Raiz != null)
+                foreach (var r in avatarJogador.Raiz.GetComponentsInChildren<Renderer>(true))
+                    r.enabled = !esconder;
+        }
+
+        IEnumerator RevisaoAutomatica()
+        {
+            revisaoFotos = true;
+            Application.runInBackground = true;
+            yield return new WaitForSecondsRealtime(1.2f);
+            ContinuarExplorando();
+            if (hud != null) hud.EsconderInicio = true;
+            float limite = Time.realtimeSinceStartup + 28f;
+            while (Time.realtimeSinceStartup < limite && (avatarJogador == null || !avatarJogador.Pronto))
+                yield return new WaitForSecondsRealtime(0.4f);
+            yield return new WaitForSecondsRealtime(8f);
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pipa-revisao");
+            System.IO.Directory.CreateDirectory(dir);
+            Debug.Log("REVISAO passo 01");
+            EsconderCorpo(false);
+            yield return Foto(dir, "01-praca.png", jogador.Posicao + new Vector3(0f, 1.35f, -3.2f), true);
+
+            Debug.Log("REVISAO passo 02");
+            var gari = new Vector3(-32f, 6f, -24f);
+            Vector3 focoG = gari + Vector3.up * 1.15f;
+            Vector3 peG = gari + new Vector3(2.6f, 0.05f, 1.8f);
+            foreach (var v in FindObjectsByType<Varredor>(FindObjectsSortMode.None))
+            {
+                var p = v.transform.position;
+                var f = v.transform.forward;
+                f.y = 0f;
+                if (f.sqrMagnitude < 0.01f) f = Vector3.forward;
+                f.Normalize();
+                focoG = p + Vector3.up * 1.15f;
+                peG = p + f * 2.5f;
+                Debug.Log("REVISAO gari em " + p.ToString("0.0"));
+                break;
+            }
+            EsconderCorpo(true);
+            jogador.Teleportar(peG);
+            yield return Foto(dir, "02-gari.png", focoG, false);
+
+            Debug.Log("REVISAO passo 03");
+            jogador.Teleportar(new Vector3(4f, 1.3f, 52f));
+            yield return Foto(dir, "03-escada.png", new Vector3(4f, 1.5f, 45f), false);
+
+            Debug.Log("REVISAO passo 04");
+            Transform alta = null;
+            float melhor = 0f;
+            Bounds caixaAlta = default;
+            var raizEsc = GameObject.Find("EscadasLaje");
+            if (raizEsc != null)
+            {
+                foreach (Transform c in raizEsc.transform)
+                {
+                    if (!c.gameObject.activeInHierarchy) continue;
+                    var rs = c.GetComponentsInChildren<Renderer>();
+                    if (rs.Length == 0) continue;
+                    var b = rs[0].bounds;
+                    for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+                    if (b.size.y > melhor) { melhor = b.size.y; alta = c; caixaAlta = b; }
+                }
+            }
+            if (alta != null)
+            {
+                bool longoX = caixaAlta.size.x >= caixaAlta.size.z;
+                var eixoFino = longoX ? Vector3.forward : Vector3.right;
+                var origem = caixaAlta.center + Vector3.up * 0.4f;
+                bool mais = Physics.Raycast(origem, eixoFino, 4f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore);
+                bool menos = Physics.Raycast(origem, -eixoFino, 4f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore);
+                var ladoAberto = (mais && !menos) ? -eixoFino : eixoFino;
+                var eixoLongo = longoX ? Vector3.right : Vector3.forward;
+                float meioFino = longoX ? caixaAlta.extents.z : caixaAlta.extents.x;
+                float meioLongo = longoX ? caixaAlta.extents.x : caixaAlta.extents.z;
+                var face = caixaAlta.center;
+                face.y = caixaAlta.min.y + caixaAlta.size.y * 0.42f;
+                var pe = caixaAlta.center + ladoAberto * (meioFino + 8f) - eixoLongo * (meioLongo * 0.35f);
+                pe.y = caixaAlta.min.y + 1.7f;
+                Debug.Log($"REVISAO escada {alta.name} size={caixaAlta.size} face={face}");
+                jogador.Teleportar(pe);
+                yield return Foto(dir, "04-predio.png", face, false);
+            }
+
+            Debug.Log("REVISAO passo 05");
+            var vasos = GameObject.Find("Vasos");
+            Renderer planta = null;
+            if (vasos != null)
+            {
+                var fila = new Queue<Transform>();
+                fila.Enqueue(vasos.transform);
+                int vistos = 0;
+                while (fila.Count > 0 && vistos < 6000 && planta == null)
+                {
+                    var t = fila.Dequeue();
+                    vistos++;
+                    if (t.name == "planta")
+                    {
+                        planta = t.GetComponent<Renderer>();
+                        if (planta == null && t.childCount > 0 && t.childCount < 12)
+                            planta = t.GetComponentInChildren<Renderer>();
+                    }
+                    for (int i = 0; i < t.childCount; i++) fila.Enqueue(t.GetChild(i));
+                }
+                Debug.Log("REVISAO vasos vistos=" + vistos + " planta=" + (planta != null));
+            }
+            if (planta != null)
+            {
+                var b = planta.bounds;
+                jogador.Teleportar(b.center + new Vector3(1.6f, 0.2f, 1.2f));
+                yield return Foto(dir, "05-planta.png", b.center + Vector3.up * 0.25f, false);
+            }
+
+            Debug.Log("REVISAO passo 06");
+            jogador.Teleportar(new Vector3(37f, 4.2f, 16f));
+            yield return Foto(dir, "06-campo.png", new Vector3(37f, 3.3f, 8f), false);
+
+            Debug.Log("REVISAO_FOTOS " + dir);
+            yield return new WaitForSecondsRealtime(0.8f);
+            Application.Quit();
+        }
+
+        IEnumerator Foto(string dir, string nome, Vector3 olha, bool rosto)
+        {
+            yield return null;
+            var pe = jogador.Posicao;
+            float dx = olha.x - pe.x;
+            float dz = olha.z - pe.z;
+            if (dx * dx + dz * dz < 0.05f) dz = -1f;
+            rig.yaw = Mathf.Atan2(dx, -dz);
+            float dist = Mathf.Max(0.5f, new Vector2(dx, dz).magnitude);
+            rig.pitch = Mathf.Clamp(Mathf.Atan2(olha.y - (pe.y + 1.55f), dist), -0.45f, 0.55f);
+            rig.distancia = rosto ? 2.3f : 3.2f;
+            rig.primeiraPessoa = !rosto;
+            if (rosto) jogador.Virar(rig.yaw);
+            yield return null;
+            if (rosto) jogador.Virar(rig.yaw);
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, nome));
+            Debug.Log("REVISAO foto " + nome);
+            yield return new WaitForSecondsRealtime(0.35f);
+        }
+
+        void Reiniciar()
+        {
+            EstadoDemo.Apagar();
+            Time.timeScale = 1f;
+            irDiretoParaCriacao = true;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        void EntrarNoJogo()
+        {
+            tela = TelaDemo.Jogo;
+            Time.timeScale = 1f;
+            hud.Moedas(estado.reeloCoins, estado.reeloRubis);
+            everLocked = false;
+        }
+
+        void AoConcluirIntro()
+        {
+            hud.Objetivo("");
+            hud.Dica("Exploração livre: lojas no começo da rua, barbearia ao lado da loja de pipas · I abre a bag");
+            Invoke(nameof(LimparDica), 10f);
+        }
+
+        void LimparDica() => hud.Dica("");
+
+        // ================================================================ personagem
+        void AplicarModelo(int i)
+        {
+#if GENIES_SDK
+            // O índice antigo fica apenas no save/catálogo. O player não instancia mais modelos Meshy.
+            PrenderNoVisual();
+            return;
+#else
+            if (jogaveis.Length == 0) return;
+            i = Mathf.Clamp(i, 0, jogaveis.Length - 1);
+            var mj = jogaveis[i];
+            var p = jogador.GetComponent<Personagem>();
+            // remove o modelo anterior (filho com o Animator)
+            for (int c = jogador.transform.childCount - 1; c >= 0; c--)
+            {
+                var ch = jogador.transform.GetChild(c);
+                if (ch.GetComponentInChildren<Animator>() != null || ch.GetComponentInChildren<SkinnedMeshRenderer>() != null) DestroyImmediate(ch.gameObject);
+            }
+            var inst = Instantiate(mj.prefab, jogador.transform);
+            inst.transform.localPosition = Vector3.zero;
+            inst.transform.localRotation = Quaternion.identity;
+            foreach (var t in inst.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Tri.CamadaJogador;
+            foreach (var r in inst.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            p.Reconfigurar(mj.clipes, mj.meta, "idle_peso");
+            jogador.personagem = p;
+            // IK de pés no motor só quando é ele que aparece (com o avatar Genies, o IK roda no Genies)
+            var pes = jogador.GetComponent<PesNoChao>();
+            if (pes != null) pes.ativo = () => jogador.grounded && !jogador.Escalando && !jogador.PoseAtiva && !(avatarJogador != null && avatarJogador.Pronto);
+            jogador.pesComIK = true;
+            // bag, boné e carretel depois de a pose de repouso estar aplicada
+            p.TocarAgora("idle_peso");
+            PrenderNoVisual();
+#endif
+        }
+
+        void RemoverModeloLegadoDoPlayer()
+        {
+#if GENIES_SDK
+            var p = jogador.GetComponent<Personagem>();
+            if (p == null) p = jogador.gameObject.AddComponent<Personagem>();
+            p.Suspender();
+            jogador.personagem = p;
+            for (int i = jogador.transform.childCount - 1; i >= 0; i--)
+            {
+                var filho = jogador.transform.GetChild(i);
+                if (filho.GetComponentInChildren<Animator>(true) != null || filho.GetComponentInChildren<SkinnedMeshRenderer>(true) != null)
+                    DestroyImmediate(filho.gameObject);
+            }
+            var animatorAntigo = jogador.GetComponent<Animator>();
+            if (animatorAntigo != null) DestroyImmediate(animatorAntigo);
+            var pesAntigos = jogador.GetComponent<PesNoChao>();
+            if (pesAntigos != null) DestroyImmediate(pesAntigos);
+            var correcaoAntiga = jogador.GetComponent<Avatares.SemPenetracao>();
+            if (correcaoAntiga != null) DestroyImmediate(correcaoAntiga);
+#endif
+        }
+
+        /// <summary>Corpo que aparece: o avatar Genies quando carregado, senão o próprio modelo do jogador.</summary>
+        Transform RaizVisual => avatarJogador != null && avatarJogador.Pronto ? avatarJogador.Raiz : jogador.transform;
+
+        /// <summary>Bag, boné e carretel no corpo visível (refeito quando o avatar Genies troca).</summary>
+        void PrenderNoVisual()
+        {
+#if GENIES_SDK
+            if (avatarJogador == null || !avatarJogador.Pronto) return;
+#endif
+            PesNoAvatarGenies();
+            if (jogador == null || jogador.personagem == null) return;
+            ColocarAcessorios();
+            var velho = jogador.GetComponent<CarretelNaMao>();
+            if (velho != null) DestroyImmediate(velho);
+            if (carretelJogador != null) DestroyImmediate(carretelJogador);
+            carretelJogador = Objetos.Carretel(RaizVisual, prefabCarretel != null ? Instantiate(prefabCarretel) : null);
+            if (carretelJogador != null) { jogador.personagem.carretel = carretelJogador; carretelJogador.jogador = jogador; }
+        }
+
+        /// <summary>
+        /// Mochila no avatar Genies do jogador (05/10/2026, tarefa 7): versões encaixadas no corpo no Blender e aprovadas
+        /// (tools/mochila: corpo rígido no Spine2Bind + alças com os pesos da pele), em Resources/MochilasGenies/&lt;id&gt;.glb,
+        /// vestidas religando os ossos pelo nome (RoupasGenies.Vestir). Sem versão aprovada (bolsa do morcego), não aparece.
+        /// </summary>
+        static GameObject MochilaGenies(string id) => string.IsNullOrEmpty(id) ? null : Resources.Load<GameObject>("MochilasGenies/" + id);
+
+        void ColocarAcessorios()
+        {
+            if (bagObj != null) Destroy(bagObj);
+            if (boneObj != null) Destroy(boneObj);
+            // roupa primeiro: a mochila e o boné são medidos sobre o corpo já vestido
+            ColocarRoupasGenies();
+            // mochila encaixada no corpo Genies no Blender (aprovada): sem moldagem por código
+            if (avatarJogador != null && avatarJogador.Pronto)
+            {
+                var mg = MochilaGenies(string.IsNullOrEmpty(BagVista) ? "mochila_azul_laranja" : BagVista);
+                if (mg != null) bagObj = Demo.RoupasGenies.Vestir(avatarJogador.Raiz, mg, Tri.CamadaJogador);
+            }
+            if (!string.IsNullOrEmpty(BoneVisto)) boneObj = Vestuario.Vestir(RaizVisual, Acessorio(BoneVisto));
+            foreach (var go in new[] { bagObj, boneObj })
+                if (go != null) foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Tri.CamadaJogador;
+        }
+
+        Demo.RoupaGeniesDef RoupaGenies(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (var r in roupasGenies) if (r != null && r.id == id) return r;
+            return null;
+        }
+
+        /// <summary>Roupas Genies da loja: só no avatar Genies (os modelos Meshy têm outro esqueleto).</summary>
+        void ColocarRoupasGenies()
+        {
+            if (roupaCimaObj != null) Destroy(roupaCimaObj);
+            if (roupaBaixoObj != null) Destroy(roupaBaixoObj);
+            if (avatarJogador == null || !avatarJogador.Pronto) return;
+            var cima = RoupaGenies(RoupaCimaVista);
+            var baixo = cima != null && cima.parte == "inteira" ? null : RoupaGenies(RoupaBaixoVista);
+            if (cima != null) roupaCimaObj = Demo.RoupasGenies.Vestir(avatarJogador.Raiz, cima.modelo, Tri.CamadaJogador);
+            if (baixo != null) roupaBaixoObj = Demo.RoupasGenies.Vestir(avatarJogador.Raiz, baixo.modelo, Tri.CamadaJogador);
+        }
+
+        /// <summary>IK aplicado aos ossos do próprio Genies, depois da avaliação de seus clipes.</summary>
+        void PesNoAvatarGenies()
+        {
+            if (avatarJogador == null || !avatarJogador.Pronto || avatarJogador.AnimatorVisivel == null) return;
+            var raizG = avatarJogador.Raiz.gameObject;
+            var pes = raizG.GetComponent<PesNoChao>();
+            if (pes == null) pes = raizG.AddComponent<PesNoChao>();
+            if (pes.Configurar(jogador.transform, jogador.personagem, avatarJogador.AnimatorVisivel))
+                pes.ativo = () => jogador.grounded && !jogador.Escalando && !jogador.PoseAtiva;
+            // animações calculadas no Blender (escada…) aplicadas direto nos ossos do Genies
+            var pose = raizG.GetComponent<PoseCalculadaGenies>();
+            if (pose == null) pose = raizG.AddComponent<PoseCalculadaGenies>();
+            pose.Configurar(jogador, raizG.transform);
+            jogador.poseGenies = true;
+            var contatos = raizG.GetComponent<Avatares.ContatosJogadorGenies>();
+            if (contatos == null) contatos = raizG.AddComponent<Avatares.ContatosJogadorGenies>();
+            contatos.Configurar(jogador, avatarJogador.AnimatorVisivel);
+        }
+
+        int modeloAplicado = -1;
+
+        /// <summary>Pipa (modelo, linha, rabiola), boné, bag e visual conforme o que está equipado.</summary>
+        void AplicarEquipamento()
+        {
+            if (modeloAplicado != estado.modelo && tela == TelaDemo.Jogo) { AplicarModelo(estado.modelo); }
+            modeloAplicado = estado.modelo;
+            AplicarPipaEquipada();   // 16/10/2026: conjunto equipado (JogoEquipamento)
+            ColocarAcessorios();
+            hud.Moedas(estado.reeloCoins, estado.reeloRubis);
+        }
+
+        // ================================================================ lojas e itens
+        void AbrirLoja(string loja)
+        {
+            if (!estado.introConcluida)
+            {
+                hud.Toast("Primeiro termina as missões do Digo!", "neutro", 2f);
+                return;
+            }
+#if GENIES_SDK
+            // barbearia é só do avatar Genies (o jogador nunca usa modelo Meshy como visual)
+            if (loja == "barbearia" && !avatarJogador.Pronto)
+            {
+                hud.Toast("Seu avatar ainda está carregando. Tente de novo em instantes.", "neutro", 2.4f);
+                return;
+            }
+#endif
+            entrada.SoltarMouse();
+            // dentro da sala: cadeira do barbeiro, provador ou pipa na mão, com o painel à direita
+            IniciarCenaLoja(loja);
+            inventario.modoCena = cenaLoja != null;
+#if GENIES_SDK
+            if (loja == "barbearia" && avatarJogador.Pronto)
+            {
+                tela = TelaDemo.Criacao;
+                criacaoGenies.Mostrar(true, estado.nome, barbearia: true);
+                return;
+            }
+#endif
+            inventario.Abrir(loja);
+        }
+
+        void Coletar(string flag, string item, string nome)
+        {
+            estado.itens.Add(flag);
+            if (!estado.Tem(item)) estado.itens.Add(item);
+            estado.Salvar();
+            hud.Toast($"{nome} guardado na bag! (I)", "bom", 2.4f);
+        }
+
+        void ConstruirBarbearia()
+        {
+            // placa e poste de barbeiro na fachada (o prédio é o mesmo do mapa)
+            var g = new GameObject("Barbearia");
+            float y = AlturaChao(barbearia.x, barbearia.z);
+            g.transform.position = new Vector3(barbearia.x, y, barbearia.z);
+            var placa = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(placa.GetComponent<Collider>());
+            placa.transform.SetParent(g.transform, false);
+            placa.transform.localScale = new Vector3(4.2f, 0.8f, 0.12f);
+            placa.transform.localPosition = new Vector3(0f, 3.75f, -1.4f);
+            placa.GetComponent<MeshRenderer>().material = Pipa.MaterialLit(new Color(0.12f, 0.16f, 0.3f), 0.4f);
+            var cgo = new GameObject("texto", typeof(Canvas));
+            cgo.transform.SetParent(placa.transform.parent, false);
+            var cv = cgo.GetComponent<Canvas>();
+            cv.renderMode = RenderMode.WorldSpace;
+            var rt = (RectTransform)cgo.transform;
+            rt.sizeDelta = new Vector2(420, 80);
+            rt.localScale = Vector3.one * 0.01f;
+            rt.localPosition = new Vector3(0f, 3.75f, -1.33f); // na frente da placa (lado da rua)
+            rt.localRotation = Quaternion.Euler(0, 180f, 0);
+            var t = UIUtil.Texto(cgo.transform, "t", "BARBEARIA DO TONHO", 44, new Color(1f, 0.95f, 0.8f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIUtil.Esticar(t.rectTransform);
+            // poste listrado girando
+            var poste = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(poste.GetComponent<Collider>());
+            poste.transform.SetParent(g.transform, false);
+            poste.transform.localScale = new Vector3(0.22f, 0.5f, 0.22f);
+            poste.transform.localPosition = new Vector3(2.4f, 2.2f, -1.3f);
+            var tex = new Texture2D(64, 64);
+            for (int yy = 0; yy < 64; yy++) for (int xx = 0; xx < 64; xx++)
+            {
+                int k = ((xx + yy) / 8) % 3;
+                tex.SetPixel(xx, yy, k == 0 ? new Color(0.85f, 0.15f, 0.15f) : k == 1 ? Color.white : new Color(0.15f, 0.3f, 0.8f));
+            }
+            tex.Apply();
+            var pm = Pipa.MaterialLit(Color.white, 0.5f, 0.2f);
+            pm.SetTexture("_BaseMap", tex);
+            poste.GetComponent<MeshRenderer>().material = pm;
+            poste.AddComponent<Gira>();
+        }
+
+        // ================================================================ laço
+        bool PodeTravarMouse()
+        {
+            if (tela != TelaDemo.Jogo || gps.open || inventario.Aberto || dialogo.Ativo) return false;
+            return EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject();
+        }
+
+        /// <summary>Planar com a pipa: liberado desde o tutorial de planar no topo da torre (missão 2) ou com a pipa liberada.</summary>
+        bool PlanarLiberado()
+        {
+            if (PipaLiberada()) return true;
+            return missao.fase >= Missao.Fase.TutorialPlanar && missao.fase < Missao.Fase.Travessia || missao.fase >= Missao.Fase.TutorialPipa;
+        }
+
+        bool PipaLiberada()
+        {
+            if (emPrologo) return false;   // 15/10/2026: no Prólogo não tem pipa
+            if (missao == null || missao.fase == Missao.Fase.Inativa) return true;
+            return missao.fase >= Missao.Fase.TutorialPipa;
+        }
+
+        /// <summary>Antes da jogabilidade: menus, pausa, diálogo. Devolve true se o quadro de jogo deve ser pulado.</summary>
+        bool DemoAntesDoJogo(float dt)
+        {
+            var esc = entrada.TeclaPressionada(UnityEngine.InputSystem.Key.Escape) || entrada.PadPressionado(9) && tela == TelaDemo.Pausa;
+            if (tela == TelaDemo.Menu || tela == TelaDemo.Criacao || tela == TelaDemo.Pausa)
+            {
+                if (esc && tela == TelaDemo.Pausa) { menu.Mostrar(false); tela = TelaDemo.Jogo; Time.timeScale = 1f; }
+                entrada.Neutralizar();
+                // o mundo continua vivo atrás do menu (moradores, pipas)
+                return false;
+            }
+            if (esc && !gps.open)
+            {
+                if (inventario.Aberto) inventario.Fechar();
+                else
+                {
+                    entrada.SoltarMouse();
+                    tela = TelaDemo.Pausa;
+                    Time.timeScale = 0f;
+                    menu.Mostrar(true, true);
+                }
+                entrada.Neutralizar();
+                return false;
+            }
+            dialogo.LerEntrada();
+            if (dialogo.Ativo) { entrada.Neutralizar(); return false; }
+            if (entrada.acoes.inventory) { if (inventario.Aberto) inventario.Fechar(); else { entrada.SoltarMouse(); inventario.Abrir(); } }
+            if (inventario.Aberto) { entrada.Neutralizar(); return false; }
+            return false;
+        }
+
+        void DemoDepoisDaEntrada()
+        {
+            if (tela != TelaDemo.Jogo || dialogo.Ativo || inventario.Aberto || gps.open) { hud.Prompt(""); return; }
+            var perto = Interativos.MaisProximo(jogador.Posicao);
+            // bike: subir e descer só no E (Eduardo, 05/10); vale a bike se ela estiver mais perto que o interativo
+            if (pedalar != null && pedalar.Ativo)
+            {
+                hud.Prompt(pedalar.Animando ? "" : "E  descer da bike   ·   W pedala   ·   S freia   ·   A/D vira   ·   Shift acelera   ·   Espaço pula (A/D = de lado)   ·   C empina");   // montando/descendo: sem dica
+                if (entrada.acoes.interact) pedalar.AlternarMontar(false);
+                return;
+            }
+            // skate (14/10): subir e descer também só no E; pose provisória até as animações do skatista saírem do Blender
+            if (empurrarBike != null && empurrarBike.Ocupado)                                         // empurrando a bike (16/10)
+            {
+                hud.Prompt(empurrarBike.Empurrando ? "Z  soltar a bike" : "");
+                if (entrada.acoes.pegarSkate) empurrarBike.AlternarEmpurrar();
+                return;
+            }
+            if (carregarSkate != null && carregarSkate.Ocupado)                                     // skate na mão (16/10)
+            {
+                hud.Prompt(carregarSkate.Carregando ? "Z  largar o skate" : "");
+                if (entrada.acoes.pegarSkate) carregarSkate.AlternarPegar();
+                return;
+            }
+            if (skate != null && skate.Ativo)
+            {
+                hud.Prompt("E  descer do skate   ·   Shift rema   ·   S freia   ·   A/D vira   ·   Espaço ollie");
+                if (entrada.acoes.interact) skate.AlternarMontar(false);
+                return;
+            }
+            float dBike = pedalar != null && !empinando && !pipa.InWorld && !(planador != null && planador.Ativo) ? pedalar.DistanciaBike() : float.PositiveInfinity;
+            float dSkate = skate != null && !empinando && !pipa.InWorld && !(planador != null && planador.Ativo) ? skate.DistanciaSkate() : float.PositiveInfinity;
+            float dPerto = perto != null ? Vector3.Distance(perto.transform.position, jogador.Posicao) : float.PositiveInfinity;
+            if (dSkate < dPerto && dSkate < dBike)
+            {
+                hud.Prompt("E  subir no skate   ·   Z  pegar o skate");
+                if (entrada.acoes.interact) skate.AlternarMontar(true);
+                else if (entrada.acoes.pegarSkate) carregarSkate?.AlternarPegar();
+                return;
+            }
+            if (dBike < dPerto)
+            {
+                hud.Prompt("E  montar na bike   ·   Z  empurrar a bike");
+                if (entrada.acoes.interact) pedalar.AlternarMontar(true);
+                else if (entrada.acoes.pegarSkate) empurrarBike?.AlternarEmpurrar();
+                return;
+            }
+            hud.Prompt(perto != null ? $"E  {perto.rotulo}" : "");
+            if (perto != null && entrada.acoes.interact) perto.aoInteragir?.Invoke();
+        }
+
+        void DemoQuadro(float dt)
+        {
+            if (tela == TelaDemo.Jogo) AjusteAutomatico();
+            if (tela == TelaDemo.Menu || (tela == TelaDemo.Criacao && cenaLoja == null))
+            {
+                // câmera parada numa vista da cidade (a rig não roda)
+                CameraCenica();
+            }
+            missao?.Atualizar(dt);
+            // carretel na mão só com a pipa fora da mochila
+            if (carretelJogador != null) carretelJogador.Visivel(pipa.Active);
+            hud.canvas.enabled = tela == TelaDemo.Jogo;
+            hud.EsconderInicio = revisaoFotos || dialogo.Ativo || inventario.Aberto;
+            if (estado.reeloCoins != moedasMostradas || estado.reeloRubis != safiraMostrada)
+            {
+                moedasMostradas = estado.reeloCoins;
+                safiraMostrada = estado.reeloRubis;
+                hud.Moedas(estado.reeloCoins, estado.reeloRubis);
+            }
+            // pipa cortada que pousou num telhado escorrega para a rua (dá para buscar a pé)
+            if (pipa.state == EstadoPipa.Perdida && estadoPipaAnterior != EstadoPipa.Perdida)
+            {
+                if (!NavMesh.SamplePosition(pipa.position, out var perto, 1.2f, NavMesh.AllAreas) &&
+                    NavMesh.SamplePosition(pipa.position, out var chao, 40f, NavMesh.AllAreas))
+                    pipa.MoverPara(chao.position + Vector3.up * 0.1f);
+            }
+            AtualizarPipaCaida();
+            estadoPipaAnterior = pipa.state;
+        }
+    }
+
+    /// <summary>Poste de barbeiro girando.</summary>
+    public class Gira : MonoBehaviour
+    {
+        void Update() => transform.Rotate(0f, 90f * Time.deltaTime, 0f);
+    }
+}
+

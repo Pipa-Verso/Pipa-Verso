@@ -1,0 +1,7 @@
+import bpy, json
+arq = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\troca_uniao_pontes.json"
+out = {}
+for n in ("Ponte_Laje_B1", "Ponte_B2_B3", "Ponte_B5_B6", "Passarela_B4_B5"):
+    o = bpy.data.objects[n]
+    out[n] = {"malha": o.data.name, "faces": len(o.data.polygons), "basis": [list(r) for r in o.matrix_basis], "pai": o.parent.name if o.parent else None}
+json.dump(out, open(arq, "w"), indent=1); print(out.keys())

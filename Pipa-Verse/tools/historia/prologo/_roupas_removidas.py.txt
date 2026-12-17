@@ -1,0 +1,55 @@
+# ======================================================================= roupas da criação sobre o cobertor da cama nova
+cxR = (mnC[0] + mxC[0]) / 2   # só a parte da cama (o criado-mudo fica fora dela)
+leito = [o for o in camaC_m if o.data.materials and o.data.materials[0].name.startswith("material")]
+lmn, lmx = caixa_mundo(leito)
+cxR, cyR = (lmn[0] + lmx[0]) / 2, (lmn[1] + lmx[1]) / 2
+bvhL = [bvh_mundo(o) for o in leito]
+topoR = altura_embaixo(bvhL, cxR, cyR - 0.3) or 0.5
+print("leito", np.round(lmn, 3), np.round(lmx, 3), "topo do cobertor", round(topoR, 3))
+for o in leito:
+    colisor(o, 0.006)
+pisoC = obj("Piso"); colisor(pisoC)
+roupas = []
+pecas = [((0.82, 0.16, 0.14), "jersey_melange"), ((0.98, 0.78, 0.15), "cotton_jersey"), ((0.22, 0.62, 0.38), "cotton_jersey")]
+bermudas = [("denim_fabric_03", None), ("jogging_melange", (0.30, 0.30, 0.33)), ("cotton_jersey", (0.55, 0.42, 0.28))]
+for i in range(3):
+    y = cyR + 0.30 - i * 0.45
+    mc = mat_ph(f"PH_Camiseta_{i + 1}", pecas[i][1], 4.0, tinta=pecas[i][0], brilho_tecido=0.6)
+    c = grade(f"Roupa_{i + 1}_Camiseta", C, 0.36, 0.38, 44, 46, (cxR - 0.22, y, topoR + 0.30), CONT_CAMISETA)
+    c.rotation_euler = (math.radians(random.choice((-1, 1)) * random.uniform(35, 50)), math.radians(random.uniform(-20, 20)), math.radians(90 + random.uniform(-7, 7)))
+    c.data.materials.append(mc); rugas(c, 0.010, 0.10)
+    pano(c, massa=0.05, tensao=15, flexao=0.01, auto=True, expandir=0.06)
+    mb = mat_ph(f"PH_Bermuda_{i + 1}", bermudas[i][0], 4.0, tinta=bermudas[i][1], brilho_tecido=0.3)
+    b = grade(f"Roupa_{i + 1}_Bermuda", C, 0.28, 0.30, 36, 38, (cxR + 0.24, y, topoR + 0.28), CONT_BERMUDA)
+    b.rotation_euler = (math.radians(random.choice((-1, 1)) * random.uniform(30, 45)), math.radians(random.uniform(-15, 15)), math.radians(90 + random.uniform(-7, 7)))
+    b.data.materials.append(mb); rugas(b, 0.008, 0.10)
+    pano(b, massa=0.08, tensao=18, flexao=0.02, auto=True, expandir=0.06)
+    roupas += [c, b]
+simular(roupas, 90)
+for o in leito + [pisoC]:
+    sem_colisor(o)
+for o in roupas:
+    espessura(o, 0.003)
+bpy.context.view_layer.update()
+
+# conferência das roupas: nenhuma dentro de outra; nenhum ponto POR BAIXO do cobertor (o cobertor do modelo é aberto, então
+# o teste é: de cada ponto da roupa, subindo, não pode haver cobertor logo acima); toda roupa em cima do leito
+eR, rR = conferir(roupas, [pisoC])
+dg = bpy.context.evaluated_depsgraph_get()
+for o in roupas:
+    ev = o.evaluated_get(dg); me = ev.to_mesh()
+    vs = [o.matrix_world @ v.co for v in me.vertices]
+    ev.to_mesh_clear()
+    baixo = 0
+    for p in vs:
+        for b in bvhL:
+            h = b.ray_cast(p + Vector((0, 0, 1e-4)), Vector((0, 0, 1)), 0.25)
+            if h[0] is not None:
+                baixo += 1; break
+    em_cima = sum(1 for p in vs if lmn[0] <= p.x <= lmx[0] and lmn[1] <= p.y <= lmx[1] and p.z > topoR - 0.12) / len(vs)
+    if baixo:
+        rR.append(f"  DENTRO DO COBERTOR: {o.name} tem {baixo} pontos por baixo do cobertor"); eR += baixo
+    if em_cima < 0.97:
+        rR.append(f"  LUGAR ERRADO: {o.name} só {em_cima * 100:.0f}% em cima da cama"); eR += 1
+print("CONFERÊNCIA roupas:", eR); print("\n".join(rR))
+

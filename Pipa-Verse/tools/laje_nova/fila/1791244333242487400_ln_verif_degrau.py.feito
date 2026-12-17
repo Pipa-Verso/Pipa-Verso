@@ -1,0 +1,30 @@
+# degrau no asfalto: diferença de altura entre pontos vizinhos (0,25 m) sobre o asfalto em toda a área da bifurcação e da rampa
+import bpy
+from mathutils import Vector
+sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+def topo(x, y):
+    o = Vector((x, y, 300))
+    for _ in range(12):
+        ok, loc, n, i, ob, mw = sc.ray_cast(dg, o, Vector((0, 0, -1)))
+        if not ok: return None
+        if ob.name == "Asfalto": return loc.z
+        if ob.name.startswith(("Sinal", "Bueiro", "Arvore", "Arbusto", "Postes", "Vaso")): o = loc - Vector((0, 0, 0.01)); continue
+        return None
+pior = []
+for xi in range(0, 260):
+    x = -15 + xi * 0.3
+    for yi in range(0, 120):
+        y = 12 + yi * 0.3
+        a = topo(x, y)
+        if a is None: continue
+        for dx, dy in ((0.3, 0), (0, 0.3)):
+            b = topo(x + dx, y + dy)
+            if b is not None and abs(a - b) > 0.08: pior.append((round(abs(a - b), 2), round(x, 1), round(y, 1), round(a, 2), round(b, 2)))
+pior.sort(reverse=True)
+print("degraus > 8 cm no asfalto:", len(pior)); print(pior[:15])
+w = bpy.context.window_manager.windows[0]; ar = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in ar.regions if x.type == 'WINDOW'][0]
+rv = ar.spaces.active.region_3d
+for nome, loc, dist, d in (("bif_depois", (40.6, 38.1, 11.9), 14, (0.15, -0.35, 1)), ("rampa_depois", (20, 28, 9), 40, (0.3, -0.7, 0.6))):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(d).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=ar, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(rf"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\fotos\{nome}.png")

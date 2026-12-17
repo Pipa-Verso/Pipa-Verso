@@ -1,0 +1,32 @@
+--- implantado/Pipa.cs	2026-10-28 18:22:34.618270400 -0300
++++ Scripts/Pipa.cs	2026-10-28 17:25:37.290165500 -0300
+@@ -172,8 +172,8 @@
+         }
+ 
+         /// <summary>
+-        /// 28/10/2026: troca a pipa por uma das 49 pipas-modelo aprovadas (<see cref="PipasModelos"/>). O rabo parado do modelo some em
+-        /// voo; no lugar dele vai a rabiola com física, nas cores da cauda do modelo (modelo sem cauda = sem rabiola). O material da vela
++        /// 28/10/2026: troca a pipa por uma das 49 pipas-modelo aprovadas (<see cref="PipasModelos"/>). A cauda do modelo (fitas, rabo,
++        /// biruta, rabiola) fica, com física própria (<see cref="CaudaFisica"/>, no vento desta pipa). O material da vela
+         /// (papel, plástico, nylon = tecido) vale para a chuva. Mesma posição/escala; o voo segue igual. ModeloAtual = "ref:&lt;modelo&gt;".
+         /// </summary>
+         public void TrocarModeloRef(string modeloRef)
+@@ -184,15 +184,15 @@
+             var pos = kiteMesh.position; var rot = kiteMesh.rotation;
+             Object.Destroy(kiteMesh.gameObject);
+             kiteMesh = ConstruirMalha(Color.white, modeloRef: modeloRef).transform;
+-            PipasModelos.MostrarCauda(kiteMesh.gameObject, false);
++            var fis = PipasModelos.Fisica(kiteMesh.gameObject);
++            if (fis != null) fis.vento = windField;   // a cauda do modelo segue o vento do mundo
+             kiteMesh.SetParent(raiz.transform, false);
+             kiteMesh.SetPositionAndRotation(pos, rot);
+             kiteMesh.gameObject.SetActive(visivel);
+             ModeloAtual = "ref:" + modeloRef;
+             MaterialAtual = info.Material;
+             CorVela = info.CorA; CorBaixo = info.CorB;
+-            tail = info.cauda;
+-            if (info.cauda) CoresRabiola(info.CorA, info.CorB);
++            tail = false;   // a cauda é a do próprio modelo (CaudaFisica); a rabiola de laços não aparece
+             AplicarAcabamentoPecas();
+         }
+ 

@@ -1,0 +1,9 @@
+import bpy
+from mathutils import Vector
+ps = [o.matrix_world.translation for o in bpy.data.collections["LN_Energia"].objects if o.name.startswith("PosteEnergia")]
+for n in ['B4', 'M9', 'M10', 'M12', 'M13', 'M14', 'M17', 'M18', 'M19', 'ML1', 'ML2', 'L5', 'L6', 'L7', 'Quiosque_Praca', 'P2', 'L14', 'L17', 'L18']:
+    pr = bpy.data.objects["Predio_" + n]; c = next(m for m in pr.children if m.name.endswith("_Corpo"))
+    cs = [c.matrix_world @ Vector(v) for v in c.bound_box]
+    x0, x1 = min(v.x for v in cs), max(v.x for v in cs); y0, y1 = min(v.y for v in cs), max(v.y for v in cs)
+    best = min(((Vector((min(max(p.x, x0), x1), min(max(p.y, y0), y1))) - p.xy).length, p) for p in ps)
+    print(n, "base %.1f" % pr.get("cota_base", -1), "poste mais perto %.1f m (z %.1f)" % (best[0], best[1].z), "planta", [round(v, 1) for v in (x0, y0, x1, y1)])

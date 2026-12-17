@@ -1,0 +1,20 @@
+# 28/10/2026: as 49 pipas das 6 referências do Eduardo (caixa em pixels da imagem: x0, y0, x1, y1).
+CAIXAS = {
+ "r1.jpg": [("Leao",12,7,372,229),("Cachorro",391,5,712,215),("Tubarao",695,5,1021,240),("Aguia",3,233,380,455),
+            ("Sorriso",383,234,705,559),("Sereia",680,240,1022,580),("Tigre",14,468,366,691),("Cobra",24,693,340,1021),
+            ("Delta_verde",317,545,656,1021),("Delta_azul",455,730,789,1021),("Delta_vermelho",700,572,1022,1021)],
+ "r2.jpg": [("Raia_estrela_laranja",345,95,769,527),("Raia_raios_rosa",53,501,488,923),("Raia_faixas_azul",551,533,955,936)],
+ "r3.png": [("Raia_chevron",107,42,334,266),("Raia_cruz_azul",7,269,233,489),("Raia_estrela_roxa",250,235,495,471)],
+ "r4.jpg": [("Arco_arco_iris",64,69,464,372),("Losango_chevron",523,69,751,567),("Losango_quatro",885,69,1145,527),
+            ("Cupula_roxa",1222,69,1508,470),("Andorinha",37,481,512,782),("Losango_cauda",617,523,982,902),
+            ("Borboleta",1211,471,1519,848),("Peixe_delta",79,870,448,1113),("Losango_listrado",488,849,787,1335),
+            ("Losango_arco_iris",901,848,1128,1326),("Passaro",1139,900,1570,1176),("Arco_xadrez",75,1238,452,1573),
+            ("Peixe_redondo",595,1238,1006,1590),("Arco_verde",1146,1227,1562,1507)],
+ "r5.jpg": [("Patang",23,84,122,173),("Delta_arco_iris",168,74,280,212),("Andorinha_arco_iris",311,84,453,187),
+            ("Borboleta_arco_iris",484,84,597,260),("Delta_cauda_longa",21,357,123,529),("Losango_degrade",179,332,269,552),
+            ("Libelula",309,390,455,494),("Delta_fitas",475,368,606,535)],
+ "r6.webp": [("Plastico_rosa_preto",3,6,118,156),("Plastico_azul",118,6,238,156),("Plastico_amarelo_preto",238,6,362,160),
+             ("Plastico_verde_preto",362,6,494,160),("Plastico_rosa",3,160,122,311),("Plastico_amarelo",122,160,238,311),
+             ("Plastico_laranja",238,160,355,311),("Plastico_preto_laranja",352,160,494,311),("Plastico_azul_escuro",27,319,151,475),
+             ("Plastico_azul_laranja",167,314,294,473)],
+}

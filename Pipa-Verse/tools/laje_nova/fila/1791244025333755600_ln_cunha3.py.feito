@@ -1,0 +1,17 @@
+import bpy, collections
+from mathutils import Vector
+sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+c = collections.defaultdict(list)
+for xi in range(0, 121):
+    for yi in range(0, 81):
+        x = 15 + xi * 0.4; y = 30 + yi * 0.25
+        ok, loc, n, i, ob, mw = sc.ray_cast(dg, Vector((x, y, 300)), Vector((0, 0, -1)))
+        if ok and not ob.name.startswith(("Asfalto", "Sinal", "Calcadas", "Arvore", "Postes", "Predio", "Bueiros")):
+            r = ob
+            while r.parent: r = r.parent
+            if r.name.startswith("Predio"): continue
+            c[ob.name].append((round(x, 1), round(y, 2), round(loc.z, 2)))
+for k, v in c.items():
+    print(k, len(v), "x", min(p[0] for p in v), max(p[0] for p in v), "y", min(p[1] for p in v), max(p[1] for p in v), "z", min(p[2] for p in v), max(p[2] for p in v))
+o = bpy.data.objects.get("Rampa_Guarda_corpos")
+print("Rampa_Guarda_corpos:", o and (o.type, len(o.data.vertices), [m.name for m in o.data.materials]))

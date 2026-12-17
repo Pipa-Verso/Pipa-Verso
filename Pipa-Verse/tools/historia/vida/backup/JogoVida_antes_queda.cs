@@ -1,0 +1,205 @@
+﻿using System.Collections;
+using PipaVerse.Demo;
+using PipaVerse.GTA4;
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Vida do jogador (16/10/2026, regra do Eduardo — no modo história há lutas; a não violência da Bíblia fica de fora):
+    /// barra de vida no HUD (em cima do minimapa) que cai quando o jogador apanha, cai da bike/skate ou é atropelado.
+    /// Vida zerada: escurece e o jogador volta ao início da última missão, com a vida cheia.
+    /// Depois de um tempo sem se machucar a vida volta devagar.
+    /// </summary>
+    public partial class Jogo
+    {
+        public const float VIDA_MAX = 100f;
+        /// <summary>Dano por golpe recebido (12 golpes derrubam de vez).</summary>
+        public const float DANO_GOLPE = 8f;
+        /// <summary>Queda da bike/skate: base + por m/s que vinha (5 m/s → 20; 10 m/s → 33).</summary>
+        public const float DANO_QUEDA_BASE = 8f, DANO_QUEDA_POR_MS = 2.5f;
+        /// <summary>Atropelamento: base + por m/s do carro (10 m/s ≈ 36 km/h → 55).</summary>
+        public const float DANO_ATROPELO_BASE = 25f, DANO_ATROPELO_POR_MS = 3f;
+        /// <summary>Recupera depois de tantos segundos sem se machucar, tantos pontos por segundo.</summary>
+        public const float VIDA_ESPERA_RECUPERA = 20f, VIDA_RECUPERA_POR_S = 1f;
+
+        float vida = VIDA_MAX, ultimoDanoVida = -99f, ultimoGolpeVida = -99f;
+        bool morrendo;
+        bool vidaPronta;
+        CorpoAtivo corpoVida;
+        VidaLuta vidaLutaJogador;
+        float vPico, tVel;
+
+        public float Vida => vida;
+        public bool Morrendo => morrendo;
+
+        void ConfigurarVida()
+        {
+            vidaPronta = true;
+            hud.Vida(1f);
+        }
+
+        /// <summary>Tira vida (golpe, queda, atropelamento). Zerou: volta ao início da última missão.</summary>
+        public void Machucar(float dano, string motivo)
+        {
+            if (morrendo || dano <= 0f || tela != TelaDemo.Jogo) return;
+            vida = Mathf.Max(0f, vida - dano);
+            ultimoDanoVida = Time.time;
+            Debug.Log($"[Vida] -{dano:0} ({motivo}) → {vida:0}");
+            if (vida <= 0f) StartCoroutine(Apagar(motivo));
+        }
+
+        /// <summary>Morador acertou o jogador (Golpes.Apanhar ou a luta GTA): um golpe só conta uma vez.</summary>
+        public void LevouGolpe()
+        {
+            if (Time.time - ultimoGolpeVida < 0.3f) return;
+            ultimoGolpeVida = Time.time;
+            Machucar(DANO_GOLPE, "golpe");
+        }
+
+        void AtualizarVida()
+        {
+            if (!vidaPronta) return;
+            if (historia != null && historia.yawJogador == null)
+            {
+                historia.yawJogador = () => jogador.facing;
+                historia.AoReiniciarMissao += LimparInterativosCap;   // o que os eventos do capítulo deixaram no mundo
+            }
+            // liga nas quedas do corpo físico (bike, skate, atropelamento) e na vida da luta GTA, quando existirem
+            if (corpoVida == null && jogador != null)
+            {
+                corpoVida = CorpoAtivo.De(jogador.gameObject, false);
+                if (corpoVida != null) corpoVida.AoCair += AoCairVida;
+            }
+            if (vidaLutaJogador == null && jogador != null)
+            {
+                vidaLutaJogador = jogador.GetComponent<VidaLuta>();
+                if (vidaLutaJogador != null) vidaLutaJogador.AoLevarDano += (d, quem) => LevouGolpe();
+            }
+            // maior velocidade do último meio segundo (a queda da bike é detectada quando ela já parou na batida)
+            if (jogador != null && Time.deltaTime > 0f)
+            {
+                var p = jogador.transform.position; var vel = (p - posAnt) / Time.deltaTime; posAnt = p; vel.y = 0f;
+                float v = vel.magnitude;
+                if (v < 25f && (v >= vPico || Time.time - tVel > 0.5f)) { vPico = v; tVel = Time.time; }   // > 25 m/s = teleporte
+            }
+
+            if (!morrendo && vida < VIDA_MAX && Time.time - ultimoDanoVida > VIDA_ESPERA_RECUPERA)
+                vida = Mathf.Min(VIDA_MAX, vida + VIDA_RECUPERA_POR_S * Time.deltaTime);
+            hud.Vida(vida / VIDA_MAX);
+            AtualizarRetrato();
+        }
+
+        // ------------------------------------------------------------ retrato do avatar (foto do rosto e ombros)
+        Camera camRetrato;
+        Light luzRetrato;
+        RenderTexture rtRetrato;
+        float proximaFoto;
+
+        /// <summary>
+        /// Tira a foto do avatar para o retrato do HUD: câmera própria, desligada, que só desenha a camada do jogador
+        /// (fundo de céu) quando chamada — a cada 2 s, para acompanhar roupa, cabelo e barbearia.
+        /// </summary>
+        void AtualizarRetrato()
+        {
+            if (hud.retrato == null || jogador == null || Time.time < proximaFoto) return;
+            proximaFoto = Time.time + 2f;
+            Transform cabeca = null;
+            foreach (var a in jogador.GetComponentsInChildren<Animator>())
+                if (a.isHuman && a.gameObject.activeInHierarchy && a.GetBoneTransform(HumanBodyBones.Head) is Transform h && h.GetComponentInParent<Animator>() == a) { cabeca = h; break; }
+            if (cabeca == null) return;
+            if (camRetrato == null)
+            {
+                rtRetrato = new RenderTexture(256, 256, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "retrato_jogador" };
+                var go = new GameObject("CameraRetrato");
+                go.transform.SetParent(transform, false);
+                camRetrato = go.AddComponent<Camera>();
+                camRetrato.enabled = false;
+                camRetrato.clearFlags = CameraClearFlags.SolidColor;
+                camRetrato.backgroundColor = new Color(0.56f, 0.76f, 0.94f, 1f);
+                camRetrato.cullingMask = 1 << Tri.CamadaJogador;
+                camRetrato.fieldOfView = 26f; camRetrato.nearClipPlane = 0.05f; camRetrato.farClipPlane = 5f;
+                camRetrato.targetTexture = rtRetrato;
+                hud.retrato.texture = rtRetrato;
+                // luz de estúdio só para a foto (acende, fotografa, apaga): o rosto não fica na sombra do sol
+                var lg = new GameObject("LuzRetrato");
+                lg.transform.SetParent(go.transform, false);
+                lg.transform.localRotation = Quaternion.Euler(18f, -20f, 0f);
+                luzRetrato = lg.AddComponent<Light>();
+                luzRetrato.type = LightType.Directional; luzRetrato.intensity = 1.1f; luzRetrato.color = new Color(1f, 0.97f, 0.92f);
+                luzRetrato.cullingMask = 1 << Tri.CamadaJogador; luzRetrato.shadows = LightShadows.None; luzRetrato.enabled = false;
+            }
+            // de frente para o rosto, enquadrando a cabeça INTEIRA (com o cabelo) e os ombros, como na imagem (16/10/2026:
+            // mirando abaixo do osso da cabeça, que fica na base do crânio, metade da cabeça saía cortada)
+            float esc = Mathf.Max(0.5f, cabeca.lossyScale.y > 0.001f ? jogador.transform.lossyScale.y : 1f);
+            var frente = Tri.Frente(jogador.facing);
+            var alvo = cabeca.position + Vector3.up * 0.07f * esc;     // meio entre os ombros e o alto do cabelo
+            camRetrato.transform.position = alvo + frente * 1.3f * esc + Vector3.up * 0.04f * esc;
+            camRetrato.transform.rotation = Quaternion.LookRotation(alvo - camRetrato.transform.position, Vector3.up);
+            luzRetrato.enabled = true;
+            camRetrato.Render();
+            luzRetrato.enabled = false;
+            hud.retrato.color = Color.white;
+        }
+
+        Vector3 posAnt;
+
+        void AoCairVida(CorpoAtivo c)
+        {
+            switch (c.TipoQuedaAtual)
+            {
+                case TipoQueda.Bicicleta:
+                {
+                    Machucar(DANO_QUEDA_BASE + DANO_QUEDA_POR_MS * Mathf.Min(vPico, 15f), "queda da bike/skate");
+                    break;
+                }
+                case TipoQueda.Atropelamento:
+                    Machucar(DANO_ATROPELO_BASE + DANO_ATROPELO_POR_MS * Mathf.Min(VelocidadeCarroPerto(), 25f), "atropelado");
+                    break;
+                // golpe, nocaute e empurrão já contaram pelo golpe; tropeço e queda do alto não tiram vida (não foi pedido)
+            }
+        }
+
+        /// <summary>Velocidade (m/s) do veículo mais perto do jogador no momento do atropelamento.</summary>
+        float VelocidadeCarroPerto()
+        {
+            float melhor = 0f, md = 8f;
+            foreach (var col in Physics.OverlapSphere(jogador.transform.position, 6f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                var rb = col.attachedRigidbody;
+                if (rb == null || rb.transform.root == jogador.transform.root) continue;
+                if (rb.GetComponentInParent<CorpoAtivo>() != null) continue;
+                float d = Vector3.Distance(rb.position, jogador.transform.position);
+                var v = rb.isKinematic ? Vector3.zero : rb.linearVelocity;
+                if (d < md) { md = d; melhor = v.magnitude; }
+            }
+            return melhor > 0.5f ? melhor : 10f;   // trânsito cinemático (sem velocidade no corpo rígido): conta como 36 km/h
+        }
+
+        /// <summary>Vida zerada: o jogador apaga, a tela escurece e ele volta ao início da última missão.</summary>
+        IEnumerator Apagar(string motivo)
+        {
+            morrendo = true;
+            hud.Toast("Você apagou...", "ruim", 2.5f);
+            yield return new WaitForSeconds(2.2f);   // o corpo termina de cair
+            yield return Transicao(() =>
+            {
+                if (corpoVida != null && corpoVida.NoChao) corpoVida.LevantarImediato();
+                if (inventario.Aberto) inventario.Fechar();
+                vida = VIDA_MAX;
+                Vector3 volta = Vector3.zero; float yaw = 0f;
+                bool temMissao = historia != null && historia.PontoDeReinicio(out volta, out yaw);
+                if (temMissao) { }
+                else if (emPrologo) { volta = P("porta_jogador"); yaw = Tri.YawDe(Vector3.forward); }
+                else { volta = new Vector3(PORTAO_CASA_FORA.x, 0.16f, 57.0f); yaw = Tri.YawDe(Vector3.forward); }   // sem missão: na frente de casa
+                jogador.Teleportar(volta);
+                jogador.Virar(yaw);
+                rig.yaw = yaw + Mathf.PI;   // câmera atrás do jogador (convenção do rig: atan2(x, −z) da direção olhada)
+                if (temMissao) historia.ReiniciarMissao();   // depois de pôr o jogador no lugar (um passo "ir" perto não conclui sozinho)
+                Debug.Log($"[Vida] apagou ({motivo}) → volta em {volta}");
+            });
+            hud.Toast(historia != null && historia.TemMissao ? "De volta ao começo da missão." : "De volta pra casa.", "neutro", 2.5f);
+            morrendo = false;
+        }
+    }
+}

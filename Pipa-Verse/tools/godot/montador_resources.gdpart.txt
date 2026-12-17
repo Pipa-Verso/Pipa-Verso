@@ -1,0 +1,78 @@
+
+
+# ---------------------------------------------------------------- Resources carregados direto pelo código
+## Uso: ... montar_unity.gd -- <pasta_export> --resources
+## Lê <export>/resources/<rel>.json (ExportarResources do Unity) e cria .tres/.res; acrescenta as chaves ao
+## res://recursos/indice.txt (Recursos.carregar). PecaAvatar/CatalogoAvatar ficam de fora (o AvatarProprio lê res://avatar/).
+func _montar_resources() -> void:
+	var base := export_dir.path_join("resources")
+	var novas := {}
+	for rel in _listar_json(base, ""):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(base.path_join(rel)))
+		if not (d is Dictionary):
+			continue
+		var chave := String(rel).trim_suffix(".json")
+		var tipo := String(d.get("tipo", ""))
+		var destino := ""
+		match tipo:
+			"Material":
+				if _material(String(d["id"])):
+					destino = MAT_DIR + String(d["id"]) + ".tres"
+			"Mesh":
+				if _malha(String(d["id"])):
+					destino = MALHA_DIR + String(d["id"]) + ".res"
+			"Texture":
+				var arq = texturas.get(String(d["id"]))
+				if arq != null:
+					destino = TEX_DIR + String(arq)
+			"PipaVerse.AvatarProprio.PecaAvatar", "PipaVerse.AvatarProprio.CatalogoAvatar":
+				continue
+			_:
+				var gd: String = scripts_por_tipo.get(tipo, "")
+				var scr: Script = load(gd) if gd != "" and ResourceLoader.exists(gd) else null
+				if scr == null or not scr.can_instantiate():
+					avisos.append("resources: sem script para %s (%s)" % [tipo, chave])
+					continue
+				var obj = scr.new()
+				if not (obj is Resource):
+					avisos.append("resources: %s não é Resource" % tipo)
+					continue
+				_preencher_obj(obj, d.get("dados", {}), {})
+				destino = "res://recursos/" + chave + ".tres"
+				DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(destino.get_base_dir()))
+				if ResourceSaver.save(obj, destino) != OK:
+					avisos.append("resources: falhou salvar " + destino)
+					continue
+		if destino != "":
+			novas[chave] = destino
+	var idx := {}
+	var f := FileAccess.open("res://recursos/indice.txt", FileAccess.READ)
+	if f:
+		while not f.eof_reached():
+			var l := f.get_line()
+			var i := l.find("\t")
+			if i > 0:
+				idx[l.substr(0, i)] = l.substr(i + 1)
+		f.close()
+	for k in novas.keys():
+		idx[k] = novas[k]
+	var w := FileAccess.open("res://recursos/indice.txt", FileAccess.WRITE)
+	var ks := idx.keys()
+	ks.sort()
+	for k in ks:
+		w.store_line("%s\t%s" % [k, idx[k]])
+	w.close()
+	print("[montar] resources: %d entradas novas no índice, %d avisos" % [novas.size(), avisos.size()])
+	for a in avisos:
+		print("  ", a)
+
+
+func _listar_json(base: String, rel: String) -> Array:
+	var r := []
+	var d := base.path_join(rel)
+	for f in DirAccess.get_files_at(d):
+		if f.ends_with(".json"):
+			r.append(rel.path_join(f) if rel != "" else f)
+	for s2 in DirAccess.get_directories_at(d):
+		r.append_array(_listar_json(base, rel.path_join(s2) if rel != "" else s2))
+	return r

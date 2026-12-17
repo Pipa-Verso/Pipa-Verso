@@ -1,0 +1,24 @@
+import sys, importlib
+from mathutils import Vector
+from mathutils.geometry import intersect_point_line
+D = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova"
+if D not in sys.path: sys.path.insert(0, D)
+import ln_planta, ln_ruas
+from ln_base import pm
+L = ln_ruas.todas_linhas(); ra = [Vector(p[:2]) for p in L["Rua_Alta"][0]]; rp = L["Rampa_S"][0]
+def dist(q):
+    m = 1e9
+    for a, b in zip(ra, ra[1:]):
+        c, t = intersect_point_line(q, a, b); t = max(0, min(1, t)); m = min(m, (q - a.lerp(b, t)).length)
+    return m
+s = 0.0; ant = None; sep = None
+for i, p in enumerate(rp):
+    q = Vector(p[:2])
+    if ant: s += (q - ant).length
+    ant = q; d = dist(q)
+    if i % 10 == 0: print(i, round(s, 1), "dist", round(d, 2), "z", round(p[2], 2))
+    if sep is None and d >= 7.05: sep = (i, s)
+print("separa em", sep, "comprimento total", round(s, 1))
+cp = pm(ln_planta.RAMPA); acc = [0.0]
+for a, b in zip(cp, cp[1:]): acc.append(acc[-1] + (Vector(b) - Vector(a)).length)
+print("controle (comprimento acumulado):", [round(x, 1) for x in acc])

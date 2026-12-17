@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// 28/10/2026: as 49 pipas das referências do Eduardo, aprovadas no Blender (cenarios/pipa_realista/Pipas_Modelos_Referencia.blend,
+    /// geradores em tools/historia/cap2/pipa/modelos_ref). Cada uma é um modelo pronto, com textura própria (não se tinge):
+    /// Resources/PipasModelos/&lt;modelo&gt;.prefab (LOD0/1/2 + LODGroup, peças VelaRef, Varetas, Linha, Enfeite e Cauda) e o
+    /// catálogo Resources/PipasModelos/catalogo.json (nome, preço pela complexidade, material, medidas, cores da rabiola em voo).
+    /// Vendidas na Reelo Pipas como skin (<see cref="Demo.Catalogo.Item.modeloRef"/>) e distribuídas entre os empinadores (<see cref="ParaNpc"/>).
+    /// </summary>
+    public static class PipasModelos
+    {
+        /// <summary>Uma pipa do catálogo (campos iguais aos do catalogo.json).</summary>
+        [Serializable]
+        public class Info
+        {
+            public string id, modelo, nome, material, tipoVela, descricao, corA, corB, referencia;
+            public int preco;
+            public float largura, altura;
+            public bool cauda;
+            /// <summary>Material da vela no jogo (chuva: plástico e nylon são impermeáveis).</summary>
+            public MaterialPipa Material => material == "Plastico" ? MaterialPipa.Plastico : material == "Tecido" ? MaterialPipa.Tecido : MaterialPipa.Papel;
+            public Color CorA => ColorUtility.TryParseHtmlString(corA, out var c) ? c : Color.white;
+            public Color CorB => ColorUtility.TryParseHtmlString(corB, out var c) ? c : Color.white;
+        }
+        [Serializable] class Lista { public Info[] pipas; }
+
+        static Info[] todas;
+        static readonly Dictionary<string, Info> porModelo = new Dictionary<string, Info>();
+        static readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>();
+
+        /// <summary>Altura da pipa aprovada (entre as pontas) no modelo: o jogo põe essa altura em 1 m no "Corpo".</summary>
+        const float ALTURA_CLASSICA = 0.608f;
+        /// <summary>Maior medida da vela no "Corpo" (os deltas de 1,4–1,8 m ficam com no máximo 1,6 × a altura da clássica).</summary>
+        const float MAIOR_CORPO = 1.6f;
+
+        /// <summary>As 49 pipas (vazio se o catálogo não carregou).</summary>
+        public static Info[] Todas
+        {
+            get
+            {
+                if (todas != null) return todas;
+                todas = new Info[0];
+                var ta = Resources.Load<TextAsset>("PipasModelos/catalogo");
+                if (ta == null) { Debug.LogError("[PipasModelos] falta Resources/PipasModelos/catalogo.json"); return todas; }
+                try { todas = JsonUtility.FromJson<Lista>(ta.text).pipas ?? new Info[0]; }
+                catch (Exception e) { Debug.LogError("[PipasModelos] catálogo inválido: " + e.Message); }
+                foreach (var i in todas) porModelo[i.modelo] = i;
+                return todas;
+            }
+        }
+
+        public static Info De(string modelo) { if (Todas.Length == 0 || string.IsNullOrEmpty(modelo)) return null; porModelo.TryGetValue(modelo, out var i); return i; }
+
+        /// <summary>Escala do modelo no "Corpo": a mesma da pipa aprovada (tamanho real relativo), limitada nas pipas grandes.</summary>
+        public static float EscalaModelo(Info i)
+        {
+            float s = 1f / ALTURA_CLASSICA;
+            if (i == null) return s;
+            float maior = Mathf.Max(i.largura, i.altura);
+            return Mathf.Min(s, MAIOR_CORPO / Mathf.Max(0.01f, maior));
+        }
+
+        /// <summary>
+        /// Monta a pipa-modelo no padrão de <see cref="PipaRealista.Construir"/>: "Corpo" com bico em +Y, frente em +Z, ponta de baixo da
+        /// vela em −0,45 (quem chama escala o Corpo). A cauda do modelo (fitas, rabo, biruta, rabiola) vem sempre, com a física
+        /// <see cref="CaudaFisica"/> (sem vento até alguém passar o vento: a pipa empinada passa o dela).
+        /// </summary>
+        public static GameObject Construir(string modelo, bool vitrine = false)
+        {
+            var info = De(modelo);
+            if (!prefabs.TryGetValue(modelo, out var pf) || pf == null)
+            {
+                pf = Resources.Load<GameObject>("PipasModelos/" + modelo);
+                prefabs[modelo] = pf;
+            }
+            var g = new GameObject("Corpo") { layer = Tri.CamadaPipa };
+            if (pf == null) { Debug.LogError("[PipasModelos] falta Resources/PipasModelos/" + modelo); return g; }
+            var mod = UnityEngine.Object.Instantiate(pf, g.transform, false);
+            mod.name = "Modelo";
+            float s = EscalaModelo(info);
+            mod.transform.localScale = Vector3.one * s;
+            mod.transform.localPosition = new Vector3(0f, -0.45f, 0f);
+            foreach (var t in mod.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Tri.CamadaPipa;
+            // 28/10/2026 (Eduardo: "faça a física pra elas"): a cauda do modelo balança, cai e segue o vento
+            if (mod.GetComponentInChildren<SkinnedMeshRenderer>(true) != null) mod.AddComponent<CaudaFisica>();
+            return g;
+        }
+
+        /// <summary>Fator para a pipa-modelo exposta ficar do tamanho da pipa de sempre (maior medida da vela = 1 no Corpo).</summary>
+        public static float FatorVitrine(string modelo)
+        {
+            var i = De(modelo);
+            if (i == null) return 1f;
+            return 1f / Mathf.Max(1f, Mathf.Max(i.largura, i.altura) * EscalaModelo(i));
+        }
+
+        /// <summary>Física da cauda da pipa-modelo montada por <see cref="Construir"/> (nulo se ela não tem cauda).</summary>
+        public static CaudaFisica Fisica(GameObject corpo) => corpo != null ? corpo.GetComponentInChildren<CaudaFisica>(true) : null;
+
+        // ------------------------------------------------------------------ empinadores
+        static int[] baralho;
+        static int dadas;
+        /// <summary>
+        /// Modelo da próxima criança que empina: baralho das 49 embaralhado uma vez (semente fixa) e dado em sequência, então as
+        /// crianças de uma mesma turma (20–30 por lugar) nunca repetem modelo; só depois das 49 o baralho recomeça.
+        /// </summary>
+        public static string ParaNpc()
+        {
+            var t = Todas;
+            if (t.Length == 0) return null;
+            if (baralho == null || baralho.Length != t.Length)
+            {
+                baralho = new int[t.Length];
+                for (int i = 0; i < t.Length; i++) baralho[i] = i;
+                var r = new System.Random(2810);
+                for (int i = t.Length - 1; i > 0; i--) { int j = r.Next(i + 1); (baralho[i], baralho[j]) = (baralho[j], baralho[i]); }
+            }
+            return t[baralho[dadas++ % baralho.Length]].modelo;
+        }
+
+        /// <summary>As pipas-modelo como skins da Reelo Pipas (chamado pelo <see cref="Demo.Catalogo"/>).</summary>
+        public static void AdicionarAoCatalogo(List<Demo.Catalogo.Item> itens)
+        {
+            itens.RemoveAll(i => !string.IsNullOrEmpty(i.modeloRef));
+            foreach (var p in Todas)
+                itens.Add(new Demo.Catalogo.Item
+                {
+                    id = p.id, nome = p.nome, tipo = "skin", preco = p.preco, cor = Color.white, material = p.Material, modeloRef = p.modelo,
+                    descricao = p.descricao
+                });
+        }
+    }
+}

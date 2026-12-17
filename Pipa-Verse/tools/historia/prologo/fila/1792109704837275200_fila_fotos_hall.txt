@@ -1,0 +1,42 @@
+FBX version: 7400
+Error: Python: Traceback (most recent call last):
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_fbx\__init__.py", line 236, in execute
+    return import_fbx.load(self, context, filepath=self.filepath, **keywords)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_fbx\import_fbx.py", line 3556, in load
+    _()
+    ~^^
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_fbx\import_fbx.py", line 3550, in _
+    root_helper.build_hierarchy(fbx_tmpl, settings, scene, view_layer)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_fbx\import_fbx.py", line 2969, in build_hierarchy
+    child.build_hierarchy(fbx_tmpl, settings, scene, view_layer)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^... truncatedTraceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\historia\prologo\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\historia\prologo\fila\1792109704837275200_fila_fotos_hall.py", line 71, in <module>
+    bpy.ops.import_scene.fbx(filepath=fbx)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+RuntimeError: Error: Python: Traceback (most recent call last):
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_fbx\__init__.py", line 236, in execute
+    return import_fbx.load(self, context, filepath=self.filepath, **keywords)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_fbx\import_fbx.py", line 3556, in load
+    _()
+    ~^^
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_fbx\import_fbx.py", line 3550, in _
+    root_helper.build_hierarchy(fbx_tmpl, settings, scene, view_layer)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_fbx\import_fbx.py", line 2969, in build_hierarchy
+    child.build_hierarchy(fbx_tmpl, settings, scene, view_layer)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_fbx\import_fbx.py", line 2946, in build_hierarchy
+    child.set_pose_matrix_and_custom_props(self, settings)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_fbx\import_fbx.py", line 2816, in set_pose_matrix_and_custom_props
+    pose_bone = arm.bl_obj.pose.bones[self.bl_bone]
+                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'bpy_prop_collection[key]: key "Hips" not found'
+Location: C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\historia\prologo\fila\1792109704837275200_fila_fotos_hall.py:71
+

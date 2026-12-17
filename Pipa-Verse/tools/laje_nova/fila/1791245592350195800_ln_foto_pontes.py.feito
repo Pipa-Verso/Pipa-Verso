@@ -1,0 +1,8 @@
+import bpy
+from mathutils import Vector
+w = bpy.context.window_manager.windows[0]; ar = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in ar.regions if x.type == 'WINDOW'][0]
+rv = ar.spaces.active.region_3d
+for nome, loc, dist, d in (("ponte_A", (3.3, 57.5, 18.3), 9, (0.3, -0.85, 0.45)), ("ponte_B", (33.6, 57.5, 18.3), 9, (0.3, -0.85, 0.45))):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(d).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=ar, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(rf"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\fotos\{nome}.png")

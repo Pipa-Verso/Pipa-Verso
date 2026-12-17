@@ -1,0 +1,20 @@
+# devolve a placa às lojas sem sacada acima do toldo (L15, Quiosque_Praca, Venda_Refrescos)
+import bpy, bmesh, json
+from mathutils import Vector, Matrix
+R = json.load(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\toldos_sacada.json"))
+for nome, r in R.items():
+    if r["sacada"] > 0: continue
+    t = bpy.data.objects[nome]; pre = t.parent
+    while pre.parent: pre = pre.parent
+    corpo = next(c for c in pre.children if c.name.endswith("_Corpo"))
+    mi = next(k for k, m in enumerate(corpo.data.materials) if m and m.name.startswith("LN_Placa_"))
+    A, B, n = Vector(r["A"]), Vector(r["B"]), Vector(r["n"])
+    zb = A.z - 2.72; lw = (B - A).length; w = 5.0 if lw > 6.45 else min(lw - 0.2, 5.0)
+    c = (A + B) / 2 + n * 0.03; c.z = zb + 3.29
+    d = (B - A).normalized()
+    M = Matrix.Translation(corpo.matrix_world.inverted() @ c) @ Matrix(((d.x, n.x, 0, 0), (d.y, n.y, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))) @ Matrix.Diagonal((w, 0.1, 0.62, 1))
+    bm = bmesh.new(); bm.from_mesh(corpo.data)
+    vs = bmesh.ops.create_cube(bm, size=1.0)["verts"]; bmesh.ops.transform(bm, matrix=M, verts=vs)
+    for f in {f for v in vs for f in v.link_faces}: f.material_index = mi
+    bm.to_mesh(corpo.data); bm.free(); corpo.data.update()
+    print("placa devolvida:", pre.name, "largura", round(w, 2))

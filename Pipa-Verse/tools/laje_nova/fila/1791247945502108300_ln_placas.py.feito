@@ -1,0 +1,9 @@
+import bpy
+for t in sorted([o for o in bpy.data.objects if o.name.endswith("_Toldo")], key=lambda o: o.name):
+    p = t.parent
+    while p.parent: p = p.parent
+    c = next(x for x in p.children if x.name.endswith("_Corpo"))
+    idx = [k for k, m in enumerate(c.data.materials) if m and m.name.startswith("LN_Placa_")]
+    nplaca = sum(1 for f in c.data.polygons if f.material_index in idx)
+    zt = max((t.matrix_world @ v.co).z for v in t.data.vertices)
+    print(t.name, "topo do toldo %.2f" % zt, "faces de placa:", nplaca)

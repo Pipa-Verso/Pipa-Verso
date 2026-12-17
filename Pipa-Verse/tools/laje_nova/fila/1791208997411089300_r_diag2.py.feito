@@ -1,0 +1,8 @@
+import bpy
+m = bpy.data.materials["mata_folha_A"]
+for n in m.node_tree.nodes: print(n.type, n.name, [i.name for i in n.inputs if i.is_linked])
+for l in m.node_tree.links: print(l.from_node.name, l.from_socket.name, "->", l.to_node.name, l.to_socket.name)
+im = [n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE'][0].image
+print(im.filepath, im.has_data, im.size[:], im.source, im.colorspace_settings.name, im.alpha_mode)
+px = list(im.pixels[:4 * 2048 * 3][::4097])[:12] if im.has_data else None
+print("px", px)

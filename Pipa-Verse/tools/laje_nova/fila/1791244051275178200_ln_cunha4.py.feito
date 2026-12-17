@@ -1,0 +1,9 @@
+import bpy
+from mathutils import Vector
+o = bpy.data.objects["Rampa_Guarda_corpos"]; o.hide_viewport = True
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+rv = a.spaces.active.region_3d
+rv.view_location = Vector((40.6, 38.1, 11.9)); rv.view_distance = 14; rv.view_rotation = Vector((0.15, -0.35, 1)).normalized().to_track_quat('Z', 'Y')
+with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+bpy.data.images["Render Result"].save_render(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\fotos\rampa_1_sem_guarda.png")
+o.hide_viewport = False

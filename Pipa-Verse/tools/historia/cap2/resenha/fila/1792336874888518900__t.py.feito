@@ -1,0 +1,7 @@
+import bpy, os
+p = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\historia\cap2\resenha\fotos\teste.png"
+print(bpy.context.scene.render.filepath)
+bpy.context.scene.render.filepath = p
+bpy.ops.render.render(write_still=False)
+bpy.data.images["Render Result"].save_render(p)
+print(os.path.exists(p))

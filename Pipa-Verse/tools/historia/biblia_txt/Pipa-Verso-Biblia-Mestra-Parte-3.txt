@@ -1,0 +1,131 @@
+
+Bíblia Mestra · Parte 3 | Pipa Verso
+PIPA VERSO · REELO CITY · 14/10/2026 · ATUALIZAÇÃO DO JOGO
+Bíblia Mestra · Parte 3
+Lojas por região, catálogos, marcas nos ambientes e itens visuais patrocinados. Atualização de gameplay para enviar à equipe.
+Neste documento
+Como usar a Parte 3
+Cada ambiente vende o que combina com ele
+Categorias por área, sem mudar o mapa
+Mesmo item, mesma regra em qualquer loja
+Trocar a marca sem apagar a loja
+Coleção acessível e lendário opcional
+Conteúdo administrável, protótipo depois
+Critérios para aplicar sem desorganizar o jogo
+O que entra agora:
+ lógica de lojas especializadas e mistas, distribuição no mapa, preservação dos preços e integração de identidades patrocinadas. O detalhe financeiro está em documentos comerciais separados.
+Base:
+ Partes 1 e 2 continuam válidas. Não reconstruir seus sistemas sem indicação de substituição.
+01 · Escopo
+Como usar a Parte 3
+Esta Parte 3 acrescenta 
+a distribuição comercial das lojas pelo mapa
+, a identidade variável dos pontos, os itens de marca dentro do jogo e as regras gerais para preparar esse conteúdo. Ler junto com a 
+Bíblia Mestra Parte 1
+ e a 
+Parte 2
+; aplicar a Parte 3 apenas nos assuntos que ela altera ou acrescenta. História, missões, batalhas, proteção, desgaste, progressão, preços já definidos e capacidade do inventário não são reabertos aqui.
+Separação de entregáveis:
+ o programa de criadores e a negociação financeira dos patrocinadores estão explicados em HTMLs próprios. Esta Parte 3 trata do funcionamento das lojas, dos itens e da distribuição na cidade. O protótipo interativo do painel administrativo será discutido depois das apresentações.
+Implementar como atualização do sistema existente, respeitando o cenário aprovado. Não assumir que estas mudanças já estão presentes no jogo.
+02 · Tipos de loja
+Cada ambiente vende o que combina com ele
+O ponto de venda continua fazendo parte do cenário e da vida de Reelo City. O catálogo de uma bicicletaria é ligado a bicicletas e sua personalização; a loja de roupas oferece vestuário, tênis, bonés e outras aparências compatíveis; a loja de pipas reúne pipas, componentes e cosméticos de pipa; a barbearia mantém suas funções de visual do personagem. Uma loja de departamentos pode reunir várias categorias já existentes.
+Uma marca entra apenas em ambiente coerente com seu ramo. 
+Havan
+ é exemplo de uma loja de departamentos com múltiplas categorias; 
+Caloi
+, exemplo de bicicletaria; 
+Nike ou Adidas
+, exemplos de lojas esportivas de roupas e tênis; uma 
+marca de bonés
+ pode ocupar uma loja de vestuário/acessórios ou uma seção adequada. São possibilidades hipotéticas, não parcerias firmadas nem autorização para publicar logos reais antes de contratar.
+O boné é tratado como item visual do avatar dentro do catálogo adequado. Esta decisão não cria por conta própria um novo slot de bag, atributos de desempenho ou uma tabela de preço para bonés.
+03 · Setorização
+Categorias por área, sem mudar o mapa
+Os pontos comerciais podem ser distribuídos por categoria da vitrine, preservando caminhos, fachadas, escala e construções já aprovados. A tabela abaixo indica 
+o tipo de oferta planejada
+, e não uma liberação automática de equipamento ao visitar o bairro.
+Área aprovada
+Perfil de vitrine
+Faixa de equipamentos de pipa na loja
+Vila do Alto
+Entrada e comércio de bairro
+Básicos, níveis 1–4
+Praça do Vento
+Lojas/barracas de entrada
+Básicos, níveis 1–4
+Parque Solto
+Comércio de entrada ligado ao passeio
+Básicos, níveis 1–4
+Laje Nova
+Comércio intermediário
+Avançados, níveis 5–7
+Centro Reelo
+Centro comercial; pode ter loja de departamentos multifaixa
+Lendários, níveis 8–10; loja mista autorizada pode reunir 1–10
+Arena Reelo
+Comércio acessível aos participantes de qualquer nível
+Misto, níveis 1–10
+Usar 
+Parque Solto
+ conforme os arquivos aprovados mais recentes do mapa. Algumas referências antigas chamam o lugar de “Parque do Salto”; não criar duas regiões diferentes. Os níveis da tabela referem-se ao catálogo de equipamentos de pipa; não transferir automaticamente essa numeração para roupas, bonés ou bicicletas.
+Compatibilidade preservada:
+ o jogador continua sujeito à progressão dos equipamentos, ao maior nível obtido e às regras da Parte 1. A localização da loja não dispensa requisitos de uso. Comprar o mesmo item em outro ponto não muda seu preço ou atributos.
+04 · Catálogo e preço
+Mesmo item, mesma regra em qualquer loja
+O ponto de venda tem categorias e faixa de itens configuradas. Itens idênticos usam o 
+mesmo identificador de produto, preço, moeda, nível e efeito
+ em todas as lojas nas quais forem disponibilizados. A marca que patrocina a fachada não altera a tabela de preço, o nível, a proteção ou a elegibilidade de um item comum.
+Uma loja de departamentos pode oferecer várias categorias; as lojas especializadas permanecem especializadas. Ofertas com identidade própria da marca são 
+itens distintos do catálogo
+, com aparência e disponibilidade específicas. O patrocinador não ganha controle unilateral da economia do jogo.
+O item exclusivo de marca aparece para compra direta 
+no ponto acordado
+. Se um jogador já adquiriu o item, seu uso no mundo e eventuais negociações entre jogadores seguem as regras aplicáveis àquele tipo de item; “exclusivo da loja” descreve a origem da venda oficial, não um bloqueio novo de circulação.
+05 · Identidade patrocinada
+Trocar a marca sem apagar a loja
+Separar os dados permanentes do ponto (
+local, função, categorias, interação e catálogo-base
+) da identidade temporária da marca (
+nome, fachada visual, elementos autorizados e coleção exclusiva
+). Sem parceiro ativo, a loja usa uma identidade fictícia do universo Pipa Verso e continua aberta. Durante o contrato, assume a identidade contratada. Ao final, volta à identidade padrão ou recebe outro parceiro, sem retirar sua função comercial.
+Uma empresa pode ocupar mais de um ponto quando cada ponto estiver previsto na parceria. Marcas de um mesmo segmento podem ocupar pontos diferentes; eventual exclusividade do segmento inteiro depende de negociação específica e não acontece automaticamente ao patrocinar uma loja.
+Itens de marca já adquiridos ficam com os jogadores ao término do contrato. A loja encerra a oferta daquela coleção quando previsto, mantendo o histórico de aquisição. O contrato comercial deve contemplar o uso continuado da identidade da marca nos itens que permanecerem nas contas.
+06 · Itens de marca
+Coleção acessível e lendário opcional
+A coleção patrocinada de entrada usa 
+Coins
+ para facilitar que jogadores adquiram e usem os itens, ampliando sua circulação na cidade e em conteúdos produzidos a partir do jogo. Exemplos: skin visual de pipa, camiseta, tênis, boné, adesivo ou visual de bicicleta coerentes com a loja. Uma bicicleta de marca é visualmente distinta, com 
+o mesmo desempenho
+ das demais bicicletas; não criar vantagem competitiva.
+Para 
+skin básica de pipa
+, manter o mínimo de 
+1.000 Coins por modelo
+ da Parte 2. Os preços de roupa, boné, tênis e bicicletas de marca não foram fixados: definir item por item sem copiar os preços de skins de pipa. As roupas atuais gratuitas da demo continuam gratuitas. Skins próprias futuras do jogo e skins patrocinadas são catálogos diferentes.
+Uma parceria 
+pode ou não
+ incluir uma edição lendária em Rubis. Quando for skin lendária de pipa, permanece a regra de 
+300 Rubis
+ da Parte 2. Outras classes de item precisam de preço próprio antes de serem ofertadas como lendárias. A existência de produto lendário é facultativa; coleção em Coins e ponto patrocinado funcionam sozinhos.
+Proteção já estabelecida:
+ skins preservam a regra de proteção da Parte 2 e não tornam, por si, toda a pipa comum protegida. Um componente comprado diretamente com Rubis e um componente nível 10 seguem as respectivas regras de proteção. O patrocínio não cria imunidade nova.
+07 · Administração futura
+Conteúdo administrável, protótipo depois
+As decisões já registradas para o futuro painel: carregar e validar arquivos compatíveis, pré-visualizar e publicar itens/skins/bicicletas; configurar lojas, catálogo e identidade de patrocinador separadamente; listar NPCs, administrar sua ativação, falas e posições preparadas; configurar missões com os modelos de tarefa existentes. A publicação deve respeitar preços, níveis, proteção e equilíbrio das bicicletas.
+Isso não equivale a gerar automaticamente um modelo 3D ou uma mecânica inédita: NPCs, bicicletas e novos objetos precisam de arquivos preparados para o jogo. Ruas, edifícios, relevo e colisões continuam sendo trabalho da equipe no cenário por enquanto. O 
+protótipo interativo do painel virá depois
+, conforme combinado; esta Parte 3 não define suas telas nem exige sua implementação imediata.
+Em aberto:
+ a sugestão de impedir a desativação de um NPC ligado a missão/loja até substituir seus vínculos ainda não foi decidida. Não apresentá-la como regra aprovada.
+08 · Orientação à equipe
+Critérios para aplicar sem desorganizar o jogo
+Manter as seis áreas do mapa aprovado e seus caminhos; adicionar pontos e catálogos compatíveis sem reinventar cenários.
+Permitir loja com identidade fictícia ou patrocinada, preservando a operação ao trocar/encerrar a marca.
+Validar especialidade e faixa de equipamento de cada ponto; mesmo item com preço e atributos iguais em todos os pontos.
+Permitir itens visuais patrocinados em Coins e, só quando contratado e configurado, um produto lendário em Rubis; nenhuma vantagem de desempenho.
+Não alterar gratuitamente os preços já fechados de skins de pipa, o catálogo atual gratuito da demo ou as regras de proteção da Parte 2.
+Deixar programa de indicação, contas de comissão, repasses e percentuais comerciais aos dois HTMLs específicos.
+Não incorporar este documento como substituição integral das Partes 1 e 2. Esta é uma atualização por assunto.
+Documento explicativo para alinhamento e implementação. As regras já fechadas prevalecem; itens marcados como pendentes exigem decisão específica. Não representa funcionalidade já entregue ou testada.

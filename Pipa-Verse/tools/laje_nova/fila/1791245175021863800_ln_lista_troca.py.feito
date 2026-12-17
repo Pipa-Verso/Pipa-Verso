@@ -1,0 +1,15 @@
+import bpy, json
+nomes = ["Asfalto", "Calcadas", "Sinalizacao", "Bueiros", "Rampa_Guarda_corpos"]
+toldos = [o.name for o in bpy.data.objects if o.name.endswith("_Toldo")]
+corpos = []
+for t in toldos:
+    p = bpy.data.objects[t].parent
+    while p.parent: p = p.parent
+    corpos += [c.name for c in p.children if c.name.endswith("_Corpo")]
+out = {}
+for n in nomes + toldos + corpos:
+    o = bpy.data.objects[n]
+    out[n] = {"malha": o.data.name, "faces": len(o.data.polygons), "basis": [list(r) for r in o.matrix_basis], "pai": o.parent.name if o.parent else None}
+json.dump(out, open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\troca_uniao.json", "w"), indent=1)
+print(len(out), "objetos;", {k: v["malha"] for k, v in list(out.items())[:6]})
+bpy.ops.wm.save_mainfile(); print("salvo")

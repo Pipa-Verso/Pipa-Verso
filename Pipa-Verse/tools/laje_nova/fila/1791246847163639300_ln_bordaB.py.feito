@@ -1,0 +1,23 @@
+import bpy, sys
+from mathutils import Vector
+sys.path.insert(0, r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova")
+from ln_geo import *
+from ln_planta import *
+sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+for nm in ("B4", "B5", "B2", "B3"):
+    p = [x for x in PREDIOS if x[0] == nm][0]; print(nm, "x", P(p[1], p[2]), P(p[3], p[4]))
+for p in PONTES: print(p[0], P(*p[1]), P(*p[2]))
+def hits(x, y):
+    o = Vector((x, y, 40)); h = []
+    for _ in range(5):
+        ok, loc, n, i, ob, mw = sc.ray_cast(dg, o, Vector((0, 0, -1)))
+        if not ok: break
+        h.append((ob.name, round(loc.z, 2))); o = loc - Vector((0, 0, 0.01))
+    return h[:3]
+# borda do topo da escada B e da A: pontos ao longo do contorno do patamar de topo, por fora
+for nome in ("Escada_Circuito_A", "Escada_Circuito_B"):
+    e = [x for x in ESCADAS if x[0] == nome][0]; T = Vector(P(*e[1]))
+    print(nome, "T", tuple(T))
+    for dx in (-2.1, -1.8, 1.8, 2.1):
+        for dy in (0.3, -0.5, -1.2, -1.6, -2.0):
+            print("  ", dx, dy, hits(T.x + dx, T.y + dy))

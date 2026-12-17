@@ -1,0 +1,8 @@
+import bpy
+from mathutils import Vector
+w = bpy.context.window_manager.windows[0]; ar = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in ar.regions if x.type == 'WINDOW'][0]
+sp = ar.spaces.active; sp.shading.type = 'MATERIAL'; sp.overlay.show_overlays = False; rv = sp.region_3d; rv.view_perspective = 'PERSP'; sp.lens = 35
+for nome, loc, dist, d in (("juncao_topo", (-2, 18, 6), 55, (0, 0, 1)), ("juncao_persp", (-2, 18, 6), 45, (0.2, -0.7, 0.7))):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(d).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=ar, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(rf"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\fotos\{nome}.png")

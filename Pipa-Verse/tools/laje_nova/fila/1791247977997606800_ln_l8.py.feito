@@ -1,0 +1,9 @@
+import bpy
+for n in ("PortaSacada",):
+    pass
+for pre in ("Predio_L8", "Predio_L15", "Predio_L12"):
+    e = bpy.data.objects[pre]
+    ps = [c for c in e.children_recursive if "PortaSacada" in c.name]
+    t = next(c for c in e.children_recursive if c.name.endswith("_Toldo"))
+    zt = max((t.matrix_world @ v.co).z for v in t.data.vertices)
+    print(pre, "andares", e.get("andares"), "planta", list(e.get("planta_m")), "sacadas:", [(c.name, tuple(round(v, 1) for v in c.matrix_world.translation)) for c in ps if c.matrix_world.translation.z < zt + 0.5])

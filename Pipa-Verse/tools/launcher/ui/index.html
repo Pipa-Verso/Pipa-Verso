@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipa Verso</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pipa4" viewBox="0 0 40 50">
+    <path d="M20 38.7c-3.3 4 3.3 6.6 0 10.6" fill="none" stroke="#26253a" stroke-width="2" stroke-linecap="round"/>
+    <path d="M20 1.3L1.3 20H20z" fill="#ef4b3f"/>
+    <path d="M20 1.3L38.7 20H20z" fill="#ffd23f"/>
+    <path d="M1.3 20L20 38.7V20z" fill="#2f7de1"/>
+    <path d="M38.7 20L20 38.7V20z" fill="#4cc44a"/>
+    <path d="M20 38.7L38.7 20 20 1.3 1.3 20zM20 1.3V20m18.7 0H20m0 18.7V20M1.3 20H20" fill="none" stroke="#26253a" stroke-width="2.3" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-pasta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-olho" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+  <symbol id="i-engrenagem" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.3 5.1-1.8-.4a6.9 6.9 0 0 1-.7 1.6l1 1.6-1.6 1.6-1.6-1a6.9 6.9 0 0 1-1.6.7l-.4 1.8h-2.2l-.4-1.8a6.9 6.9 0 0 1-1.6-.7l-1.6 1-1.6-1.6 1-1.6a6.9 6.9 0 0 1-.7-1.6l-1.8-.4v-2.2l1.8-.4c.2-.6.4-1.1.7-1.6l-1-1.6 1.6-1.6 1.6 1c.5-.3 1-.5 1.6-.7l.4-1.8h2.2l.4 1.8c.6.2 1.1.4 1.6.7l1.6-1 1.6 1.6-1 1.6c.3.5.5 1 .7 1.6l1.8.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></symbol>
+</svg>
+
+<!-- ======================= MOLDURA DE ENTRADA (Entrar, Instalar, Ativar) ======================= -->
+<div class="boasvindas" id="boasvindas">
+  <aside class="vitrine-foto">
+    <img class="logo-grande" src="img/logo.webp" alt="Pipa Verso">
+    <div class="pilula pl-tinta selo-beta">Beta fechado · só com código</div>
+  </aside>
+
+  <main class="coluna">
+    <ol class="trilha" id="trilha" aria-label="Passos">
+      <li data-passo="entrar"><b>1</b>Entrar</li>
+      <li data-passo="instalar"><b>2</b>Instalar</li>
+      <li data-passo="ativar"><b>3</b>Ativar o beta</li>
+      <li data-passo="jogar"><b>4</b>Jogar</li>
+    </ol>
+
+    <!-- ENTRAR -->
+    <section class="tela cartao" data-tela="entrar" hidden>
+      <h1>Entrar</h1>
+      <p class="sub">Use a mesma conta que você criou no site.</p>
+      <form id="form-entrar" class="campos" novalidate>
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="username" placeholder="voce@exemplo.com" required>
+        <label for="senha">Senha</label>
+        <div class="com-botao">
+          <input id="senha" type="password" autocomplete="current-password" required>
+          <button type="button" class="olho" id="ver-senha" aria-label="Mostrar a senha"><svg><use href="#i-olho"/></svg></button>
+        </div>
+        <p class="aviso" id="erro-entrar" role="alert" hidden></p>
+        <button class="btn b-cta largo" id="btn-entrar" type="submit">Entrar</button>
+      </form>
+      <div class="links">
+        <a href="#" data-site="conta">Criar conta no site</a>
+        <a href="#" data-site="senha">Esqueci a senha</a>
+      </div>
+    </section>
+
+    <!-- INSTALAR -->
+    <section class="tela cartao" data-tela="instalar" hidden>
+      <div id="instalar-escolha">
+        <h1>Onde instalar o jogo</h1>
+        <p class="sub" id="instalar-tamanho">Conferindo o tamanho do jogo…</p>
+        <div class="discos" id="discos" role="radiogroup" aria-label="Discos"></div>
+        <label for="pasta">Pasta</label>
+        <div class="com-botao">
+          <input id="pasta" type="text" spellcheck="false">
+          <button type="button" class="btn b-branco pequeno" id="trocar-pasta"><svg class="ic"><use href="#i-pasta"/></svg>Trocar</button>
+        </div>
+        <p class="aviso" id="erro-instalar" role="alert" hidden></p>
+        <button class="btn b-cta largo" id="btn-instalar">Instalar</button>
+      </div>
+
+      <div id="instalar-progresso" hidden>
+        <h1 id="prog-titulo">Baixando o Pipa Verso</h1>
+        <p class="sub" id="prog-sub">Pode usar o PC enquanto isso. Se a internet cair, o download continua de onde parou.</p>
+        <div class="placar">
+          <b id="prog-pct">0%</b>
+          <span id="prog-mb">0 MB de 0 MB</span>
+        </div>
+        <div class="barra grossa"><span id="prog-barra" style="width:0%"></span></div>
+        <dl class="numeros">
+          <div><dt>Velocidade</dt><dd id="prog-vel">–</dd></div>
+          <div><dt>Falta</dt><dd id="prog-falta">–</dd></div>
+          <div><dt>Arquivos</dt><dd id="prog-arq">–</dd></div>
+        </dl>
+        <p class="aviso" id="erro-progresso" role="alert" hidden></p>
+        <div class="fileira">
+          <button class="btn b-branco" id="btn-pausar">Pausar</button>
+          <button class="btn b-verde" id="btn-retomar" hidden>Continuar</button>
+          <span class="dica" id="prog-limite"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ATIVAR -->
+    <section class="tela cartao" data-tela="ativar" hidden>
+      <h1>Ativar o beta</h1>
+      <p class="sub">Digite o código que você recebeu. Ele fica preso à sua conta para sempre e não serve para mais ninguém.</p>
+      <form id="form-ativar" class="campos" novalidate>
+        <label for="codigo">Código do beta</label>
+        <input id="codigo" class="codigo" type="text" maxlength="14" placeholder="PV-XXXX-XXXX" autocomplete="off" spellcheck="false">
+        <p class="dica" id="dica-codigo">O código não usa 0, O, 1, I nem L.</p>
+        <p class="aviso" id="erro-ativar" role="alert" hidden></p>
+        <button class="btn b-cta largo" id="btn-ativar" type="submit">Ativar</button>
+      </form>
+      <div class="links"><a href="#" data-site="conta">Ainda sem código? Veja sua conta no site</a></div>
+    </section>
+
+    <p class="rodape" id="rodape"></p>
+  </main>
+</div>
+
+<!-- ======================= MOLDURA DO JOGO (Início, Configurações) ======================= -->
+<div class="casa" id="casa" hidden>
+  <header class="topo">
+    <div class="marca"><img src="img/pipa.png" alt="" width="34" height="42"><b>Pipa Verso</b></div>
+    <nav class="abas">
+      <button class="aba" data-ir="inicio"><svg class="ic"><use href="#i-casa"/></svg>Início</button>
+      <button class="aba" data-ir="config"><svg class="ic"><use href="#i-engrenagem"/></svg>Configurações</button>
+    </nav>
+    <div class="pilula pl-papel" id="quem"></div>
+  </header>
+
+  <!-- INÍCIO -->
+  <section class="tela inicio" data-tela="inicio" hidden>
+    <div class="palco">
+      <img class="logo-palco" src="img/logo.webp" alt="Pipa Verso">
+      <div class="faixa-atualizar" id="faixa-atualizar" hidden>
+        <div><b id="atualizar-titulo">Versão nova</b><span id="atualizar-sub"></span></div>
+        <button class="btn b-verde" id="btn-atualizar">Atualizar</button>
+      </div>
+      <div class="jogar">
+        <button class="btn b-cta enorme" id="btn-jogar">Jogar</button>
+        <p class="aviso claro" id="erro-jogar" role="alert" hidden></p>
+        <span class="versao-jogo" id="versao-jogo"></span>
+      </div>
+    </div>
+    <aside class="lado">
+      <div class="cartao servidor">
+        <h2>Servidor</h2>
+        <p id="servidor-estado"><i class="ponto"></i><span>Conferindo…</span></p>
+      </div>
+      <div class="cartao noticias">
+        <h2>Notícias do beta</h2>
+        <ul id="noticias"></ul>
+      </div>
+    </aside>
+  </section>
+
+  <!-- CONFIGURAÇÕES -->
+  <section class="tela config" data-tela="config" hidden>
+    <div class="cartao lista-config">
+      <h1>Configurações</h1>
+      <div class="linha">
+        <div><h3>Pasta do jogo</h3><p class="caminho" id="cfg-pasta">–</p></div>
+        <div class="fileira">
+          <button class="btn b-branco pequeno" id="cfg-abrir"><svg class="ic"><use href="#i-pasta"/></svg>Abrir</button>
+          <button class="btn b-branco pequeno" id="cfg-trocar">Trocar</button>
+        </div>
+      </div>
+      <div class="linha">
+        <div><h3>Limite de velocidade</h3><p class="muted">Para o download não tomar a internet da casa.</p></div>
+        <select id="cfg-limite" aria-label="Limite de velocidade">
+          <option value="0">Sem limite</option>
+          <option value="1024">1 MB/s</option>
+          <option value="5120">5 MB/s</option>
+          <option value="10240">10 MB/s</option>
+          <option value="25600">25 MB/s</option>
+        </select>
+      </div>
+      <div class="linha">
+        <div><h3>Verificar e reparar</h3><p class="muted" id="cfg-verificar-txt">Confere cada arquivo do jogo e baixa de novo só os que estiverem faltando ou estragados.</p></div>
+        <button class="btn b-roxo pequeno" id="cfg-verificar">Verificar arquivos</button>
+      </div>
+      <div class="linha">
+        <div><h3>Conta</h3><p class="muted" id="cfg-conta">–</p></div>
+        <button class="btn b-branco pequeno" id="cfg-sair">Sair da conta</button>
+      </div>
+      <div class="linha sobre">
+        <p class="muted" id="cfg-sobre"></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="confirma" id="confirma" hidden>
+  <div class="cartao">
+    <h2 id="confirma-titulo">Sair da conta?</h2>
+    <p id="confirma-texto">Para jogar de novo neste PC você vai precisar da senha.</p>
+    <div class="fileira">
+      <button class="btn b-branco" id="confirma-nao">Cancelar</button>
+      <button class="btn b-laranja" id="confirma-sim">Sair</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

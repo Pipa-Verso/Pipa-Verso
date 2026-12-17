@@ -1,0 +1,12 @@
+import bpy
+from mathutils import Vector, Quaternion
+w = bpy.context.window_manager.windows[0]; ar = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in ar.regions if x.type == 'WINDOW'][0]
+sp = ar.spaces.active; sp.shading.type = 'MATERIAL'; sp.overlay.show_overlays = False; rv = sp.region_3d
+def foto(nome, loc, dist, rot, persp=True):
+    rv.view_perspective = 'PERSP' if persp else 'ORTHO'; rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = rot
+    with bpy.context.temp_override(window=w, area=ar, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(rf"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\fotos\{nome}.png")
+foto("alca_topo", (-6, 14, 6), 60, Quaternion((1, 0, 0, 0)), False)
+foto("alca_persp", (-8, 18, 6.5), 28, Vector((0.35, -0.75, 0.55)).normalized().to_track_quat('Z', 'Y'))
+foto("alca_motorista", (-8.5, 26, 7.6), 10, Vector((0.1, 0.95, 0.12)).normalized().to_track_quat('Z', 'Y'))
+rv.view_perspective = 'PERSP'

@@ -1,0 +1,10 @@
+import bpy, collections, re
+F=r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\novo_mapa\02_correcoes_0310.blend"
+with bpy.data.libraries.load(F, link=False) as (src, dst):
+    obs=list(src.objects); cols=list(src.collections); mats=list(src.materials); meshes=list(src.meshes)
+print('objs',len(obs),'cols',len(cols),'mats',len(mats),'meshes',len(meshes))
+print('COLS',cols)
+c=collections.Counter(re.sub(r'[_.]?\d+$','',re.sub(r'\.\d+$','',o)) for o in obs)
+print([ (k,v) for k,v in c.most_common(80)])
+print('MESH*', [m for m in meshes if any(s in m for s in ('GLB','Poste','Caixa','Vaso','Mata','arvore','Arvore','janela','porta','Ab','degrau','Escad','toldo','Toldo'))][:80])
+print('MATS', mats[:150])

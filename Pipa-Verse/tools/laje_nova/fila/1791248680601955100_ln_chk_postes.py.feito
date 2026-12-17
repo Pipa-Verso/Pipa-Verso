@@ -1,0 +1,18 @@
+import bpy, sys, importlib
+from mathutils import Vector
+D = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova"
+if D not in sys.path: sys.path.insert(0, D)
+import ln_detalhes; importlib.reload(ln_detalhes)
+ps = [o for o in bpy.data.collections["LN_Energia"].objects if o.name.startswith("PosteEnergia")]
+portas = [Vector(o["porta"]) for o in bpy.data.objects if o.name.startswith("Predio_") and o.get("porta")]
+luz = [Vector(p) for p in __import__("json").load(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\energia\ln_postes_luz.json"))]
+prob = []
+for o in ps:
+    p = o.matrix_world.translation
+    if ln_detalhes.perto_escada(p, 0.8): prob.append((o.name, "perto de escada"))
+    dp = min((p.xy - q.xy).length for q in portas)
+    if dp < 1.6: prob.append((o.name, "na frente de porta %.1f m" % dp))
+    if ln_detalhes.sobre_via(p.x, p.y, 0.3): prob.append((o.name, "sobre via"))
+    dl = min((p.xy - q.xy).length for q in luz)
+    if dl < 0.7: prob.append((o.name, "encostado em poste de luz %.2f" % dl))
+print("postes:", len(ps), "problemas:", prob)

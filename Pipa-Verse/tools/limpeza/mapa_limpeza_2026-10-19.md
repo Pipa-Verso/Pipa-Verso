@@ -1,0 +1,221 @@
+# Mapa de limpeza — 19/10/2026 (somente leitura; NADA foi apagado)
+
+## Grupo 1 — lixo/regenerável (sem perda)
+- PipaVerse-Unity63/Library/AssistantCheckpoints
+- PipaVerse-Unity63/Library/PlayerDataCache
+- PipaVerse-Unity63/Assets/_Recovery (+ .meta)
+- PipaVerse-Unity63/Assets/PipaVerse/Cenas/ReeloCity_naosalvo_2026-10-16.unity (+ .meta)
+- PipaVerse-Unity63/Assets/PipaVerse/Cenas/ReeloCity_naosalvo_2026-10-19.unity (+ .meta)
+- .git/lfs (git lfs prune: 645 objetos antigos, 12 GB, já no GitHub)
+- tools/voz_digo (venv da voz clonada reprovada)
+- tools/ue/perfil.raw
+- cenarios/Sinalização de transito/convertido_dxf
+- cenarios/Sinalização de transito/convertido_dxf_r2000
+- tools/mapa_blender/*.bin (mapa antigo de 02-03/10)
+
+## Grupo 2 — cópias velhas (já contidas na versão aprovada atual)
+### Animacoes/Blender (127 arquivos; ações conferidas por nome dentro do arquivo final de cada tema)
+- Animacoes/Blender/barbearia_genies.blend
+- Animacoes/Blender/bike_genies_antes_lote3_2026-10-18.blend
+- Animacoes/Blender/bike_genies_antes_manobras_2026-10-17.blend
+- Animacoes/Blender/bike_genies_antes_pulos_2026-10-13.blend
+- Animacoes/Blender/bike_genies_antes_sprint_2026-10-08.blend
+- Animacoes/Blender/bike_genies_bunnyhop_aprovado_2026-10-13.blend
+- Animacoes/Blender/bike_genies_empurrar_aprovado_2026-10-16.blend
+- Animacoes/Blender/bike_genies_manobras_lote1_aprovado_2026-10-17.blend
+- Animacoes/Blender/bike_genies_manobras_lote2_aprovado_2026-10-18.blend
+- Animacoes/Blender/bike_genies_montar_aprovada_2026-10-06.blend
+- Animacoes/Blender/bike_genies_montar_bmx_aprovada_2026-10-06.blend
+- Animacoes/Blender/bike_genies_parado_aprovada_2026-10-05.blend
+- Animacoes/Blender/bike_genies_parado_bmx_aprovada_2026-10-06.blend
+- Animacoes/Blender/bike_genies_pedalar_aprovada_2026-10-05.blend
+- Animacoes/Blender/bike_genies_pedalar_bmx_aprovada_2026-10-06.blend
+- Animacoes/Blender/bike_genies_sprint_aprovado_2026-10-08.blend
+- Animacoes/Blender/digo_bike_antes_rig_2026-10-06.blend
+- Animacoes/Blender/digo_bike_copia_bike_genies_SEM_DIGO.blend
+- Animacoes/Blender/digo_bike_recuperado_2026-10-06.blend
+- Animacoes/Blender/digo_novo_andar_aprovado_2026-10-09.blend
+- Animacoes/Blender/digo_novo_antes_dedos_2026-10-11.blend
+- Animacoes/Blender/digo_novo_antes_osso_torcao_2026-10-11.blend
+- Animacoes/Blender/digo_novo_antes_pesos_axila_2026-10-11.blend
+- Animacoes/Blender/fauna_brasileira_capivara_andar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_capivara_comer_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_capivara_deitar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_capivara_parado_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_gamba_andar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_gamba_cheirar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_gamba_parado_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_jaguar_andar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_jaguar_deitar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_jaguar_parados_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_jaguar_rolar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_onca_andar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_onca_deitar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_onca_parado_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_quati_andar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_quati_fucar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_quati_parado_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_tatu_andar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_tatu_cavar_aprovada_2026-10-09.blend
+- Animacoes/Blender/fauna_brasileira_tatu_parado_aprovada_2026-10-09.blend
+- Animacoes/Blender/futebol_pes_aprovada_antes_correcao_2026-10-15.blend
+- Animacoes/Blender/galinha_andar_aprovada_2026-10-06.blend
+- Animacoes/Blender/galinha_bicar_aprovada_2026-10-06.blend
+- Animacoes/Blender/galinha_parada_aprovada_2026-10-06.blend
+- Animacoes/Blender/gato_andar_aprovada_2026-10-08.blend
+- Animacoes/Blender/gato_antes_pesos_peito_2026-10-08.blend
+- Animacoes/Blender/gato_deitar_aprovada_2026-10-08.blend
+- Animacoes/Blender/gato_parado_aprovada_2026-10-08.blend
+- Animacoes/Blender/gato_pose_deitado_aprovada_2026-10-08.blend
+- Animacoes/Blender/gato_sentar_aprovada_2026-10-08.blend
+- Animacoes/Blender/gestos_genies_acenar_aprovado_2026-10-08.blend
+- Animacoes/Blender/gestos_genies_antes_futebol_2026-10-13.blend
+- Animacoes/Blender/gestos_genies_apontar_aprovado_2026-10-09.blend
+- Animacoes/Blender/gestos_genies_beber_aprovado_2026-10-09.blend
+- Animacoes/Blender/gestos_genies_celular_aprovado_2026-10-08.blend
+- Animacoes/Blender/gestos_genies_chute_aprovado_2026-10-13.blend
+- Animacoes/Blender/gestos_genies_gesticular_aprovado_2026-10-08.blend
+- Animacoes/Blender/gestos_genies_guardar_celular_aprovado_2026-10-09.blend
+- Animacoes/Blender/golpes_genies.blend
+- Animacoes/Blender/golpes_genies_TODAS_GTA4_2026-10-16.blend
+- Animacoes/Blender/golpes_genies_cair_aprovado_2026-10-05.blend
+- Animacoes/Blender/golpes_genies_cambalear_aprovado_2026-10-05.blend
+- Animacoes/Blender/golpes_genies_chute_aprovado_2026-10-05.blend
+- Animacoes/Blender/golpes_genies_cruzado_aprovado_2026-10-05.blend
+- Animacoes/Blender/golpes_genies_gta4_levantar_brucos_2026-10-15.blend
+- Animacoes/Blender/golpes_genies_kb_TODOS_aprovados_2026-10-07.blend
+- Animacoes/Blender/golpes_genies_kb_circular_guarda_direto_aprovados_2026-10-07.blend
+- Animacoes/Blender/golpes_genies_kb_direto_aprovado_2026-10-06.blend
+- Animacoes/Blender/golpes_genies_kb_gancho_aprovado_2026-10-06.blend
+- Animacoes/Blender/golpes_genies_kb_gancho_uppercut_aprovados_2026-10-07.blend
+- Animacoes/Blender/golpes_genies_kb_guarda2_circular_aprovados_2026-10-07.blend
+- Animacoes/Blender/golpes_genies_kb_guarda_aprovada_2026-10-06.blend
+- Animacoes/Blender/golpes_genies_kb_guarda_direto_cotovelo_aprovados_2026-10-07.blend
+- Animacoes/Blender/golpes_genies_kb_guarda_jab_direto_aprovados_2026-10-07.blend
+- Animacoes/Blender/golpes_genies_kb_jab_aprovado_2026-10-06.blend
+- Animacoes/Blender/golpes_genies_kb_teep_aprovado_2026-10-07.blend
+- Animacoes/Blender/golpes_genies_kb_uppercut_aprovado_2026-10-06.blend
+- Animacoes/Blender/golpes_genies_levantar_aprovado_2026-10-05.blend
+- Animacoes/Blender/golpes_genies_segurar_pipa_aprovada_2026-10-05.blend
+- Animacoes/Blender/locomocao_genies_antes_travessia.blend
+- Animacoes/Blender/locomocao_genies_antes_v2.blend
+- Animacoes/Blender/natacao_genies_afundar_aprovada_2026-10-06.blend
+- Animacoes/Blender/natacao_genies_antes_mergulho_2026-10-06.blend
+- Animacoes/Blender/natacao_genies_boiar_aprovada_2026-10-05.blend
+- Animacoes/Blender/natacao_genies_mergulho_cabeca_aprovada_2026-10-06.blend
+- Animacoes/Blender/natacao_genies_na_agua_parado_aprovadas_2026-10-06.blend
+- Animacoes/Blender/natacao_genies_nadar_aprovada_2026-10-05.blend
+- Animacoes/Blender/natacao_genies_nadar_submerso_aprovada_2026-10-06.blend
+- Animacoes/Blender/natacao_genies_subir_aprovada_2026-10-06.blend
+- Animacoes/Blender/pipa_genies_empinar_lados_aprovada_2026-10-05.blend
+- Animacoes/Blender/pipa_genies_empinar_parado_aprovada_2026-10-05.blend
+- Animacoes/Blender/pipa_genies_guardar_aprovada_2026-10-05.blend
+- Animacoes/Blender/pipa_genies_recolher_aprovada_2026-10-05.blend
+- Animacoes/Blender/prologo_foto_genies.blend
+- Animacoes/Blender/prologo_foto_genies_para_aprovar_2026-10-16.blend
+- Animacoes/Blender/quadras_genies_arremesso_aprovado_2026-10-15.blend
+- Animacoes/Blender/quadras_genies_bandeja_aprovado_2026-10-15.blend
+- Animacoes/Blender/quadras_genies_defesa_aprovado_2026-10-15.blend
+- Animacoes/Blender/quadras_genies_drible_aprovado_2026-10-15.blend
+- Animacoes/Blender/quadras_genies_passe_aprovado_2026-10-15.blend
+- Animacoes/Blender/quadras_genies_rebote_roubo_aprovado_2026-10-15.blend
+- Animacoes/Blender/quadras_genies_toco_aprovado_2026-10-15.blend
+- Animacoes/Blender/varredor_genies_antes_descer_escada_andar_v2_1502.blend
+- Animacoes/Blender/varredor_genies_antes_descer_escada_correr_v2_1504.blend
+- Animacoes/Blender/varredor_genies_antes_escada_mao_2026-10-01.blend
+- Animacoes/Blender/varredor_genies_antes_escada_mao_rapida_2026-10-08.blend
+- Animacoes/Blender/varredor_genies_antes_escalar_laje_2026-10-05.blend
+- Animacoes/Blender/varredor_genies_antes_fix_q8_descida_correr_2026-10-01.blend
+- Animacoes/Blender/varredor_genies_antes_limpeza_escadas_2026-10-01.blend
+- Animacoes/Blender/varredor_genies_antes_recolher_pipa_2026-10-05.blend
+- Animacoes/Blender/varredor_genies_antes_rig2.blend
+- Animacoes/Blender/varredor_genies_antes_subir_escada_andar_v2_1506.blend
+- Animacoes/Blender/varredor_genies_carretel_manivela_aprovado_2026-10-05.blend
+- Animacoes/Blender/varredor_genies_descer_correr_aprovada_2026-10-01.blend
+- Animacoes/Blender/varredor_genies_escada_correr_aprovada.blend
+- Animacoes/Blender/varredor_genies_escada_mao_aprovada_2026-10-01.blend
+- Animacoes/Blender/varredor_genies_escada_mao_descer_aprovada_2026-10-01.blend
+- Animacoes/Blender/varredor_genies_escada_mao_entrar_aprovada_2026-10-01.blend
+- Animacoes/Blender/varredor_genies_escada_mao_saida_aprovada_2026-10-01.blend
+- Animacoes/Blender/varredor_genies_escadas_todas_aprovadas_2026-10-01.blend
+- Animacoes/Blender/varredor_genies_escalar_laje_aprovada_2026-10-05.blend
+- Animacoes/Blender/varredor_genies_pular_correndo_aprovada_2026-10-05.blend
+- Animacoes/Blender/varredor_genies_rolar_aprovada_2026-10-05.blend
+- Animacoes/Blender/varredor_genies_subir_correr_v3_aprovada_2026-10-01.blend
+### cenarios
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_CORROMPIDO_0310.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_antes_cubos.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_antes_dividir.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_antes_janelas.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_antes_organizar_predio.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_antes_reconstruir.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_antes_recuo.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_antes_toldos.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_assentar_errado.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_ok_0310_1010.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_ok_0310_arvores.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_ok_0310_janelas.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_ok_0310_organizado.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_ok_0310_recuo.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_ok_0310_recuo5m.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_ok_0310_sacadas.blend
+- cenarios/Mapa Relo City/Vila do Relo/01_chao_bairro_ok_0310_vasos_chao.blend
+- cenarios/Mapa Relo City/Vila do Relo/02_correcoes_0310_antes_zfight.blend
+- cenarios/Mapa Relo City/Centro/Centro_Reelo_antes_terracos.blend
+- cenarios/Mapa Relo City/Centro/Centro_Reelo_antes_texturas.blend
+- cenarios/Mapa Relo City/Laje nova/Laje_Nova_antes_toldos_0510.blend
+- cenarios/Mapa Relo City/Laje nova/Laje_Nova_v1_0510.blend
+- cenarios/Mapa Relo City/Parque Solto/Parque_Solto_0510_antes_arvores_assets.blend
+- cenarios/Mapa Relo City/Parque Solto/Parque_Solto_0510_antes_fisica_agua.blend
+- cenarios/Mapa Relo City/Parque Solto/Parque_Solto_0510_antes_lago.blend
+- cenarios/Mapa Relo City/Parque Solto/Parque_Solto_0510_com_teste_ondas.blend
+- cenarios/Mapa Relo City/Parque Solto/Parque_Solto_aprovado_0510_antes_texturas.blend
+- cenarios/casa_jogador/Fachada_G131_com_portao_lowpoly.blend
+- cenarios/casa_jogador/Fachada_G131_original.blend
+- cenarios/prologo/Prologo_Quartos_APROVADO_2026-10-15.blend
+### backups, fotos e build
+- Backups/ (tudo; os 2 dos carros só depois do teste em Play)
+- PipaVerse-Unity63/Backups/
+- tools/ue/fotos_*
+- tools/historia/fotos
+- tools/animacao/fotos
+- PipaVerse-Unity63/Build/Windows (build de 17/10)
+
+## Grupo 3 — conferir com o Eduardo
+- Animacoes/Blender/APROVAR_2026-10-16.blend
+- Animacoes/Blender/bike_genies_sentado_bmx_aprovada_2026-10-06.blend
+- Animacoes/Blender/bike_pulos.blend
+- Animacoes/Blender/fauna_brasileira_antes_boca_sim_2026-10-11.blend
+- Animacoes/Blender/fauna_brasileira_jaguar_encarar_aprovada_2026-10-09.blend
+- Animacoes/Blender/golpes_genies_gta4_levantar_brucos_2026-10-15_copia_antes_APROVADA_2026-10-16.blend
+- Animacoes/Blender/golpes_genies_gta4_levantar_queda_costas_APROVADAS_2026-10-16.blend
+- Animacoes/Blender/golpes_genies_gta4_reacoes_2026-10-15.blend
+- Animacoes/Blender/golpes_genies_moradores_2026-10-16.blend
+- Animacoes/Blender/golpes_genies_reacao_golpe_2026-10-15.blend
+- Animacoes/Blender/golpes_genies_reacao_golpe_2026-10-15_antes_aprovar_2026-10-16.blend
+- Animacoes/Blender/golpes_genies_reacao_golpe_2026-10-15_antes_aprovar_bloqueios_2026-10-16.blend
+- Animacoes/Blender/golpes_genies_reacao_golpe_2026-10-15_antes_aprovar_empurrao_frente_2026-10-16.blend
+- Animacoes/Blender/golpes_genies_reacao_golpe_2026-10-15_antes_aprovar_esq_dir_costas_2026-10-16.blend
+- Animacoes/Blender/locomocao_genies_pegar.blend
+- Animacoes/Blender/mochilas_genies_azul_preta_kawaii_aprovadas_2026-10-05.blend
+- Animacoes/Blender/mochilas_genies_bat_aprovada_2026-10-05.blend
+- Animacoes/Blender/mochilas_genies_converse_aprovada_2026-10-05.blend
+- Animacoes/Blender/mochilas_genies_montblank_aprovada_2026-10-05.blend
+- Animacoes/Blender/pipa_genies_pegar_aprovada_2026-10-05.blend
+- Animacoes/Blender/pipa_genies_planar_aprovada_2026-10-05.blend
+- Animacoes/Blender/pipa_genies_planar_aprovada_corrigida_2026-10-05.blend
+- Animacoes/Blender/quadras_genies_andando_aprovado_2026-10-15.blend
+- Assets sem nenhuma referência: Cenario/SemMorro, Cenario/MataEncosta, ReeloCity/Malhas/Lago_v2.asset, Terreno_cidade.asset, Quadra_3.asset, LN_Guarda_corpos.asset (+ LajeNova_v2_LN_Guarda_corpos.asset), Cenas/NavMesh_ReeloCity_Blender.asset, FreeSportsKIt_SA, ElectricScooter, Scateboard, MaekoFlock
+- Assets/Gregor Quendel (só 7 de 46 sons usados), Free Pack (1 de 51), Nature - Essentials (6 de 18)
+- Assets usados só por ferramentas de editor (fontes de importação): ChaoIrregular, FachadasSemBlocos, blender_revisao, escadas_predios, Animacoes/AssetStore, BluBlu Games
+- PipaVerse-Unity63/cache/WardrobeGear (cache Genies)
+- Pasta referencia/ (repos de estudo, re-clonáveis)
+- Npcs/*/3D e modelos Meshy (NPCs agora são Genies; manter as imagens de rosto)
+- tools/re_targets (cópia pirata do NBA 2K14 + AssetRipper)
+- .git/lfs/objects restante (~46 GB, cópias do que já está no GitHub e na pasta)
+
+## Executado em 19/10/2026 (ordem do Eduardo)
+- Apagados os Grupos 1 e 2 inteiros. Exceção: backups de 19/10 (trabalho em andamento das outras sessões) e os 2 backups dos carros (esperando o teste em Play).
+- Do Grupo 3, apagados só: o cache dos Genies (PipaVerse-Unity63/cache; os avatares foram recriados e o Genies não é mais usado) e todo o .git/lfs/objects (está no GitHub; `git lfs fetch` baixa de novo).
+- Os demais itens do Grupo 3 continuam no disco.
+- Espaço livre no C: passou de 14 GB para 155 GB.

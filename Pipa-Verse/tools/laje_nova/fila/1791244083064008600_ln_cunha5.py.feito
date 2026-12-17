@@ -1,0 +1,19 @@
+import bpy
+from mathutils import Vector
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+rv = a.spaces.active.region_3d
+def foto(nome, loc, dist, d):
+    rv.view_location = Vector(loc); rv.view_distance = dist; rv.view_rotation = Vector(d).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(rf"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\fotos\{nome}.png")
+foto("cunha_baixo1", (42, 37.5, 12), 9, (-0.8, 0.1, 0.35))
+foto("cunha_baixo2", (42, 37.5, 12), 9, (0.8, -0.3, 0.3))
+import bpy
+sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+for x in (36, 39, 42, 45, 48):
+    linha = []
+    for yi in range(0, 33):
+        y = 33 + yi * 0.25
+        ok, loc, n, i, ob, mw = sc.ray_cast(dg, Vector((x, y, 300)), Vector((0, 0, -1)))
+        linha.append(f"{y:.2f}:{ob.name[:6] if ok else '-'}:{loc.z:.2f}" if ok else "-")
+    print(x, " ".join(linha))

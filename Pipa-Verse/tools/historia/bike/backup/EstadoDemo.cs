@@ -1,0 +1,208 @@
+using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
+using PipaVerse.Historia;
+using UnityEngine;
+
+namespace PipaVerse.Demo
+{
+    /// <summary>
+    /// Progresso do jogador guardado entre sessões: personagem criado, introdução concluída, inventário, pipa
+    /// equipada, moedas e campanha. Desde 15/10/2026 vai para Persistencia (arquivo local hoje, servidor depois);
+    /// saves antigos do PlayerPrefs são migrados na primeira leitura.
+    /// Moedas pela Bíblia Mestra: Reelo Coins e Reelo Rubi (substituem Relo Coin / Relo Safira).
+    /// </summary>
+    [System.Serializable]
+    public class EstadoDemo
+    {
+        /// <summary>2 = save com Reelo Coins/Rubi e campanha (15/10/2026).</summary>
+        public int versao = 2;
+        public string nome = "";
+        /// <summary>Apelido que a rua usa (prólogo, cena 2); "" = usa o nome.</summary>
+        public string apelido = "";
+        /// <summary>índice do modelo escolhido na criação (corpo/rosto/cabelo/roupa)</summary>
+        public int modelo = 0;
+        public bool introConcluida;
+        // saldo inicial herdado da demo — a Bíblia não fixa o saldo inicial (pendência a confirmar com o Eduardo)
+        public int reeloCoins = 250;
+        public int reeloRubis = 5;
+        /// <summary>Ids de créditos/débitos já aplicados (Carteira): impede pagar o mesmo prêmio duas vezes.</summary>
+        public List<string> transacoes = new List<string>();
+        public EstadoCampanha campanha = new EstadoCampanha();
+        public List<string> itens = new List<string>();
+        // pipa equipada
+        public string pipaModelo = "pipa_branca";
+        public string linha = "linha_50";
+        public string rabiola = "";
+        /// <summary>boné (loja de roupas); "" = sem boné</summary>
+        public string bone = "";
+        /// <summary>cor da bag (loja de roupas)</summary>
+        public string bag = "mochila_azul_laranja";
+        /// <summary>roupa Genies de cima (ou vestido) vestida; "" = a do avatar</summary>
+        public string roupaCima = "";
+        /// <summary>roupa Genies de baixo vestida; "" = a do avatar</summary>
+        public string roupaBaixo = "";
+        /// <summary>definição do avatar Genies (JSON); "" = ainda não criado</summary>
+        public string avatarGenies = "";
+        /// <summary>Equipamento de pipa por instância: pipa montada, peças, linhas, carretéis, baú (16/10/2026).</summary>
+        public EstadoEquipamento equip = new EstadoEquipamento();
+
+        const string Chave = "pipaverse.demo";   // save antigo (PlayerPrefs)
+        const string ChaveSave = "jogador";
+
+        public static EstadoDemo Carregar()
+        {
+            var s = Persistencia.Atual.Ler(ChaveSave);
+            bool migrar = false;
+            if (string.IsNullOrEmpty(s)) { s = PlayerPrefs.GetString(Chave, ""); migrar = !string.IsNullOrEmpty(s); }
+            if (string.IsNullOrEmpty(s)) return Novo();
+            try
+            {
+                var e = JsonUtility.FromJson<EstadoDemo>(s) ?? Novo();
+                var j = JObject.Parse(s);
+                if (((int?)j["versao"] ?? 1) < 2)
+                {
+                    // demo → v2: Relo Coin/Safira viram Reelo Coins/Rubi; quem já concluiu a introdução fez o tutorial básico
+                    e.reeloCoins = (int?)j["reloCoin"] ?? e.reeloCoins;
+                    e.reeloRubis = (int?)j["reloSafira"] ?? e.reeloRubis;
+                    e.campanha ??= new EstadoCampanha();
+                    e.campanha.tutorialBasico = e.introConcluida;
+                    e.versao = 2;
+                    migrar = true;
+                }
+                e.transacoes ??= new List<string>();
+                e.campanha ??= new EstadoCampanha();
+                e.equip ??= new EstadoEquipamento();
+                if (!e.equip.migrado) { e.MigrarEquipamento(); migrar = true; }
+                if (migrar) e.Salvar();
+                return e;
+            }
+            catch (System.Exception ex) { Debug.LogWarning($"[Save] save ilegível, começando do zero: {ex.Message}"); return Novo(); }
+        }
+
+        public static EstadoDemo Novo()
+        {
+            var e = new EstadoDemo();
+            e.itens.Add("pipa_branca");
+            e.itens.Add("linha_50");
+            Equip.Inicial(e.equip);
+
+            return e;
+        }
+
+        /// <summary>Volta ao começo mantendo o mesmo objeto (quem guarda a referência continua valendo).</summary>
+        public void Resetar()
+        {
+            var n = Novo();
+            nome = n.nome; apelido = n.apelido; modelo = n.modelo; introConcluida = false;
+            reeloCoins = n.reeloCoins; reeloRubis = n.reeloRubis; transacoes = n.transacoes; campanha = n.campanha;
+            itens = n.itens; pipaModelo = n.pipaModelo; linha = n.linha; rabiola = n.rabiola; bone = n.bone; bag = n.bag; avatarGenies = n.avatarGenies;
+            roupaCima = n.roupaCima; roupaBaixo = n.roupaBaixo; equip = n.equip;
+        }
+
+        public void Salvar()
+        {
+            Persistencia.Atual.Gravar(ChaveSave, JsonUtility.ToJson(this, true));
+        }
+
+        public static void Apagar()
+        {
+            Persistencia.Atual.Apagar(ChaveSave);
+            PlayerPrefs.DeleteKey(Chave);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>
+        /// Save antigo (pipa/linha/rabiola por id) → equipamento novo: pipa branca nível 1 + carretel nível 1 com 50 m;
+        /// pipas coloridas compradas viram skins; o carretel +10 m vira carretel nível 2 com linha; a rabiola colorida, rabiola nível 2.
+        /// </summary>
+        public void MigrarEquipamento()
+        {
+            Equip.Inicial(equip);
+            foreach (var s in new[] { "pipa_verde", "pipa_sol", "pipa_ceu", "pipa_fogo" })
+                if (Tem(s) && !equip.skins.Contains(s)) equip.skins.Add(s);
+            if (equip.skins.Contains(pipaModelo)) Equip.PipaEquipada(equip).skin = pipaModelo;
+            if (Tem("linha_60") || Tem("linha_70")) Equip.CriarCarretelComLinha(equip, 2, "colecionavel");
+            if (Tem("rabiola_colorida")) Equip.CriarItem(equip, "rabiola", 2, "colecionavel");
+        }
+
+        public bool Tem(string item) => itens.Contains(item);
+
+        public void Adicionar(string item)
+        {
+            itens.Add(item);
+            Salvar();
+        }
+    }
+
+    /// <summary>Catálogo de itens da demo (valores fictícios de teste).</summary>
+    public static class Catalogo
+    {
+        public class Item
+        {
+            public string id, nome, tipo, descricao;
+            public int preco;
+            public Color cor = Color.white;
+            /// <summary>metros de linha (tipo linha)</summary>
+            public int metros;
+            /// <summary>roupa Genies: "cima", "baixo" ou "inteira"</summary>
+            public string parte;
+            // 16/10/2026: cartões de equipamento e ofertas da loja de pipas (Inventario)
+            /// <summary>uid do item de equipamento (ItemEq) que este cartão mostra.</summary>
+            public string uid = "";
+            /// <summary>Tipo real do equipamento (pipa, armacao, linha, carretel…); "tipo" é o modelo da vitrine.</summary>
+            public string eqTipo = "";
+            public int nivel;
+            public int precoRubis;
+            /// <summary>Oferta da loja: comprar · completar · recuperar ("" = item comum).</summary>
+            public string oferta = "";
+        }
+
+        public static readonly List<Item> Itens = new List<Item>
+        {
+            new Item { id = "pipa_branca", nome = "Aparência padrão", tipo = "skin", preco = 0, cor = Color.white, descricao = "A pipa de todo começo." },
+            new Item { id = "pipa_verde", nome = "Skin Verde", tipo = "skin", preco = Equip.PrecoSkinBasica, cor = new Color(0.35f, 0.8f, 0.45f), descricao = "Cores do Pipa Verso." },
+            new Item { id = "pipa_sol", nome = "Skin Sol", tipo = "skin", preco = Equip.PrecoSkinBasica, cor = new Color(1f, 0.82f, 0.25f), descricao = "Amarela, fácil de achar no céu." },
+            new Item { id = "pipa_ceu", nome = "Skin Céu", tipo = "skin", preco = Equip.PrecoSkinBasica, cor = new Color(0.45f, 0.75f, 1f), descricao = "Azul clara, estável no vento." },
+            new Item { id = "pipa_fogo", nome = "Skin Fogo", tipo = "skin", preco = Equip.PrecoSkinBasica, cor = new Color(0.95f, 0.3f, 0.25f), descricao = "Vermelha, para quem gosta de disputa." },
+            new Item { id = "linha_50", nome = "Linha 50 m", tipo = "linha", preco = 0, metros = 50, descricao = "Carretel básico." },
+            new Item { id = "linha_60", nome = "Carretel +10 m", tipo = "linha", preco = 60, metros = 60, descricao = "Linha de 60 m." },
+            new Item { id = "linha_70", nome = "Carretel +20 m", tipo = "linha", preco = 110, metros = 70, descricao = "Linha de 70 m." },
+            new Item { id = "rabiola_colorida", nome = "Rabiola colorida", tipo = "rabiola", preco = 40, descricao = "Laços coloridos; a pipa fica mais estável." },
+            // loja de roupas: bonés, chapéu e mochilas (modelos 3D da pasta "Objetos dos npcs")
+            new Item { id = "bone_iranam", nome = "Boné aba reta preto", tipo = "bone", preco = 60, cor = new Color(0.12f, 0.12f, 0.14f), descricao = "Aba reta com detalhe vermelho." },
+            new Item { id = "bone_ny", nome = "Boné NY", tipo = "bone", preco = 80, cor = new Color(0.2f, 0.17f, 0.15f), descricao = "Clássico da quebrada." },
+            new Item { id = "bone_snapback", nome = "Boné bege", tipo = "bone", preco = 50, cor = new Color(0.85f, 0.72f, 0.55f), descricao = "Snapback liso." },
+            new Item { id = "chapeu_bucket", nome = "Chapéu bucket", tipo = "bone", preco = 70, cor = new Color(0.35f, 0.38f, 0.36f), descricao = "Bucket de brim." },
+            new Item { id = "mochila_azul_laranja", nome = "Mochila azul e laranja", tipo = "bag", preco = 0, cor = new Color(0.3f, 0.2f, 0.6f), descricao = "A mochila de sempre." },
+            new Item { id = "mochila_montblank", nome = "Mochila preta", tipo = "bag", preco = 90, cor = new Color(0.12f, 0.14f, 0.18f), descricao = "Discreta e firme." },
+            new Item { id = "mochila_converse", nome = "Mochila vermelha", tipo = "bag", preco = 90, cor = new Color(0.8f, 0.15f, 0.12f), descricao = "Estilo tênis de cano alto." },
+            new Item { id = "mochila_kawaii", nome = "Mochila coelhinho", tipo = "bag", preco = 0, cor = new Color(1f, 0.75f, 0.7f), descricao = "Fofa demais." },
+            new Item { id = "mochila_liderpapel", nome = "Mochila rosa", tipo = "bag", preco = 90, cor = new Color(0.85f, 0.45f, 0.4f), descricao = "Cabe tudo." },
+            new Item { id = "mochila_bat", nome = "Bolsa morceguinho", tipo = "bag", preco = 100, cor = new Color(0.85f, 0.55f, 0.55f), descricao = "Para quem gosta de diferente." },
+                };
+
+        public static Item De(string id) => Itens.Find(i => i.id == id);
+
+        /// <summary>
+        /// Roupas Genies da loja de roupas: sempre grátis (a EULA do Genies SDK, §7(f),
+        /// não deixa cobrar do jogador pelo que é do SDK). Só cobramos pelos nossos itens.
+        /// </summary>
+        public static void AdicionarRoupasGenies(RoupaGeniesDef[] defs)
+        {
+            Itens.RemoveAll(i => i.tipo == "roupa");
+            if (defs == null) return;
+            foreach (var d in defs)
+                if (d != null && d.modelo != null)
+                    Itens.Add(new Item { id = d.id, nome = d.nome, tipo = "roupa", preco = 0, cor = Color.white, parte = d.parte,
+                        descricao = d.parte == "baixo" ? "Peça de baixo · coleção Genies." : d.parte == "inteira" ? "Vestido · coleção Genies." : "Peça de cima · coleção Genies." });
+        }
+
+        /// <summary>Visuais da barbearia (rosto e cabelo vêm juntos em cada modelo 3D).</summary>
+        public static void AdicionarVisuais(string[] nomes)
+        {
+            Itens.RemoveAll(i => i.tipo == "visual");
+            for (int k = 0; k < nomes.Length; k++)
+                Itens.Add(new Item { id = "visual_" + k, nome = nomes[k], tipo = "visual", preco = 30, cor = new Color(0.9f, 0.8f, 0.7f), descricao = "Rosto e cabelo novos." });
+        }
+    }
+}

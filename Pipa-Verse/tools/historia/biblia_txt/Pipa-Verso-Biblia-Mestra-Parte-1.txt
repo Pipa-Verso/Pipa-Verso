@@ -1,0 +1,1565 @@
+
+Pipa Verso — Bíblia Mestra Consolidada — Parte 1
+PIPA VERSO · REELO CITY · 14/10/2026
+Bíblia Mestra
+Parte 1 consolidada
+História completa, jogabilidade, progressão, economia, batalhas, torneios, bicicletas e missões diárias em um único documento explicativo.
+Base de continuidade e implementação · Revisão atual integrada aos documentos anteriores
+Sumário da Parte 1
+Como usar esta Bíblia Mestra — Parte 1
+Identidade, direção visual e experiência
+Personagem, primeiro acesso e tutorial
+Reelo City: áreas e funções
+Pipas, componentes e compatibilidade
+Tabela de preços por componente e capacidades de carretel
+Linha: desgaste, limite de uso, troca e reposição
+Bag, montagem, casa segura e armazenamento
+Pipa cortada, captura e recuperação
+Moedas, lojas, recompra, consignado e troca direta
+Baús de equipamentos e skins de pipa
+Batalhas comuns: formatos, tempo e resultado
+Torneios oficiais online na Arena Reelo
+Premiação exclusiva dos torneios
+Bicicleta inicial, manobras e personalização
+Roupas e personalização do avatar
+Digo, grupos, Famílias, ranking e vida da cidade
+História completa integrada: prólogo, onze capítulos e epílogo
+Catálogo completo: 30 manobras compráveis + empinar gratuito
+Missões diárias: cortes e sete ajudas ao NPC
+Conflitos resolvidos na fusão
+Pendências para a Parte 2 e detalhes a recuperar
+Orientação para implementação e entrega em etapas
+DOCUMENTO CENTRAL · CORTE EM 14/10/2026
+Como usar esta Bíblia Mestra — Parte 1
+Esta versão reúne a Bíblia de jogabilidade, a Bíblia da História e as decisões aprovadas na revisão de 13–14 de outubro de 2026. O objetivo é salvar uma base única para a equipe implementar e permitir continuar o fechamento na Parte 2.
+Ordem de leitura:
+ regras consolidadas de acesso e sistemas → história integrada → catálogo de manobras → missões diárias → pendências e continuidade. A campanha e o mundo aberto compartilham o universo, mas não devem confundir troféus narrativos, níveis de equipamento e recompensas dos torneios online.
+Precedência:
+ decisões recentes explicitamente aprovadas substituem regras antigas do mesmo assunto. Texto narrativo preserva o enredo; as condições de acesso, o avatar, a economia e os sistemas seguem as regras atuais deste documento.
+Identificação utilizada: 
+Consolidado
+ regra aprovada ou base preservada sem conflito; 
+Futuro
+ conteúdo para atualização; 
+Pendente
+ detalhe ainda não fechado ou que não pôde ser recuperado com precisão; 
+Proposta de implementação
+ escolha de execução que não deve ser confundida com aprovação do jogador.
+Este arquivo é uma especificação explicativa, não o código do jogo. Também não comprova que os sistemas já estejam implementados. Os arquivos anteriores permanecem referências de origem; para desenvolver, usar a regra consolidada correspondente aqui.
+REGRA CONSOLIDADA
+Identidade, direção visual e experiência
+Nome oficial na revisão atual: Pipa Verso.
+ Pipaverso e Pipa Verse são grafias presentes nos materiais anteriores. RÉLO aparece como título antigo do documento narrativo. 
+Reelo City
+ é a cidade do jogo; rélo também continua como expressão dentro da história.
+Mundo aberto online inspirado na cultura das pipas e numa cidade brasileira com referências de São Paulo: aventura, exploração, resenha, competição, criação de configurações e comunidade. O jogador é protagonista da própria jornada; Digo é uma figura central do universo.
+Direção de arte vigente:
+ 3D cartunesco inspirado em Crash Bandicoot para personagens, NPCs, cenários e objetos, mantendo as referências já aprovadas. A referência antiga de Free Fire foi substituída.
+Plataformas:
+ navegador e mobile. A experiência deve permanecer leve, com qualidade ajustada ao dispositivo. Preservar mapa e identidade visual; resolver desempenho com otimização e testes, sem tratar consumo elevado de RAM/GPU como aceitável para a versão final.
+Explorar, empinar, conversar, participar de tarefas, construir reputação, competir ou apenas encontrar amigos são formas válidas de jogar. As atividades competitivas não são obrigatórias para aproveitar a cidade.
+REGRA CONSOLIDADA
+Personagem, primeiro acesso e tutorial
+O avatar jogável é sempre criança
+, tanto na campanha quanto no mundo aberto. A criação permite personalizar aparência, nome e apelido; não transformar o Digo NPC no personagem controlado pelo jogador.
+O tutorial é único e opcional.
+ O jogador pode explorar o mundo aberto imediatamente e fazer o tutorial básico depois. A história é liberada após esse tutorial básico; não é necessário terminar a campanha para acessar o online.
+Fluxo: criação do personagem → escolha de fazer o tutorial ou explorar → acesso livre ao mundo → tutorial básico quando escolhido → campanha disponível. Registrar a conclusão para não obrigar a repetir o tutorial.
+A base inicial prevê pipa branca básica e linha inicial de 50 metros. A bicicleta inicial também é gratuita, inclusive para quem pula o tutorial. A mochila básica faz parte da progressão introdutória por missão na base anterior; a relação exata entre essa missão e o acesso inicial à bag precisa ser preservada conforme a implementação existente, sem inventar outra capacidade.
+História e enquadramento temporal
+O adulto do prólogo e do epílogo pode existir como enquadramento narrativo. Isso não muda a regra do avatar jogável criança. A parte antiga que exigia completar toda a campanha para abrir o mundo online foi substituída.
+Experiência de introdução preservada
+Conhecer Digo, aprender movimentação e interação, acompanhar uma situação de pipa cortada, aprender empinada e recuperação, visitar lojas e voltar à exploração. Usar o Digo como parceiro dentro da campanha e orientador das mecânicas na introdução, sem reescrever a amizade como relação de mestre e aprendiz.
+REGRA CONSOLIDADA
+Reelo City: áreas e funções
+Utilizar o mapa aprovado, com seis áreas. 
+Centro Reelo é o núcleo geográfico e de circulação
+, conectando as demais áreas. A Praça do Vento é uma região própria, não um nome alternativo do Centro.
+Área
+Função e conteúdo preservados
+Vila do Alto
+Bairro da demo, chegada, casas do jogador e de Digo, primeiras missões, oficina e lajes baixas. Preservar o cenário existente.
+Laje Nova
+Verticalidade, telhados, corredores de vento, recuperação de pipas, Duda e As do Alto.
+Parque Solto
+Área aberta, árvores, famílias, festivais, pipa gigante e cooperação. Os materiais também registram “Parque do Salto”; padronização final de grafia deve seguir o mapa aprovado.
+Centro Reelo
+Centro da cidade, prédios altos, comércio, circulação e oficina avançada; Deivid e Linha de Frente.
+Praça do Vento
+Área aberta de encontro e pipa, grama central, ruas asfaltadas, bancos, barracas, pista de skate, quadra de basquete, Hall da Fama e batalhas X5/X10.
+Arena Reelo
+Torneios oficiais online e palco da final narrativa; arquibancadas e espaço para participantes e torcida.
+O antigo desenho esquemático da primeira Bíblia não é planta de implementação. Não criar uma sétima área chamada “Centro de eventos” por causa daquele desenho. Usar as plantas e vistas aprovadas de cada área.
+O mapa deve ser amplo para exploração. A referência de travessia de região em cerca de um minuto serve como intenção de escala; medidas exatas dependem da velocidade real do personagem. Casas, lojas e pontos de resenha devem ficar em locais acessíveis e ligados pelos caminhos existentes.
+REGRA CONSOLIDADA
+Pipas, componentes e compatibilidade
+O equipamento de pipa trabalha com 
+níveis 1 a 10
+. Componentes estruturais: armação, vela, cabresto, rabiola e reforços. 
+Linha e carretel são itens separados
+, com atributos próprios, e não viram automaticamente parte estrutural de uma pipa completa.
+Os atributos do jogo são fictícios: alcance, controle, estabilidade, resposta e resistência. Manter a leitura estilizada já prevista na base, sem representar cerol real.
+Progressão sequencial
+Não pular níveis. Para subir ao próximo nível, os componentes do conjunto não podem estar mais de um nível abaixo do nível pretendido. Exemplo: para avançar ao nível 3, não pode permanecer um componente nível 1; o conjunto precisa estar pelo menos no nível 2.
+Compatibilidade normal:
+ a diferença máxima entre os níveis do conjunto é de um nível. A regra contempla pipa, componentes estruturais, linha e carretel. Não permitir combinar, por exemplo, nível 9 com nível 4.
+O personagem registra permanentemente o maior nível alcançado. Voltar a usar um conjunto inferior não apaga esse marco, mas também não elimina a compatibilidade entre os itens equipados.
+Exceções aprovadas
+Desgaste da linha pode causar diferença de nível; não rebaixar o carretel nem o maior nível registrado do personagem.
+A pipa exclusiva do campeão tem autorização própria de uso imediato. Ela pode ser utilizada com a linha e o carretel atuais do campeão, mesmo com diferença superior a um nível. Não desbloqueia nível 10 nos demais equipamentos.
+A pipa exclusiva de torneio não pode ser desmontada.
+Origem dos níveis
+A regra geral permite níveis 1–4 por atividades, níveis 5–9 por Coins ou Rubis e nível 10 por torneio ou Rubis. 
+Atualização específica:
+ as missões diárias do NPC passam a entregar até nível 5. Esse nível 5 é uma exceção aprovada para essas missões; não estender automaticamente o novo teto a todas as outras atividades.
+REGRA CONSOLIDADA
+Tabela de preços por componente e capacidades de carretel
+A tabela de preços é a mesma para cada tipo de componente. Não é o preço de uma pipa inteira montada, nem de um conjunto completo. A capacidade do carretel é o limite de metros, não uma entrega automática de linha nova.
+Nível
+Preço em Coins
+Preço em Rubis
+Capacidade do carretel
+1
+50
+3
+50 m
+2
+100
+5
+60 m
+3
+200
+10
+80 m
+4
+300
+15
+100 m
+5
+500
+25
+125 m
+6
+800
+40
+150 m
+7
+1200
+60
+180 m
+8
+1800
+90
+220 m
+9
+2600
+130
+260 m
+10
+Não vendido por Coins
+200
+300 m
+A tabela de valores não remove os pré-requisitos de progressão. A referência de equivalência usada nas decisões é 
+20 Coins por Rubi
+; os preços específicos aprovados prevalecem sobre conversões automáticas. Não criar câmbio livre entre saldos apenas por existir essa referência.
+REGRA CONSOLIDADA
+Linha: desgaste, limite de uso, troca e reposição
+Perda por batalha:
+ aplicar 10% sobre a metragem restante uma única vez ao final. Vitória não gera esse desgaste; derrota ou empate gera. Abandono também aplica o desgaste único, conforme as regras da modalidade.
+Exemplo: uma linha com 100 metros restantes perde 10 e fica com 90 metros. Não cobrar 10% a cada corte nem aplicar duas vezes por abandono e derrota na mesma participação.
+Ao chegar a 30 metros ou menos, a linha não permite soltar pipa.
+ O jogador pode guardar o equipamento e trocar pelo que ainda tiver metragem suficiente. O carretel mantém o nível e a capacidade original.
+O desgaste da linha é a exceção de compatibilidade. Reposição na loja custa Coins, proporcionalmente aos metros repostos e à qualidade, restaurando o nível original da linha. A fórmula monetária exata por metro ainda precisa estar definida na tabela econômica; não inventar um valor fixo aqui.
+Vários carretéis e linha solta na bag
+O jogador pode carregar carretéis com linhas de metragens diferentes, trocar o equipado pelo que ainda permite empinar e guardar o que ficou insuficiente. Também pode carregar linha separada. Depois pode ir à loja preencher cada carretel ou comprar linha separada para montar, respeitando espaço, capacidade e compatibilidade.
+Durante batalha:
+ essa troca não é permitida. Pipa, componentes, linha e carretel usados ao iniciar ficam travados até terminar a participação.
+Na captura de uma pipa comum, foi registrada redução da linha em uma faixa de metragem/nível. Preservar esse tratamento separado do desgaste final de batalha; a relação exata entre as faixas precisa ser recuperada antes de codificar uma fórmula adicional.
+REGRA CONSOLIDADA
+Bag, montagem, casa segura e armazenamento
+A 
+bag
+ é o inventário que o jogador leva consigo. O 
+baú da casa segura
+ guarda o estoque. Abrir o baú na casa permite visualizar também a bag e transferir itens entre ambos.
+A regra registrada para a bag permite uma pipa adicional além da equipada. Os itens e equipamentos levados nela podem ser usados nas trocas. Não usar os números de capacidade do baú como se fossem capacidade da bag.
+Itens montados e desmontados
+Uma pipa montada ocupa um espaço; ao desmontar, seus componentes passam a ocupar espaços separados. Linha instalada no carretel e linha solta devem ser diferenciadas. A configuração completa tem a pipa e o conjunto de linha/carretel como unidades separadas.
+Antes de desmontar, conferir espaço suficiente. Se os componentes não couberem, impedir a desmontagem sem perder ou criar itens. Pipas exclusivas de torneio não podem ser desmontadas.
+Baú da casa: níveis e expansão
+Nível do baú
+Capacidade
+Como obter
+1
+19 espaços
+Inicial
+2
+26 espaços
+Missão secundária após a história
+3
+33 espaços
+100 Rubis para a expansão
+4
+47 espaços
+200 Rubis adicionais para a expansão
+Os espaços são compartilhados; um conjunto completo de roupas equivale a cinco espaços. As expansões pagas são somente por Rubis. Comprar nível 4 não dispensa o caminho anterior.
+Foi registrado um critério de observação para nova expansão: quando 60% dos jogadores ativos com baú nível 4 usarem pelo menos 85% da capacidade durante uma semana. Isso é um alerta de planejamento, não uma expansão automática nem um nível 5 já colocado à venda.
+Casa segura e garagem
+A casa segura e a bicicleta aparecem no mapa. A casa dispõe da garagem para guardar a bicicleta. A bicicleta abandonada pode ser retirada gratuitamente na bicicletaria. Essa recuperação não cria uma segunda cópia da bicicleta.
+A confirmar na continuidade:
+ quantidade total de espaços da bag e eventual tabela de expansão não foram recuperadas com precisão suficiente. Os 19/26/33/47 espaços são exclusivamente do baú da casa. A antiga regra de armários nas lojas não deve substituir o baú da casa; sua permanência como armazenamento adicional ainda precisa ser alinhada.
+REGRA CONSOLIDADA
+Pipa cortada, captura e recuperação
+A pipa comum cortada cai no mundo e gera uma oportunidade de recuperação. Nos 
+primeiros dois minutos
+, fica protegida para o dono recuperar. Depois, outro jogador pode recolhê-la e iniciar uma 
+perseguição de dois minutos
+.
+Se o dono alcançar o capturador, ocorre o confronto de recuperação. O dono vence e recupera; se perder ou se não houver confronto dentro do prazo, o capturador fica com a pipa comum. O item capturado ocupa um espaço.
+Foi registrado para a perseguição: capturador com 15% de redução de velocidade a pé ou de bicicleta; não entrar na casa segura nem retirar bicicleta durante a perseguição; a pipa carregada aparece no mapa, sem rota GPS. Esses detalhes vêm do registro de fechamento anterior e devem ser preservados sem criar outra penalidade.
+Pipa não recuperada no chão
+Após cinco minutos desde a queda, uma pipa não recolhida segue para recuperação na loja. Disputas já iniciadas terminam antes de resolver esse retorno. Não enviar à loja uma pipa que já teve a captura e a transferência de propriedade concluídas.
+Aviso: 
+“Sua pipa já está disponível na loja. Vá recuperá-la!”
+ A recuperação preserva configuração e desgaste.
+Faixa do maior nível registrado
+Preço de recuperação
+1–4
+250 Coins
+5–7
+350 Coins
+8–10
+500 Coins
+Proteção das skins e itens especiais
+A captura da pipa comum não transfere a skin paga: a skin fica protegida no baú do dono, e o capturador recebe a pipa/componentes com aparência padrão. Não apagar compras cosméticas do proprietário.
+A pipa exclusiva de torneio é protegida contra captura. A primeira pipa da campanha também tem a proteção narrativa: pode ser usada, guardada, remendada e exibida, mas não deve ser perdida definitivamente.
+O registro anterior também afirma proteção de itens comprados. O alcance dessa proteção para componentes pagos, além das skins, não está detalhado de forma suficiente para alterar a regra de captura comum. Manter a skin protegida e confirmar essa distinção antes de implementar perda permanente de componentes comprados.
+REGRA CONSOLIDADA
+Moedas, lojas, recompra, consignado e troca direta
+Reelo Coins:
+ moeda conquistada jogando. 
+Reelo Rubi:
+ moeda premium. Esses nomes substituem Pipitas, Hello Coin, Hello Safira e outros nomes provisórios.
+Loja de pipas: componentes, modelos, linhas, carretéis, rabiolas, skins e recuperação. Oficina: montar, comparar e equipar configurações. Loja de roupas e barbearia: personalização do avatar. Bicicletaria: serviços visuais e coleção de manobras.
+Negociação
+Regra vigente
+Venda de itens comuns à loja
+Recompra por 35% do valor de referência, pagando Coins.
+Consignado
+Taxa de 10%.
+Troca direta entre jogadores
+Gratuita, inclusive quando a oferta inclui Coins ou Rubis.
+Prêmios exclusivos de torneio
+Não vendidos à loja do jogo. Negociáveis por consignado ou troca direta, com registro da edição e conquista.
+Na troca direta, os dois jogadores visualizam os itens e valores antes de confirmar. Qualquer alteração na oferta invalida a confirmação anterior; a troca exige a nova confirmação dos dois. Não transferir só um lado da oferta.
+A referência de preço não é o preço escolhido pelo jogador no anúncio de consignado. Detalhes do cálculo de recompra de conjuntos e desgaste, quando não definidos nas tabelas atuais, permanecem para alinhamento.
+REGRA CONSOLIDADA
+Baús de equipamentos e skins de pipa
+Os baús de equipamentos são ofertas de conjuntos, diferentes do baú de armazenamento da casa. Gerar 
+três conjuntos sem cobrar pela geração
+ e revelar o conteúdo exato antes da compra com Rubis. O jogador deve saber quais itens está comprando.
+Categoria
+Níveis possíveis
+Conteúdo
+Comum
+1–4
+3 peças
+Avançado
+5–7
+4 peças; pode incluir skin
+Lendário
+8–10
+5 peças; pode incluir skin
+Desconto aprovado de 15% em relação aos componentes da oferta. A fórmula de composição e o arredondamento devem seguir a economia consolidada; não substituir por um preço inventado.
+Skins de pipa:
+ avançadas por 100 Rubis; lendárias por 300 Rubis. Skins exclusivas de campeonato não são vendidas posteriormente na loja oficial. Isso não proíbe o consignado ou a troca dos prêmios quando permitidos pela regra específica.
+A classificação básica/avançada/lendária de manobras é outro catálogo, com preços próprios. Não reutilizar automaticamente o preço de skin para precificar manobra.
+REGRA CONSOLIDADA
+Batalhas comuns: formatos, tempo e resultado
+X1 é desafio direto entre jogadores no próprio mapa. X2 e X3 são desafios entre grupos no mapa. X5 e X10 são organizados pela Praça do Vento, com entrada solo ou em grupo e preenchimento automático das equipes.
+Modo
+Formação
+Formato
+Tempo máximo total
+X1
+1 contra 1
+Melhor de três cortes
+5 minutos
+X2
+2 contra 2
+Melhor de três rodadas
+10 minutos
+X3
+3 contra 3
+Melhor de três rodadas
+10 minutos
+X5
+5 contra 5
+Melhor de três rodadas
+10 minutos
+X10
+10 contra 10
+Melhor de três rodadas, retorno entre rodadas
+10 minutos
+Conjunto travado:
+ ao começar, não trocar pipa, componentes, linha ou carretel até terminar a batalha. Não usar a bag para contornar esse bloqueio.
+Tempo esgotado nas batalhas comuns
+No X1, vence quem tiver mais cortes. Nos modos por equipe, comparar rodadas vencidas; depois jogadores ativos. Persistindo igualdade, é empate. A morte súbita aprovada para torneio não foi estendida automaticamente às batalhas comuns.
+Coins e desgaste
+Cada corte válido concede 20 Coins a quem o realizou. Cada membro da equipe vencedora recebe 40 Coins de bônus; no X1, o vencedor recebe esse bônus. Empate não paga bônus de vitória.
+Vencedores não recebem o desgaste de derrota. Perdedor ou ambos os lados em empate perdem 10% da linha restante, uma única vez ao final. Os Coins conquistados por cortes permanecem com quem os ganhou.
+Desconexão
+Há 60 segundos para reconectar. A disputa segue. Sem retorno, conta como abandono, com desgaste único de 10% da linha. Não duplicar esse desgaste ao registrar também a derrota.
+As descrições antigas que colocavam todas as modalidades exclusivamente em salas da Arena foram substituídas pelos locais e formatos acima.
+REGRA CONSOLIDADA
+Torneios oficiais online na Arena Reelo
+Inscrição gratuita
+, com regras e prêmios apresentados antes da confirmação. Qualquer nível de pipa pode participar. Exigir presença e check-in na Arena Reelo antes do minuto inicial de preparação. Quem não comparecer fica fora da edição, sem multa nem perda de itens ou linha por ausência.
+Periodicidade em observação:
+ não existe calendário mensal fixo no lançamento. A equipe decide quando realizar cada torneio e divulga a edição. A proposta de um torneio oficial por mês foi descartada.
+Fase coletiva
+Após um minuto de preparação inicial, realizar a eliminatória coletiva até restarem 16 classificados. Não impor nível mínimo de pipa. Eliminação gera perda de 10% da linha restante, uma única vez.
+Preparação para as oitavas
+Os 16 classificados têm 
+dois minutos
+ para ajustar o conjunto utilizando somente os itens que já estão na bag. Sem acesso remoto ao baú da casa. Depois dessa preparação, o conjunto fica travado até encerrar a participação, inclusive na disputa de terceiro lugar.
+Chave de duelos
+Sorteio dos confrontos. Oitavas → quartas → semifinais → final. Os perdedores das semifinais disputam terceiro lugar em X1. Cada duelo é melhor de três cortes, com até cinco minutos. Se o tempo terminar empatado, 
+morte súbita: o próximo corte válido decide
+.
+Um duelo por vez na arena.
+ O painel mostra o confronto atual e os próximos. Classificados aguardam sua vez e a torcida acompanha a mesma disputa.
+Fase
+Coins
+Eliminatória coletiva
+20 por corte válido
+X1 da chave, incluindo final e terceiro lugar
+20 por corte válido + 100 pela vitória
+O bônus de 100 substitui o bônus comum de 40; não somar ambos. Exemplo: vencer com dois cortes rende 140 Coins. Quem perde com um corte conserva seus 20 Coins, além das regras de colocação quando aplicáveis.
+Desconexão e abandono
+60 segundos para retornar, com disputa seguindo normalmente e sem proteção contra cortes. Sem retorno: eliminação por abandono, Coins já conquistados mantidos, desgaste único de 10% da linha. Na chave, adversário avança e recebe 100 Coins de vitória uma única vez. Não inventar cortes para conceder Coins extras.
+Quantidade inicial de vagas, duração da fase coletiva, chamada dos duelos e critérios para uma edição com menos de 16 presentes não foram recuperados em detalhe. Não inventar esses valores nesta Parte 1.
+REGRA CONSOLIDADA
+Premiação exclusiva dos torneios
+Colocação
+Prêmio
+Regra de uso
+1º
+Pipa exclusiva da edição, com todos os componentes estruturais nível 10
+Uso imediato excepcional com a linha e carretel atuais, sem desbloquear nível 10 para os demais equipamentos. Linha e carretel não estão incluídos na pipa.
+2º
+Carretel nível 10, capacidade de 300 metros, visual exclusivo da edição
+Respeita progressão e compatibilidade normais. Linha separada.
+3º
+Carretel nível 9, capacidade de 260 metros, outro visual exclusivo da edição
+Respeita progressão e compatibilidade normais. Linha separada.
+A pipa do campeão é protegida contra captura e não pode ser desmontada. Os três prêmios não podem ser vendidos à loja; podem circular por troca direta ou consignado, mantendo edição e registro de conquista.
+A exceção de progressão pertence à pipa exclusiva do campeão. Não estender essa exceção aos carretéis de segundo e terceiro lugar.
+REGRA CONSOLIDADA
+Bicicleta inicial, manobras e personalização
+Todo jogador recebe uma bicicleta básica gratuita no início, mesmo se pular o tutorial, para explorar Reelo City. 
+Bicicletas não têm níveis
+ nem melhorias de desempenho. A proposta antiga de dez níveis de bike foi descartada.
+Todos os modelos têm a mesma velocidade, aceleração e altura de salto. No lançamento, usar o modelo inicial com personalização básica. Outros modelos ficam para atualização futura.
+Ações e vagas
+Pular / Bunny Hop:
+ ação padrão fixa e gratuita, fora das vagas.
+Empinar / Wheelie:
+ gratuito e equipado desde o início, ocupando uma vaga.
+Até quatro manobras equipadas simultaneamente.
+Comprar e trocar as equipadas somente na bicicletaria.
+Coleção ilimitada, acessível somente lá, sem ocupar bag ou baú.
+As manobras pertencem ao jogador. Ao trocar de bicicleta, mantém coleção e quatro manobras equipadas.
+Substituir uma manobra não apaga a anterior nem exige recomprá-la.
+Manobras não são prêmios de torneio; o catálogo é comprado.
+Preços e desbloqueio
+Categoria
+Preço
+Liberação
+Básica
+300 Coins por manobra
+Desde o início
+Avançada
+600 Coins por manobra
+Depois de adquirir todas as dez básicas compráveis
+Lendária
+100 Rubis na primeira; +20 a cada lendária já adquirida
+Depois de adquirir todas as dez básicas compráveis
+Completar as dez básicas custa 3.000 Coins e libera avançadas e lendárias ao mesmo tempo. Não exigir completar as avançadas para comprar lendárias. Empinar é gratuito; pulo padrão não entra na exigência.
+O jogador escolhe livremente qual lendária comprar primeiro. A contagem depende das lendárias adquiridas na coleção, não das quatro equipadas. Preços da primeira à décima: 
+100, 120, 140, 160, 180, 200, 220, 240, 260 e 280 Rubis
+. Total das dez: 1.900 Rubis. Trocar as equipadas é gratuito.
+Serviços visuais da bicicletaria
+Alteração
+Preço por serviço
+Cor do quadro
+50 Coins
+Cor dos pneus, valendo para os dois
+50 Coins
+Aplicação ou troca de adesivo
+100 Coins
+A cobrança ocorre 
+cada vez que confirma uma alteração
+, mesmo voltando a uma aparência anterior. Azul → preto paga; preto → azul paga novamente. Não existe desbloqueio permanente de cores ou adesivos. A prévia é gratuita.
+Manobras exigem animações coerentes com a bike: pegs quando necessários e tempo de ar suficiente para movimentos aéreos. Comprar manobra não aumenta velocidade nem altura do salto. O catálogo completo está integrado adiante.
+REGRA CONSOLIDADA
+Roupas e personalização do avatar
+As roupas e opções atuais da demo permanecem gratuitas por enquanto.
+ Depois serão criadas skins próprias do Pipa Verso, compradas com Rubis. Elas serão apenas visuais, sem aumentar vida, stamina ou desempenho.
+Catálogo e preços dessas futuras skins de avatar ainda estão pendentes. Não usar os preços de skins de pipa como preços de roupa e não transformar o catálogo gratuito atual em catálogo pago.
+A loja permite experimentar e trocar roupas; a barbearia altera rosto/cabelo dentro da personalização disponível. Conjuntos de roupas seguem a regra de armazenamento já registrada.
+REGRA CONSOLIDADA
+Digo, grupos, Famílias, ranking e vida da cidade
+Digo e identidade oficial
+Na campanha, Digo criança é amigo e parceiro do protagonista. Digo adulto/oficial aparece como identidade própria do universo em eventos e resenhas, sem transformar o avatar do jogador em adulto. O Digo real pode entrar como jogador oficial, reconhecível e não controlado por outras pessoas.
+Reservar nomes e variações que imitem a conta oficial. Nomes comuns não recebem o selo oficial; o Digo tem identificação própria, registrada na base como nome azul. Medalhas e pipinhas de campeões não equivalem ao selo de identidade do Digo.
+Grupos e Famílias
+Preservar a base de grupos com até seis pessoas — jogador e cinco amigos — juntos na mesma instância. Famílias são as guildas: nome, escudo, cores, membros, ranking e histórico. Base personalizável da Família é opcional e conteúdo futuro.
+A capacidade de 40 jogadores por instância veio da Bíblia inicial como 
+provisória
+; não é uma meta técnica validada. Dimensionar com testes reais para mobile e navegador. O tamanho do grupo social não muda a formação própria de cada modalidade de batalha.
+Menu e funções sociais
+Base prevista: Jogar, Criar grupo, Amigos, Família, Loja, Inventário, Ranking, Perfil e Configurações. Convites pelo menu ou no mapa; conversas e resenhas no mundo. Áudio por proximidade está na direção do multiplayer; controles finais, moderação e detalhes técnicos ainda exigem fechamento.
+Ranking e Hall da Fama
+Separar desempenho atual de histórico permanente. Digo começa como referência Top 1 da base; se for ultrapassado, a cidade anuncia e ele pode reagir com evento de revanche. Não restaurar automaticamente sua posição.
+A base antiga menciona azul por conquista, ouro por três campeonatos consecutivos e vermelha por marco provisório de cinco títulos; tiers diamante, lendário, arco-íris e campeão ficam ligados a feitos/eventos. Como essa tabela não foi fechada novamente na revisão recuperada, mantê-la como referência a confirmar, não como nova recompensa automática.
+As pipinhas coloridas da campanha pertencem aos campeonatos narrativos e estão detalhadas no enredo; não usar automaticamente essa tabela narrativa como ranking online.
+NPCs e mundo vivo
+Moradores, crianças empinando, vendedores, artesãos, competidores e organizadores circulam, conversam, vendem, entregam missões e reagem às ações. Atividades principais, secundárias, espontâneas e diárias devem coexistir sem substituir a história.
+Preservar câmeras de primeira e terceira pessoa da base. Pipa como ferramenta de exploração/planagem e atalhos permanece uma intenção antiga que precisa de revisão de física e controles antes de ser tratada como sistema final.
+ENREDO PRESERVADO · COM AJUSTES DE PRECEDÊNCIA
+História completa integrada: prólogo, onze capítulos e epílogo
+Adaptação consolidada:
+ manter o enredo de retorno à infância e a amizade com Digo. O jogador controla sempre um avatar criança. O mundo aberto não fica bloqueado até terminar a campanha. Cenas do adulto são enquadramento narrativo, não outro avatar jogável. Campeonatos e provas da campanha preservam seus objetivos dramáticos; não obrigar a final narrativa a usar a chave X1 dos torneios oficiais online.
+O texto abaixo preserva o conteúdo completo da Bíblia da História, organizado dentro desta Mestra. Foram ajustados o nome oficial e a antiga trava de acesso ao online. As onze etapas de progressão narrativa são marcos de história, distintos dos dez níveis de equipamento.
+Pipa Verso
+Enredo final completo
+Uma história sobre voltar a ser criança, reencontrar os amigos e conquistar o céu das quebradas
+1. A promessa
+Pipa Verso é um mundo aberto online onde o jogador volta à própria infância, reencontra seu melhor amigo Digo, monta uma equipe de pipa e atravessa os campeonatos das quebradas até se tornar uma lenda dos cortes e dos rélos.
+O jogador começa adulto, cansado e distante das coisas que um dia o fizeram feliz. Ao encontrar um antigo carretel, ele retorna ao tempo em que ainda era criança. Para Digo, seu melhor amigo, nenhum dia passou. Para o jogador, aquele mundo inteiro havia desaparecido dentro da memória.
+Juntos, eles constroem uma pipa, reúnem a antiga turma e criam uma equipe. Cada bairro de Reelo City apresenta um vento diferente, uma equipe rival, uma cultura própria e um campeonato. A equipe cresce, ganha pipinhas, conquista bandeiras e passa a ser reconhecida nas ruas.
+Mas o sucesso cobra seu preço. Quanto mais perto do grande campeonato, mais o jogador corre o risco de transformar a brincadeira em obrigação, os amigos em peças e a vitória na única coisa que importa.
+Para se tornar uma lenda, ele precisará compreender que ninguém guarda na memória a quantidade de cortes de uma tarde. O que permanece é quem estava ao seu lado quando o vento virou.
+Fantasia central: começar como duas crianças com uma pipa improvisada e terminar como a equipe mais respeitada dos céus de Reelo City.
+Tema: as conquistas dão direção à aventura; os amigos fazem a aventura valer a pena.
+Pergunta emocional: se você pudesse voltar para a melhor tarde da sua infância, aproveitaria cada momento ou tentaria vencê-la?
+2. O tom da história
+A campanha mistura quatro sensações:
+1. Saudade: reconhecer sons, lugares e pequenas situações da infância.
+2. Aventura: transformar uma rua, um telhado ou uma pipa cortada em acontecimentos enormes.
+3. Competição: evoluir, enfrentar rivais e conquistar campeonatos.
+4. Resenha: conviver, provocar, rir, planejar e simplesmente passar tempo com os amigos.
+A história não trata a infância como um período perfeito. Existem brigas, frustrações, desigualdade, medo, vergonha e pressão. A diferença é que tudo é vivido por crianças capazes de transformar pouco em mundo.
+Não há armas, crime como tema ou violência física como solução. O conflito acontece no céu, nas relações e na forma como cada personagem entende vitória, respeito e amizade.
+3. As regras da viagem no tempo
+3.1. O retorno
+O jogador adulto encontra uma caixa da infância. Dentro dela há uma fotografia desbotada de uma equipe de pipa, uma linha antiga e um carretel marcado com duas iniciais: a sua e a de Digo.
+Ao tocar o carretel, o som da linha correndo se mistura ao vento. O jogador cria sua versão criança: rosto, cabelo, pele, roupa, nome e apelido. Quando termina, abre os olhos no antigo quarto.
+3.2. O que o protagonista sabe
+O protagonista mantém a consciência emocional de adulto, mas não possui uma memória perfeita do passado. Pessoas, caminhos e acontecimentos retornam aos poucos. Isso permite que o jogador aprenda o mundo sem fingir que sua personagem nunca viveu ali.
+Ele reconhece Digo imediatamente, mesmo antes de recordar todos os detalhes da amizade.
+3.3. Quem sabe do segredo
+Ninguém sabe que o protagonista veio do futuro. Digo percebe mudanças no amigo: mais silêncio, preocupação exagerada com despedidas e uma vontade estranha de guardar cada pequeno momento.
+O jogador pode contar a verdade a Digo perto do final, insinuá-la ou guardar o segredo. A escolha altera a última resenha, mas não muda o retorno ao presente.
+3.4. O tempo disponível
+A campanha acontece durante as últimas semanas das férias. O calendário de campeonatos termina no Grande Rélo de Reelo City, no último domingo antes da volta às aulas.
+Para Digo, esse prazo significa o fim das férias. Para o jogador, existe a suspeita de que também será o fim de sua permanência no passado.
+3.5. O passado pode mudar?
+A história não responde de maneira científica. O jogador pode alterar resultados, amizades e lembranças, mas nunca sabe se mudou o passado ou se está recuperando uma versão esquecida dele.
+Ao retornar, encontra pequenos sinais das escolhas feitas: uma fotografia diferente, uma pipinha guardada, um nome escrito no carretel ou uma mensagem antiga que não recordava ter recebido.
+4. Os protagonistas
+4.1. O jogador
+Uma criança de aproximadamente 11 a 13 anos, criada livremente pelo jogador. O apelido escolhido é usado pelos amigos, rivais e moradores.
+Arco
+• começa observando a própria infância como visitante;
+• reaprende a brincar por meio de Digo;
+• descobre prazer em competir e liderar;
+• passa a medir tudo por vitória e reputação;
+• afasta a equipe tentando controlar cada resultado;
+• aprende a confiar, dividir responsabilidade e aproveitar o caminho;
+• torna-se lenda não apenas pelos cortes, mas pela equipe que construiu.
+Ferida
+O adulto que voltou ao passado esqueceu como estar presente. Mesmo criança novamente, tenta planejar, otimizar e impedir perdas. Precisa reaprender que algumas tardes são valiosas justamente porque terminam.
+4.2. Digo
+Melhor amigo do protagonista. Tem idade próxima, carisma espontâneo e a capacidade de transformar qualquer situação numa história. Ainda não é uma lenda; está formando o estilo e os bordões que um dia o tornarão conhecido.
+Digo é bom no improviso, na leitura das pessoas e nos cortes arriscados. Não é o mais disciplinado nem o melhor artesão. Perde material, fala demais e frequentemente inventa planos antes de pensar nas consequências.
+Função
+• reconecta o jogador ao mundo;
+• apresenta lugares por lembrança compartilhada, não como tutorial;
+• mantém a equipe unida pela resenha;
+• confronta o protagonista quando vencer passa a valer mais que brincar;
+• representa a pessoa que o jogador deixou no passado, mas nunca esqueceu.
+Arco
+Digo começa acreditando que ele e o protagonista nunca vão se separar. Aos poucos, sente que o amigo está se despedindo de algo. No fim, aprende que uma amizade pode atravessar anos mesmo quando as pessoas deixam de se ver.
+4.3. A relação entre os dois
+Eles não são mestre e aprendiz. São uma dupla.
+Digo lembra ao jogador como era ser criança. O jogador ajuda Digo a transformar carisma em liderança. Um completa o outro:
+• Digo age antes de pensar; o jogador pensa antes de agir.
+• Digo reúne pessoas; o jogador organiza a equipe.
+• Digo cria coragem; o jogador cria direção.
+• Digo vive a tarde; o jogador sabe que ela vai terminar.
+5. A equipe principal
+O nome, a cor e o símbolo da equipe são escolhidos pelo jogador. Na narrativa, ela é chamada de Nossa Equipe até receber seu nome oficial.
+Digo — cortador e resenha
+Especialidade: ataques imprevisíveis, pressão sobre o adversário e moral da equipe.
+Fraqueza: assume riscos desnecessários e se distrai com a plateia.
+Marreco — corredor
+Conhece caidouros, telhados, atalhos e o comportamento do vento entre as ruas. É rápido, competitivo e orgulhoso de chegar primeiro.
+Ele acredita que não é bom o bastante para soltar e prefere correr atrás da pipa dos outros. Seu arco é aceitar participar de um campeonato com uma pipa própria.
+Bia — artesã
+Filha de uma família que trabalha com papel, madeira e pequenos consertos. Mede tudo duas vezes e detesta improviso. Constrói pipas equilibradas e percebe defeitos antes dos outros.
+Ela entra na equipe depois que Digo estraga uma estrutura feita por ela sem pedir. O jogador precisa reparar o erro e reconhecer seu trabalho.
+Seu arco é deixar de esconder suas criações atrás dos competidores e assinar uma pipa com o próprio nome.
+Tico — olheiro e aprendiz
+É mais novo, curioso e incapaz de ficar quieto. Observa adversários, percebe mudanças no vento e repete tudo o que vê.
+No começo, a equipe tenta deixá-lo de fora. Ele prova valor ao identificar uma mudança de corrente durante o primeiro campeonato.
+Seu arco é deixar de imitar Digo e descobrir seu próprio jeito de soltar.
+Lekinho — registro e estratégia
+Carrega uma câmera simples e registra rélos, entrevistas e resenhas. Revendo imagens, identifica padrões de adversários e ajuda na preparação.
+Ele teme ser tratado como alguém que apenas assiste. Durante a campanha, precisa assumir o carretel quando um integrante se machuca e descobre que também consegue competir.
+Formação
+A equipe possui seis integrantes contando o jogador. Isso permite duplas, trios e formações de cinco, com um membro atuando como reserva, olheiro ou suporte em cada etapa.
+6. Rivais e antagonismo
+6.1. Bruninho e Os da Vila
+Primeiros rivais. São vizinhos, provocadores e competitivos, mas jogam de forma justa. Bruninho ensina que rivalidade não precisa destruir amizade.
+Depois do primeiro campeonato, ele pode treinar com a equipe e aparecer como torcida nos desafios seguintes.
+6.2. Duda e As do Alto
+Equipe de Laje Nova, especialista em combate vertical. Duda é precisa, disciplinada e não aceita que visitantes tratem seu bairro como simples fase de campeonato.
+Ela respeita quem conhece as pessoas antes de querer levar o troféu. Pode se tornar uma das alianças mais importantes da reta final.
+6.3. Os Livres do Parque
+Grupo de Parque Solto que valoriza estilo, criatividade e festival. Não considera corte a única medida de talento. Eles desafiam a equipe a construir, apresentar e manter pipas gigantes no ar.
+6.4. Deivid e a Linha de Frente
+Deivid é alguns anos mais velho, líder da equipe mais vitoriosa de Reelo City. Inteligente, calmo e extremamente preparado. Ele possui equipamento, patrocinadores locais e uma rotina rígida de treinamento.
+Não é um vilão. Acredita que talento deve produzir futuro. Para ele, amizade sem resultado é desculpa para permanecer pequeno.
+“Todo mundo fala que é só brincadeira até perder. Se importa tanto assim, então aprende a ganhar.”
+Deivid enxerga potencial no jogador e tenta separá-lo da equipe. Oferece material, treino e vaga na Linha de Frente.
+O erro de Deivid
+Ele valoriza as pessoas enquanto elas melhoram suas chances de vitória. Quando alguém falha, muda a formação sem conversa. Sua equipe funciona perfeitamente, mas quase não existe fora dos campeonatos.
+O que ele representa
+Deivid é o futuro que ameaça o protagonista: alguém que ainda pratica a brincadeira, mas já não sabe brincar.
+7. Reelo City e seus campeonatos
+Vila do Alto
+Casa do jogador e de Digo. Ruas próximas, lajes baixas e vento irregular. Ensina improviso e leitura do ambiente.
+Troféu: Pipinha Amarela.
+Laje Nova
+Bairro vertical, telhados conectados e corredores de vento. Ensina altura, posicionamento e confiança no olheiro.
+Troféu: Pipinha Azul.
+Parque Solto
+Área aberta, árvores, famílias e festivais. Ensina construção coletiva, estilo e cooperação.
+Troféu: Pipinha Verde.
+Centro Reelo
+Prédios, comércio e vento canalizado. Ensina equipamento, precisão e adaptação.
+Troféu: Pipinha Cinza.
+Praça do Vento
+Centro social da cidade, sede das eliminatórias municipais e do Hall da Fama. Reúne equipes, torcidas e histórias.
+Troféu: Pipinha Branca.
+Arena Reelo
+Palco do campeonato final. Possui arquibancadas, áreas abertas, diferentes alturas e condições de vento simuladas pelas partes do espaço.
+Troféu: Pipinha Dourada.
+8. Estrutura completa da campanha
+PRÓLOGO · A CAIXA
+Cena 1 — O adulto
+Fim de tarde no presente. O jogador adulto está num ambiente pequeno, cercado por notificações, compromissos e ruído. Não vemos claramente seu rosto; isso preserva a identificação com o avatar que será criado.
+Ao procurar outra coisa, encontra uma caixa antiga. Dentro estão fotografias de crianças numa laje, pedaços de papel colorido, uma pipinha dourada e um carretel riscado.
+Na fotografia, o rosto do jogador está apagado pela luz. Ao lado, Digo criança segura a bandeira de uma equipe cujo nome não pode mais ser lido.
+O telefone vibra. O adulto ignora. Gira o carretel. O som da linha aumenta até ocupar tudo.
+Cena 2 — Criação da criança
+A criação de personagem acontece por fragmentos de memória:
+• o espelho define rosto e cabelo;
+• roupas sobre a cama definem o estilo inicial;
+• um caderno escolar recebe o nome;
+• uma voz fora do quarto pergunta qual apelido a rua usa.
+Quando o jogador confirma, alguém bate no portão.
+Cena 3 — O reencontro
+O jogador abre a porta. Digo criança está esperando, carretel debaixo do braço.
+“Vai ficar aí parado? O vento já virou. Cola aí.”
+O jogador pode abraçá-lo, disfarçar a emoção ou responder com provocação. Digo reage, mas não entende.
+Encerramento
+Os dois correm pela rua. A câmera mostra Reelo City viva e cheia de pipas. Surge o título:
+Pipa Verso
+CAPÍTULO 1 · O VENTO JÁ VIROU
+Objetivo dramático
+Reconstruir a intimidade entre jogador e Digo e reapresentar a infância como espaço de aventura.
+Missão 1.1 — Cola aí
+Digo conduz o jogador pela Vila do Alto. Em vez de marcadores tradicionais, aponta lugares por memórias:
+“Ali foi onde tu caiu tentando pular o muro.”
+“Não vai pela rua grande. Tua mãe pega nós.”
+O jogador aprende movimentação, conversa e interação.
+Missão 1.2 — Caiu!
+Uma pipa é cortada sobre a rua. Digo começa a correr sem explicar. O jogador acompanha.
+O mandado passa por um telhado, desce atrás de um portão e é levado por um cachorro. A perseguição apresenta caidouros, atalhos e moradores.
+Marreco chega primeiro, mas divide parte do material porque o jogador desviou o cachorro.
+Missão 1.3 — Tu esqueceu mesmo?
+Digo percebe que o amigo não se lembra de um atalho importante. O jogador escolhe entre admitir que está confuso ou inventar uma desculpa.
+Digo ensina leitura de vento usando sacolas, folhas, roupas no varal e outras pipas.
+Missão 1.4 — O Hall
+Os dois passam pela Praça do Vento. No Hall da Fama, Digo mostra pipas, fotografias e nomes de equipes antigas.
+Existe um espaço reservado ao vencedor do próximo Grande Rélo.
+“Um dia nós vai colocar nosso nome aí.”
+Missão 1.5 — Sem pipa
+Digo admite que destruiu a última pipa dos dois tentando uma manobra. Eles possuem apenas o carretel e os restos do mandado recuperado.
+Resenha do capítulo
+Sentados na calçada, Digo tenta lembrar ao jogador o nome da antiga dupla. Nenhum dos dois gosta do nome infantil. Decidem que, desta vez, vão fazer algo maior.
+Gancho
+Digo aponta para a oficina improvisada no quintal:
+“Amanhã nós faz outra. Só não conta pra Bia que eu mexi nas vareta dela.”
+CAPÍTULO 2 · A NOSSA PRIMEIRA
+Objetivo dramático
+Criar apego à primeira pipa e apresentar Bia.
+Missão 2.1 — Material emprestado
+Digo pegou varetas separadas por Bia sem pedir. Ela exige que os dois devolvam o material ou ajudem numa encomenda.
+O jogador conhece a oficina e participa de um pequeno conserto.
+Missão 2.2 — Mede direito
+Bia aceita orientar a construção, mas não faz o trabalho. O jogador escolhe vareta, papel, rabiola e formato.
+Cada etapa é manual e simples. Pequenas imperfeições permanecem.
+Missão 2.3 — A assinatura
+Digo quer desenhar algo exagerado. Bia prefere uma marca legível. O jogador cria o primeiro símbolo, que depois pode evoluir para o emblema da equipe.
+A pipa recebe um nome.
+Missão 2.4 — Corre!
+O primeiro voo falha. Digo corre, tropeça e culpa o vento. Bia ajusta o cabresto, mas obriga o jogador a entender o problema.
+Na terceira tentativa, a pipa permanece no ar. A interface desaparece por alguns segundos.
+Digo fica em silêncio, raro para ele.
+“Aí. Agora voltou.”
+Missão 2.5 — Primeiro desafio
+Bruninho e Os da Vila provocam a dupla. O jogador pode aceitar um amistoso ou apenas empinar. Se aceitar, perde de maneira roteirizada, mas aprende os fundamentos do corte.
+Resenha do capítulo
+Na primeira laje, os três comem, consertam o papel rasgado e discutem montar uma equipe.
+Bia recusa inicialmente:
+“Equipe de vocês dois? Um perde a pipa e o outro esquece onde mora.”
+Gancho
+Um cartaz anuncia o Campeonato da Vila do Alto. Inscrições para equipes de cinco.
+CAPÍTULO 3 · QUEM FECHA COM NÓS
+Objetivo dramático
+Formar a equipe e fazer cada integrante conquistar seu lugar.
+Missão 3.1 — Marreco não solta
+Marreco aceita correr para a equipe, mas se recusa a empinar. O jogador o acompanha numa sequência de caidouros e descobre que ele tem medo de perder na frente dos outros.
+O jogador constrói ou entrega uma pipa simples para ele. Marreco não promete competir, mas entra como corredor.
+Missão 3.2 — O moleque atrás
+Tico segue o grupo sem ser convidado. Digo tenta despistá-lo. Durante um treino, Tico percebe uma virada de vento e salva a primeira pipa de uma queda.
+Ele entra como olheiro, sob a condição de avisar em casa onde estará.
+Missão 3.3 — Quem filma também joga
+Lekinho registra desafios para outras equipes. Para convencê-lo, o jogador participa de um teste de replay: repetir uma manobra enquanto Lekinho filma de diferentes posições.
+Ele entra como registro e estratégia.
+Missão 3.4 — O pedido de desculpa
+Para Bia entrar, Digo precisa admitir que pegou o material e reconhecer que sem ela a primeira pipa não teria voado. O jogador decide se força Digo, fala por ele ou permite que ele resolva sozinho.
+Bia entra como artesã.
+Missão 3.5 — Nome, cor e bandeira
+No barraco, a equipe escolhe:
+• nome;
+• símbolo;
+• cores;
+• assinatura coletiva;
+• frase de chamada.
+As escolhas são permanentes na campanha, com opção de ajuste antes do online.
+Missão 3.6 — A mochila
+Uma entrega coletiva rende a primeira mochila. Ela define o que o jogador leva para cada tarde: pipa, linha, material de conserto e itens pessoais.
+Missão 3.7 — Treino que não parece treino
+A equipe tenta coordenar funções e fracassa de forma cômica. Digo corta a linha de um aliado, Tico avisa tarde demais e Marreco corre atrás da pipa errada.
+Resenha do capítulo
+O grupo cria apelidos internos e registra a primeira fotografia com a bandeira. Essa foto reaparece no epílogo.
+Gancho
+Bruninho informa que Os da Vila serão os adversários na primeira eliminatória.
+CAPÍTULO 4 · O CAMPEONATO DA VILA
+Objetivo dramático
+Transformar o grupo em equipe por meio da primeira competição real.
+Estrutura do campeonato
+1. prova de leitura de vento;
+2. X1 de iniciantes;
+3. X2 de duplas;
+4. recuperação de mandado;
+5. batalha aberta final.
+Missão 4.1 — Inscrição
+Na Praça do Vento, a equipe registra nome e bandeira. Outras crianças riem da falta de títulos.
+Digo assina como líder sem consultar ninguém. O jogador pode aceitar ou propor liderança compartilhada.
+Missão 4.2 — O reserva
+Como apenas cinco competem por rodada, alguém fica de fora. O jogador aprende a montar formação sem tratar a reserva como menos importante.
+Missão 4.3 — O primeiro corte
+O jogador conquista seu primeiro corte oficial. Digo reage espontaneamente com o grito que passa a marcar a equipe.
+Missão 4.4 — A pipa perdida
+A primeira pipa é cortada e cai longe. O jogador precisa decidir entre abandonar a competição para recuperá-la ou confiar em Marreco.
+Confiar permite que Marreco enfrente seu medo e salve a pipa. Abandonar a prova preserva o objeto, mas prejudica o resultado. As duas rotas mantêm a equipe no campeonato por caminhos diferentes.
+Missão 4.5 — Final contra Bruninho
+Bruninho provoca Digo e força a dupla a perder concentração. A vitória exige seguir os avisos de Tico e o ajuste preparado por Bia.
+Resultado
+A equipe vence a Pipinha Amarela. Bruninho reconhece o resultado e troca uma assinatura com o jogador.
+Resenha do capítulo
+Festa simples na rua. Dona Neusa anota refrigerante e salgadinho no fiado. A pipinha é presa à bandeira.
+O jogador desbloqueia a possibilidade de apenas ficar na festa, conversar e empinar sem missão.
+Gancho
+Chega um convite para o campeonato de Laje Nova. No verso, alguém escreveu:
+“Ganhar em casa é fácil.”
+CAPÍTULO 5 · BAIRRO DOS OUTROS
+Objetivo dramático
+Ensinar que reputação local não substitui respeito por outra comunidade.
+Missão 5.1 — Laje Nova
+A equipe chega fazendo barulho e é recebida com indiferença. Duda, líder das anfitriãs, recusa um desafio imediato.
+“Vocês nem sabe onde pisa aqui e já quer mandar no céu.”
+Missão 5.2 — Telhado alheio
+Um mandado cai num telhado. Digo tenta subir sem pedir. O jogador precisa encontrar o morador, pedir acesso e ajudar a retirar outras pipas presas com segurança.
+Missão 5.3 — Vento de corredor
+Duda ensina, sem assumir o papel de amiga, que o vento entre as casas sobe de forma diferente. Tico e Lekinho mapeiam as correntes.
+Missão 5.4 — A equipe do chão
+Enquanto alguns treinam, Bia e Marreco ajudam moradores num festival local. A equipe começa a ser conhecida fora da competição.
+Missão 5.5 — Eliminatória vertical
+Os confrontos acontecem em lajes de alturas diferentes. Cada rodada exige mudar formação e equipamento.
+Missão 5.6 — Final contra As do Alto
+Duda domina tecnicamente. A equipe do jogador só vence se combinar olheiro, artesã, corredor e dupla de corte. Tentar resolver apenas com habilidade individual leva à derrota da primeira rodada e a uma revanche.
+Resultado
+A equipe conquista a Pipinha Azul. Duda entrega o troféu, mas deixa claro que espera revanche.
+Resenha do capítulo
+As duas equipes dividem a laje. A provocação vira história compartilhada. Digo aprende uma gíria local e a usa errado pelo restante da campanha.
+Gancho
+Lekinho mostra que o vídeo da final está circulando. Pela primeira vez, pessoas desconhecidas reconhecem a equipe.
+CAPÍTULO 6 · NÃO É SÓ CORTAR
+Objetivo dramático
+Expandir o significado de talento e dar protagonismo a Bia, Lekinho e aos jogadores não competitivos.
+Missão 6.1 — Parque Solto
+A equipe chega esperando outro campeonato de cortes. Descobre um festival com categorias de construção, altura, estabilidade, estilo e apresentação.
+Missão 6.2 — A gigante
+Bia propõe construir uma pipa grande demais para uma pessoa soltar. O projeto exige buscar material, negociar ajuda e trabalhar em etapas.
+Missão 6.3 — Todo mundo segura
+O primeiro teste fracassa porque Digo tenta comandar tudo. Na segunda tentativa, cada integrante ocupa uma função.
+Missão 6.4 — A assinatura de Bia
+Bia hesita em colocar seu nome na criação. O jogador pode insistir, assinar a equipe inteira ou deixar um espaço para que ela decida sozinha. Se respeitada, ela assina antes da apresentação.
+Missão 6.5 — Resenha aberta
+Sem campeonato naquele dia, o jogador pode circular pelo parque, ensinar iniciantes, fotografar pipas, trocar materiais e ouvir histórias.
+Missão 6.6 — Festival
+A equipe apresenta a pipa gigante. A prova final exige mantê-la no ar durante uma mudança de vento, não cortar adversários.
+Resultado
+A equipe recebe a Pipinha Verde e reconhecimento por artesania.
+Primeiro encontro com Deivid
+Deivid assistiu ao festival. Elogia Bia, ignora a resenha e fala diretamente com o jogador:
+“Com material certo, vocês não precisava sofrer tanto pra fazer isso subir.”
+Ele entrega um endereço em Centro Reelo.
+Resenha do capítulo
+A equipe celebra, mas começa a discutir o que faria com equipamento melhor. O jogador percebe que a ambição cresceu.
+CAPÍTULO 7 · QUANTO VALE GANHAR?
+Objetivo dramático
+Colocar fama, equipamento e eficiência contra identidade e amizade.
+Missão 7.1 — Centro Reelo
+O bairro tem lojas, oficina avançada, prédios e equipes uniformizadas. A equipe sente que chegou a uma competição maior.
+Missão 7.2 — O convite
+Deivid apresenta a Linha de Frente. Mostra armários organizados, treinos medidos e um histórico de títulos.
+Ele oferece material e preparação em troca de o jogador competir numa prova pela equipe dele.
+Escolha central
+O jogador pode:
+• recusar imediatamente;
+• aceitar apenas o treino;
+• competir temporariamente com Deivid;
+• esconder a oferta da equipe;
+• contar tudo antes de decidir.
+Nenhuma escolha encerra a campanha. Elas alteram confiança, diálogos e facilidade do próximo campeonato.
+Missão 7.3 — Configurações
+A equipe aprende a montar conjuntos para altura, precisão, corte e vento urbano. Caso tenha aceitado a ajuda, recebe peças melhores, mas Bia questiona se a conquista ainda parece deles.
+Missão 7.4 — O vídeo perfeito
+Lekinho percebe que a equipe está repetindo jogadas apenas para parecer boa nas gravações. Ele desliga a câmera durante uma discussão.
+Missão 7.5 — Classificatória do Centro
+A prova exige precisão entre prédios. O jogador pode seguir a estratégia coletiva ou ignorá-la para buscar um corte espetacular.
+Missão 7.6 — Vitória vazia
+A equipe conquista a Pipinha Cinza, mas o modo como vence define a resenha:
+• se jogou coletivamente, celebra unida, embora a pressão continue;
+• se o jogador priorizou fama ou a Linha de Frente, a fotografia da vitória mostra integrantes afastados.
+Resenha do capítulo
+Digo confronta o amigo pela primeira vez:
+“Nós queria ganhar junto. Tu tá querendo ganhar da gente também.”
+O jogador pode ouvir, reagir defensivamente ou ir embora.
+Gancho
+Na Praça do Vento, o chaveamento seguinte coloca a equipe diretamente contra a Linha de Frente.
+CAPÍTULO 8 · PERDER JUNTOS
+Objetivo dramático
+Quebrar a equipe e mostrar que liderança não é controle.
+Missão 8.1 — Cada um por si
+Durante o treino, integrantes param de se comunicar. Tico imita jogadas perigosas para chamar atenção. Marreco volta a evitar o carretel. Bia se recusa a preparar equipamento sem saber a estratégia.
+Missão 8.2 — Eliminatória contra a Linha de Frente
+Deivid explora cada falha da equipe. A Linha de Frente não precisa trapacear; joga de forma coordenada e fria.
+A derrota é obrigatória. A bandeira rasga durante a recuperação de um mandado e a equipe perde a chance direta de chegar à final municipal.
+Missão 8.3 — Sem resenha
+Depois da derrota, ninguém vai ao ponto habitual. O jogador percorre uma Vila do Alto estranhamente vazia para ele, embora a cidade continue viva.
+Digo não aparece.
+Missão 8.4 — O carretel
+O jogador encontra no quarto o mesmo carretel que causou a viagem no tempo. Por um instante, ouve os sons da vida adulta. Percebe que pode voltar antes de resolver tudo.
+Escolher ficar inicia a reconstrução.
+Missão 8.5 — Bia
+O jogador ajuda a reparar a pipa gigante do festival. Precisa trabalhar em silêncio antes de pedir desculpas.
+Missão 8.6 — Marreco
+Marreco admite que preferia correr porque, enquanto não soltava, ninguém podia vê-lo perder. O jogador o acompanha no primeiro voo solo.
+Missão 8.7 — Tico
+O jogador ensina Tico sem tentar transformá-lo numa cópia de Digo. Tico cria sua própria manobra de observação e resposta.
+Missão 8.8 — Lekinho
+Os dois reveem as primeiras gravações. A equipe era tecnicamente pior, mas parecia muito mais feliz. Lekinho entrega ao jogador uma fotografia sem pose.
+Missão 8.9 — Digo
+Digo está na primeira laje, soltando sozinho. O jogador não inicia a conversa com um pedido de campeonato, mas com uma lembrança escolhida entre momentos vividos.
+Digo responde:
+“Eu não tô bravo porque nós perdeu. Tô bravo porque parecia que tu nem tava mais aqui.”
+O jogador pode contar que veio do futuro, insinuar que tem medo de perder tudo ou apenas admitir que esqueceu como aproveitar.
+Resenha do capítulo
+A equipe se reúne sem bandeira, uniforme ou plano. Cada integrante diz por que quer continuar.
+Bia costura a bandeira rasgada, deixando a marca do remendo visível.
+Nova oportunidade
+Duda e Bruninho informam que existe uma repescagem: o Circuito das Bandeiras, no qual equipes precisam provar presença e respeito em diferentes bairros.
+CAPÍTULO 9 · AS BANDEIRAS DAS QUEBRADAS
+Objetivo dramático
+Reconstruir a equipe por meio de tudo o que foi aprendido.
+Estrutura
+Este capítulo é mais aberto. O jogador escolhe a ordem de desafios e revisita bairros com novas condições.
+Desafio 9.1 — Vila do Alto: ensinar
+Para validar a bandeira da própria quebrada, a equipe organiza um pequeno rélo para iniciantes. A prova não é vencer, mas fazer o evento funcionar.
+Desafio 9.2 — Laje Nova: confiar
+O jogador compete vendado para indicadores visuais de vento e depende das chamadas de Tico e da equipe.
+Desafio 9.3 — Parque Solto: construir
+As equipes rivais recebem partes diferentes de uma grande pipa e precisam cooperar antes de disputar.
+Desafio 9.4 — Centro Reelo: escolher
+Deivid oferece ao jogador uma última vaga na Linha de Frente. Recusar confirma a equipe. Aceitar leva a uma missão curta em que o jogador percebe que sua função é substituível e retorna antes da prova decisiva.
+Desafio 9.5 — Mandado lendário
+Uma antiga pipa do Hall da Fama é cortada durante uma exibição. Várias equipes correm atrás. O jogador pode pegar o troféu ou ajudar uma criança em perigo de queda.
+Salvar a criança concede menos recompensa material, mas mobiliza o público e garante o reconhecimento necessário à repescagem.
+Resultado
+A equipe conquista as bandeiras e retorna ao chaveamento municipal. As pipinhas ficam presas ao redor do remendo da bandeira.
+Resenha do capítulo
+Todas as equipes conhecidas se encontram no Parque Solto. Rivais contam versões exageradas dos confrontos. O jogador percebe que a trajetória já virou história coletiva antes mesmo da final.
+CAPÍTULO 10 · A PRAÇA DO VENTO
+Objetivo dramático
+Concluir os arcos individuais e conquistar a última vaga na Arena.
+Missão 10.1 — O nome no mural
+O nome da equipe aparece provisoriamente no chaveamento do Hall da Fama. Digo relembra a promessa do primeiro capítulo.
+Missão 10.2 — Quartas de final: X1
+Marreco precisa representar a equipe. O jogador pode substituí-lo, mas confiar nele conclui seu arco. Ele entra tremendo, perde o primeiro ponto e vence ao usar sua leitura de caidouro para prever o mandado.
+Missão 10.3 — Semifinal: X3
+Bia, Tico e o jogador formam o trio. A vitória depende de uma configuração construída por Bia e das chamadas de Tico.
+Missão 10.4 — O corte de Lekinho
+Um integrante fica impossibilitado de competir na rodada seguinte. Lekinho deixa a câmera com outra pessoa e assume o carretel. Seu corte não é perfeito, mas garante o ponto necessário.
+Missão 10.5 — Digo contra Bruninho
+Digo enfrenta Bruninho num duelo carregado de provocações. Independentemente do resultado individual, a equipe avança pela soma coletiva.
+Resultado
+A equipe recebe a Pipinha Branca e a vaga na Arena Reelo.
+Cena com Deivid
+Deivid reconhece que o protagonista voltou a jogar melhor depois de abandonar a obsessão por controle.
+“Tu escolheu o caminho mais difícil.”
+O jogador responde:
+“Escolhi o caminho que tem gente.”
+Resenha do capítulo
+Última noite antes do campeonato. Cada integrante pendura ou entrega um objeto para a bandeira. O jogador pode circular e conversar individualmente.
+Digo pergunta o que acontecerá depois de amanhã. O jogador não consegue responder.
+CAPÍTULO 11 · LENDAS DO Pipa Verso
+Objetivo dramático
+Entregar a fantasia competitiva sem trair o tema da amizade.
+Abertura
+A Arena Reelo está lotada. Moradores e equipes de todos os bairros aparecem. As pipinhas conquistadas garantem entrada cerimonial.
+Lekinho registra a chegada. A bandeira remendada é erguida.
+Fase 1 — Altura e estabilidade
+A prova recupera o aprendizado do Parque Solto. A equipe precisa manter duas pipas no ar enquanto o vento muda.
+Fase 2 — Recuperação
+Um mandado é lançado sobre uma área complexa. Marreco lidera a perseguição, mas coordena os outros em vez de tentar fazer tudo sozinho.
+Fase 3 — Batalha X5
+Cinco integrantes entram. O sexto atua como olheiro e pode substituir alguém entre as rodadas. O jogador escolhe a formação.
+Semifinal — As do Alto
+Duda usa tudo o que ensinou sobre verticalidade. A disputa é difícil e respeitosa. Ao perder, ela entrega uma linha comum de sua equipe como gesto de confiança.
+Intervalo — A proposta final
+Deivid encontra o jogador longe do público. Não oferece mais vaga. Admite que gostaria de ter uma equipe que permanecesse depois das vitórias.
+“Quando acaba, os meus vai embora treinar. Os teu fica contando mentira da partida.”
+O jogador pode convidá-lo para a resenha depois do campeonato. Ele não responde.
+Final — Nossa Equipe contra Linha de Frente
+A final possui três rodadas.
+Rodada 1 — Precisão
+A Linha de Frente vence. Sua preparação é superior.
+Rodada 2 — Batalha aberta
+Digo busca um corte arriscado. O jogador decide confiar ou ordenar recuo. Confiar permite uma jogada memorável combinada com Tico e Bia. A equipe empata.
+Rodada 3 — O último mandado
+As duas pipas finais se cortam quase ao mesmo tempo. O campeonato é decidido por quem recuperar o mandado válido.
+Marreco corre, Lekinho orienta, Bia identifica qual pipa ainda está íntegra, Tico lê a mudança do vento e Digo mantém o adversário ocupado. O jogador executa a apara ou alcança o ponto de queda.
+Não existe vitória individual. Todos os papéis levam ao momento final.
+Vitória
+A equipe conquista a Pipinha Dourada e o Grande Rélo de Reelo City.
+Digo começa a gritar o nome do jogador, mas o protagonista aponta para a equipe. A torcida passa a gritar o nome coletivo.
+Deivid
+Deivid cumprimenta o jogador. Não é humilhado nem convertido. Quando sua equipe começa a deixar a arena, ele olha para a resenha que se forma ao redor dos campeões.
+Se foi convidado anteriormente, permanece à distância. Digo entrega a ele um copo e não comenta a derrota.
+Hall da Fama
+A equipe chega à Praça do Vento. A primeira pipa, remendada e preservada, é colocada no Hall ao lado da fotografia do grupo.
+No espaço vazio apontado por Digo no primeiro capítulo, surge o nome escolhido pelo jogador.
+“Eu falei que nós ia chegar.”
+EPÍLOGO · A ÚLTIMA RESENHA
+A laje
+Depois da cerimônia, a equipe retorna à primeira laje. Sem uniforme, público ou objetivo. Consertam pipas, repetem histórias, discutem quem realmente decidiu a final e riem das versões de Digo.
+O jogador pode conversar com cada integrante:
+• Marreco planeja construir sua própria pipa;
+• Bia quer abrir uma oficina com o nome dela;
+• Tico já fala em defender o título;
+• Lekinho promete montar um filme da campanha;
+• Digo fala como se a próxima tarde estivesse garantida.
+A despedida
+O vento começa a cair. Uma voz adulta chama o protagonista para entrar. É a mesma voz ouvida durante a criação da criança.
+Digo percebe que algo está errado.
+Se o jogador contou sobre o futuro, Digo pergunta se eles ainda são amigos quando crescem.
+Se não contou, Digo pergunta por que o amigo está olhando como se fosse embora por muito tempo.
+O jogador escolhe uma resposta:
+• “A gente se encontra de novo.”
+• “Não deixa eu esquecer.”
+• “Amanhã tem mais.”
+Digo entrega o carretel marcado com as duas iniciais.
+“Então leva. Mas traz de volta.”
+O presente
+O adulto desperta segurando o carretel. A caixa continua aberta. A fotografia agora mostra toda a equipe diante do Hall da Fama, com a Pipinha Dourada na bandeira.
+No verso está escrito:
+“Último domingo das férias. A gente virou lenda.”
+O jogador procura Digo no telefone. A última conversa é antiga. Digita:
+“Ainda solta?”
+Depois de alguns segundos, chega a resposta:
+“Achei que tu nunca ia perguntar. Cola aí.”
+Cena final
+Fim de tarde no presente. Dois adultos chegam a uma laje ou campo. Não vemos imediatamente seus rostos. Um carretel começa a girar.
+A câmera acompanha a linha até uma pipa subindo.
+Digo ri fora de quadro:
+“Tu ainda lembra?”
+O jogador responde:
+“Tô lembrando.”
+A tela escurece.
+Crescer não precisa significar deixar de brincar.
+9. Escolhas e consequências
+As escolhas não criam finais incompatíveis. Elas personalizam relações e a memória construída.
+Relação com Digo
+O jogador pode tratar Digo como parceiro, tentar protegê-lo ou competir com ele. Isso altera provocações, confiança durante a final e a conversa de despedida.
+Verdade sobre o futuro
+Contar ou não contar muda a última resenha. Digo nunca recebe explicações científicas; responde emocionalmente.
+Oferta de Deivid
+Aceitar sua ajuda facilita equipamentos, mas exige reconstruir confiança. Recusar preserva unidade, mas torna desafios mais difíceis. O jogo não moraliza curiosidade ou ambição; julga apenas como o jogador trata as pessoas.
+Liderança
+Distribuir funções fortalece a equipe. Centralizar decisões pode gerar vitórias rápidas, mas aumenta conflitos no capítulo 8.
+Primeira pipa
+Ela pode ser usada, guardada, remendada e exibida. Nunca é perdida definitivamente. Seu estado no Hall da Fama registra a história do jogador.
+10. Resenhas obrigatórias
+As resenhas são capítulos sociais jogáveis. Não devem ser reduzidas a cinemáticas.
+Recursos
+• conversas opcionais;
+• histórias que mudam após missões;
+• pequenas brincadeiras;
+• construção e conserto em grupo;
+• música local;
+• fotografias;
+• provocações entre rivais;
+• empinada livre;
+• escolhas sobre a próxima formação;
+• momentos de silêncio sem objetivo.
+Regra
+Depois de toda grande vitória ou derrota, o jogo reserva tempo para convivência. O jogador pode sair rapidamente, mas permanecer revela personagens, vantagens sociais e memórias colecionáveis.
+11. Progressão narrativa
+• Nível 1 — Criança que voltou: Reencontra Digo.
+• Nível 2 — Pipeiro: Constrói a primeira pipa.
+• Nível 3 — Parte de uma equipe: Cria nome e bandeira.
+• Nível 4 — Campeão da Vila: Conquista a Pipinha Amarela.
+• Nível 5 — Nome fora de casa: Vence em Laje Nova.
+• Nível 6 — Equipe reconhecida: Conquista o festival.
+• Nível 7 — Candidato ao circuito: Vence no Centro Reelo.
+• Nível 8 — Equipe quebrada: Perde para Linha de Frente.
+• Nível 9 — Equipe reconstruída: Conquista as bandeiras.
+• Nível 10 — Finalista de Reelo City: Vence na Praça do Vento.
+• Nível 11 — Lenda do rélo: Conquista a Pipinha Dourada.
+12. Conteúdo pós-campanha
+Ao terminar a história, o jogador continua o conteúdo pós-campanha de Reelo City. O mundo aberto online já está disponível antes do fim da campanha, conforme a regra atual de acesso; o avatar jogável permanece criança.
+Digo adulto
+Pode aparecer como personagem oficial em eventos, resenhas, narrações e desafios. Sua identidade é separada do Digo criança da campanha.
+Temporadas
+Novos campeonatos alteram condições, formatos e equipes, mas não apagam títulos narrativos.
+Hall da Fama online
+Exibe campeões atuais, recordes, equipes históricas e replays. A pipa da campanha permanece numa ala pessoal da memória.
+Novas cidades
+Convites levam a regiões onde a pipa possui outros nomes, ventos e tradições. A equipe pode viajar ou formar alianças com jogadores locais.
+Resenha livre
+O jogador pode entrar apenas para encontrar amigos, construir, trocar, empinar e conversar, sem obrigação competitiva.
+13. Cenas que definem Pipa Verso
+1. O adulto gira o carretel e desperta criança.
+2. Digo aparece no portão: “O vento já virou.”
+3. A primeira perseguição por um mandado atravessa a Vila do Alto.
+4. Jogador e Digo veem o espaço vazio no Hall da Fama.
+5. A primeira pipa permanece no ar e a interface desaparece.
+6. A equipe escolhe nome, cores e bandeira.
+7. A primeira pipinha é presa à bandeira durante a festa da rua.
+8. Bia assina a pipa gigante no Parque Solto.
+9. Digo acusa o jogador de querer ganhar da própria equipe.
+10. A bandeira rasga na derrota contra Linha de Frente.
+11. A equipe costura o rasgo sem escondê-lo.
+12. Marreco vence seu primeiro X1.
+13. Todos os papéis da equipe convergem no último mandado.
+14. A primeira pipa entra no Hall da Fama.
+15. O jogador se despede da infância na última resenha.
+16. Dois adultos voltam a empinar no presente.
+14. Frase final de apresentação
+Em Pipa Verso, você volta à infância para reencontrar Digo, montar a equipe que sempre sonhou e conquistar os campeonatos das quebradas. Entre pipas, cortes, desafios e resenhas, cada vitória aproxima seu nome do Hall da Fama — e cada tarde lembra por que vocês começaram a brincar.
+CONTEÚDO APROVADO PARA ANIMAÇÃO
+Catálogo completo: 30 manobras compráveis + empinar gratuito
+Catálogo aprovado: dez manobras compráveis por categoria, além de empinar gratuito. A classificação básica/avançada/lendária é do jogo. Nomes técnicos e orientações vêm do catálogo de animações já preparado.
+Ação fixa:
+ Bunny Hop simples é o pulo padrão gratuito, fora das quatro vagas. Não vender novamente essa ação como uma das dez básicas.
+Básicas
+Gratuita inicial
+Wheelie
+Empinar · Chão
+Avança pedalando com a roda dianteira levantada.
+Animação:
+ Entrada suave; loop de pedalada e equilíbrio; saída baixando a dianteira. Gratuita e equipada no início.
+Referência do catálogo
+300 Coins
+Manual
+Equilíbrio na traseira · Chão
+Rola na roda traseira sem pedalar.
+Animação:
+ Pés nos pedais e quadril recuado. Não reutilizar a pedalada de Wheelie; entrada, loop e saída próprios.
+Referência do catálogo
+300 Coins
+Fakie
+Rolar de costas · Chão
+A bicicleta rola para trás, mantendo o ciclista voltado para a frente da bike.
+Animação:
+ Prever entrada e retorno à marcha para frente. A pedalada deve respeitar o cubo da bike adotado; não espelhar o personagem.
+Referência do catálogo
+300 Coins
+Track Stand
+Equilíbrio parado · Chão
+Mantém a bicicleta equilibrada quase parada, com os pés fora do chão.
+Animação:
+ Usar pequenos ajustes de guidão, quadril e pedais; loop discreto, evitando parecer uma pose congelada.
+Referência do catálogo
+300 Coins
+Endo
+Equilíbrio na dianteira · Chão
+Ergue a roda traseira e equilibra brevemente a bicicleta na dianteira.
+Animação:
+ Apoio frontal, peso à frente e retorno controlado. Nesta proposta é a versão curta, sem deslocamento longo.
+Referência do catálogo
+300 Coins
+Peg Wheelie
+Empinar nas pedaleiras · Chão + pegs
+Rola na roda traseira com apoio nas pedaleiras do eixo traseiro.
+Animação:
+ Transferir os pés dos pedais para os apoios do eixo. Não confundir pegs com os pedais; mostrar a mudança de postura.
+Referência do catálogo
+300 Coins
+Bunny Hop 180
+Giro de 180° · Salto
+Ciclista e bicicleta giram meia volta no salto e aterrissam em fakie.
+Animação:
+ Reutilizar a entrada do salto padrão, aplicar giro conjunto e fazer a aterrissagem continuar para trás.
+Referência do catálogo
+300 Coins
+Half Cab
+Saída de costas com giro · Fakie + salto
+Parte do fakie e gira 180° para voltar a andar de frente.
+Animação:
+ Estado inicial obrigatório: deslocamento para trás. É diferente do 180 que começa indo para frente.
+Referência do catálogo
+300 Coins
+One-Hander
+Uma mão no ar · Salto
+Retira uma mão do guidão durante o salto e volta a segurá-lo.
+Animação:
+ Uma mão permanece no guidão; a outra faz gesto legível e retorna ao contato antes da aterrissagem.
+Referência do catálogo
+300 Coins
+One-Footer
+Um pé no ar · Salto
+Retira um pé do pedal e estende a perna durante o salto.
+Animação:
+ Uma perna faz a extensão; o outro pé permanece apoiado. Recolher o pé ao pedal antes de aterrissar.
+Referência do catálogo
+300 Coins
+X-Up
+Braços em X · Salto
+Gira o guidão 180° sem soltar as mãos, cruzando os braços, e desfaz o giro.
+Animação:
+ O quadro não gira junto com o guidão. Mostrar a pose em X e voltar o guidão à posição inicial.
+Referência do catálogo
+Avançadas
+600 Coins
+Bunny Hop 360
+Giro completo · Salto
+Ciclista e bicicleta completam uma volta de 360° no salto.
+Animação:
+ Giro conjunto com aterrissagem apontando para a direção original. Conservar o deslocamento coerente com o salto.
+Referência do catálogo
+600 Coins
+Bunny Hop Barspin
+Giro de guidão no salto · Salto
+Durante o salto, o guidão gira 360° e é recuperado pelas mãos.
+Animação:
+ Guidão e garfo giram; o quadro conserva sua orientação. Animar liberação, condução do giro e retomada da pegada.
+Referência do catálogo
+600 Coins
+Nose Manual
+Equilíbrio frontal em movimento · Chão
+Rola equilibrado na roda dianteira, sem a traseira tocar o chão.
+Animação:
+ Diferenciar do Endo curto: manter deslocamento e correções corporais em loop.
+Referência do catálogo
+600 Coins
+Footjam
+Trava com o pé · Chão
+Apoia o pé contra a roda dianteira para travá-la e erguer a traseira.
+Animação:
+ Contato do pé com a região da roda dianteira é o gesto principal; o outro pé precisa acompanhar o equilíbrio.
+Referência do catálogo
+600 Coins
+Footjam Tailwhip
+Giro do quadro com apoio no pé · Chão
+Com apoio na dianteira, gira o quadro 360° ao redor da direção.
+Animação:
+ O conjunto quadro e roda traseira gira; a dianteira fica apoiada. Fazer retorno do quadro e recuperação dos pedais.
+Referência do catálogo
+600 Coins
+Toboggan
+Banco e guidão de lado · Salto com espaço de ar
+Uma mão segura o banco enquanto o guidão vira 90° e a bike é projetada à frente.
+Animação:
+ Destacar a separação entre corpo e bike. Recompor mãos, guidão e postura antes de aterrissar.
+Referência do catálogo
+600 Coins
+No-Footer
+Sem os pés · Salto
+Retira os dois pés dos pedais e abre as pernas durante o salto.
+Animação:
+ As mãos continuam segurando o guidão. Retornar ambos os pés aos pedais antes do contato com o chão.
+Referência do catálogo
+600 Coins
+Seat Grab
+Segurar o banco · Salto
+Retira uma mão do guidão para tocar ou segurar o banco no ar.
+Animação:
+ Nesta versão, não girar o guidão 90°: esse gesto diferencia Seat Grab de Toboggan.
+Referência do catálogo
+600 Coins
+Can-Can
+Perna cruzada · Salto
+Cruza uma perna por cima do quadro para o outro lado durante o salto.
+Animação:
+ A outra perna permanece no pedal. Mostrar cruzamento lateral legível e retorno, sem atravessar o quadro.
+Referência do catálogo
+600 Coins
+Tabletop
+Bike deitada no ar · Salto com espaço de ar
+Inclina a bicicleta lateralmente até apresentar uma pose próxima da horizontal.
+Animação:
+ Manter mãos e pés em contato; dobrar joelhos e deslocar quadril para acompanhar a inclinação lateral.
+Referência do catálogo
+Lendárias
+Preço progressivo por ordem de compra
+Bunny Hop Tailwhip
+Giro aéreo do quadro · Salto com espaço de ar
+No salto, os pés saem e o quadro completa 360° ao redor da direção.
+Animação:
+ Também chamado Hop Tailwhip ou Whopper. Manter as mãos no guidão e capturar os pedais após o giro.
+Referência do catálogo
+Preço progressivo por ordem de compra
+Double Barspin
+Guidão em dobro · Salto com espaço de ar
+O guidão completa dois giros de 360° durante um mesmo salto.
+Animação:
+ Total de 720° do guidão, com condução e captura pelas mãos; não fazer dois giros do quadro.
+Referência do catálogo
+Preço progressivo por ordem de compra
+Truckdriver
+360° com giro de guidão · Salto com espaço de ar
+Combina giro de 360° do ciclista e bike com um Barspin de 360°.
+Animação:
+ 360 Barspin é outro nome da mesma manobra, não um segundo produto. Separar giro global e giro local da direção.
+Referência do catálogo
+Preço progressivo por ordem de compra
+360 Tailwhip
+360° com giro de quadro · Salto com espaço de ar
+Combina giro conjunto de 360° com o giro do quadro de um Tailwhip.
+Animação:
+ Há duas rotações diferentes: global e quadro ao redor da direção. Aterrissar com pés nos pedais e bike alinhada.
+Referência do catálogo
+Preço progressivo por ordem de compra
+Backflip
+Mortal para trás · Rampa
+Ciclista e bicicleta completam uma rotação para trás no ar.
+Animação:
+ Precisa de lançamento e tempo de voo suficientes. Não acionar o mortal como rotação completa a partir de bike parada.
+Referência do catálogo
+Preço progressivo por ordem de compra
+Superman Seat Grab
+Superman segurando o banco · Rampa
+Estende o corpo atrás da bike, tira os pés e segura o banco com uma mão.
+Animação:
+ A outra mão permanece no guidão. Mostrar extensão corporal e reaproximação da bike antes de aterrissar.
+Referência do catálogo
+Preço progressivo por ordem de compra
+Hang Five
+Equilíbrio frontal com um pé · Chão + pegs
+Rola na dianteira com um pé no peg frontal e a outra perna equilibrando o corpo.
+Animação:
+ O banco se aproxima do quadril; perna livre age como contrapeso. Entrada, manutenção e saída precisam ser legíveis.
+Referência do catálogo
+Preço progressivo por ordem de compra
+Hitchhiker
+Bike erguida à frente · Chão + pegs
+Rola na dianteira, com os pés nos pegs frontais e a bike inclinada à frente.
+Animação:
+ Mãos deixam o guidão e seguram a região da roda traseira/peg, erguida à frente. Não confundir com Nose Manual.
+Referência do catálogo
+Preço progressivo por ordem de compra
+Whiplash
+Giro de quadro rolando · Chão + pegs
+Enquanto rola apoiado na dianteira, faz o quadro girar ao redor da direção.
+Animação:
+ É a versão rolando, com apoio nos pegs, não a versão Footjam com pé travando a roda. Criar ciclo para um giro.
+Referência do catálogo
+Preço progressivo por ordem de compra
+Decade (Flatland)
+Volta do corpo sobre a bike · Chão
+Com a bike apoiada na traseira, o ciclista passa o corpo ao redor da direção e volta ao quadro.
+Animação:
+ É o corpo que dá a volta, não o quadro. Usar a variante de flatland, não Decade Air; compor entrada e recuperação dos pedais.
+Referência do catálogo
+Evitar duplicidade:
+ Wheelie empina pedalando; Manual equilibra na traseira sem pedalar. Truckdriver e 360 Barspin são o mesmo produto. Decade gira o corpo; Whiplash gira o quadro. Na prévia, indicar pegs, rampa ou tempo de voo quando necessários.
+REGRAS ATUAIS + DETALHAMENTO COMPLETO
+Missões diárias: cortes e sete ajudas ao NPC
+Objetivo de cortes:
+ dez cortes válidos no mundo aberto por dia, com 100 Coins de bônus além dos 20 Coins normais por corte. Total de 300 Coins ao completar os dez. Bônus uma única vez por dia; cortes de salas/torneios não entram nesse objetivo.
+Virada diária aprovada:
+ meia-noite no horário de Brasília. Uma tarefa do NPC em andamento fica salva. Ao entregá-la depois da virada, conta como a missão daquele novo dia; não liberar outra entrega no mesmo dia.
+As missões de manobras de bicicleta ficam para um evento futuro, com ideias ainda pendentes. No lançamento destas diárias, ficam o objetivo de cortes e as ajudas ao NPC.
+ATIVIDADE DIÁRIA 2
+Sete dias de ajuda ao NPC
+O jogador conversa com o NPC principal, aceita o pedido do dia, realiza a tarefa e retorna para concluir. 
+Cada entrega concede um componente de equipamento de pipa.
+ Esse componente já pode ser usado pelo jogador, respeitando as regras existentes de progressão e compatibilidade.
+Na sétima entrega, o jogador recebe o componente daquele dia e 
+uma pipa completa adicional
+. Não é necessário manter os sete componentes guardados: usar os componentes durante a semana não impede receber a pipa final.
+Progressão aprovada
+Semana / ciclo
+Componentes diários
+Pipa de agradecimento
+Primeiro
+Nível 1
+Nível 1
+Segundo
+Nível 2
+Nível 2
+Terceiro
+Nível 3
+Nível 3
+Quarto
+Nível 4
+Nível 4
+Quinto
+Nível 5
+Nível 5
+Do sexto em diante
+Recompensas aleatórias, sempre entre níveis 1 e 5
+Pipa aleatória, sempre entre níveis 1 e 5
+Limite obrigatório:
+ nenhum componente nem pipa recebidos por essas missões diárias pode ultrapassar o nível 5.
+Depois da quinta semana, as recompensas passam a ser aleatórias. Componentes e pipa final não precisam ter o mesmo nível. As probabilidades e os modelos disponíveis para sorteio ainda não foram definidos; utilizar itens válidos do catálogo, respeitando o teto de nível 5.
+Interpretação operacional proposta:
+ cada semana de progresso corresponde a um ciclo de sete tarefas concluídas, uma por dia. Faltar um dia preserva a etapa atual e não faz perder ou pular recompensas. A progressão é pelo ciclo concluído, sem subir o nível apenas porque passaram dias no calendário.
+Distribuição proposta dos componentes
+Dia
+Tarefa
+Componente
+1
+Buscar roupa
+Armação
+2
+Recuperar gato
+Vela
+3
+Levar recado
+Cabresto
+4
+Encontrar cachorro
+Rabiola
+5
+Buscar bicicleta
+Reforços
+6
+Chamar filho na praça
+Linha
+7
+Devolver chave
+Carretel + pipa completa adicional
+Personagens e locais
+NPC principal proposto: Dona Cida
+, moradora da Vila do Alto. Ela fica em frente à sua casa, em um ponto acessível, entrega os pedidos e recebe todas as devoluções.
+Se já existir um NPC adequado, reutilizar esse personagem e adaptar o nome dos diálogos. A proposta não exige criar outro personagem igual ao existente.
+Quem
+Onde
+Função
+Dona Cida — nome proposto
+Vila do Alto, em frente à casa
+Início e conclusão das sete tarefas
+Atendente da loja de roupas
+Loja de roupas existente
+Libera o pacote reservado
+Seu Antônio — nome proposto
+Centro Reelo, em ponto acessível de encontro
+Recebe o recado
+Mecânico
+Bicicletaria existente
+Libera a bicicleta de missão
+Lucas — nome proposto
+Praça do Vento, próximo aos bancos
+Filho que deve retornar à casa
+Posicionar os pontos de interação dentro das áreas existentes. Não inventar coordenadas nem mudar estabelecimentos de lugar: o desenvolvedor deve encaixar os pontos nas cenas atuais.
+DIA 1 · BUSCA E ENTREGA
+A roupa reservada
+Percurso:
+ casa do NPC na Vila do Alto → loja de roupas → casa do NPC.
+Pedido do NPC
+“Deixei uma roupa separada na loja, mas não consigo buscar hoje. Você pode pegar para mim?”
+O que o jogador faz
+Conversa com Dona Cida e aceita a missão.
+Segue o marcador até a loja de roupas existente.
+Conversa com a atendente, que informa que o pacote já está separado.
+Encontra no balcão o pacote com a legenda 
+“Roupa da Dona Cida — Item de missão”
+.
+Interage para pegar a roupa e colocá-la na bag.
+Volta à casa na Vila do Alto e escolhe 
+“Entregar roupa”
+.
+Atendente: “A roupa dela está separada aqui. Pode levar.”
+Dona Cida, na entrega: “Era essa mesmo! Obrigada por buscar. Tenho uma armação de pipa para você.”
+Recompensa:
+ uma armação de pipa no nível da semana/ciclo.
+Conclusão:
+ exige entregar o pacote correto. A roupa sai da bag somente na entrega confirmada. Não cobrar pela roupa da missão. Comprar uma roupa comum não substitui o pacote.
+DIA 2 · PERSEGUIÇÃO E RETORNO
+O gato que fugiu
+Percurso:
+ casa do NPC → vielas acessíveis da Vila do Alto → casa do NPC.
+Pedido do NPC
+“Meu gato saiu pelo portão e sumiu nas vielas. Você pode procurar e trazer ele de volta?”
+O que o jogador faz
+Aceita o pedido e recebe a indicação da área de busca.
+Procura o gato nas vielas próximas à casa.
+Ao se aproximar, o gato corre por um percurso curto e acessível.
+Corre atrás dele até alcançar a distância de interação e usa 
+“Pegar gato”
+.
+Após a captura, o gato acompanha o jogador pelo chão até a casa.
+Chega com o gato e conversa com Dona Cida para concluir.
+Dona Cida, na entrega: “Aí está você, danadinho! Obrigada por trazer meu gato. Esta vela de pipa é sua.”
+Recompensa:
+ uma vela de pipa no nível da semana/ciclo.
+Conclusão:
+ encontrar o gato não basta; precisa recuperá-lo e levá-lo de volta. O gato não vira item da bag. O trajeto não pode exigir acesso a telhados ou pontos inalcançáveis.
+Se ficar preso no percurso, permitir recuperar o acompanhamento sem perder a missão.
+DIA 3 · CONVERSA E CONFIRMAÇÃO
+Um recado no Centro Reelo
+Percurso:
+ casa do NPC na Vila do Alto → Seu Antônio no Centro Reelo → casa do NPC.
+Pedido do NPC
+“Pode avisar o Seu Antônio que amanhã vou buscar minha encomenda? Depois volta para me contar se conseguiu falar com ele.”
+O que o jogador faz
+Aceita a tarefa com Dona Cida.
+Segue até o ponto indicado no Centro Reelo.
+Encontra Seu Antônio e escolhe 
+“Dar o recado da Dona Cida”
+.
+O destinatário confirma que recebeu o recado.
+O objetivo muda para 
+“Volte e confirme para Dona Cida”
+.
+Volta à Vila do Alto e informa que a mensagem foi entregue.
+Seu Antônio: “Pode dizer que está tudo certo. Vou deixar a encomenda separada.”
+Dona Cida, no retorno: “Ótimo! Obrigada por avisar. Pode ficar com este cabresto.”
+Recompensa:
+ um cabresto de pipa no nível da semana/ciclo.
+Conclusão:
+ exige a conversa específica com o destinatário e a confirmação no retorno. Não há objeto para carregar na bag.
+DIA 4 · LOCALIZAÇÃO E ACOMPANHAMENTO
+O cachorro na Praça do Vento
+Percurso:
+ casa do NPC na Vila do Alto → Praça do Vento → casa do NPC.
+Pedido do NPC
+“Meu cachorro saiu e foi para a praça. Você pode procurar por lá e trazer ele para casa?”
+O que o jogador faz
+Aceita a missão e segue para a Praça do Vento.
+Procura o cachorro na área dos bancos indicada pelo marcador.
+Aproxima-se e usa 
+“Chamar cachorro”
+.
+O cachorro passa a acompanhar o jogador.
+Leva o cachorro de volta à casa na Vila do Alto.
+Conversa com Dona Cida, com o cachorro presente, para finalizar.
+Dona Cida, na entrega: “Olha quem voltou! Obrigada por cuidar dele. Separei uma rabiola para sua pipa.”
+Recompensa:
+ uma rabiola de pipa no nível da semana/ciclo.
+Conclusão:
+ exige chamar e levar o cachorro ao destino. O cachorro não entra na bag. Caso a navegação falhe, permitir retomar o acompanhamento sem começar a missão do zero.
+DIA 5 · RETIRADA E TRANSPORTE
+A bicicleta que ficou pronta
+Percurso:
+ casa do NPC na Vila do Alto → bicicletaria → casa do NPC.
+Pedido do NPC
+“A bicicleta que deixei no conserto ficou pronta. Você pode buscar na bicicletaria e trazer aqui?”
+O que o jogador faz
+Aceita o pedido e vai à bicicletaria existente.
+Conversa com o mecânico e escolhe 
+“Buscar a bicicleta da Dona Cida”
+.
+O mecânico libera a bicicleta identificada como objeto da missão.
+O jogador interage e conduz essa bicicleta até a casa.
+Coloca a bicicleta no ponto de entrega em frente à casa.
+Conversa com Dona Cida para confirmar a devolução.
+Mecânico: “Está pronta. Essa aqui é a bicicleta dela. Pode levar.”
+Dona Cida, na entrega: “Obrigada por buscar! Estes reforços de pipa são para você.”
+Recompensa:
+ um componente de reforços de pipa no nível da semana/ciclo.
+Proposta para o transporte:
+ o personagem empurra a bicicleta, segurando o guidão. Se o projeto já tiver uma interação adequada, adaptar preservando o objetivo de buscar e entregar.
+Conclusão:
+ exige a bicicleta da missão no destino e confirmação com o NPC. Não substituir a bicicleta pessoal do jogador, nem conceder essa bicicleta como prêmio. Se o transporte for interrompido, manter o objeto recuperável com marcador.
+DIA 6 · CHAMADO E ACOMPANHAMENTO
+Chamar o filho na praça
+Percurso:
+ casa do NPC na Vila do Alto → Praça do Vento → casa do NPC.
+Pedido do NPC
+“Meu filho está na Praça do Vento e já está na hora de voltar. Você pode chamar ele e acompanhar até aqui?”
+O que o jogador faz
+Aceita a missão e segue para a Praça do Vento.
+Encontra Lucas, nome proposto para o filho, próximo aos bancos.
+Conversa e escolhe 
+“Sua mãe está chamando”
+.
+Lucas concorda e começa a acompanhar o jogador.
+O jogador o guia de volta à Vila do Alto.
+Com Lucas na casa, conversa com Dona Cida e conclui a missão.
+Lucas: “Beleza, vamos voltar.”
+Dona Cida, no retorno: “Obrigada por chamar ele e trazer até aqui. Tenho uma linha de pipa para você.”
+Recompensa:
+ uma linha de pipa no nível da semana/ciclo.
+Conclusão:
+ apenas falar com o filho não basta. É preciso acompanhá-lo até a casa e confirmar o retorno. Se o jogador se afastar, o filho pode esperar em um ponto seguro com marcador, permitindo continuar o percurso.
+A metragem e os atributos da linha devem seguir o catálogo existente do nível correspondente. Esta missão não cria regras de reposição de linha.
+DIA 7 · PROPOSTA PARA COMPLETAR A SEQUÊNCIA
+A chave perdida e o agradecimento
+Percurso:
+ casa do NPC → área acessível próxima, na Vila do Alto → casa do NPC.
+Pedido do NPC
+“Acho que minha chave caiu aqui perto. Você pode procurar e trazer para mim?”
+O que o jogador faz
+Aceita a missão e recebe uma área de busca próxima à casa.
+Procura a chave em um ponto alcançável, com destaque visual.
+Encontra a identificação 
+“Chave da Dona Cida — Item de missão”
+.
+Recolhe a chave e volta ao NPC.
+Seleciona 
+“Entregar chave”
+. A chave é retirada após a devolução confirmada.
+Recebe o carretel da tarefa e a pipa adicional por ter completado as sete ajudas.
+Dona Cida: “Achou! Você me ajudou tanto nesses dias que preparei uma pipa para agradecer. Ela é sua! O carretel também é para você.”
+Recompensa diária:
+ um carretel no nível da semana/ciclo.
+Recompensa de conclusão do ciclo:
+ uma pipa completa adicional, conforme a progressão definida.
+Conclusão:
+ a última entrega concede os dois prêmios uma única vez. Não recolher, consumir ou desmontar os componentes recebidos nos dias anteriores. A pipa final não depende de esses componentes ainda estarem guardados.
+No primeiro ciclo, a pipa é nível 1; no segundo, nível 2; e assim até o quinto. Depois, passa a ser aleatória, sempre limitada ao nível 5.
+Como a sequência funciona para o jogador
+Uma tarefa do NPC por dia:
+ completar uma entrega não libera outra entrega no mesmo dia.
+Ordem das tarefas:
+ roupa, gato, recado, cachorro, bicicleta, filho e chave.
+Próximo dia:
+ o NPC disponibiliza a próxima tarefa da sequência.
+Faltas:
+ o progresso permanece; não exigir sete dias consecutivos na interpretação proposta.
+Fim do ciclo:
+ depois da sétima tarefa, disponibilizar o próximo ciclo em outro dia, seguindo a progressão das recompensas.
+Uso imediato:
+ os componentes recebidos podem ser utilizados, respeitando os sistemas existentes de equipamento.
+Objetivos separados:
+ realizar a tarefa do NPC não impede completar os dez cortes no mesmo dia.
+Informações na tela de missões
+Mostrar a tarefa atual, o objetivo, o local de destino, o progresso do ciclo e a recompensa. Exemplo: 
+“Ajuda à Dona Cida — 3/7 · Leve o recado ao Centro Reelo”
+.
+Quando a ação principal terminar, atualizar o objetivo para retornar ao NPC. Depois da entrega, mostrar a recompensa recebida e que a próxima ajuda ficará disponível no dia seguinte.
+Persistência e interrupções
+Sair do jogo ou desconectar não pode apagar o progresso já realizado. Uma tarefa aceita deve continuar recuperável. Não perder o pacote recolhido, nem exigir uma segunda captura de um objetivo já confirmado.
+Na confirmação da entrega, impedir que cliques repetidos ou reconexões concedam o mesmo componente ou a pipa final novamente. Recompensas aleatórias já definidas não devem mudar ao reabrir a tela.
+Se não houver espaço para receber, seguir a regra de recebimento da Bíblia Mestra. A recompensa não pode desaparecer; deve permanecer disponível para retirada.
+Virada diária aprovada:
+ 00h pelo horário de Brasília. Uma tarefa em andamento permanece salva; entregá-la conta como a missão daquele dia, sem liberar uma segunda entrega no mesmo período.
+REGRA CONSOLIDADA
+Conflitos resolvidos na fusão
+Registro antigo
+Regra que passa a valer
+Título RÉLO / moedas provisórias
+Pipa Verso; Reelo Coins e Reelo Rubi.
+Free Fire como direção visual
+3D cartunesco inspirado em Crash Bandicoot.
+Online liberado somente após a campanha
+Mundo aberto acessível antes; tutorial básico libera história.
+Presente online interpretado como avatar adulto
+Avatar jogável sempre criança; adulto somente no enquadramento narrativo/identidade específica de NPC.
+Todas as batalhas em salas da Arena
+X1/X2/X3 no mapa; X5/X10 pela Praça do Vento; torneios oficiais na Arena.
+Bicicleta com níveis e melhoria de desempenho
+Sem níveis; mesmo desempenho; manobras e personalização visual.
+Manobras como prêmio de torneio
+Compradas; não entram na premiação.
+Preço único de 300 Rubis por lendária
+Primeira 100; aumenta20 por lendária adquirida; escolha livre da manobra.
+Cor e adesivo desbloqueados para sempre
+Serviço cobrado em cada alteração.
+Roupas atuais da demo como catálogo pago
+Continuam gratuitas; futuras skins próprias por Rubis.
+Torneio oficial mensal
+Sem frequência fixa; periodicidade em observação.
+Bônus40 na chave do torneio
+Bônus100 na chave; substitui40. Batalhas comuns mantêm40.
+Recompensas de atividades somente até4
+Regra geral preservada; missão diária do NPC tem exceção até5.
+Horário das diárias ainda não definido
+00h de Brasília; tarefa pendente salva; uma entrega por dia.
+As regras diferentes entre campanha, mundo aberto, batalha comum e torneio são intencionais quando descritas nas seções específicas. Não uniformizar os quatro sistemas por conta própria.
+CONTINUIDADE · NÃO TRATAR COMO REGRAS APROVADAS
+Pendências para a Parte 2 e detalhes a recuperar
+Esta Parte 1 salva as bases completas recebidas e os fechamentos recuperados. Os pontos abaixo permanecem explicitamente abertos; não são autorização para o desenvolvedor inventar valores ou mudar uma regra aprovada.
+Assunto
+O que falta
+Bag
+Total de slots e eventual expansão: não confundir com o baú. Conciliar mochila da missão com o acesso livre inicial.
+Progressão de linha
+Tabela exata de faixas após desgaste/captura e fórmula de preço por metro reposto.
+Proteção de compra
+Delimitar componentes pagos capturáveis versus itens pagos protegidos; proteção de skin já definida.
+Torneio
+Vagas iniciais, duração coletiva, chamada de duelo e edição com menos de16 presentes; periodicidade segue sem calendário fixo.
+Skin básica de pipa
+Preço não recuperado com precisão; avançada100 e lendária300Rubis já registrados.
+Futuras skins de avatar
+Catálogo e preços, após criação dos assets próprios.
+Baús de equipamentos
+Fórmula final de composição/arredondamento do desconto15%; preservar conteúdo revelado antes da compra.
+Ranking online
+Confirmar a tabela antiga provisória de pipinhas e os critérios dos tiers.
+Manobras
+Comandos e condições de execução adaptados a teclado e mobile; manter quatro equipadas e pulo fixo.
+Missões NPC
+A interpretação de semana por sete entregas é proposta operacional; nomes/pontos/diálogos são conteúdo proposto para encaixe no mapa.
+Multiplayer
+Capacidade real por instância, sincronização, áudio, chat e desempenho testado.
+Controles/exploração
+Fechamento de planagem, física, câmera e comandos; não confundir intenção da base com código validado.
+Famílias e eventos futuros
+Bases, temporadas, novas cidades e evento de manobras: escopo futuro.
+Lançamento
+Revisões de privacidade, compras reais, moderação e público infantil previstas na base ainda precisam ser concluídas.
+Ponto de retomada:
+ a virada diária foi aprovada. A próxima conversa continua fechando os itens pendentes, sem refazer a história nem os sistemas já consolidados. A Parte 2 deve acrescentar ou substituir somente as regras que forem efetivamente aprovadas.
+REGRA CONSOLIDADA
+Orientação para implementação e entrega em etapas
+Claude: use esta Bíblia Mestra Parte 1 como referência consolidada para o Pipa Verso. Preserve o enredo completo, o mapa e os assets aprovados. Aplique as regras recentes nas seções correspondentes. Não volte a usar uma regra antiga apenas porque aparece num arquivo anterior.
+Organize a implementação por sistemas: acesso/tutorial e avatar; inventário/casa; equipamentos/progressão; linha/captura; economia/trocas; batalhas; torneios; bicicletaria; diárias; campanha e social. Essa organização é para desenvolvimento, não uma nova sequência obrigatória de jogo.
+Antes de alterar comportamento existente, confira se o projeto já implementa a regra consolidada. Reutilize o que estiver correto. Para pontos marcados pendentes, mantenha a decisão visível e evite criar valores fictícios como definitivos.
+Na entrega, informe o que está funcional, o que é simulação e o que depende de decisão ou asset. Teste progressão/compatibilidade, montagem sem perda de itens, desgaste único, troca sem duplicação, fim de batalha, abandono/reconexão, premiação de torneio, preços de manobras e virada diária.
+Em eventual novo chat: ler esta Parte 1 e continuar a lista de pendências. Não reabrir preços, recompensas ou regras aprovadas sem uma nova decisão explícita do usuário.
+Fontes de fusão: PipaVerse_Biblia_Mestra_v1.html; Biblia-da-Historia-RELO.html; catálogo de manobras aprovado; Pipaverso-Missoes-Diarias.html; decisões recentes da revisão de13–14/10/2026. O texto de história foi preservado integralmente, com as substituições declaradas. Detalhes ausentes foram registrados como pendência em vez de inventados.
+Pipa Verso · Bíblia Mestra Parte 1 · Corte de decisões em 14/10/2026

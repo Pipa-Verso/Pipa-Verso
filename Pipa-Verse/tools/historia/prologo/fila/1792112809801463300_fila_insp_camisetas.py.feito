@@ -1,0 +1,38 @@
+import bpy, os, math
+import numpy as np
+from mathutils import Vector, Euler
+bpy.ops.wm.read_homefile(use_empty=True)
+P = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\Varal"
+x = 0
+for arq in ("camiseta.glb", "camiseta 2.glb"):
+    antes = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(P, arq))
+    novos = [o for o in bpy.data.objects if o not in antes]
+    bpy.context.view_layer.update()
+    tudo = []
+    for o in novos:
+        if o.type != "MESH": continue
+        n = len(o.data.vertices); co = np.empty(n * 3); o.data.vertices.foreach_get("co", co); co = co.reshape(n, 3)
+        M = np.array(o.matrix_world); tudo.append(co @ M[:3, :3].T + M[:3, 3])
+        print("  ", arq, o.name, n, "verts", [m.name for m in o.data.materials], "pai", o.parent.name if o.parent else "-")
+    P_ = np.vstack(tudo); print(arq, "min", np.round(P_.min(0), 3), "max", np.round(P_.max(0), 3))
+    for o in novos:
+        if o.parent is None: o.location.x += x
+    x += float(P_.max(0)[0] - P_.min(0)[0]) * 1.3
+for w in bpy.context.window_manager.windows:
+    for a in w.screen.areas:
+        if a.type != "VIEW_3D": continue
+        s = a.spaces.active; s.shading.type = "MATERIAL"; s.overlay.show_overlays = False
+        r = s.region_3d; r.view_perspective = "PERSP"
+        bpy.context.view_layer.update()
+        pts = [o.matrix_world @ Vector(c) for o in bpy.data.objects if o.type == "MESH" for c in o.bound_box]
+        mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))); mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        r.view_location = (mn + mx) / 2; r.view_distance = (mx - mn).length * 1.3
+        for nome, rot in (("cam_frente.png", (90, 0, 0)), ("cam_cima.png", (0, 0, 0)), ("cam_lado.png", (90, 0, 90))):
+            r.view_rotation = Euler([math.radians(v) for v in rot], "XYZ").to_quaternion()
+            with bpy.context.temp_override(window=w, area=a, region=[g for g in a.regions if g.type == "WINDOW"][0]):
+                bpy.context.scene.render.resolution_x = 1000; bpy.context.scene.render.resolution_y = 650
+                bpy.ops.render.opengl(view_context=True)
+                bpy.data.images["Render Result"].save_render(os.path.join(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\historia\fotos", nome))
+        break
+print("ok")

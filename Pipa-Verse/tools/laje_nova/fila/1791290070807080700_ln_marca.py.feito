@@ -1,0 +1,22 @@
+import bpy, bmesh, sys
+from mathutils import Vector, Quaternion
+sys.path.insert(0, r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova")
+import importlib, ln_geo, ln_planta; importlib.reload(ln_planta)
+from ln_geo import P
+col = bpy.data.collections.get("TMP_marcas") or bpy.data.collections.new("TMP_marcas")
+if col.name not in bpy.context.scene.collection.children: bpy.context.scene.collection.children.link(col)
+for o in list(col.objects): bpy.data.objects.remove(o)
+def marca(px, cor, nome):
+    x, y = P(*px); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=0.6, radius2=0.6, depth=12)
+    me = bpy.data.meshes.new(nome); bm.to_mesh(me); m = bpy.data.materials.get("TMP_" + cor) or bpy.data.materials.new("TMP_" + cor)
+    m.diffuse_color = {"verm": (1, 0, 0, 1), "azul": (0, 0.3, 1, 1), "verde": (0, 1, 0, 1)}[cor]; m.use_nodes = False; me.materials.append(m)
+    o = bpy.data.objects.new(nome, me); col.objects.link(o); o.location = (x, y, 6)
+for i, p in enumerate(ln_planta.RAMPA): marca(p, "verm", f"R{i}")
+for i, p in enumerate([(888,421),(820,411),(760,402),(700,421),(620,432),(540,435)]): marca(p, "azul", f"M{i}")
+for i, p in enumerate([(712,385),(694,408),(668,422),(630,432)]): marca(p, "verde", f"N{i}")
+w = bpy.context.window_manager.windows[0]; ar = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in ar.regions if x.type == 'WINDOW'][0]
+sp = ar.spaces.active; sp.shading.type = 'SOLID'; sp.shading.color_type = 'MATERIAL'; rv = sp.region_3d; rv.view_perspective = 'ORTHO'
+rv.view_location = Vector((-6, 14, 6)); rv.view_distance = 60; rv.view_rotation = Quaternion((1, 0, 0, 0))
+with bpy.context.temp_override(window=w, area=ar, region=r): bpy.ops.render.opengl(view_context=True)
+bpy.data.images["Render Result"].save_render(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\fotos\juncao_marcas.png")
+print([(f"R{i}", tuple(round(c, 1) for c in P(*p))) for i, p in enumerate(ln_planta.RAMPA)][-5:])

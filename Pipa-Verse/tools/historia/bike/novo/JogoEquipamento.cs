@@ -1,0 +1,210 @@
+﻿using PipaVerse.Demo;
+using PipaVerse.Historia;
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Equipamento de pipa no jogo (16/10/2026, Bíblia Mestra P1/P2): a pipa voa com o conjunto equipado
+    /// (alcance = metros da linha), não sai sem linha acima de 30 m ou com conjunto incompatível, a linha perde 10%
+    /// ao perder a disputa, a pipa cortada não recolhida em 5 minutos vai para a loja, e a casa do jogador (G131)
+    /// guarda o estoque.
+    /// </summary>
+    public partial class Jogo
+    {
+        /// <summary>A pipa do jogador foi cortada e está caída esperando recuperação.</summary>
+        bool pipaCaida;
+        /// <summary>Quando a pipa foi cortada (Time.time).</summary>
+        float pipaCaidaDesde;
+        /// <summary>P1: após cinco minutos desde a queda, a pipa não recolhida segue para a loja.</summary>
+        const float PIPA_PARA_LOJA_S = 300f;
+
+        /// <summary>Casa do jogador na Vila do Alto (16/10/2026: G131, vizinha da G125 do Digo; a G129 é a oficina).</summary>
+        const string CASA_JOGADOR = "Casa_G131", PORTA_CASA_JOGADOR = "Casa_G131_Porta_03";
+        /// <summary>Portão da garagem na fachada nova da G131 (vão x −40,82…−38,55, face da parede em z 54,85), pelo lado da rua.</summary>
+        static readonly Vector3 PORTAO_CASA_FORA = new Vector3(-39.69f, 0.3f, 55.4f);
+
+        void ConfigurarEquipamento()
+        {
+            inventario.emBatalha = () => rival != null;
+            // bicicletaria (JogoBike): retirada grátis da bike largada e cores novas aplicadas na hora
+            inventario.retirarBike = () => RetirarBike(out var m) ? (true, m) : (false, m);
+            inventario.bikeLargada = BikeLargada;
+            var mudou = inventario.aoMudarEquipamento;
+            inventario.aoMudarEquipamento = () => { mudou?.Invoke(); if (minhaBike != null) AplicarVisualBike(minhaBike.gameObject, estado.bike.corQuadro, estado.bike.corPneu); };
+            // 16/10/2026: a casa tem interior de verdade (Interiores/Interior_casa: garagem + quarto com o baú, aprovado no Blender);
+            // a fachada nova da G131 (aprovada) tem o portão da garagem na parte oeste: entra-se pela garagem, como se vê por dentro
+            casaEntrar = Interativos.Criar("casa_entrar", PORTAO_CASA_FORA, "entrar em casa (garagem)", 1.8f, () =>
+            {
+                if (tela != TelaDemo.Jogo || MotorHistoria.EmCena) return;
+                // bike deixada na frente do portão vai junto para a garagem (Bíblia P1: a casa tem garagem para guardar a bicicleta)
+                var b = BikePertoDoPortao();
+                if (b != null) { estado.bike.onde = "garagem"; estado.Salvar(); }
+                EntrarInterior("casa");
+                if (b != null) GuardarBikeNaGaragem(b);
+            });
+            // a bike do jogador (JogoBike) começa onde o save diz: na garagem, na rua ou na frente da bicicletaria
+            estado.itens.RemoveAll(i => i.StartsWith(BIKE_GARAGEM));   // lote 2 guardava qualquer BMX pelo nome
+            CriarMinhaBike();
+            gps?.Marcador("minha_casa", "Minha casa", "ponto", PORTAO_CASA_FORA, "minha_casa");   // a casa segura aparece no mapa (P1)
+        }
+
+        // ------------------------------------------------------------ bike na garagem (16/10/2026)
+        const string BIKE_GARAGEM = "bike_garagem:";
+        Interativo casaEntrar, casaSairComBike;
+        static readonly Vector3 CasaVagaBike = new Vector3(2.9f, 0f, -1.8f);           // no meio das faixas amarelas (z −0,95…−2,65), de frente para o portão
+        static readonly Vector3 CasaEntradaAPe = new Vector3(3.7f, 0.02f, -0.55f);       // quem entra a pé fica ao lado da vaga (fora das faixas)
+
+        /// <summary>A bike do jogador parada na frente do portão (a garagem guarda só a dele; as BMX públicas ficam na rua).</summary>
+        Bicicleta BikePertoDoPortao()
+        {
+            if (minhaBike == null || minhaBike.Montada || estado.bike.onde == "garagem") return null;
+            var d = minhaBike.transform.position - PORTAO_CASA_FORA; d.y = 0f;
+            return d.magnitude < 3.5f ? minhaBike : null;
+        }
+
+        Bicicleta BikeGuardada() => estado.bike.onde == "garagem" ? minhaBike : null;
+
+        Transform SalaCasa() { var r = GameObject.Find("Interiores"); return r != null ? r.transform.Find("Interior_casa") : null; }
+
+        void GuardarBikeNaGaragem(Bicicleta b)
+        {
+            var sala = SalaCasa(); if (sala == null) return;
+            b.transform.SetPositionAndRotation(sala.TransformPoint(CasaVagaBike), Tri.Rot(Tri.YawDe(sala.right)) * Quaternion.Euler(0f, 0f, Bicicleta.INCLINACAO_PARADA));
+        }
+
+        /// <summary>Rótulo do portão por fora conforme a bike (chamado a cada quadro pelo AtualizarPipaCaida).</summary>
+        void AtualizarCasa()
+        {
+            AtualizarMinhaBike();
+            if (casaEntrar != null) casaEntrar.rotulo = BikePertoDoPortao() != null ? "guardar a bike e entrar (garagem)" : "entrar em casa (garagem)";
+            if (casaSairComBike != null) casaSairComBike.ativo = BikeGuardada() != null;
+        }
+
+        void SairComBike()
+        {
+            var b = BikeGuardada();
+            SairInterior();
+            if (b != null) StartCoroutine(DepoisDaTransicao(() =>
+            {
+                b.Estacionar(new Vector3(PORTAO_CASA_FORA.x + 0.9f, 0.16f, 56.6f), Tri.YawDe(Vector3.forward));
+                var p = b.transform.position;
+                estado.bike.onde = "rua"; estado.bike.x = p.x; estado.bike.y = p.y; estado.bike.z = p.z; estado.bike.yaw = Tri.YawDe(Vector3.forward);
+                ultimaPosSalva = p; estado.Salvar();
+            }));
+        }
+
+        System.Collections.IEnumerator DepoisDaTransicao(System.Action a)
+        {
+            yield return null;
+            while (emTransicao) yield return null;
+            a();
+        }
+
+        // ------------------------------------------------------------ casa por dentro (Interior_casa)
+        // Pontos no referencial da sala (Unity = (−x, z, −y) do Blender; origem = canto do piso do quarto).
+        // Garagem: Blender x −4,44…−0,12; quarto: x 0…3,2; porta entre os dois em x = 0, y 0,35…1,20.
+        static readonly Vector3 CasaPortao = new Vector3(4.05f, 0.3f, -1.8f);          // portão de enrolar (sair)
+        static readonly Vector3 CasaPortaLadoGaragem = new Vector3(0.5f, 0.3f, -0.78f);
+        static readonly Vector3 CasaPortaLadoQuarto = new Vector3(-0.5f, 0.3f, -0.78f);
+        static readonly Vector3 CasaChegaGaragem = new Vector3(1.0f, 0.02f, -0.78f);
+        static readonly Vector3 CasaChegaQuarto = new Vector3(-1.0f, 0.02f, -0.95f);
+        static readonly Vector3 CasaBau = new Vector3(-1.27f, 0.3f, -0.75f);            // na frente do baú (Blender 1,27; 0,25)
+
+        /// <summary>Interativos da casa: baú, porta garagem↔quarto (pelos dois lados) e portão para a rua.</summary>
+        void PrepararCasa(Transform sala)
+        {
+            Vector3 P(Vector3 local) => sala.TransformPoint(local);
+            AbaixarBrilhoLampadas(sala);   // o vidro da lâmpada vem do Blender com brilho forte e estoura a tela
+            Interativos.Criar("casa_bau", P(CasaBau), "abrir o baú da casa", 1.1f, () =>
+            {
+                if (inventario.Aberto) return;
+                entrada.SoltarMouse();
+                inventario.Abrir("bau");
+            });
+            Interativos.Criar("casa_porta_garagem", P(CasaPortaLadoGaragem), "entrar no quarto", 0.9f,
+                () => StartCoroutine(Transicao(() => PorNaCasa(P(CasaChegaQuarto), new Vector3(-0.55f, 0f, -1f).normalized))));   // olhando a cama e a janela
+            Interativos.Criar("casa_porta_quarto", P(CasaPortaLadoQuarto), "ir para a garagem", 0.9f,
+                () => StartCoroutine(Transicao(() => PorNaCasa(P(CasaChegaGaragem), Vector3.right))));
+            Interativos.Criar("casa_portao", P(CasaPortao), "sair para a rua", 1.4f, SairInterior);
+            // do lado de quem chega pela entrada: fica mais perto que a bike, então o E é "sair com a bike" e não "montar"
+            casaSairComBike = Interativos.Criar("casa_sair_bike", P(CasaVagaBike + new Vector3(0.25f, 0f, 0.75f)), "sair com a bike", 1.3f, SairComBike);
+            casaSairComBike.ativo = BikeGuardada() != null;
+            var e = sala.Find("entrada"); if (e != null) e.localPosition = CasaEntradaAPe;   // a vaga da bike fica livre
+        }
+
+        void PorNaCasa(Vector3 pos, Vector3 olhar)
+        {
+            jogador.Teleportar(pos);
+            jogador.Virar(Tri.YawDe(olhar));   // o Jogador gira pelo facing dele (só a rotação do transform era desfeita no quadro seguinte)
+            rig.yaw = Mathf.Atan2(olhar.x, -olhar.z);
+            rig.distancia = 1.8f;   // cômodos pequenos: câmera um pouco mais perto que nas lojas
+            rig.pitch = -0.12f;     // um pouco para baixo: antes (0,2) a câmera mostrava mais teto que quarto
+        }
+
+        /// <summary>Cor, alcance, resistência e rabiola da pipa equipada.</summary>
+        void AplicarPipaEquipada()
+        {
+            var eq = estado.equip;
+            var p = Equip.PipaEquipada(eq);
+            var skin = p != null && !string.IsNullOrEmpty(p.skin) ? Catalogo.De(p.skin) : null;
+            pipa.SetCor(skin != null ? skin.cor : Color.white);
+            Equip.Atributos(eq, out var alcance, out var resistencia, out var estabilidade, out var nivelRabiola);
+            pipa.maxLine = Mathf.Max(1f, alcance);
+            pipa.lineStrength = resistencia;
+            pipa.stability = estabilidade;
+            pipa.tail = true;
+            if (nivelRabiola >= 2) pipa.CoresRabiola(new Color(1f, 0.82f, 0.25f), new Color(0.2f, 0.55f, 0.95f));
+            else pipa.CoresRabiola(new Color(0.96f, 0.95f, 0.92f), new Color(0.9f, 0.22f, 0.27f));
+        }
+
+        /// <summary>Cor da pipa equipada (skin ou branca), para a pipa na mão dentro da loja.</summary>
+        Color CorPipaEquipada()
+        {
+            var p = Equip.PipaEquipada(estado.equip);
+            var skin = p != null && !string.IsNullOrEmpty(p.skin) ? Catalogo.De(p.skin) : null;
+            return skin != null ? skin.cor : Color.white;
+        }
+
+        /// <summary>Confere o conjunto antes de soltar; o motivo aparece na tela.</summary>
+        bool PodeSoltarPipa()
+        {
+            if (Equip.PodeEmpinar(estado.equip, out var motivo)) return true;
+            hud.Toast(motivo, "neutro", 3f);
+            return false;
+        }
+
+        /// <summary>Cortaram a pipa do jogador: fim da disputa (desgaste único de 10%) e começa a contar a queda.</summary>
+        void AoCortaremMinhaPipa()
+        {
+            Equip.DesgastarLinhaFimBatalha(estado.equip);
+            estado.Salvar();
+            pipaCaida = true;
+            pipaCaidaDesde = Time.time;
+            AplicarPipaEquipada();
+        }
+
+        void AtualizarPipaCaida()
+        {
+            AtualizarCasa();
+            if (!pipaCaida) return;
+            if (pipa.state == EstadoPipa.Guardada || pipa.Active) { pipaCaida = false; return; }   // recolheu a tempo
+            if (Time.time - pipaCaidaDesde < PIPA_PARA_LOJA_S) return;
+            pipaCaida = false;
+            Equip.MandarParaLoja(estado.equip, Equip.PipaEquipada(estado.equip));
+            pipa.Sumir();
+            estado.Salvar();
+            AplicarPipaEquipada();
+            hud.Toast("Sua pipa já está disponível na loja. Vá recuperá-la!", "neutro", 4f);
+        }
+
+        /// <summary>Colecionável que vira equipamento (níveis 1–4 por atividades, Bíblia P1).</summary>
+        void ColetarEquip(string flag, string nome, System.Action<EstadoEquipamento> criar)
+        {
+            estado.itens.Add(flag);
+            criar(estado.equip);
+            estado.Salvar();
+            hud.Toast($"{nome} guardado na bag! (I)", "bom", 2.4f);
+        }
+    }
+}

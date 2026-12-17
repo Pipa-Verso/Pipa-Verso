@@ -1,0 +1,20 @@
+original: degrau na curva em U 0.00 m em None; degrau no encontro c/ rua média 0.01 m; inclinação máx 14.7 %
+atual (3->10 linear): degrau na curva em U 0.00 m em None; degrau no encontro c/ rua média 0.20 m; inclinação máx 16.1 %
+3->9 linear: degrau na curva em U 0.00 m em None; degrau no encontro c/ rua média 0.02 m; inclinação máx 16.8 %
+3->7 linear: degrau na curva em U 0.00 m em None; degrau no encontro c/ rua média 0.00 m; inclinação máx 20.9 %
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\fila_ln.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\fila\1791244321221663800_ln_perfis.py", line 33, in <module>
+    avalia("2.8->7 linear", [(0, Z_ALTO), (3, Z_ALTO), (6.6, Z_MEDIO), (10, Z_MEDIO)], True)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\fila\1791244321221663800_ln_perfis.py", line 11, in avalia
+    pr = ln_ruas.linha(RAMPA, perfil, 0.6, linear=linear)
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\ln_ruas.py", line 33, in linha
+    m = pm(px); zs = perfil_z(m, perfil, linear)
+                     ~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\ln_ruas.py", line 21, in perfil_z
+    ks = [(L[i], z) for i, z in perfil]
+           ~^^^
+TypeError: list indices must be integers or slices, not float

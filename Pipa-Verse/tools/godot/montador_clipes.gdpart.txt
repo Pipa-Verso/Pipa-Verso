@@ -1,0 +1,35 @@
+
+
+# ---------------------------------------------------------------- AnimationClip referenciado em componente
+## 29/11: clipe → Animation salva em res://animacoes/<id>.res (construída pelo ClipesJson a partir de res://animacoes_json/):
+## humano → animacoes_json/<nome>.json (ExportarAvatar); genérico de modelo → animacoes_json/<id>.json (ExportarClipesModelos).
+var _indice_clipes := {}   # id -> [nome, tipo]
+
+
+func _clipe_do_id(id: String) -> Animation:
+	if _indice_clipes.is_empty():
+		for l in FileAccess.get_file_as_string(export_dir.path_join("indice_clipes.tsv")).split("\n", false):
+			var c := l.strip_edges().split("\t")
+			if c.size() >= 3:
+				_indice_clipes[c[0]] = [c[1], c[2]]
+	if not _indice_clipes.has(id):
+		return null
+	var destino := "res://animacoes/%s.res" % id
+	if not refazer and ResourceLoader.exists(destino):
+		return load(destino)
+	var info: Array = _indice_clipes[id]
+	var nome: String = info[0] if info[1] == "humano" else id
+	if not FileAccess.file_exists("res://animacoes_json/%s.json" % nome):
+		# genérico: copia do export
+		var src := export_dir.path_join("animacoes").path_join(nome + ".json")
+		if not FileAccess.file_exists(src):
+			return null
+		DirAccess.copy_absolute(src, ProjectSettings.globalize_path("res://animacoes_json/%s.json" % nome))
+	var a: Animation = ClipesJson.Carregar(nome)
+	if a == null:
+		return null
+	a = a.duplicate(true)
+	a.resource_name = String(info[0])
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://animacoes"))
+	ResourceSaver.save(a, destino, ResourceSaver.FLAG_COMPRESS)
+	return load(destino)

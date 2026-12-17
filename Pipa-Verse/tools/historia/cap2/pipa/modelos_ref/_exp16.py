@@ -1,0 +1,3 @@
+import bpy
+bpy.ops.wm.open_mainfile(filepath="D:/Pipa Verse/Pipa-Verse/cenarios/pipa_realista/Pipas_Modelos_Referencia.blend")
+exec(compile(open("D:/Pipa Verse/Pipa-Verse/tools/historia/cap2/pipa/modelos_ref/exportar_unity.py", encoding="utf-8").read(), "exportar_unity.py", "exec"), {"__name__": "__fila__", "bpy": bpy, "SO": ['Raia_estrela_laranja','Raia_raios_rosa','Raia_faixas_azul','Raia_chevron','Raia_cruz_azul','Raia_estrela_roxa','Plastico_rosa_preto','Plastico_azul','Plastico_amarelo_preto','Plastico_verde_preto','Plastico_rosa','Plastico_amarelo','Plastico_laranja','Plastico_preto_laranja','Plastico_azul_escuro','Plastico_azul_laranja']})

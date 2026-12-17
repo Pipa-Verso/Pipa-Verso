@@ -1,0 +1,23 @@
+import bpy, json
+from mathutils import Vector
+sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+def raiz(o):
+    while o.parent: o = o.parent
+    return o
+res = {}
+for t in [o for o in bpy.data.objects if o.name.endswith("_Toldo")]:
+    mw = t.matrix_world; vs = [mw @ v.co for v in t.data.vertices]; zt = max(v.z for v in vs)
+    ws = sorted([p for p in vs if abs(p.z - zt) < 0.01], key=lambda p: p.x + p.y * 1e-3)[:2]
+    pt = [p for p in vs if abs(p.z - (zt - 0.27)) < 0.01]
+    A, B = ws; meio_ponta = sum(pt, Vector()) / len(pt); meio_par = (A + B) / 2
+    n = (meio_ponta - meio_par); n.z = 0; n.normalize()
+    c = 0; tot = 0
+    for k in range(11):
+        base = A.lerp(B, k / 10)
+        for s in (0.15, 0.5, 0.85):
+            tot += 1
+            ok, loc, nn, i, ob, m2 = sc.ray_cast(dg, base + n * s + Vector((0, 0, 0.02)), Vector((0, 0, 1)), distance=0.5)
+            if ok and raiz(ob) == raiz(t) and nn.z < -0.5: c += 1
+    res[t.name] = {"A": list(A), "B": list(B), "n": list(n), "sacada": c}
+    print(t.name, "laje acima em", c, "de", tot)
+json.dump(res, open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\toldos_sacada.json", "w"))

@@ -1,0 +1,131 @@
+
+
+# ---------------------------------------------------------------- scripts (MonoBehaviour -> Componente)
+## Lê componentes/<caminho>.json (ExportarComponentes) e cria, sob cada GameObject, um nó com o script portado
+## (registro_tipos.tsv), preenchendo os @export com os valores serializados do Unity. Referências a objetos da cena viram
+## referências a nós; a assets, recursos convertidos. Campos listados em ESPELHAR do script são espelhados (eixo X).
+## Tipo sem script portado: nó marcador com meta unity_tipo/unity_dados (o porte pode ler depois).
+func _aplicar_scripts(raiz: Node3D, caminho: String) -> void:
+	var txt := FileAccess.get_file_as_string(export_dir.path_join("componentes").path_join(caminho + ".json"))
+	if txt.is_empty():
+		return
+	var lista = JSON.parse_string(txt)
+	if not (lista is Array):
+		return
+	var por_caminho := {}
+	for n in raiz.find_children("*", "", true, false):
+		if n.has_meta("unity_caminho"):
+			por_caminho[n.get_meta("unity_caminho")] = n
+	var criados := []
+	for c in lista:
+		var tipo := String(c["tipo"])
+		var go: Node = por_caminho.get(String(c["caminho"]))
+		if go == null:
+			continue
+		var curto := tipo.get_slice(".", tipo.get_slice_count(".") - 1).validate_node_name()
+		var gd: String = scripts_por_tipo.get(tipo, "")
+		var scr: Script = load(gd) if gd != "" and ResourceLoader.exists(gd) else null
+		if scr == null or not scr.can_instantiate():
+			sem_script[tipo] = int(sem_script.get(tipo, 0)) + 1
+			var marca := Node.new()
+			marca.name = curto
+			marca.set_meta("unity_tipo", tipo)
+			marca.set_meta("unity_dados", JSON.stringify(c["dados"]))
+			go.add_child(marca, true)
+			continue
+		var comp = scr.new()
+		if not (comp is Node):
+			avisos.append("script não é Node: " + gd)
+			continue
+		comp.name = curto
+		go.add_child(comp, true)
+		if comp is Componente:
+			comp.go = go as Node3D
+		comp.set_meta("unity_tipo", tipo)
+		if c.has("ligado") and "enabled" in comp:
+			comp.enabled = bool(c["ligado"])
+		criados.append([comp, c["dados"]])
+	for par in criados:
+		_preencher(par[0], par[1], por_caminho)
+
+
+static func _norm(n: String) -> String:
+	return n.trim_prefix("m_").replace("_", "").to_lower()
+
+
+func _preencher(comp: Node, dados, por_caminho: Dictionary) -> void:
+	if not (dados is Dictionary):
+		return
+	var props := {}
+	for p in comp.get_script().get_script_property_list():
+		if (p.usage & PROPERTY_USAGE_STORAGE) and (p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			props[_norm(p.name)] = p
+	var esp := {}
+	for e in comp.get_script().get_script_constant_map().get("ESPELHAR", []):
+		esp[_norm(e)] = true
+	for k in dados.keys():
+		var p = props.get(_norm(k))
+		if p == null:
+			continue
+		var v = _converter(dados[k], p, esp.has(_norm(k)), por_caminho)
+		if v == null and dados[k] != null:
+			continue
+		var atual = comp.get(p.name)
+		if atual is Array and v is Array:
+			var a: Array = atual.duplicate()
+			a.clear()
+			for x in v:
+				if x == null and a.is_typed():
+					continue
+				if a.is_typed() and a.get_typed_builtin() != TYPE_NIL and typeof(x) != a.get_typed_builtin() and a.get_typed_builtin() != TYPE_OBJECT:
+					continue
+				a.append(x)
+			comp.set(p.name, a)
+		elif atual is Dictionary or v is Dictionary:
+			continue
+		else:
+			comp.set(p.name, v)
+
+
+func _converter(v, prop: Dictionary, espelhar: bool, por_caminho: Dictionary):
+	if v is Dictionary:
+		if v.has("no"):
+			var n: Node = por_caminho.get(String(v["no"]))
+			if n and v.has("comp"):
+				var t := String(v["comp"])
+				for f in n.get_children():
+					if f.get_meta("unity_tipo", "") == t:
+						return f
+				var curto := t.get_slice(".", t.get_slice_count(".") - 1)
+				var nf := n.get_node_or_null(NodePath(curto))
+				return nf if nf else n
+			return n
+		if v.has("asset"):
+			return Recursos.de_asset(v)
+		if v.has("x") and v.has("y") and v.has("z") and v.has("w"):
+			return Quaternion(v.x, -v.y, -v.z, v.w) if espelhar else Quaternion(v.x, v.y, v.z, v.w)
+		if v.has("x") and v.has("y") and v.has("z"):
+			return Vector3(-v.x if espelhar else v.x, v.y, v.z)
+		if v.has("r") and v.has("g") and v.has("b"):
+			return Color(v.r, v.g, v.b, v.get("a", 1.0))
+		if v.has("x") and v.has("y"):
+			return Vector2(v.x, v.y)
+		if v.has("m_Bits"):
+			return int(v["m_Bits"])
+		return null
+	if v is Array:
+		var r := []
+		for x in v:
+			r.append(_converter(x, {}, espelhar, por_caminho))
+		return r
+	if prop.has("type"):
+		match int(prop.type):
+			TYPE_INT:
+				return int(v)
+			TYPE_FLOAT:
+				return float(v)
+			TYPE_BOOL:
+				return bool(v) if not (v is float) else v != 0.0
+			TYPE_STRING:
+				return str(v)
+	return v

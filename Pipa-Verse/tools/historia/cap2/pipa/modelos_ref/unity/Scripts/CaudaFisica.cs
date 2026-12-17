@@ -1,0 +1,216 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// 28/10/2026 (Eduardo: "Não quero que você tire essas coisas, fitas, biruta, rabiola, faça a física pra elas"): física das caudas das
+    /// 49 pipas-modelo (<see cref="PipasModelos"/>). A cauda é a malha aprovada no Blender, com pele: cada fita, rabo, biruta, franja e a
+    /// linha da rabiola é uma cadeia de ossos "cNN_KK" (KK = 0..n, o último é a ponta); laços, tiras e nós vão presos na cadeia mais perto
+    /// (tools/historia/cap2/pipa/modelos_ref/cauda_ossos.py). Cada cadeia é uma corrente de pontos (Verlet, como a <see cref="Rabiola"/>):
+    /// gravidade, arrasto puxando para o vento, comprimento fixo de cada trecho e o chão (deita em vez de atravessar). O osso 0 segue a
+    /// pipa (ou o ponto da cadeia-mãe onde a cadeia está presa: franjas na boca da biruta). Os mesmos ossos existem em LOD0/1/2: todos
+    /// recebem o mesmo resultado. Sem vento (<see cref="vento"/> nulo: dentro da loja, na mão) a cauda só cai e balança.
+    /// </summary>
+    public class CaudaFisica : MonoBehaviour
+    {
+        /// <summary>Vento do mundo (a pipa empinada passa o dela); nulo = parado.</summary>
+        public Vento vento;
+        const float ARRASTO = 5f, AMORTECE = 0.985f, PASSO = 1f / 45f;
+        static readonly Vector3 G = new Vector3(0f, -9.81f, 0f);
+
+        class Cadeia
+        {
+            public int pai = -1, osPai;
+            public readonly List<Transform[]> conjuntos = new List<Transform[]>();   // um por LOD
+            public Vector3[] rest, restDir, p, prev; public Quaternion[] restRot; public float[] L;
+            public float chaoY = float.NegativeInfinity, chaoT;
+        }
+        /// <summary>Por LOD (mesma ordem dos conjuntos de ossos): as malhas com pele dele. Só se mexe nos ossos do LOD desenhado.</summary>
+        readonly List<SkinnedMeshRenderer[]> peles = new List<SkinnedMeshRenderer[]>();
+        bool[] desenhado = new bool[0], antes = new bool[0];
+        readonly List<Cadeia> cadeias = new List<Cadeia>();
+        bool pronto, iniciado;
+        float acumulado; int quadro;
+        Vector3 ultimaRaiz;
+
+        /// <summary>Tem alguma cadeia (a pipa-modelo tem cauda com ossos).</summary>
+        public bool TemCauda { get { Preparar(); return cadeias.Count > 0; } }
+
+        void Preparar()
+        {
+            if (pronto) return;
+            pronto = true;
+            var porNome = new Dictionary<string, List<Transform>>();
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+            {
+                var n = t.name;
+                if (n.Length != 6 || n[0] != 'c' || n[3] != '_') continue;
+                if (!porNome.TryGetValue(n, out var l)) porNome[n] = l = new List<Transform>();
+                l.Add(t);
+            }
+            var ids = new SortedDictionary<int, SortedDictionary<int, List<Transform>>>();
+            foreach (var kv in porNome)
+            {
+                if (!int.TryParse(kv.Key.Substring(1, 2), out int c) || !int.TryParse(kv.Key.Substring(4, 2), out int k)) continue;
+                if (!ids.TryGetValue(c, out var d)) ids[c] = d = new SortedDictionary<int, List<Transform>>();
+                d[k] = kv.Value;
+            }
+            var indice = new Dictionary<int, int>();
+            foreach (var kv in ids)
+            {
+                var ossos = new List<List<Transform>>(kv.Value.Values);
+                int n = ossos.Count, sets = int.MaxValue;
+                foreach (var o in ossos) sets = Mathf.Min(sets, o.Count);
+                if (n < 2 || sets == 0) continue;
+                var ch = new Cadeia();
+                for (int s = 0; s < sets; s++) { var arr = new Transform[n]; for (int k = 0; k < n; k++) arr[k] = ossos[k][s]; ch.conjuntos.Add(arr); }
+                var refs = ch.conjuntos[0];
+                ch.rest = new Vector3[n]; ch.restDir = new Vector3[n]; ch.restRot = new Quaternion[n]; ch.L = new float[n];
+                ch.p = new Vector3[n]; ch.prev = new Vector3[n];
+                var qi = Quaternion.Inverse(transform.rotation);
+                for (int k = 0; k < n; k++) { ch.rest[k] = transform.InverseTransformPoint(refs[k].position); ch.restRot[k] = qi * refs[k].rotation; }
+                for (int k = 0; k < n; k++)
+                {
+                    ch.restDir[k] = k < n - 1 ? ch.rest[k + 1] - ch.rest[k] : ch.rest[k] - ch.rest[k - 1];
+                    if (k > 0) ch.L[k] = (ch.rest[k] - ch.rest[k - 1]).magnitude;
+                }
+                var paiT = refs[0].parent;
+                if (paiT != null && paiT.name.Length == 6 && paiT.name[0] == 'c' && int.TryParse(paiT.name.Substring(1, 2), out int pc) && int.TryParse(paiT.name.Substring(4, 2), out int pk))
+                { ch.pai = pc; ch.osPai = pk; }
+                indice[kv.Key] = cadeias.Count;
+                cadeias.Add(ch);
+            }
+            // as malhas com pele de cada conjunto (o conjunto s é o LOD s: os ossos de cada glb ficam debaixo do LOD dele)
+            if (cadeias.Count > 0)
+            {
+                var todas = GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                foreach (var osso0 in cadeias[0].conjuntos.ConvertAll(c => c[0]))
+                {
+                    var l = new List<SkinnedMeshRenderer>();
+                    foreach (var smr in todas) foreach (var b in smr.bones) if (b == osso0) { l.Add(smr); break; }
+                    peles.Add(l.ToArray());
+                }
+                desenhado = new bool[peles.Count]; antes = new bool[peles.Count];
+            }
+            // pai: índice na lista (as cadeias-mãe vêm antes: número menor)
+            foreach (var ch in cadeias) if (ch.pai >= 0) ch.pai = indice.TryGetValue(ch.pai, out int i) ? i : -1;
+            // as malhas se mexem além da caixa importada: aumenta a caixa (senão some na borda da tela)
+            float maior = 0f;
+            foreach (var ch in cadeias) { float s = 0f; foreach (var l in ch.L) s += l; maior = Mathf.Max(maior, s); }
+            foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var b = smr.localBounds; float e = maior / Mathf.Max(1e-4f, smr.rootBone != null ? smr.rootBone.lossyScale.x / transform.lossyScale.x : 1f);
+                b.Expand(e * 2f); smr.localBounds = b; smr.updateWhenOffscreen = false;
+            }
+        }
+
+        void Reiniciar()
+        {
+            foreach (var ch in cadeias)
+                for (int k = 0; k < ch.p.Length; k++) { ch.p[k] = transform.TransformPoint(ch.rest[k]); ch.prev[k] = ch.p[k]; }
+            iniciado = true;
+            ultimaRaiz = transform.position;
+        }
+
+        void LateUpdate() => Avancar(Time.deltaTime);
+
+        /// <summary>Avança a física <paramref name="dt"/> s (o LateUpdate chama todo quadro; a prova em modo de edição chama direto, com <paramref name="sempre"/>).</summary>
+        public void Avancar(float dt, bool sempre = false)
+        {
+            Preparar();
+            if (cadeias.Count == 0) { enabled = false; return; }
+            if (!iniciado || (transform.position - ultimaRaiz).sqrMagnitude > 25f) Reiniciar();   // teleporte: volta a pendurar
+            ultimaRaiz = transform.position;
+            // longe da câmera calcula menos vezes (o passo acumula); a forma continua certa, só menos suave
+            acumulado += dt; quadro++;
+            var cam = Camera.main;
+            float d2 = cam != null && !sempre ? (cam.transform.position - transform.position).sqrMagnitude : 0f;
+            // qual LOD está na tela agora (só os ossos dele se mexem); fora da tela calcula raramente (a cauda não aparece)
+            bool algum = sempre, apareceu = false;
+            for (int s = 0; s < peles.Count; s++)
+            {
+                bool v = sempre; foreach (var r in peles[s]) if (r != null && r.isVisible) { v = true; break; }
+                desenhado[s] = v; algum |= v; apareceu |= v && !antes[s]; antes[s] = v;
+            }
+            if (apareceu && iniciado) foreach (var ch in cadeias) Aplicar(ch);   // o LOD que acabou de aparecer já entra na pose atual
+            int cada = !algum ? 16 : d2 < 30f * 30f ? 1 : d2 < 70f * 70f ? 2 : d2 < 130f * 130f ? 4 : 8;
+            if (quadro % cada != 0) return;
+            dt = Mathf.Min(acumulado, 0.2f); acumulado = 0f;
+            int passos = Mathf.Clamp(Mathf.CeilToInt(dt / PASSO), 1, 4); float h = dt / passos;
+            float esc = transform.lossyScale.x;
+            for (int s = 0; s < passos; s++) foreach (var ch in cadeias) Passo(ch, h, esc);
+            foreach (var ch in cadeias) Chao(ch, dt);
+            foreach (var ch in cadeias) Aplicar(ch);
+        }
+
+        void Passo(Cadeia ch, float h, float esc)
+        {
+            int n = ch.p.Length;
+            // ponta presa: na pipa ou no ponto da cadeia-mãe (mesmo deslocamento do modelo)
+            if (ch.pai < 0) ch.p[0] = transform.TransformPoint(ch.rest[0]);
+            else { var m = cadeias[ch.pai]; ch.p[0] = m.p[ch.osPai] + transform.TransformVector(ch.rest[0] - m.rest[ch.osPai]); }
+            ch.prev[0] = ch.p[0];
+            for (int k = 1; k < n; k++)
+            {
+                var p = ch.p[k]; var vel = (p - ch.prev[k]) / h;
+                var w = vento != null ? vento.Amostra(p) : Vector3.zero;
+                var a = (w - vel) * ARRASTO + G;
+                ch.prev[k] = p;
+                ch.p[k] = p + vel * (h * AMORTECE) + a * (h * h);
+            }
+            // comprimento: 3 voltas de correção dividida (suaviza) e no fim cada ponto vai para a distância exata do anterior,
+            // a partir da ponta presa (a fita/linha não estica nada); o que a correção tira vira menos velocidade (não ganha energia)
+            for (int it = 0; it < 3; it++)
+                for (int k = 1; k < n; k++)
+                {
+                    var dv = ch.p[k] - ch.p[k - 1]; float len = dv.magnitude; if (len < 1e-6f) continue;
+                    float alvo = ch.L[k] * esc; var corr = dv * ((len - alvo) / len);
+                    if (k == 1) ch.p[k] -= corr; else { ch.p[k - 1] += corr * 0.5f; ch.p[k] -= corr * 0.5f; }
+                }
+            for (int k = 1; k < n; k++)
+            {
+                var dv = ch.p[k] - ch.p[k - 1]; float len = dv.magnitude;
+                var novo = len > 1e-6f ? ch.p[k - 1] + dv * (ch.L[k] * esc / len) : ch.p[k - 1] + Vector3.down * (ch.L[k] * esc);
+                ch.prev[k] += (novo - ch.p[k]) * 0.9f;
+                ch.p[k] = novo;
+            }
+        }
+
+        void Chao(Cadeia ch, float dt)
+        {
+            int n = ch.p.Length;
+            ch.chaoT -= dt;
+            if (ch.chaoT <= 0f)
+            {
+                ch.chaoT = 0.25f;
+                var ponta = ch.p[n - 1];
+                var origem = new Vector3(ponta.x, Mathf.Max(ponta.y, ch.p[0].y) + 0.1f, ponta.z);
+                ch.chaoY = Physics.Raycast(origem, Vector3.down, out var hc, 60f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) ? hc.point.y : float.NegativeInfinity;
+            }
+            for (int k = 1; k < n; k++)
+            {
+                if (ch.p[k].y >= ch.chaoY + 0.02f) continue;
+                ch.p[k].y = ch.chaoY + 0.02f;
+                ch.prev[k] = Vector3.Lerp(ch.prev[k], ch.p[k], 0.8f);   // atrito no chão
+            }
+        }
+
+        void Aplicar(Cadeia ch)
+        {
+            int n = ch.p.Length; var rot = transform.rotation;
+            for (int s = 0; s < ch.conjuntos.Count; s++)
+            {
+                if (s < desenhado.Length && !desenhado[s]) continue;   // LOD fora da tela: ossos ficam (ele não aparece)
+                var ossos = ch.conjuntos[s];
+                for (int k = 0; k < n; k++)
+                {
+                    var dir = k < n - 1 ? ch.p[k + 1] - ch.p[k] : ch.p[k] - ch.p[k - 1];
+                    var restW = rot * ch.restDir[k];
+                    var q = dir.sqrMagnitude > 1e-10f && restW.sqrMagnitude > 1e-10f ? Quaternion.FromToRotation(restW, dir) : Quaternion.identity;
+                    ossos[k].SetPositionAndRotation(ch.p[k], q * (rot * ch.restRot[k]));
+                }
+            }
+        }
+    }
+}

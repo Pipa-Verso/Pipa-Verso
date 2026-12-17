@@ -1,0 +1,19 @@
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+g = {"__name__": "__fila__", "bpy": bpy, "SO": "nada"}
+exec(compile(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/historia/cap2/pipa/exportar_formatos.py", encoding="utf-8").read(), "exp", "exec"), g)
+for f, v in (("classica", "fina"), ("comprida", "grossa"), ("raia", "fina")):
+    partes = g["montagem"](f, v)
+    pap = next(o for o in partes if o.name == "Papel"); cab = next(o for o in partes if o.name == "Cabresto")
+    dg = bpy.context.evaluated_depsgraph_get(); bvh = BVHTree.FromObject(pap, dg)
+    atras = 0; longe = 0; dmin = 9; dmax = 0
+    for vt in cab.data.vertices:
+        p = cab.matrix_world @ vt.co
+        h = bvh.ray_cast(p, Vector((0, 1, 0)))          # papel atrás do ponto (para +Y)?
+        hf = bvh.ray_cast(p, Vector((0, -1, 0)), 0.05)  # papel na frente do ponto = ponto dentro/atrás do papel
+        if hf[0] is not None: atras += 1
+        if h[0] is not None: d = h[3]; dmin = min(dmin, d); dmax = max(dmax, d)
+        else: longe += 1
+    print(f"{f}_{v}: vértices do cabresto {len(cab.data.vertices)}, atrás do papel {atras}, fora da pipa {longe}, distância ao papel {dmin*1000:.2f}–{dmax*1000:.2f} mm")
+g["limpar"]()

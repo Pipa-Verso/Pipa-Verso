@@ -1,0 +1,334 @@
+
+Pipaverso — Missões diárias para implementação
+PIPAVERSO · REELO CITY
+Missões diárias
+Documento explicativo para o Claude e a equipe de desenvolvimento: destinos, personagens, diálogos, ações, conclusão e recompensas.
+Versão de 14 de outubro de 2026 · Somente as missões diárias
+10 cortes
+Recompensas
+Sete tarefas
+Funcionamento
+Orientação ao Claude
+O que deve ser implementado
+Implementar duas atividades opcionais no mundo aberto: 
+o objetivo diário de dez cortes válidos
+ e 
+uma sequência de sete tarefas de ajuda a um NPC, uma por dia
+. O jogador pode fazer as duas atividades no mesmo dia.
+As tarefas do NPC entregam componentes utilizáveis. Ao completar as sete, ele recebe também uma pipa completa de agradecimento, sem perder os componentes recebidos anteriormente.
+Distinção de conteúdo:
+ objetivos, bônus, limite de nível e tarefas sugeridas pelo jogador seguem as decisões da conversa. Os nomes Dona Cida, Seu Antônio e Lucas, os diálogos e os pontos de interação descritos aqui são propostas para organizar a implementação. A missão da chave é a proposta para completar a sétima tarefa. Esses nomes e pontos não foram verificados na cena atual.
+Reutilizar as áreas, lojas e caminhos do mapa aprovado. Este documento não solicita mudanças de mapa, nem implementação dos outros sistemas da Bíblia Mestra.
+ATIVIDADE DIÁRIA 1
+Conseguir dez cortes válidos no mundo aberto
+O jogador precisa realizar 
+dez cortes válidos no mundo aberto
+ no período diário. Cada corte continua concedendo os 
+20 Reelo Coins normais
+. Ao completar o décimo, recebe 
+100 Coins adicionais
+ pela missão.
+Origem
+Ganho
+Dez cortes válidos, a 20 Coins cada
+200 Coins
+Bônus de conclusão diária
+100 Coins
+Total ao completar o objetivo
+300 Coins
+Como aparece para o jogador
+A tela de missões mostra 
+“Cortes no mundo aberto — 0/10”
+. A contagem aumenta após cada corte confirmado. Ao chegar a 10/10, mostrar 
+“Objetivo diário concluído — +100 Coins”
+.
+O bônus diário de 100 Coins é recebido uma única vez naquele dia.
+Depois de completar, os próximos cortes continuam seguindo a recompensa normal.
+Cortes de batalhas em salas e torneios não entram neste objetivo do mundo aberto.
+Usar a regra de corte válido do jogo, sem criar outra definição nesta missão.
+Salvar a contagem para que sair do jogo ou desconectar não apague o progresso do dia.
+Na próxima virada diária, iniciar novamente a contagem em zero.
+A missão concede somente os 100 Coins de bônus. Os 20 Coins por corte continuam sendo pagos pelo sistema normal, evitando pagar os mesmos cortes duas vezes.
+ATIVIDADE DIÁRIA 2
+Sete dias de ajuda ao NPC
+O jogador conversa com o NPC principal, aceita o pedido do dia, realiza a tarefa e retorna para concluir. 
+Cada entrega concede um componente de equipamento de pipa.
+ Esse componente já pode ser usado pelo jogador, respeitando as regras existentes de progressão e compatibilidade.
+Na sétima entrega, o jogador recebe o componente daquele dia e 
+uma pipa completa adicional
+. Não é necessário manter os sete componentes guardados: usar os componentes durante a semana não impede receber a pipa final.
+Progressão aprovada
+Semana / ciclo
+Componentes diários
+Pipa de agradecimento
+Primeiro
+Nível 1
+Nível 1
+Segundo
+Nível 2
+Nível 2
+Terceiro
+Nível 3
+Nível 3
+Quarto
+Nível 4
+Nível 4
+Quinto
+Nível 5
+Nível 5
+Do sexto em diante
+Recompensas aleatórias, sempre entre níveis 1 e 5
+Pipa aleatória, sempre entre níveis 1 e 5
+Limite obrigatório:
+ nenhum componente nem pipa recebidos por essas missões diárias pode ultrapassar o nível 5.
+Depois da quinta semana, as recompensas passam a ser aleatórias. Componentes e pipa final não precisam ter o mesmo nível. As probabilidades e os modelos disponíveis para sorteio ainda não foram definidos; utilizar itens válidos do catálogo, respeitando o teto de nível 5.
+Interpretação operacional proposta:
+ cada semana de progresso corresponde a um ciclo de sete tarefas concluídas, uma por dia. Faltar um dia preserva a etapa atual e não faz perder ou pular recompensas. A progressão é pelo ciclo concluído, sem subir o nível apenas porque passaram dias no calendário.
+Distribuição proposta dos componentes
+Dia
+Tarefa
+Componente
+1
+Buscar roupa
+Armação
+2
+Recuperar gato
+Vela
+3
+Levar recado
+Cabresto
+4
+Encontrar cachorro
+Rabiola
+5
+Buscar bicicleta
+Reforços
+6
+Chamar filho na praça
+Linha
+7
+Devolver chave
+Carretel + pipa completa adicional
+Personagens e locais
+NPC principal proposto: Dona Cida
+, moradora da Vila do Alto. Ela fica em frente à sua casa, em um ponto acessível, entrega os pedidos e recebe todas as devoluções.
+Se já existir um NPC adequado, reutilizar esse personagem e adaptar o nome dos diálogos. A proposta não exige criar outro personagem igual ao existente.
+Quem
+Onde
+Função
+Dona Cida — nome proposto
+Vila do Alto, em frente à casa
+Início e conclusão das sete tarefas
+Atendente da loja de roupas
+Loja de roupas existente
+Libera o pacote reservado
+Seu Antônio — nome proposto
+Centro Reelo, em ponto acessível de encontro
+Recebe o recado
+Mecânico
+Bicicletaria existente
+Libera a bicicleta de missão
+Lucas — nome proposto
+Praça do Vento, próximo aos bancos
+Filho que deve retornar à casa
+Posicionar os pontos de interação dentro das áreas existentes. Não inventar coordenadas nem mudar estabelecimentos de lugar: o desenvolvedor deve encaixar os pontos nas cenas atuais.
+DIA 1 · BUSCA E ENTREGA
+A roupa reservada
+Percurso:
+ casa do NPC na Vila do Alto → loja de roupas → casa do NPC.
+Pedido do NPC
+“Deixei uma roupa separada na loja, mas não consigo buscar hoje. Você pode pegar para mim?”
+O que o jogador faz
+Conversa com Dona Cida e aceita a missão.
+Segue o marcador até a loja de roupas existente.
+Conversa com a atendente, que informa que o pacote já está separado.
+Encontra no balcão o pacote com a legenda 
+“Roupa da Dona Cida — Item de missão”
+.
+Interage para pegar a roupa e colocá-la na bag.
+Volta à casa na Vila do Alto e escolhe 
+“Entregar roupa”
+.
+Atendente: “A roupa dela está separada aqui. Pode levar.”
+Dona Cida, na entrega: “Era essa mesmo! Obrigada por buscar. Tenho uma armação de pipa para você.”
+Recompensa:
+ uma armação de pipa no nível da semana/ciclo.
+Conclusão:
+ exige entregar o pacote correto. A roupa sai da bag somente na entrega confirmada. Não cobrar pela roupa da missão. Comprar uma roupa comum não substitui o pacote.
+DIA 2 · PERSEGUIÇÃO E RETORNO
+O gato que fugiu
+Percurso:
+ casa do NPC → vielas acessíveis da Vila do Alto → casa do NPC.
+Pedido do NPC
+“Meu gato saiu pelo portão e sumiu nas vielas. Você pode procurar e trazer ele de volta?”
+O que o jogador faz
+Aceita o pedido e recebe a indicação da área de busca.
+Procura o gato nas vielas próximas à casa.
+Ao se aproximar, o gato corre por um percurso curto e acessível.
+Corre atrás dele até alcançar a distância de interação e usa 
+“Pegar gato”
+.
+Após a captura, o gato acompanha o jogador pelo chão até a casa.
+Chega com o gato e conversa com Dona Cida para concluir.
+Dona Cida, na entrega: “Aí está você, danadinho! Obrigada por trazer meu gato. Esta vela de pipa é sua.”
+Recompensa:
+ uma vela de pipa no nível da semana/ciclo.
+Conclusão:
+ encontrar o gato não basta; precisa recuperá-lo e levá-lo de volta. O gato não vira item da bag. O trajeto não pode exigir acesso a telhados ou pontos inalcançáveis.
+Se ficar preso no percurso, permitir recuperar o acompanhamento sem perder a missão.
+DIA 3 · CONVERSA E CONFIRMAÇÃO
+Um recado no Centro Reelo
+Percurso:
+ casa do NPC na Vila do Alto → Seu Antônio no Centro Reelo → casa do NPC.
+Pedido do NPC
+“Pode avisar o Seu Antônio que amanhã vou buscar minha encomenda? Depois volta para me contar se conseguiu falar com ele.”
+O que o jogador faz
+Aceita a tarefa com Dona Cida.
+Segue até o ponto indicado no Centro Reelo.
+Encontra Seu Antônio e escolhe 
+“Dar o recado da Dona Cida”
+.
+O destinatário confirma que recebeu o recado.
+O objetivo muda para 
+“Volte e confirme para Dona Cida”
+.
+Volta à Vila do Alto e informa que a mensagem foi entregue.
+Seu Antônio: “Pode dizer que está tudo certo. Vou deixar a encomenda separada.”
+Dona Cida, no retorno: “Ótimo! Obrigada por avisar. Pode ficar com este cabresto.”
+Recompensa:
+ um cabresto de pipa no nível da semana/ciclo.
+Conclusão:
+ exige a conversa específica com o destinatário e a confirmação no retorno. Não há objeto para carregar na bag.
+DIA 4 · LOCALIZAÇÃO E ACOMPANHAMENTO
+O cachorro na Praça do Vento
+Percurso:
+ casa do NPC na Vila do Alto → Praça do Vento → casa do NPC.
+Pedido do NPC
+“Meu cachorro saiu e foi para a praça. Você pode procurar por lá e trazer ele para casa?”
+O que o jogador faz
+Aceita a missão e segue para a Praça do Vento.
+Procura o cachorro na área dos bancos indicada pelo marcador.
+Aproxima-se e usa 
+“Chamar cachorro”
+.
+O cachorro passa a acompanhar o jogador.
+Leva o cachorro de volta à casa na Vila do Alto.
+Conversa com Dona Cida, com o cachorro presente, para finalizar.
+Dona Cida, na entrega: “Olha quem voltou! Obrigada por cuidar dele. Separei uma rabiola para sua pipa.”
+Recompensa:
+ uma rabiola de pipa no nível da semana/ciclo.
+Conclusão:
+ exige chamar e levar o cachorro ao destino. O cachorro não entra na bag. Caso a navegação falhe, permitir retomar o acompanhamento sem começar a missão do zero.
+DIA 5 · RETIRADA E TRANSPORTE
+A bicicleta que ficou pronta
+Percurso:
+ casa do NPC na Vila do Alto → bicicletaria → casa do NPC.
+Pedido do NPC
+“A bicicleta que deixei no conserto ficou pronta. Você pode buscar na bicicletaria e trazer aqui?”
+O que o jogador faz
+Aceita o pedido e vai à bicicletaria existente.
+Conversa com o mecânico e escolhe 
+“Buscar a bicicleta da Dona Cida”
+.
+O mecânico libera a bicicleta identificada como objeto da missão.
+O jogador interage e conduz essa bicicleta até a casa.
+Coloca a bicicleta no ponto de entrega em frente à casa.
+Conversa com Dona Cida para confirmar a devolução.
+Mecânico: “Está pronta. Essa aqui é a bicicleta dela. Pode levar.”
+Dona Cida, na entrega: “Obrigada por buscar! Estes reforços de pipa são para você.”
+Recompensa:
+ um componente de reforços de pipa no nível da semana/ciclo.
+Proposta para o transporte:
+ o personagem empurra a bicicleta, segurando o guidão. Se o projeto já tiver uma interação adequada, adaptar preservando o objetivo de buscar e entregar.
+Conclusão:
+ exige a bicicleta da missão no destino e confirmação com o NPC. Não substituir a bicicleta pessoal do jogador, nem conceder essa bicicleta como prêmio. Se o transporte for interrompido, manter o objeto recuperável com marcador.
+DIA 6 · CHAMADO E ACOMPANHAMENTO
+Chamar o filho na praça
+Percurso:
+ casa do NPC na Vila do Alto → Praça do Vento → casa do NPC.
+Pedido do NPC
+“Meu filho está na Praça do Vento e já está na hora de voltar. Você pode chamar ele e acompanhar até aqui?”
+O que o jogador faz
+Aceita a missão e segue para a Praça do Vento.
+Encontra Lucas, nome proposto para o filho, próximo aos bancos.
+Conversa e escolhe 
+“Sua mãe está chamando”
+.
+Lucas concorda e começa a acompanhar o jogador.
+O jogador o guia de volta à Vila do Alto.
+Com Lucas na casa, conversa com Dona Cida e conclui a missão.
+Lucas: “Beleza, vamos voltar.”
+Dona Cida, no retorno: “Obrigada por chamar ele e trazer até aqui. Tenho uma linha de pipa para você.”
+Recompensa:
+ uma linha de pipa no nível da semana/ciclo.
+Conclusão:
+ apenas falar com o filho não basta. É preciso acompanhá-lo até a casa e confirmar o retorno. Se o jogador se afastar, o filho pode esperar em um ponto seguro com marcador, permitindo continuar o percurso.
+A metragem e os atributos da linha devem seguir o catálogo existente do nível correspondente. Esta missão não cria regras de reposição de linha.
+DIA 7 · PROPOSTA PARA COMPLETAR A SEQUÊNCIA
+A chave perdida e o agradecimento
+Percurso:
+ casa do NPC → área acessível próxima, na Vila do Alto → casa do NPC.
+Pedido do NPC
+“Acho que minha chave caiu aqui perto. Você pode procurar e trazer para mim?”
+O que o jogador faz
+Aceita a missão e recebe uma área de busca próxima à casa.
+Procura a chave em um ponto alcançável, com destaque visual.
+Encontra a identificação 
+“Chave da Dona Cida — Item de missão”
+.
+Recolhe a chave e volta ao NPC.
+Seleciona 
+“Entregar chave”
+. A chave é retirada após a devolução confirmada.
+Recebe o carretel da tarefa e a pipa adicional por ter completado as sete ajudas.
+Dona Cida: “Achou! Você me ajudou tanto nesses dias que preparei uma pipa para agradecer. Ela é sua! O carretel também é para você.”
+Recompensa diária:
+ um carretel no nível da semana/ciclo.
+Recompensa de conclusão do ciclo:
+ uma pipa completa adicional, conforme a progressão definida.
+Conclusão:
+ a última entrega concede os dois prêmios uma única vez. Não recolher, consumir ou desmontar os componentes recebidos nos dias anteriores. A pipa final não depende de esses componentes ainda estarem guardados.
+No primeiro ciclo, a pipa é nível 1; no segundo, nível 2; e assim até o quinto. Depois, passa a ser aleatória, sempre limitada ao nível 5.
+Como a sequência funciona para o jogador
+Uma tarefa do NPC por dia:
+ completar uma entrega não libera outra entrega no mesmo dia.
+Ordem das tarefas:
+ roupa, gato, recado, cachorro, bicicleta, filho e chave.
+Próximo dia:
+ o NPC disponibiliza a próxima tarefa da sequência.
+Faltas:
+ o progresso permanece; não exigir sete dias consecutivos na interpretação proposta.
+Fim do ciclo:
+ depois da sétima tarefa, disponibilizar o próximo ciclo em outro dia, seguindo a progressão das recompensas.
+Uso imediato:
+ os componentes recebidos podem ser utilizados, respeitando os sistemas existentes de equipamento.
+Objetivos separados:
+ realizar a tarefa do NPC não impede completar os dez cortes no mesmo dia.
+Informações na tela de missões
+Mostrar a tarefa atual, o objetivo, o local de destino, o progresso do ciclo e a recompensa. Exemplo: 
+“Ajuda à Dona Cida — 3/7 · Leve o recado ao Centro Reelo”
+.
+Quando a ação principal terminar, atualizar o objetivo para retornar ao NPC. Depois da entrega, mostrar a recompensa recebida e que a próxima ajuda ficará disponível no dia seguinte.
+Persistência e interrupções
+Sair do jogo ou desconectar não pode apagar o progresso já realizado. Uma tarefa aceita deve continuar recuperável. Não perder o pacote recolhido, nem exigir uma segunda captura de um objetivo já confirmado.
+Na confirmação da entrega, impedir que cliques repetidos ou reconexões concedam o mesmo componente ou a pipa final novamente. Recompensas aleatórias já definidas não devem mudar ao reabrir a tela.
+Se não houver espaço para receber, seguir a regra de recebimento da Bíblia Mestra. A recompensa não pode desaparecer; deve permanecer disponível para retirada.
+O horário exato de virada diária não foi definido na conversa. Reutilizar a configuração diária do projeto; se ela ainda não existir, deixar esse detalhe configurável e identificado como pendência, sem apresentá-lo como decisão aprovada.
+Orientação final ao Claude
+Implementar exclusivamente as missões diárias deste documento
+ no projeto atual do Pipaverso. Reutilizar o mapa aprovado, as lojas existentes, a bag, o catálogo de equipamentos e a validação de cortes do jogo.
+O resultado precisa permitir que o jogador consiga dez cortes no mundo aberto e receba 100 Coins de bônus, além do ganho normal; também precisa permitir completar as sete tarefas do NPC, uma por dia, receber os componentes utilizáveis e ganhar uma pipa extra ao concluir o ciclo.
+Manter os níveis 1, 2, 3, 4 e 5 nos primeiros cinco ciclos e, depois, recompensas aleatórias limitadas a nível 5. Não alterar as regras gerais de desbloqueio dos equipamentos apenas por conceder um prêmio.
+Os nomes e diálogos propostos podem ser adaptados aos personagens existentes, preservando os objetivos, os destinos e as recompensas. Apontar qualquer incompatibilidade do catálogo que impeça entregar os componentes descritos.
+Conferência antes de entregar
+O décimo corte concede exatamente 100 Coins de bônus, sem duplicar o ganho normal.
+A roupa entra na bag e pode ser entregue ao NPC.
+Gato, cachorro e filho chegam ao destino e permitem concluir as tarefas.
+A bicicleta de missão é entregue sem alterar a bicicleta pessoal.
+O recado exige conversa com o destinatário e retorno ao NPC principal.
+As recompensas respeitam o nível do ciclo e nunca ultrapassam nível 5.
+Usar componentes já recebidos não impede receber a pipa final.
+A última entrega concede carretel e pipa adicional uma única vez.
+Desconexões e dias sem jogar preservam o progresso.
+Este arquivo explica o comportamento a implementar. Não afirma que essas missões já estejam prontas ou testadas no jogo.
+Pipaverso · Documento exclusivo de missões diárias · 14/10/2026

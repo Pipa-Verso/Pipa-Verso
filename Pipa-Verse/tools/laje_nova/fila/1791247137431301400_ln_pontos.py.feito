@@ -1,0 +1,10 @@
+import bpy
+from mathutils import Vector
+sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+for x, y in ((4.95, 56.65), (1.8, 56.95), (35.1, 56.05), (35.25, 55.9), (-43.35, 59.35), (-43.2, 59.5)):
+    o = Vector((x, y, 25)); h = []
+    for _ in range(6):
+        ok, loc, n, i, ob, mw = sc.ray_cast(dg, o, Vector((0, 0, -1)))
+        if not ok: break
+        h.append((ob.name, round(loc.z, 2), round(n.z, 2))); o = loc - Vector((0, 0, 0.01))
+    print((x, y), h)

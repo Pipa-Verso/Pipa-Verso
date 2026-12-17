@@ -1,0 +1,9 @@
+# arbustos de muro que caem na saída de escada (perto_escada com folga 2 m) saem do arquivo
+import bpy, sys, importlib
+D = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova"
+if D not in sys.path: sys.path.insert(0, D)
+import ln_detalhes; importlib.reload(ln_detalhes)
+fora = [o for o in bpy.data.objects if o.name.startswith("Arbusto_muro") and ln_detalhes.perto_escada(o.matrix_world.translation, 2.0)]
+print("removidos:", [o.name for o in fora])
+if fora: bpy.data.batch_remove(ids=fora)
+bpy.ops.wm.save_mainfile(); print("salvo")

@@ -1,0 +1,31 @@
+
+
+# ---------------------------------------------------------------- ambiente (RenderSettings do Unity → WorldEnvironment)
+## 29/11: o Unity tinha céu/luz ambiente/névoa nas RenderSettings da cena (o CicloDiaNoite ajusta a cada quadro). No Godot isso
+## é um WorldEnvironment; sem ele o fundo fica cinza (cor padrão). Cenas jogáveis (Cenas/* e o núcleo da cidade) ganham um
+## WorldEnvironment "Ambiente" com céu procedural, tonemap filmic e luz ambiente do céu — o CicloDiaNoite assume daqui.
+func _ambiente(raiz: Node3D, rel: String) -> void:
+	if not (rel.begins_with("Cenas/") or rel == "Gerado/Cidade/ReeloCity.unity"):
+		return
+	if not raiz.find_children("*", "WorldEnvironment", true, false).is_empty():
+		return
+	var we := WorldEnvironment.new()
+	we.name = "Ambiente"
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var ceu := ProceduralSkyMaterial.new()
+	ceu.sky_top_color = Color(0.32, 0.55, 0.86)
+	ceu.sky_horizon_color = Color(0.72, 0.80, 0.88)
+	ceu.ground_horizon_color = Color(0.62, 0.62, 0.60)
+	ceu.ground_bottom_color = Color(0.35, 0.33, 0.30)
+	var sky := Sky.new()
+	sky.sky_material = ceu
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ssao_enabled = false
+	env.glow_enabled = true
+	env.glow_intensity = 0.4
+	we.environment = env
+	raiz.add_child(we, true)

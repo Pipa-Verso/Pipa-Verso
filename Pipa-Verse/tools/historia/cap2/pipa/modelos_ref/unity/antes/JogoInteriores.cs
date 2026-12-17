@@ -1,0 +1,419 @@
+using System.Collections;
+using System.Collections.Generic;
+using PipaVerse.Demo;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// Interiores das lojas: pela porta da fachada o jogador entra (escurece, aparece
+    /// dentro da sala, que fica fora do mapa — Editor/ConstruirInteriores), compra no
+    /// balcão (ou na cadeira do barbeiro) e sai pela porta de volta para a calçada.
+    /// Enquanto está dentro: a câmera chega mais perto, o minimapa some, a pipa fica
+    /// guardada e o vendedor da loja sai da calçada e vai para trás do balcão.
+    /// A decoração que depende do catálogo (pipas, carretéis, rabiolas, bonés,
+    /// mochilas) é montada na primeira entrada, escondida pelo escurecimento.
+    /// </summary>
+    public partial class Jogo
+    {
+        /// <summary>Vendedor de cada loja (nome do morador no manifesto).</summary>
+        static readonly Dictionary<string, string> VendedorDa = new Dictionary<string, string>
+        {
+            { "pipas", "Vendedor da loja de pipas" },
+            { "roupas", "Vendedora da loja de roupas" },
+        };
+
+        string interiorAtual;
+        bool interioresProntos, emTransicao;
+        // loja que fica no próprio mapa (atrás da vitrine de vidro): a rua aparece pelo vidro, então o sol e o céu ficam
+        bool salaNoMapa;
+        Vector3 voltaPes;
+        float distanciaFora;
+        Morador vendedorDentro;
+        Vector3 vendedorPos;
+        float vendedorYaw;
+        Light sol;
+        // luz ambiente de fora (céu), guardada ao entrar e devolvida ao sair
+        UnityEngine.Rendering.AmbientMode ambienteModo;
+        Color ambienteCeu, ambienteMeio, ambienteChao;
+        Image escurecer;
+        readonly Dictionary<string, Transform> salas = new Dictionary<string, Transform>();
+        // 20/10/2026 (Eduardo: avatar travado depois do E): nas lojas de vitrine os alcances do "entrar" (fachada) e do "sair"/"comprar"
+        // (dentro) passavam pelo vidro — de dentro o E reentrava (estragava a câmera e a volta do vendedor), de fora mostrava "sair" sem
+        // efeito. Agora o "sair"/"comprar" só valem dentro e o "entrar" da fachada só fora.
+        readonly List<Interativo> interativosDentro = new List<Interativo>();
+        readonly List<Interativo> interativosFachada = new List<Interativo>();
+        void InterativosDaLoja(bool dentro)
+        {
+            foreach (var i in interativosDentro) if (i != null) i.ativo = dentro;
+            foreach (var i in interativosFachada) if (i != null) i.ativo = !dentro;
+        }
+
+        public bool DentroDeLoja => interiorAtual != null;
+
+        /// <summary>Porta da fachada: entra na loja (a mesma checagem de antes: só depois da intro).</summary>
+        void EntrarInterior(string loja)
+        {
+            // já dentro: não reentra; corpo reagindo a uma batida (congelado): o E espera — senão o corpo puxava o jogador de volta
+            if (emTransicao || DentroDeLoja || jogador.congelado) return;
+            if (!estado.introConcluida && loja != "casa")   // a própria casa abre sempre (16/10/2026)
+            {
+                hud.Toast("Primeiro fala com o Digo, ele tá te esperando!", "neutro", 2f);
+                return;
+            }
+            if (!interioresProntos) PrepararInteriores();
+            if (!salas.TryGetValue(loja, out var sala)) { AbrirLoja(loja); return; } // sem sala: painel direto
+            // volta: na calçada, em frente à porta
+            var porta = PosicaoPortaFora(loja);
+            voltaPes = porta + new Vector3(0f, 0f, 1.4f);
+            StartCoroutine(Transicao(() =>
+            {
+                interiorAtual = loja;
+                InterativosDaLoja(true);
+                // só a sala da vez fica ligada (OtimizarCena desliga todas)
+                sala.gameObject.SetActive(true);
+                salaNoMapa = sala.Find("no_mapa") != null;
+                // 20/10/2026 (Eduardo: "não podemos ver a parte de fora do mapa dentro de algum lugar"): câmera presa no cômodo;
+                // sala fora do mapa também só desenha o cômodo, com fundo escuro no lugar do céu (loja de vitrine: só a colisão)
+                CameraInterior.Entrar(rig.camera, sala, !salaNoMapa);
+                foreach (var sonda in sala.GetComponentsInChildren<ReflectionProbe>()) sonda.RenderProbe();
+                pipa.Guardar();
+                var entrada = sala.Find("entrada");
+                jogador.Teleportar(entrada.position);
+                jogador.transform.rotation = Quaternion.LookRotation(entrada.forward);
+                distanciaFora = rig.distancia;
+                rig.distancia = 2.4f;
+                rig.yaw = Mathf.Atan2(entrada.forward.x, -entrada.forward.z);
+                rig.pitch = 0.1f;
+                gps.MostrarMini(false);
+                // lá dentro não se vê a rua: sem sol (evita luz vazando pelas emendas da sala) — exceto loja no mapa
+                if (!salaNoMapa) {
+                if (sol == null) sol = RenderSettings.sun;
+                if (sol == null)
+                    foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                        if (l.type == LightType.Directional) { sol = l; break; }
+                if (sol != null) sol.enabled = false;
+                // dentro, a luz que rebate nas paredes brancas deixa tudo claro por igual: ambiente
+                // branco quente no lugar do céu azulado de fora (que deixava o branco cinza)
+                ambienteModo = RenderSettings.ambientMode;
+                ambienteCeu = RenderSettings.ambientSkyColor;
+                ambienteMeio = RenderSettings.ambientEquatorColor;
+                ambienteChao = RenderSettings.ambientGroundColor;
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = new Color(0.66f, 0.64f, 0.6f);
+                RenderSettings.ambientEquatorColor = new Color(0.58f, 0.56f, 0.52f);
+                RenderSettings.ambientGroundColor = new Color(0.42f, 0.4f, 0.37f);
+                }
+                LevarVendedor(loja, sala);
+                if (loja == "barbearia") PrepararCapaBarbeiro(sala);   // 21/10/2026: capa ajustada antes de sentar (não pisca)
+                hud.Toast(NomeDaLoja(loja), "neutro", 1.6f);
+            }));
+        }
+
+        void SairInterior()
+        {
+            if (emTransicao || interiorAtual == null) return;
+            if (inventario.Aberto) inventario.Fechar();
+            StartCoroutine(Transicao(() =>
+            {
+                DevolverVendedor();
+                CameraInterior.Sair();   // 20/10/2026: devolve corte distante, céu e limites da câmera
+                jogador.Teleportar(voltaPes);
+                jogador.Virar(Tri.YawDe(Vector3.forward));   // de frente para a rua (16/10/2026: só o transform era desfeito pelo facing)
+                rig.distancia = distanciaFora;
+                rig.yaw = Mathf.Atan2(0f, -1f);
+                gps.MostrarMini(true);
+                if (!salaNoMapa)
+                {
+                    if (sol != null) sol.enabled = true;
+                    RenderSettings.ambientMode = ambienteModo;
+                    RenderSettings.ambientSkyColor = ambienteCeu;
+                    RenderSettings.ambientEquatorColor = ambienteMeio;
+                    RenderSettings.ambientGroundColor = ambienteChao;
+                }
+                if (salas.TryGetValue(interiorAtual, out var s0)) s0.gameObject.SetActive(false);
+                interiorAtual = null;
+                InterativosDaLoja(false);
+            }));
+        }
+
+        // casa (16/10/2026): calçada em frente ao portão da garagem da G131; a volta soma 1,4 m em z
+        Vector3 PosicaoPortaFora(string loja) => loja == "casa" ? new Vector3(-39.69f, 0.16f, 55.6f) : loja == "pipas" ? lojaPipas : loja == "roupas" ? lojaRoupas : barbearia;
+
+        static string NomeDaLoja(string loja) => loja == "casa" ? "Sua casa" : loja == "pipas" ? "Reelo Pipas" : loja == "roupas" ? "Reelo Wear" : "Barbearia da Quebrada";
+
+        // ------------------------------------------------------------ transição
+        IEnumerator Transicao(System.Action meio)
+        {
+            emTransicao = true;
+            if (escurecer == null) CriarEscurecer();
+            escurecer.gameObject.SetActive(true);
+            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.28f) { escurecer.color = new Color(0, 0, 0, t); yield return null; }
+            escurecer.color = Color.black;
+            // 21/10/2026: um erro no meio (ex.: Digo sem NavMeshAgent na porta do Hall) deixava a tela preta para sempre
+            try { meio(); } catch (System.Exception ex) { Debug.LogException(ex); }
+            // dois quadros no escuro: câmera, sombras e animações assentam no lugar novo
+            yield return null;
+            yield return null;
+            for (float t = 1f; t > 0f; t -= Time.unscaledDeltaTime / 0.32f) { escurecer.color = new Color(0, 0, 0, t); yield return null; }
+            escurecer.gameObject.SetActive(false);
+            emTransicao = false;
+        }
+
+        void CriarEscurecer()
+        {
+            var go = new GameObject("Escurecer", typeof(Canvas));
+            go.transform.SetParent(transform, false);
+            var c = go.GetComponent<Canvas>();
+            c.renderMode = RenderMode.ScreenSpaceOverlay;
+            c.sortingOrder = 60;
+            var img = new GameObject("preto", typeof(RectTransform), typeof(Image));
+            img.transform.SetParent(go.transform, false);
+            var rt = (RectTransform)img.transform;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            escurecer = img.GetComponent<Image>();
+            escurecer.raycastTarget = false;
+            escurecer.color = new Color(0, 0, 0, 0);
+            img.SetActive(false);
+            escurecer = img.GetComponent<Image>();
+        }
+
+        // ------------------------------------------------------------ vendedor
+        void LevarVendedor(string loja, Transform sala)
+        {
+            vendedorDentro = null;
+            var ponto = sala.Find("vendedor");
+            if (ponto == null || !VendedorDa.TryGetValue(loja, out var nome)) return;
+            foreach (var m in moradores)
+            {
+                if (m == null || m.name != nome) continue;
+                vendedorDentro = m;
+                vendedorPos = m.BasePos;
+                vendedorYaw = m.Guinada;
+                m.Reposicionar(ponto.position, Tri.YawDe(ponto.forward));
+                break;
+            }
+        }
+
+        void DevolverVendedor()
+        {
+            if (vendedorDentro == null) return;
+            vendedorDentro.Reposicionar(vendedorPos, vendedorYaw);
+            vendedorDentro = null;
+        }
+
+        // ------------------------------------------------------------ preparo (na primeira entrada)
+        void PrepararInteriores()
+        {
+            interioresProntos = true;
+            var raiz = GameObject.Find("Interiores");
+            if (raiz == null) return;
+            foreach (Transform sala in raiz.transform)
+            {
+                var id = sala.name.Replace("Interior_", "");
+                salas[id] = sala;
+                if (id.StartsWith("prologo_")) continue;
+                if (id == "casa") { PrepararCasa(sala); continue; }   // casa do jogador (16/10/2026): baú, porta e portão   // quartos do Prólogo (15/10/2026): sem porta de loja nem decoração
+                var porta = sala.Find("porta");
+                var balcao = sala.Find("balcao");
+                if (id == "barbearia" && balcao == null)
+                {
+                    balcao = sala.Find("cena");
+                }
+                if (porta != null) { var sx = Interativos.Criar($"sair_{id}", porta.position, "sair para a rua", 1.6f, SairInterior); sx.ativo = false; interativosDentro.Add(sx); }
+                string rotulo = id == "barbearia" ? "sentar na cadeira do barbeiro" : id == "pipas" ? "comprar no balcão" : "ver as roupas no balcão";
+                var loja = id;
+                if (balcao != null) { var cx = Interativos.Criar($"comprar_{id}", balcao.position, rotulo, 1.8f, () => AbrirLoja(loja)); cx.ativo = false; interativosDentro.Add(cx); }
+                try { DecorarInteriores(id, sala); }
+                catch (System.Exception e) { Debug.LogWarning($"Decoração da loja {id}: {e.Message}"); }
+            }
+        }
+
+        void DecorarInteriores(string id, Transform sala)
+        {
+            if (sala.Find("no_mapa") != null) { DecorarLojaNoMapa(id, sala); return; }
+            Letreiro(sala, id);
+            if (id == "pipas")
+            {
+                // pipas na parede do fundo, nas cores do catálogo e mais algumas
+                var cores = new List<Color>();
+                var expostas = new List<Catalogo.Item>();   // 18/10: as skins (papel, plástico e tecido) com o material de cada uma
+                foreach (var it in Catalogo.Itens) if (it.tipo == "skin") { cores.Add(it.cor); expostas.Add(it); }
+                cores.AddRange(new[] { new Color(0.6f, 0.3f, 0.85f), new Color(1f, 0.55f, 0.15f), new Color(0.15f, 0.6f, 0.55f), new Color(0.95f, 0.4f, 0.65f), new Color(0.2f, 0.35f, 0.8f) });
+                var fundo = sala.Find("parede_fundo");
+                int n = 0;
+                for (int linha = 0; linha < 2; linha++)
+                    for (int col = 0; col < 5; col++, n++)
+                    {
+                        var sk = n % cores.Count < expostas.Count ? expostas[n % cores.Count] : null;
+                        var k = sk != null ? Pipa.ConstruirMalha(sk.cor, baixo: sk.CorBaixo, material: sk.material) : Pipa.ConstruirMalha(cores[n % cores.Count]);
+                        k.transform.SetParent(sala, true);
+                        k.transform.localScale = Vector3.one * 0.62f;
+                        k.transform.position = fundo.position + new Vector3((col - 2) * 1.15f, 1.45f + linha * 0.78f, -0.1f); // na frente do painel perfurado
+                        k.transform.rotation = Quaternion.Euler(0f, 180f, (col + linha) % 2 == 0 ? 6f : -6f);
+                        foreach (var t in k.GetComponentsInChildren<Transform>()) t.gameObject.layer = 0;
+                        if (sk == null || sk.material == MaterialPipa.Papel) Saturar(k, cores[n % cores.Count]);
+                    }
+                // pipas penduradas no teto, com rabiola, viradas para quem entra
+                var teto = new[] { new Vector3(-1.6f, 2.5f, -1.2f), new Vector3(1.4f, 2.55f, -0.4f), new Vector3(-0.4f, 2.55f, 0.8f) };
+                for (int i = 0; i < teto.Length; i++)
+                {
+                    var cor = cores[(i * 3 + 1) % cores.Count];
+                    var k = Pipa.ConstruirMalha(cor);
+                    k.transform.SetParent(sala, false);
+                    k.transform.localScale = Vector3.one * 0.55f;
+                    k.transform.localPosition = teto[i];
+                    k.transform.localRotation = Quaternion.Euler(8f, 180f + (i % 2 == 0 ? 20f : -15f), i % 2 == 0 ? 10f : -8f);
+                    foreach (var t in k.GetComponentsInChildren<Transform>()) t.gameObject.layer = 0;
+                    Saturar(k, cor);
+                    var fio = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Destroy(fio.GetComponent<Collider>());
+                    fio.transform.SetParent(sala, false);
+                    fio.transform.localScale = new Vector3(0.006f, 3.1f - teto[i].y - 0.3f, 0.006f);
+                    fio.transform.localPosition = teto[i] + Vector3.up * (0.3f + fio.transform.localScale.y / 2f);
+                    fio.GetComponent<MeshRenderer>().sharedMaterial = Pipa.MaterialLit(new Color(0.2f, 0.18f, 0.16f));
+                    PendurarRabiola(sala, sala.TransformPoint(teto[i] - Vector3.up * 0.3f), 4, i + 1);
+                }
+                // rabiolas penduradas na frente da parede esquerda (longe das prateleiras)
+                var esq = sala.Find("prateleira_esq");
+                for (int i = 0; i < 4; i++) PendurarRabiola(sala, esq.position + new Vector3(0.05f, 2.95f, -4.0f + i * 0.6f), 11, i);
+                // pipas pequenas encostadas nas prateleiras da esquerda
+                for (int nivel = 0; nivel < 3; nivel++)
+                    for (int i = 0; i < 5; i++)
+                    {
+                        var cor = cores[(i + nivel * 2) % cores.Count];
+                        var k = Pipa.ConstruirMalha(cor);
+                        k.transform.SetParent(sala, true);
+                        k.transform.localScale = Vector3.one * 0.3f;
+                        k.transform.rotation = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(-14f, 0f, 0f);
+                        k.transform.position = esq.position + new Vector3(0.1f, 0.92f + nivel * 0.5f + 0.2f, -1.2f + i * 0.62f);
+                        foreach (var t in k.GetComponentsInChildren<Transform>()) t.gameObject.layer = 0;
+                        Saturar(k, cor);
+                    }
+                // carretéis no balcão e na prateleira direita
+                var b = sala.Find("balcao");
+                if (prefabCarretel != null)
+                {
+                    for (int i = 0; i < 3; i++) Expor(prefabCarretel, sala, b.position + new Vector3(-1.1f + i * 0.35f, 1.045f, 1.0f), 0.15f, Quaternion.Euler(0, 20f * i, 0));
+                    var dir = sala.Find("prateleira_dir");
+                    for (int nivel = 0; nivel < 2; nivel++) // a de cima tem cones de linha, seda e rádio
+                        for (int i = 0; i < 6; i++)
+                            Expor(prefabCarretel, sala, dir.position + new Vector3(-0.02f, 0.92f + nivel * 0.5f, -0.9f + i * 0.5f), 0.14f, Quaternion.Euler(0, 90f, 0));
+                }
+            }
+            else if (id == "roupas")
+            {
+                var esq = sala.Find("prateleira_esq");
+                var dir = sala.Find("prateleira_dir");
+                var bones = new List<AcessorioDef>();
+                var bags = new List<AcessorioDef>();
+                foreach (var a in acessorios) { if (a == null || a.prefab == null) continue; if (a.tipo == "cabeca") bones.Add(a); else bags.Add(a); }
+                // bonés na prateleira direita (3 níveis), mochilas na esquerda
+                for (int nivel = 0; nivel < 3; nivel++)
+                    for (int i = 0; i < bones.Count; i++)
+                        Expor(bones[i].prefab, sala, dir.position + new Vector3(-0.02f, 0.92f + nivel * 0.5f, -1.1f + i * 0.72f), 0.26f, Quaternion.Euler(0, -90f, 0));
+                for (int nivel = 0; nivel < 2; nivel++)
+                    for (int i = 0; i < Mathf.Min(4, bags.Count); i++)
+                        Expor(bags[(i + nivel * 4) % bags.Count].prefab, sala, esq.position + new Vector3(0.02f, 0.92f + nivel * 0.5f, -1.1f + i * 0.72f), 0.42f, Quaternion.Euler(0, 90f, 0));
+                // no balcão, um boné e uma mochila em destaque
+                var b = sala.Find("balcao");
+                if (bones.Count > 0) Expor(bones[0].prefab, sala, b.position + new Vector3(-0.8f, 1.045f, 1.0f), 0.28f, Quaternion.Euler(0, 180f, 0));
+                if (bags.Count > 0) Expor(bags[0].prefab, sala, b.position + new Vector3(0.3f, 1.045f, 1.0f), 0.45f, Quaternion.Euler(0, 180f, 0));
+            }
+        }
+
+        /// <summary>
+        /// Loja no mapa (07/10/2026, fachadas novas): a sala já vem modelada como foi aprovada no Blender; aqui só entram os
+        /// acessórios do Genies da Reelo Wear — bonés nos pinos do mural ("expor_bone_N") e mochilas no balcão ("expor_bag_N").
+        /// </summary>
+        void DecorarLojaNoMapa(string id, Transform sala)
+        {
+            if (id != "roupas") return;
+            var bones = new List<AcessorioDef>();
+            var bags = new List<AcessorioDef>();
+            foreach (var a in acessorios) { if (a == null || a.prefab == null) continue; if (a.tipo == "cabeca") bones.Add(a); else bags.Add(a); }
+            int nb = 0, nm = 0;
+            foreach (Transform t in sala)
+            {
+                if (t.name.StartsWith("expor_bone_") && bones.Count > 0) Expor(bones[nb++ % bones.Count].prefab, sala, t.position, 0.26f, t.rotation);
+                else if (t.name.StartsWith("expor_bag_") && bags.Count > 0) Expor(bags[nm++ % bags.Count].prefab, sala, t.position, 0.42f, t.rotation);
+            }
+        }
+
+        /// <summary>Nome da loja pintado na parede (tela no mundo com o texto do jogo).</summary>
+        static void Letreiro(Transform sala, string id)
+        {
+            var ponto = sala.Find("letreiro");
+            if (ponto == null) return;
+            var go = new GameObject("letreiro_pintado", typeof(Canvas));
+            go.transform.SetParent(sala, false);
+            go.transform.SetPositionAndRotation(ponto.position, ponto.rotation * Quaternion.Euler(0f, 180f, 0f));
+            var c = go.GetComponent<Canvas>();
+            c.renderMode = RenderMode.WorldSpace;
+            var rt = (RectTransform)go.transform;
+            rt.sizeDelta = new Vector2(600, 90);
+            rt.localScale = Vector3.one * (id == "barbearia" ? 0.0042f : 0.006f);
+            var tgo = new GameObject("texto", typeof(RectTransform), typeof(Text), typeof(Outline));
+            tgo.transform.SetParent(go.transform, false);
+            var trt = (RectTransform)tgo.transform;
+            trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.offsetMin = trt.offsetMax = Vector2.zero;
+            var t = tgo.GetComponent<Text>();
+            t.font = UI.UIUtil.Fonte;
+            t.fontSize = 64;
+            t.fontStyle = FontStyle.Bold;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.text = id == "pipas" ? "REELO PIPAS" : id == "roupas" ? "REELO WEAR" : "BARBEARIA DA QUEBRADA";
+            // letra pintada em cor forte sobre a parede branca (sem contorno)
+            t.color = id == "pipas" ? new Color(0.85f, 0.29f, 0.06f) : id == "roupas" ? new Color(0.13f, 0.13f, 0.15f) : new Color(0.7f, 0.12f, 0.1f);
+            tgo.GetComponent<Outline>().enabled = false;
+        }
+
+        /// <summary>Tira o brilho próprio da vela (na loja a luz é de teto; a cor fica forte).</summary>
+        static void Saturar(GameObject pipa, Color cor)
+        {
+            foreach (var r in pipa.GetComponentsInChildren<MeshRenderer>())
+                if (r.name == "Vela") { r.material.SetColor("_EmissionColor", cor * 0.04f); r.material.SetColor("_BaseColor", cor); }
+        }
+
+        /// <summary>Instancia um objeto de vitrine com o maior lado = tamanho, apoiado em "apoio".</summary>
+        static GameObject Expor(GameObject prefab, Transform pai, Vector3 apoio, float tamanho, Quaternion rot)
+        {
+            var g = Instantiate(prefab, pai);
+            g.transform.rotation = rot * g.transform.rotation;
+            g.transform.position = Vector3.zero;
+            var rs = g.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return g;
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            float maior = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+            if (maior > 1e-4f) g.transform.localScale *= tamanho / maior;
+            b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            g.transform.position += apoio - new Vector3(b.center.x, b.min.y, b.center.z);
+            foreach (var r in rs) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return g;
+        }
+
+        /// <summary>Rabiola parada, pendurada: laços alternando cores, de cima para baixo.</summary>
+        static void PendurarRabiola(Transform pai, Vector3 topo, int lacos, int semente)
+        {
+            var g = new GameObject("rabiola_exposta");
+            g.transform.SetParent(pai, true);
+            var malha = PipaVerse.Rabiola.MalhaLaco();
+            var cores = new[] { new Color(1f, 0.82f, 0.25f), new Color(0.2f, 0.55f, 0.95f), new Color(0.9f, 0.22f, 0.27f), new Color(0.96f, 0.95f, 0.92f), new Color(0.35f, 0.8f, 0.45f) };
+            var a = PipaVerse.Rabiola.MaterialLaco(cores[semente % cores.Length]);   // 17/10/2026: tira realista
+            var b = PipaVerse.Rabiola.MaterialLaco(cores[(semente + 2) % cores.Length]);
+            for (int i = 0; i < lacos; i++)
+            {
+                var l = new GameObject("laco", typeof(MeshFilter), typeof(MeshRenderer));
+                l.transform.SetParent(g.transform, false);
+                l.transform.position = topo - Vector3.up * (i * 0.2f);
+                l.transform.rotation = Quaternion.Euler(0f, 90f + (i % 2 == 0 ? 15f : -15f), 0f);
+                l.GetComponent<MeshFilter>().sharedMesh = malha;
+                l.GetComponent<MeshRenderer>().sharedMaterial = i % 2 == 0 ? a : b;
+            }
+        }
+    }
+}

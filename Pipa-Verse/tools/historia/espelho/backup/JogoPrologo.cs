@@ -1,0 +1,506 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using PipaVerse.Demo;
+using PipaVerse.Historia;
+using PipaVerse.UI;
+using UnityEngine;
+using UnityEngine.UI;
+#if GENIES_SDK
+using Cysharp.Threading.Tasks;
+#endif
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// PRÓLOGO · A CAIXA (Bíblia Mestra P1, 15/10/2026). Jogo novo começa aqui:
+    ///  Cena 1 — o adulto (1ª pessoa, sem rosto) no quarto do presente: caixa, foto apagada, telefone ignorado, carretel girado.
+    ///  Cena 2 — criação da criança por fragmentos de memória no antigo quarto: espelho (corpo/pele/cabelo/rosto),
+    ///           guarda-roupa (roupas; as roupas sobre a cama foram retiradas a pedido do Eduardo), caderno (nome) e a voz
+    ///           de fora perguntando o apelido. Alguém bate no portão.
+    ///  Cena 3 — o reencontro: o Digo no portão da casa do jogador (G131, Vila do Alto), escolha da reação, os dois correm
+    ///           pela rua e surge o título. Depois, o Digo pergunta tutorial × explorar (regra da Bíblia: tutorial opcional).
+    /// Falas entre aspas na Bíblia estão ao pé da letra; as narrações e as reações do Digo marcadas "(proposta)" são minhas.
+    /// </summary>
+    public partial class Jogo
+    {
+        bool emPrologo;
+        public bool EmPrologo => emPrologo;
+        /// <summary>Vento do jogo (pistas do vento da Pracinha, leitura do vento do Capítulo 1).</summary>
+        public Vento VentoAtual => vento;
+        CampoTextoUI campoTexto;
+        Transform salaPrologo;
+        readonly List<Interativo> interativosPrologo = new List<Interativo>();
+        bool fragEspelho, fragRoupa, fragCaderno, vozChamou;
+        Coroutine vibracoes;
+        AudioSource somPrologo;
+
+        static Dialogo.Fala N(string texto) => Dialogo.F("", texto);   // narração (cartão de baixo, sem nome)
+
+        // ================================================================ início
+        void IniciarPrologo()
+        {
+            menu.Mostrar(false);
+            estado.Resetar();
+            estado.Salvar();
+            emPrologo = true;
+            MotorHistoria.EmCena = true;   // campanha: sem briga
+            fragEspelho = fragRoupa = fragCaderno = vozChamou = false;
+            if (campoTexto == null) { campoTexto = gameObject.AddComponent<CampoTextoUI>(); campoTexto.Configurar(hud.canvas, entrada); }
+            if (somPrologo == null) { somPrologo = gameObject.AddComponent<AudioSource>(); somPrologo.playOnAwake = false; somPrologo.spatialBlend = 0f; }
+#if GENIES_SDK
+            AplicarModelo(Mathf.Clamp(estado.modelo, 0, Mathf.Max(0, jogaveis.Length - 1)));
+            if (!avatarJogador.Pronto) avatarJogador.Carregar(estado.avatarGenies).Forget();
+#endif
+            EntrarNoJogo();
+            pipa.Guardar();
+            gps.MostrarMini(false);
+            HudDoMundo(false);
+            hud.Objetivo("");
+            StartCoroutine(Transicao(() =>
+            {
+                EntrarSalaPrologo("prologo_adulto");
+                rig.primeiraPessoa = true;
+                rig.pitch = -0.6f;   // olhando para baixo: a caixa no chão aparece logo de cara
+            }));
+            Invoke(nameof(Cena1), 1.0f);
+        }
+
+        /// <summary>Liga a sala (fora do mapa), põe o jogador na entrada e troca a luz de fora pela de dentro.</summary>
+        void EntrarSalaPrologo(string id)
+        {
+            if (salaPrologo != null) salaPrologo.gameObject.SetActive(false);
+            var raiz = GameObject.Find("Interiores");
+            salaPrologo = raiz != null ? raiz.transform.Find("Interior_" + id) : null;
+            if (salaPrologo == null) { Debug.LogError($"[Prologo] sala {id} não está na cena"); return; }
+            salaPrologo.gameObject.SetActive(true);
+            var e = salaPrologo.Find("entrada");
+            jogador.Teleportar(e.position);
+            jogador.transform.rotation = Quaternion.LookRotation(e.forward);
+            rig.yaw = Mathf.Atan2(e.forward.x, -e.forward.z);
+            rig.pitch = 0.25f;     // 3ª pessoa: câmera na altura do ombro, sem colar no teto
+            distanciaFora = 5.5f;
+            rig.distancia = 2.0f;
+            LuzDeDentro(true);
+            AbaixarBrilhoLampadas(salaPrologo);
+        }
+
+        /// <summary>O vidro da lâmpada vem do Blender com brilho forte; no Unity ele estoura a tela (bloom). Baixa para 12 %.</summary>
+        static void AbaixarBrilhoLampadas(Transform sala)
+        {
+            foreach (var r in sala.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.materials)
+                    if (m != null && (m.name.StartsWith("Lampada") || m.name.StartsWith("Tela_Notificacao")) && m.HasProperty("_EmissionColor"))
+                        m.SetColor("_EmissionColor", m.GetColor("_EmissionColor") * 0.03f);
+        }
+
+        GameObject[] hudMundo;
+        /// <summary>Moedas, vento e relógio somem no Prólogo (a cena é narrativa; o relógio do mundo não vale dentro dela).</summary>
+        void HudDoMundo(bool v)
+        {
+            if (hudMundo == null)
+            {
+                var lista = new List<GameObject>();
+                foreach (var t in hud.canvas.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "status" || t.name == "wind") lista.Add(t.gameObject);   // 16/10/2026: "status" (retrato, vida, Coin, Rubi) substituiu "moedas"
+                // há mais de um objeto "Relogio" na cena: pega o canvas do relógio do ciclo dia/noite
+                foreach (var cv in FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (cv.name == "Relogio") lista.Add(cv.gameObject);
+                hudMundo = lista.ToArray();
+            }
+            foreach (var g in hudMundo) if (g != null) g.SetActive(v);
+        }
+
+        void LuzDeDentro(bool dentro)
+        {
+            if (dentro)
+            {
+                if (sol == null) sol = RenderSettings.sun;
+                if (sol == null)
+                    foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                        if (l.type == LightType.Directional) { sol = l; break; }
+                if (sol != null && sol.enabled)
+                {
+                    sol.enabled = false;
+                    ambienteModo = RenderSettings.ambientMode;
+                    ambienteCeu = RenderSettings.ambientSkyColor;
+                    ambienteMeio = RenderSettings.ambientEquatorColor;
+                    ambienteChao = RenderSettings.ambientGroundColor;
+                }
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = new Color(0.5f, 0.48f, 0.46f);
+                RenderSettings.ambientEquatorColor = new Color(0.42f, 0.4f, 0.38f);
+                RenderSettings.ambientGroundColor = new Color(0.3f, 0.28f, 0.26f);
+            }
+            else if (sol != null && !sol.enabled)
+            {
+                sol.enabled = true;
+                RenderSettings.ambientMode = ambienteModo;
+                RenderSettings.ambientSkyColor = ambienteCeu;
+                RenderSettings.ambientEquatorColor = ambienteMeio;
+                RenderSettings.ambientGroundColor = ambienteChao;
+            }
+        }
+
+        /// <summary>Objeto do quarto pelo nome (o .glb guarda os nomes do Blender).</summary>
+        Transform PecaDaSala(string comeco)
+        {
+            if (salaPrologo == null) return null;
+            foreach (var t in salaPrologo.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith(comeco)) return t;
+            return null;
+        }
+
+        /// <summary>Ponto de interação na altura do chão, debaixo do centro do objeto.</summary>
+        Interativo InterativoEm(string peca, string rotulo, float alcance, System.Action ao)
+        {
+            var t = PecaDaSala(peca);
+            if (t == null) { Debug.LogWarning($"[Prologo] peça {peca} não encontrada"); return null; }
+            var r = t.GetComponentInChildren<Renderer>();
+            var c = r != null ? r.bounds.center : t.position;
+            var i = Interativos.Criar("prologo_" + peca, new Vector3(c.x, salaPrologo.position.y + 0.3f, c.z), rotulo, alcance, ao);
+            interativosPrologo.Add(i);
+            return i;
+        }
+
+        void LimparInterativos()
+        {
+            foreach (var i in interativosPrologo) if (i != null) Destroy(i.gameObject);
+            interativosPrologo.Clear();
+        }
+
+        // ================================================================ cena 1 — o adulto
+        void Cena1()
+        {
+            dialogo.Falar(() =>
+            {
+                hud.Objetivo("Mexa nas coisas do quarto");
+                InterativoEm("Caixa_Fundo", "abrir a caixa antiga", 1.6f, AbrirCaixa);
+                vibracoes = StartCoroutine(Vibracoes());
+            },
+                N("O barulho some. Sem saber como, você está no seu quarto."),   // 16/10: o escritório agora é a Cutscene 1
+                N("Procurando outra coisa, você acha uma caixa antiga no fundo do armário."));
+        }
+
+        IEnumerator Vibracoes()
+        {
+            while (emPrologo && salaPrologo != null && salaPrologo.name.EndsWith("adulto"))
+            {
+                yield return new WaitForSeconds(9f);
+                if (!dialogo.Ativo) Tocar(SomVibrar());   // 16/10/2026 (Eduardo): só o som, sem o texto "O telefone vibra."
+            }
+        }
+
+        void AbrirCaixa()
+        {
+            LimparInterativos();
+            dialogo.Falar(() =>
+            {
+                hud.Objetivo("Olhe a fotografia");
+                InterativoEm("Foto_Equipe", "olhar a fotografia", 1.4f, OlharFoto);
+            },
+                N("Fotografias de crianças numa laje. Pedaços de papel colorido. Uma pipinha dourada."),
+                N("E um carretel riscado, com duas iniciais: a sua e a do Digo."));
+        }
+
+        void OlharFoto()
+        {
+            LimparInterativos();
+            // 16/10/2026 (Eduardo): sem as falas "O telefone vibra. Você ignora." e o objetivo "Gire o carretel" — fica o som e o E no carretel
+            dialogo.Falar(() =>
+            {
+                Tocar(SomVibrar());
+                InterativoEm("Carretel_Linha", "girar o carretel", 1.4f, GirarCarretel);
+            },
+                N("Na fotografia, o seu rosto está apagado pela luz."),
+                N("Ao lado, o Digo criança segura a bandeira de uma equipe cujo nome não dá mais pra ler."));
+        }
+
+        void GirarCarretel()
+        {
+            LimparInterativos();
+            if (vibracoes != null) StopCoroutine(vibracoes);
+            hud.Objetivo("");
+            Tocar(SomLinha());
+            StartCoroutine(FadeBranco(() =>
+            {
+                EntrarSalaPrologo("prologo_crianca");
+                rig.primeiraPessoa = false;
+            }, Cena2));
+        }
+
+        IEnumerator FadeBranco(System.Action meio, System.Action depois)
+        {
+            emTransicao = true;
+            if (escurecer == null) CriarEscurecer();
+            escurecer.gameObject.SetActive(true);
+            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 2.6f) { escurecer.color = new Color(1, 1, 1, t * t); yield return null; }
+            escurecer.color = Color.white;
+            meio();
+            yield return new WaitForSecondsRealtime(0.8f);
+            for (float t = 1f; t > 0f; t -= Time.unscaledDeltaTime / 1.6f) { escurecer.color = new Color(1, 1, 1, t); yield return null; }
+            escurecer.gameObject.SetActive(false);
+            emTransicao = false;
+            depois?.Invoke();
+        }
+
+        // ================================================================ cena 2 — a criança (criação por fragmentos)
+        void Cena2()
+        {
+            dialogo.Falar(() =>
+            {
+                hud.Objetivo("Lembre quem você era: o espelho, o guarda-roupa e o caderno");
+                CriarFragmentos();
+            }, N("Você abre os olhos no seu antigo quarto."));
+        }
+
+        void CriarFragmentos()
+        {
+            LimparInterativos();
+            if (!fragEspelho) InterativoEm("Espelho", "olhar no espelho", 1.7f, () => Fragmento(false));
+            if (!fragRoupa) InterativoEm("GuardaRoupa_Divisao", "abrir o guarda-roupa", 1.9f, () => Fragmento(true));
+            if (!fragCaderno) InterativoEm("Caderno_Capa", "escrever o nome no caderno", 1.5f, EscreverNome);
+        }
+
+        void Fragmento(bool roupas)
+        {
+#if GENIES_SDK
+            LimparInterativos();
+            tela = TelaDemo.Criacao;
+            entrada.SoltarMouse();
+            criacaoGenies.MostrarEtapa(roupas ? "O guarda-roupa" : "O espelho", roupas ? "Vou com essa" : "Era eu mesmo", roupas, () =>
+            {
+                tela = TelaDemo.Jogo;
+                if (!entrada.touchMode) entrada.TravarMouse();
+                if (roupas) fragRoupa = true; else fragEspelho = true;
+                FragmentoFeito();
+            });
+#else
+            if (roupas) fragRoupa = true; else fragEspelho = true;
+            FragmentoFeito();
+#endif
+        }
+
+        void EscreverNome()
+        {
+            LimparInterativos();
+            campoTexto.Perguntar("O caderno da escola", "Seu nome", "Pipeiro", n =>
+            {
+                estado.nome = n;
+                fragCaderno = true;
+                FragmentoFeito();
+            });
+        }
+
+        void FragmentoFeito()
+        {
+            if (!(fragEspelho && fragRoupa && fragCaderno)) { CriarFragmentos(); return; }
+            if (vozChamou) return;
+            vozChamou = true;
+            hud.Objetivo("");
+            dialogo.Falar(() => campoTexto.Perguntar("Como a rua te chama?", "Seu apelido", estado.nome, a =>
+            {
+                estado.apelido = a;
+                SalvarCriacaoPrologo();
+                Tocar(SomBater());
+                dialogo.Falar(() =>
+                {
+                    hud.Objetivo("Abra a porta");
+                    InterativoEm("Porta", "abrir a porta", 1.8f, SairParaORua);
+                }, N("Alguém bate no portão."));
+            }), Dialogo.F("Voz lá de fora", "Ô! Como é que a molecada da rua te chama mesmo?"));
+        }
+
+        /// <summary>Grava o personagem como a criação antiga gravava (sem apagar o progresso nem chamar a missão da demo).</summary>
+        void SalvarCriacaoPrologo()
+        {
+            int modelo = Mathf.Clamp(estado.modelo, 0, Mathf.Max(0, jogaveis.Length - 1));
+            estado.modelo = modelo;
+#if GENIES_SDK
+            estado.avatarGenies = avatarJogador != null ? avatarJogador.Definicao() : "";
+            estado.roupaCima = criacaoGenies.RoupaCimaLocal;
+            estado.roupaBaixo = criacaoGenies.RoupaBaixoLocal;
+#endif
+            foreach (var roupa in new[] { estado.roupaCima, estado.roupaBaixo })
+                if (!string.IsNullOrEmpty(roupa) && !estado.Tem(roupa)) estado.itens.Add(roupa);
+            if (!estado.Tem("visual_" + modelo)) estado.itens.Add("visual_" + modelo);
+            estado.bag = "mochila_azul_laranja";
+            if (!estado.Tem(estado.bag)) estado.itens.Add(estado.bag);
+            estado.Salvar();
+            AplicarEquipamento();
+        }
+
+        // ================================================================ cena 3 — o reencontro
+        void SairParaORua()
+        {
+            LimparInterativos();
+            hud.Objetivo("");
+            Vector3 porta = PortaCasaJogador(out var fora);
+            StartCoroutine(Transicao(() =>
+            {
+                if (salaPrologo != null) salaPrologo.gameObject.SetActive(false);
+                salaPrologo = null;
+                LuzDeDentro(false);
+                rig.distancia = distanciaFora;
+                gps.MostrarMini(true);
+                // o encontro é na calçada, além do toldo da porta (1,8 m): o Digo espera 2,2 m adiante, para o lado da
+                // rua por onde os dois vão correr; a câmera fica atrás do jogador, na calçada (fora do toldo)
+                var rua = Vector3.Cross(Vector3.up, fora);
+                jogador.Teleportar(porta + fora * 2.6f);
+                jogador.transform.rotation = Quaternion.LookRotation(rua);
+                rig.yaw = Mathf.Atan2(rua.x, -rua.z);
+                rig.pitch = 0.12f;
+                var d = missao.digo;
+                if (d != null)
+                {
+                    d.gameObject.SetActive(true);
+                    d.Configurar();
+                    var pd = porta + fora * 2.6f + Vector3.Cross(Vector3.up, fora) * 2.2f;
+                    if (d.agente != null && d.agente.isOnNavMesh) d.agente.Warp(pd); else d.transform.position = pd;
+                    d.OlharPara(jogador.Posicao);
+                }
+            }));
+            Invoke(nameof(Reencontro), 0.9f);
+        }
+
+        /// <summary>Porta da casa do jogador e o lado de fora. 16/10/2026: G131, vizinha do Digo (a G129 é a oficina — escolha corrigida pelo Eduardo).</summary>
+        Vector3 PortaCasaJogador(out Vector3 fora)
+        {
+            fora = Vector3.forward;
+            var vila = GameObject.Find("ReeloCityBairros");
+            var casas = vila != null ? vila.transform.Find("Bairro_Vila/Vila_Casas") : null;
+            Bounds? paredes = null, porta = null;
+            if (casas != null)
+                foreach (Transform t in casas)
+                {
+                    if (!t.name.StartsWith(CASA_JOGADOR + "_")) continue;
+                    var r = t.GetComponentInChildren<Renderer>();
+                    if (r == null) continue;
+                    if (t.name.Contains("Paredes")) paredes = r.bounds;
+                    if (t.name == PORTA_CASA_JOGADOR) porta = r.bounds;
+                }
+            if (porta == null) { Debug.LogWarning($"[Prologo] porta {PORTA_CASA_JOGADOR} não encontrada"); return spawn; }
+            var pb = porta.Value;
+            // a porta é fina: o lado fino diz para onde ela abre; o sinal é o lado oposto ao miolo da casa
+            var miolo = paredes.HasValue ? paredes.Value.center : pb.center;
+            fora = pb.size.x < pb.size.z ? new Vector3(Mathf.Sign(pb.center.x - miolo.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(pb.center.z - miolo.z));
+            var p = new Vector3(pb.center.x, pb.min.y, pb.center.z);
+            // chão logo na frente da porta (raio começando abaixo de toldos e marquises)
+            var q = p + fora * 1.0f;
+            if (Physics.Raycast(q + Vector3.up * 0.8f, Vector3.down, out var h, 3f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) p.y = h.point.y;
+            return p;
+        }
+
+        void Reencontro()
+        {
+            var d = missao.digo;
+            if (missao.digoP != null) missao.digoP.Tocar("acenar", 0.2f);
+            dialogo.Falar(() =>
+            {
+                var esc = GetComponent<EscolhaUI>();
+                if (esc == null) { esc = gameObject.AddComponent<EscolhaUI>(); esc.Configurar(hud.canvas, entrada); }
+                esc.Perguntar("", "Você reconhece o Digo na hora.", new[] { "Dar um abraço nele", "Disfarçar a emoção", "Provocar: \"Demorou, hein?\"" }, k =>
+                {
+                    string[] chave = { "abraco", "disfarce", "provocacao" };
+                    estado.campanha.Gravar("prologo_reencontro", chave[k]);
+                    estado.Salvar();
+                    Dialogo.Fala[] reacao = k == 0
+                        ? new[] { Dialogo.F("Digo", "Ih, que isso? Tá doente, é?"), Dialogo.F("Digo", "Tá, tá, chega. Bora que o vento não espera!") }
+                        : k == 1
+                        ? new[] { Dialogo.F("Digo", "Que cara é essa? Parece que viu assombração."), Dialogo.F("Digo", "Acorda, bora logo!") }
+                        : new[] { Dialogo.F("Digo", "Demorei? Eu tô aqui faz é tempo, tu que é lerdo!"), Dialogo.F("Digo", "Bora, cola aí!") };
+                    dialogo.Falar(CorrerComDigo, reacao);   // reações do Digo: proposta
+                });
+            }, Dialogo.F("Digo", "Vai ficar aí parado? O vento já virou. Cola aí."));
+        }
+
+        Vector3 destinoCorrida;
+
+        void CorrerComDigo()
+        {
+            Vector3 porta = PortaCasaJogador(out var fora);
+            var rua = Vector3.Cross(Vector3.up, fora);   // ao longo da rua
+            destinoCorrida = porta + fora * 2.6f + rua * 22f;   // pela calçada (fora*5 caía na pista)
+            destinoCorrida.y = AlturaChao(destinoCorrida.x, destinoCorrida.z);
+            hud.Objetivo("Corra com o Digo");
+            gps.waypoints.Clear(); gps.AlternarMundo(destinoCorrida.x, destinoCorrida.z);
+            var d = missao.digo;
+            if (d != null) d.Ir(destinoCorrida + rua * 1.2f, 4.5f, () => d.OlharPara(jogador.Posicao));
+            StartCoroutine(EsperarCorrida());
+        }
+
+        IEnumerator EsperarCorrida()
+        {
+            while (Vector2.Distance(new Vector2(jogador.Posicao.x, jogador.Posicao.z), new Vector2(destinoCorrida.x, destinoCorrida.z)) > 4f) yield return null;
+            gps.Limpar();
+            hud.Objetivo("");
+            yield return Titulo();
+            estado.campanha.prologoConcluido = true;
+            estado.campanha.nivelNarrativo = Mathf.Max(estado.campanha.nivelNarrativo, 1);   // Nível 1 — Criança que voltou
+            estado.Salvar();
+            emPrologo = false;
+            MotorHistoria.EmCena = false;
+            HudDoMundo(true);
+            missao.PerguntarTutorialAposPrologo();
+        }
+
+        /// <summary>Título "Pipa Verso" sobre a cidade (logo da tela inicial), 3,5 s.</summary>
+        IEnumerator Titulo()
+        {
+            var go = new GameObject("TituloPrologo", typeof(Canvas), typeof(CanvasGroup));
+            go.transform.SetParent(transform, false);
+            var c = go.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 55;
+            var sc = go.AddComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1280, 720);
+            var grupo = go.GetComponent<CanvasGroup>(); grupo.alpha = 0f;
+            // o logo atual ainda diz Pipa Verse; a Bíblia fixa o nome Pipa Verso: só o texto até o logo novo chegar
+            var txt = Pv.Texto(go.transform, "titulo", "Pipa Verso", 110, Color.white, TextAnchor.MiddleCenter, true);
+            UIUtil.Ancorar(txt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(1100, 150));
+            var ol = txt.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0.6f, 0.25f, 0.08f, 0.9f); ol.effectDistance = new Vector2(4, -4);
+            txt.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0, -4);
+            for (float t = 0; t < 1f; t += Time.unscaledDeltaTime / 1.0f) { grupo.alpha = t; yield return null; }
+            grupo.alpha = 1f;
+            yield return new WaitForSecondsRealtime(2.5f);
+            for (float t = 1; t > 0f; t -= Time.unscaledDeltaTime / 1.0f) { grupo.alpha = t; yield return null; }
+            Destroy(go);
+        }
+
+        // ================================================================ sons simples (gerados aqui; trocar por gravações depois)
+        void Tocar(AudioClip c) { if (somPrologo != null && c != null) somPrologo.PlayOneShot(c, 0.8f); }
+
+        static AudioClip SomVibrar()
+        {
+            int hz = 22050, n = (int)(hz * 0.9f);
+            var d = new float[n];
+            for (int i = 0; i < n; i++) { float t = i / (float)hz; bool on = (t % 0.45f) < 0.32f; d[i] = on ? 0.35f * Mathf.Sin(2 * Mathf.PI * 165f * t) * (0.6f + 0.4f * Mathf.Sin(2 * Mathf.PI * 30f * t)) : 0f; }
+            var c = AudioClip.Create("vibrar", n, 1, hz, false); c.SetData(d, 0); return c;
+        }
+
+        static AudioClip SomLinha()
+        {
+            int hz = 22050, n = (int)(hz * 2.6f);
+            var d = new float[n]; var r = new System.Random(3); float f = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)hz, k = t / 2.6f;
+                f += 2 * Mathf.PI * (8f + 40f * k) / hz;                    // catraca do carretel acelerando
+                float clique = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(f)), 40f);
+                float vento = ((float)r.NextDouble() * 2f - 1f) * 0.25f * k;  // a linha correndo vira vento
+                d[i] = (clique * 0.6f + vento) * Mathf.Min(1f, (2.6f - t) * 2f);
+            }
+            var c = AudioClip.Create("linha", n, 1, hz, false); c.SetData(d, 0); return c;
+        }
+
+        static AudioClip SomBater()
+        {
+            int hz = 22050, n = (int)(hz * 1.4f);
+            var d = new float[n];
+            float[] batidas = { 0.0f, 0.28f, 0.56f };
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)hz, s = 0f;
+                foreach (var b in batidas) { float u = t - b; if (u >= 0 && u < 0.18f) s += Mathf.Sin(2 * Mathf.PI * 95f * u) * Mathf.Exp(-u * 32f); }
+                d[i] = s * 0.9f;
+            }
+            var c = AudioClip.Create("bater", n, 1, hz, false); c.SetData(d, 0); return c;
+        }
+    }
+}

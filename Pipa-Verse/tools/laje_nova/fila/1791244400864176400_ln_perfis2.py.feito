@@ -1,0 +1,25 @@
+import sys, importlib
+from mathutils import Vector
+D = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova"
+if D not in sys.path: sys.path.insert(0, D)
+import ln_planta, ln_geo, ln_base, ln_ruas
+for m in (ln_planta, ln_geo, ln_base, ln_ruas): importlib.reload(m)
+from ln_planta import RAMPA, Z_ALTO, Z_MEDIO, RAMPA_LARG
+from ln_geo import normais
+def avalia(nome, perfil, linear=True):
+    pr = ln_ruas.linha(RAMPA, perfil, 0.6, linear=linear); ns = normais(pr)
+    ss = [0.0]
+    for a, b in zip(pr, pr[1:]): ss.append(ss[-1] + (Vector(b[:2]) - Vector(a[:2])).length)
+    pior = 0
+    for lado in (-1, 1):
+        bordas = [Vector(p[:2]) + n * lado * RAMPA_LARG / 2 for p, n in zip(pr, ns)]
+        for i in range(len(pr)):
+            for j in range(i + 2, len(pr)):
+                if (bordas[i] - bordas[j]).length < 0.45: pior = max(pior, abs(pr[i][2] - pr[j][2]))
+    incl = max(abs(pr[i + 1][2] - pr[i][2]) / max(ss[i + 1] - ss[i], 1e-6) for i in range(len(pr) - 1)) * 100
+    print(f"{nome}: dobra na borda interna da curva {pior:.2f} m; inclinação máx {incl:.1f} %")
+avalia("original", [(0, Z_ALTO), (1, Z_ALTO), (9, Z_MEDIO), (10, Z_MEDIO)], False)
+for fim in (9, 8.5, 8.0, 7.5):
+    avalia(f"3->{fim}", [(0, Z_ALTO), (3, Z_ALTO), (fim, Z_MEDIO), (10, Z_MEDIO)])
+for ini in (2.7, 2.8):
+    avalia(f"{ini}->8", [(0, Z_ALTO), (ini, Z_ALTO), (8, Z_MEDIO), (10, Z_MEDIO)])

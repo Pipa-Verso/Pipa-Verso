@@ -1,0 +1,13 @@
+import bpy, sys
+from mathutils import Vector
+D = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova"
+if D not in sys.path: sys.path.insert(0, D)
+from ln_detalhes import em_predio
+print(bpy.data.filepath)
+ts = [o for o in bpy.data.objects if o.name.endswith("_Toldo")]
+print("toldos:", len(ts), [o.name for o in ts])
+for o in bpy.data.collections["LN_Lonas_e_mobiliario"].objects:
+    if not o.name.startswith("Lona"): continue
+    vs = [o.matrix_world @ v.co for v in o.data.vertices]
+    ruins = [v for v in vs if em_predio((v.x, v.y), 0.2)]
+    print(o.name, "vértices dentro de prédio:", len(ruins), "de", len(vs))

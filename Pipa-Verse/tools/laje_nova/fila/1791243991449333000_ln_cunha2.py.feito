@@ -1,0 +1,11 @@
+import bpy, json
+from mathutils import Vector
+R = json.load(open(r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\energia\ln_ruas.json"))["Rampa_S"]["pts"]
+w = bpy.context.window_manager.windows[0]; a = [x for x in w.screen.areas if x.type == 'VIEW_3D'][0]; r = [x for x in a.regions if x.type == 'WINDOW'][0]
+sp = a.spaces.active; rv = sp.region_3d
+for k, i in enumerate(range(0, len(R), 20)):
+    p = Vector(R[i])
+    rv.view_location = p; rv.view_distance = 14; rv.view_rotation = Vector((0.15, -0.35, 1)).normalized().to_track_quat('Z', 'Y')
+    with bpy.context.temp_override(window=w, area=a, region=r): bpy.ops.render.opengl(view_context=True)
+    bpy.data.images["Render Result"].save_render(rf"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova\fotos\rampa_{k}.png")
+    print(k, i, [round(v, 1) for v in p])

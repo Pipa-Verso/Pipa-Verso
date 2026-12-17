@@ -1,0 +1,21 @@
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+g = {"__name__": "__fila__", "bpy": bpy, "SO": "nada"}
+exec(compile(open("C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/historia/cap2/pipa/exportar_formatos.py", encoding="utf-8").read(), "exp", "exec"), g)
+CR = {"classica": 0.42, "comprida": 0.50, "raia": 0.32}
+for f in ("classica", "comprida", "raia"):
+  for v in ("fina", "grossa"):
+    partes = g["montagem"](f, v)
+    pap = next(o for o in partes if o.name == "Papel"); cab = next(o for o in partes if o.name == "Cabresto")
+    dg = bpy.context.evaluated_depsgraph_get(); bvh = BVHTree.FromObject(pap, dg)
+    amarras = [Vector((0, 0, CR[f])), Vector((0, 0, 0.12))]
+    ruins = 0; dmax = 0
+    for vt in cab.data.vertices:
+        p = cab.matrix_world @ vt.co
+        h = bvh.ray_cast(p, Vector((0, 1, 0)))
+        if h[0] is not None: dmax = max(dmax, h[3])
+        if bvh.ray_cast(p, Vector((0, -1, 0)), 0.05)[0] is None: continue
+        if min(Vector((p.x - a.x, 0, p.z - a.z)).length for a in amarras) > 0.008: ruins += 1
+    print(f"{f}_{v}: atrás do papel fora das amarrações = {ruins}; mais longe do papel = {dmax*1000:.1f} mm")
+g["limpar"]()

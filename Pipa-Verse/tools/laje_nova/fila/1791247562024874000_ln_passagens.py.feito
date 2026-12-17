@@ -1,0 +1,33 @@
+# todas as passagens (pontas de ponte, topo e pé de escada): raios na direção da passagem, em 5 faixas da largura,
+# a 0,4 m e 1,0 m acima do piso — qualquer obstáculo é reportado
+import bpy, sys, importlib
+from mathutils import Vector
+D = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\laje_nova"
+if D not in sys.path: sys.path.insert(0, D)
+import ln_planta, ln_geo, ln_base, ln_predios
+for m in (ln_planta, ln_geo, ln_base, ln_predios): importlib.reload(m)
+from ln_geo import *
+from ln_planta import *
+sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+def raiz(o):
+    while o.parent: o = o.parent
+    return o
+casos = []
+for nome, a, b, larg, z in PONTES:
+    A, B = Vector(P(*a)), Vector(P(*b)); d = (B - A).normalized()
+    casos += [(nome + " ponta inicial", A - d * 1.2, d, 2.4, larg / 2, z), (nome + " ponta final", B + d * 1.2, -d, 2.4, larg / 2, z)]
+for nome, topo, dr, larg, zb, zt in ESCADAS:
+    T = Vector(P(*topo)); d = Vector((dr[0], -dr[1])).normalized()
+    lances = max(1, round((zt - zb) / 3.0)); comp = PATAMAR + DEGRAUS_LANCE * lances * PISO + (lances - 1) * PATAMAR
+    casos += [(nome + " topo", T + d * 1.0, -d, 2.2, larg / 2, zt), (nome + " pé", T + d * (comp - 0.1), d, 1.6, larg / 2, zb)]
+ruins = 0
+for nome, o, d, L, hw, z in casos:
+    n = Vector((-d.y, d.x)); bate = set()
+    for f in (-0.8, -0.4, 0.0, 0.4, 0.8):
+        for h in (0.4, 1.0):
+            p = Vector((*(o + n * hw * f), z + h)); dd = Vector((d.x, d.y, 0))
+            ok, loc, nn, i, ob, mw = sc.ray_cast(dg, p, dd, distance=L)
+            if ok: bate.add((raiz(ob).name, ob.name, round((loc - p).length, 2), f, h))
+    if bate: ruins += 1; print("BLOQUEADA:", nome, sorted(bate)[:6])
+    else: print("livre:", nome)
+print("passagens:", len(casos), "bloqueadas:", ruins)
