@@ -1,0 +1,189 @@
+ PIPA VERSO • Lobby online 
+ PIPA VERSO Protótipo online　/　V4 Lobby Guia técnico Ajuda ⛶ 
+ PIPA VERSO　 /　 Interface online　 •　 V3 
+Do lobby para o mundo 
+A abertura leva direto ao lobby. A pessoa pode sair soltando pipa, reunir amigos, trocar de roupa ou escolher um espaço para praticar. As missões fazem parte do mundo e são opcionais. 
+ Abrir protótipo Imprimir guia 
+Mapa interativo do lobby 
+Selecione um componente na imagem para consultar sua função e medidas. A referência é o estado inicial, sem grupo. 
+ Componente X / Y L × A Comportamento 
+ [SCRIPT 30919 chars] 
+Regras do produto 
+ 01　Abertura e identidade 
+Após a abertura e a identificação da conta, carregar o perfil e entrar diretamente no lobby. Se faltar o personagem, encaminhar para criação. Se o carregamento falhar, manter a silhueta de espera, oferecer nova tentativa e preservar os dados anteriores. 
+ 02　O centro pertence ao jogador 
+Usar o identificador do avatar criado pelo jogador e os itens equipados. O mesmo visual deve aparecer no retrato, na lista do grupo e na cidade. O Digo continua na identidade da marca e em seu papel no mundo. Nunca usar o Digo como substituto automático para perfis ausentes. 
+ 03　Mundo online 
+Casual abre diretamente uma sala pública disponível. O jogador entra para explorar, encontrar outras pessoas e soltar pipa. A experiência não exige adversário, disputa, rodada, resultado ou classificação. Missões são atividades dentro do mundo. 
+Perfil e evolução dos equipamentos 
+ Perfil do jogador 
+O jogador não tem nível, XP ou barra de experiência. Usar apenas o retrato do avatar, o apelido e a presença. A seta abre a ficha. Aplicar a mesma regra ao grupo, aos amigos e às placas dos personagens. Não vincular missões, compras ou acesso ao mundo a um nível de conta. 
+ Pipas, linhas e outros equipamentos 
+As melhorias pertencem a cada item. Mostrar o nível ou atributo definido no catálogo na loja e na bag, junto ao equipamento correspondente. O jogador pode comprar e equipar opções melhores. Se o item não tiver nível definido, mostrar apenas seus atributos existentes. Não somar essas melhorias em uma pontuação do perfil. 
+Na versão consultada, EstadoDemo.cs guarda a pipa e a linha equipadas. O catálogo diferencia linhas de 50, 60 e 70 m por metragem e preço. A metragem é uma característica da linha. Manter a compra e a troca de itens integradas ao inventário . 
+Entrada e permanência na sala 
+ Escolha Quem entra Ação e condição de retorno 
+ Casual Jogador e amigos que aceitaram Escolher automaticamente uma instância pública com vagas suficientes. Todos recebem o mesmo identificador de sala. O mundo continua disponível ao sair. 
+ Sala privada Apenas convidados Proposta de acesso restrito para brincar ou treinar juntos. Criar uma sala ou usar um código de convite. Código inválido, expirado ou sala cheia mantém todos no lobby. 
+ Treino solo Somente quem iniciou Abrir prática individual com a conta conectada. Preservar grupo e convites dos demais. Ao sair, retornar ao lobby e sincronizar o grupo. 
+Amigos e grupo 
+ Sem grupo. Exibir amigos online com um botão + por nome. O menu, a vaga central, o atalho F e o botão inferior abrem a mesma lista. Sem amigos conectados, mostrar uma mensagem e manter a entrada pública disponível. 
+ Convite enviado. Marcar o contato como pendente e impedir duplicatas. Aceite adiciona o amigo ao grupo. Recusa, expiração ou cancelamento libera o botão. A demonstração permite simular a resposta do amigo. 
+ Com grupo. Após o primeiro aceite, substituir a lista resumida por “Seu grupo”. Contar o próprio jogador. Exibir avatares laterais, permitir silenciar e remover. Ao sair o último convidado, reexibir os amigos online. Quatro pessoas é o limite visual da referência e precisa ser validado com o servidor. 
+ Entrar juntos. Validar a composição atual do grupo e reservar todas as vagas em uma única operação. Enviar a cada integrante a mesma sala de destino. Se não couberem juntos, testar outra sala pública. Se não houver disponibilidade, informar o grupo e oferecer nova tentativa. Nunca dividir os amigos silenciosamente. 
+ Falha de conexão. Durante o carregamento bloquear o duplo clique. Repetir a operação com o mesmo identificador para evitar duas entradas. Ao reconectar, consultar a sala e o grupo antes de decidir o destino. Prever liberação das reservas expiradas. 
+Personalização • O espelho 
+ Reutilizar o editor de criação que já existe no jogo. Personalização, o cartão Meu personagem e o clique no avatar abrem a mesma interface. Manter as abas Corpo, Pele, Cabelo, Rosto e Roupas com os controles originais, incluindo cores, ajustes faciais, rotação e zoom. O editor recebe o personagem da conta e devolve o visual confirmado. 
+ Referência real • gravação 06.mp4 
+Escolha uma aba para ver como ela aparece no jogo. 
+Permissões por etapa 
+ Primeira criação 
+Quando a conta ainda não tem avatar, manter todo o catálogo inicial liberado hoje no editor. Preservar as escolhas atuais sem exigir compra. Confirmar em “Era eu mesmo”, salvar o avatar uma vez e seguir ao lobby. Uma falha ao carregar o perfil não caracteriza primeiro acesso. 
+ Alterações posteriores 
+Carregar a aparência atual. Oferecer todos os ajustes e itens gratuitos, mais as skins e itens adquiridos que a conta possui na bag. Se uma opção exigir compra e estiver ausente da bag, impedir seu uso. Manter o visual inicial já salvo. A opção Aleatório deve respeitar o mesmo filtro. 
+ Fluxo de compra. Usar a moeda e o preço que o catálogo do jogo definir para cada produto. A loja confirma o pagamento e registra a posse na bag antes de liberar a opção. Atualizar a bag ao reabrir o editor. Equipar novamente um item comprado não gera nova cobrança. Não cobrar por abrir o editor, experimentar opções permitidas ou salvar um ajuste gratuito. 
+ Salvar e voltar. Trabalhar sobre uma cópia do visual. Descartar ou fechar mantém o avatar anterior. Na confirmação, validar no servidor os itens alterados, a posse, a gratuidade e a compatibilidade. Em caso de erro, preservar o último estado confirmado. Atualizar o modelo do lobby, retrato, grupo e mundo com o mesmo avatar. A edição nunca deve reiniciar o progresso ou criar outra conta. 
+Moedas e saldo 
+ Réelo Coin • 250 
+Pipa amarela do HUD. Saldo definido para esta demonstração. 
+ Réelo Rubi • 380 
+Pipa vermelha do HUD. Saldo mantido da versão anterior. 
+Os ícones desta prévia vêm da gravação 08.mp4, no segundo 12. Na Unity, usar os mesmos sprites e dados da carteira do HUD da cidade. Os números acima são ilustrativos e não devem sobrescrever os saldos de nenhuma conta nem definir bônus de criação. 
+Família e placar online 
+Usar Família em todo o menu. Manter a separação entre Família e o grupo temporário de amigos. O placar segue em “Em breve”. Antes de implementar, discutir o que ele mede, quem participa, o período de contagem e como tratar empates. Não criar contagem, classificação nem prêmios até a aprovação. 
+Montagem visual na Unity 
+ Canvas e câmera 
+Referência de 1672 × 941 px. Origem no topo esquerdo. Escala uniforme pelo menor valor entre largura útil / 1672 e altura útil / 941. Centralizar com margens iguais. No Canvas Scaler usar Scale With Screen Size e Expand. Manter o cenário separado dos painéis, preencher as bordas em telas largas e respeitar a área segura. 
+ Ordem das camadas 
+Rua e céu → sombra de contato → amigos → avatar local → placas → painéis → selo e foco → fundo escurecido → janela ativa. Centralizar o personagem em X 836. Ajustar o enquadramento por altura, mantendo cabeça, pés e acessórios visíveis. Alinhar os pés ao piso e projetar os nomes a partir da posição dos personagens. 
+ Vidro e moldura 
+Gradiente #37436B a 91% até #131932 a 93%. Fundo desfocado em 12 px, contorno branco de 2 px a 53%, raio 23 px. Sombra externa Y 10 com desfoque 24 a 44%. Luz interna Y 3, desfoque 8 a 16%. Na qualidade baixa, usar material translúcido com brilho já incorporado à moldura. 
+ Inclinações 
+Cisalhamento horizontal da base lateral −13°, raio 16 px. Botão principal −18°, raio 25 px. Perfil −4°, com texto compensado em +4°. Festival com rotação −1°. Cartões de acesso retos. Separar o fundo deformado da tipografia, ícones e alvo de clique. Usar malha inclinada ou imagem de nove fatias com margem para as pontas. 
+ Destaques 
+Ação principal em gradiente #FFDA00 → #FF9C00 → #FF6800. Borda de 2 px #FFF9AC e halo laranja de 12 e 25 px. Seleção exclusiva nos três cartões, com ✓, borda de 4 px e brilho. Azul indica sala privada e verde indica treino. Não usar só a cor para comunicar estado. 
+ Texto e interação 
+Nunito 900 na prévia, 38 px no botão principal, 26 px nos cartões, 23 px no menu. Nunito 700 em descrições de 18 px. Ícones de traço branco. Ao passar o ponteiro, elevar 3 px e aumentar brilho em 14% por 160 ms. Pressionado a 97%. Foco ciano de 4 px. Com movimento reduzido, manter apenas a resposta luminosa. 
+Escopo e referências 
+O README identifica PipaVerse-Unity63. As cenas habilitadas são Abertura e ReeloCity. A revisão 920153a registra missões opcionais. Preservar a abertura e os gatilhos existentes. O lobby pode ser uma interface sobre a cena carregada. Validar essa escolha no projeto antes de alterar o carregamento. 
+As seis missões de Otávio vêm do registro de planejamento do projeto. A prévia permite acompanhar qualquer uma para testar a interface. Na versão integrada, obedecer ao desbloqueio, tutorial, progresso e recompensas já definidos. O acompanhamento não inicia nem conclui uma missão automaticamente. 
+ Em aberto. Regras de família e placar, duração dos convites, limite do grupo, política de acesso à sala privada e calendário do festival. Nenhuma pontuação foi atribuída. A sala privada é uma proposta para avaliação. 
+ Limites da prévia. Simulação local com imagens 2D de personagens de exemplo, cenário recriado e componentes HTML. Convites, entrada, áudio de voz, carteira e presença são ilustrativos. O código PV3026 testa a entrada privada. Os códigos criados são demonstrativos. A prévia do editor marca as escolhas de corpo, pele, cabelo e rosto nas abas. Apenas as roupas mudam no modelo 2D. Os controles completos ficam no editor da Unity. As seleções ficam salvas localmente quando o navegador permite. A simulação da primeira criação é isolada. O protótipo não acessa a conta do jogo ou servidores e termina na prévia de entrada na cidade. 
+Teste de aceite 
+Abrir e confirmar que o lobby é a primeira tela interativa. Trocar o perfil pelo retrato. Conferir retrato, apelido e status online nos dois perfis. Na integração, trocar a linha de 50 m pela de 60 m e verificar que apenas o equipamento muda. O perfil deve continuar sem nível ou barra. 
+Abrir o retrato e simular a primeira criação. Conferir as cinco abas. Abrir Personalização, testar Aleatório e garantir que um item pago fora da bag não seja equipado. Experimentar outra skin e descartar. Repetir, equipar e entrar no mundo. Voltar e verificar o mesmo visual. Alternar perfis e verificar independência. 
+Recusar um convite e conferir a lista. Aceitar outro, conferir 2/4 e entrar em Casual. Conferir os dois nomes sob a mesma sala. 
+Com o grupo formado, entrar no treino e confirmar que apenas o jogador aparece. Retornar e testar a sala privada com código inválido e depois PV3026. 
+Completar o grupo, testar bloqueio da quinta pessoa e remover convidados até reaparecerem os amigos online. Abrir o placar e confirmar a indicação Em breve. 
+Acompanhar um objetivo, entrar no mundo e suspender a orientação. Confirmar que a exploração livre permanece disponível. 
+Texto para o desenvolvedor 
+Implementar a V4 do lobby online do PIPA VERSO seguindo o mapa visual deste HTML. Após a abertura, entrar direto no lobby com o avatar criado pela conta e o equipamento salvo. O perfil mostra apenas retrato, apelido e status online. Não atribuir nível ou XP ao jogador. Níveis e melhorias são exclusivos dos equipamentos, como pipas e linhas, conforme o catálogo. O Digo fica na marca e em seu papel no jogo. Eliminar a tela intermediária, a divisão entre história e online, a busca competitiva e as classificações. O botão padrão deve dizer “Entrar no mundo do PIPA VERSO”. Em Casual, colocar o grupo inteiro na mesma sala pública. Incluir sala privada como proposta sob validação e treino individual preservando o grupo. Exibir amigos online com + até o primeiro aceite. Depois mostrar o grupo. Personalização reabre O espelho, o editor de criação atual. Preservar todo o catálogo disponível na primeira criação. Na edição posterior, liberar opções gratuitas e itens adquiridos na bag, sem cobrar novamente. Usar Família no menu. Reutilizar os ícones de pipa amarela e vermelha do HUD para Réelo Coin e Réelo Rubi. Exibir 250 e 380 apenas como dados da prévia, com saldos reais vindos da conta na versão integrada. Manter missões opcionais na cidade, respeitando o progresso atual. Reservar o placar sem criar regras. Validar os serviços existentes antes de integrar e reportar dependências. Testar com duas contas reais a entrada na mesma instância e a atualização do visual entre jogadores. Copiar texto 
+ Licenças de Nunito e Lucide 
+ISC License
+Copyright (c) 2026 Lucide Icons and Contributors
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+---
+The following Lucide icons are derived from the Feather project:
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+The MIT License (MIT) (for the icons listed above)
+Copyright (c) 2013-present Cole Bemis
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+ [SCRIPT 577 chars] 

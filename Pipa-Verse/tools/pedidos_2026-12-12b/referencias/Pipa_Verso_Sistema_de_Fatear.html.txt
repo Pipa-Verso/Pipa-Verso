@@ -1,0 +1,81 @@
+ Pipa Verso | Sistema de Fatear 
+PIPA VERSO 
+ESPECIFICAÇÃO FUNCIONAL · 12 DE DEZEMBRO DE 2026 
+Sistema de Fatear
+e Recuperação de Pipas 
+Expansão incremental da jogabilidade · Física fluida · Cortes sucessivos · Rabiola · Resgate aéreo Direção aprovada pelo responsável; parâmetros e integração técnica sujeitos a validação. Repositório não inspecionado nem alterado nesta entrega. 01 · Escopo e preservação 02 · Referência visual 03 · Linha persistente e cortes 04 · Fluidez da queda e do vento 05 · Fatear: cortes sucessivos 06 · Corte da rabiola 07 · Enrosco e resgate aéreo 08 · Escolha após perder a pipa 09 · Arquitetura e integração 10 · Online, equipamentos e estatísticas 11 · Sequência e critérios de aceite 12 · Prompt 
+ 01 Escopo e preservação 
+Acrescentar o fatear à jogabilidade existente. O relo, os controles, a física de voo ativo e a progressão por equipamentos permanecem como estão. 
+Preservar Controles, manobras, regras de corte ativo, economia e identidade do Pipa Verso. Nenhum nível de jogador. 
+Acrescentar Segmentação de linha, voo livre, cortes sucessivos, rabiola cortável, enrosco e recuperação. 
+Diretriz aprovada: eliminar o aspecto de “cobra louca” da linha solta, com movimento fluido e coerente com o vento. Os detalhes de balanceamento abaixo são propostas para validação. 
+ 02 Referência visual 
+Vídeo fornecido: 60 segundos. A amostragem de quadros a cada cinco segundos mostra lançamento, linhas e pipas em diferentes alturas, e aproximações durante a descida. A identificação precisa de cada colisão não é possível apenas pelos quadros; as regras de fatear abaixo também se baseiam na descrição do responsável pelo projeto. Ver quadros da referência (0–55 s) 
+ 03 Linha persistente e cortes 
+Ao cortar a linha em um ponto real de contato, separar sua estrutura em duas: a parte ligada à carretilha e a parte ligada à pipa. Preservar posição, velocidade e comprimento de ambas no instante da separação. Não teleportar, recriar do zero ou apagar a linha. 
+ Carretilha ✕ ◇ Pipa livre 
+O comprimento restante depende do ponto do corte. A linha ligada à carretilha pode ser recolhida; a parte solta continua caindo e pode ser cortada novamente. Fragmentos sem vínculo permanecem temporariamente e são removidos quando pousam ou após condições seguras de limpeza. 
+ 04 Fluidez da queda e do vento 
+Prioridade visual: a linha deve acompanhar a pipa e o vento, sem oscilações laterais violentas, inversões instantâneas ou aparência de cobra. 
+ Fluidez desejada Oscilação a evitar Reiniciar queda Ilustração animada, não é o motor físico do jogo. 
+Reutilizar a simulação atual onde possível. Para segmentos soltos, considerar integração com passo fixo, restrições de comprimento, amortecimento, gravidade, arrasto e vento espacialmente coerente. Preservar inércia no corte e suavizar a transição entre linha tensionada e frouxa. A rabiola acompanha a orientação e o movimento da pipa; não aplicar ondas independentes aleatórias por vértice. 
+Separar interpolação visual de colisão física. Se houver instabilidade, investigar timestep, forças excessivas, restrições e atualização de malha antes de aumentar amortecimento indiscriminadamente. Calibrar com diferentes FPS e ventos. A queda depende de formato, peso, velocidade inicial, linha restante e rabiola; não usar animação fixa. 
+ 05 Fatear: cortes sucessivos 
+O jogador usa as manobras existentes para cruzar sua linha com a linha da pipa já cortada. Não criar botão de fatear nem captura automática. Cada contato válido pode separar outro segmento no ponto atingido, mantendo a parte que continua presa à pipa. 
+60 m de linha restante · 0 cortes adicionais Simular novo corte Reiniciar Valores ilustrativos; não representam distâncias ou limites do jogo. 
+Não impor limite artificial de cortes: permitir enquanto existir segmento válido. Aplicar os critérios de corte existentes quando compatíveis, com calibração específica para linha frouxa. Detectar cruzamentos em movimento (colisão contínua ou varredura), não somente proximidade. Evitar múltiplos eventos pelo mesmo contato; rearmar após separação válida. 
+ 06 Corte da rabiola 
+A linha ativa também pode interceptar exclusivamente a rabiola, tanto de pipa controlada quanto solta. Separar a rabiola no ponto atingido, preservar seu fragmento restante e não registrar automaticamente um corte da linha principal. 
+ Rabiola restante Comportamento sugerido 
+ 100% Física original. 
+ 75% Pequena alteração de estabilidade. 
+ 50% Maior sensibilidade. 
+ 25% Maior dificuldade de estabilização. 
+ 0% Possível giro ou perda de sustentação conforme modelo. 
+Percentuais apenas para teste, com transição contínua. Modelos que não dependem de rabiola não devem sofrer penalidade indevida. O jogador mantém controle se a linha principal estiver intacta. 
+ 07 Enrosco e resgate aéreo 
+ Aproximar → Enroscar → Recolher → Recuperar 
+Permitir que linha ou rabiola da pipa solta se enrosque no conjunto da pipa ativa. Um toque simples não basta: validar geometria do contato, movimento relativo e tensão, conforme protótipo físico. Criar vínculo temporário entre os objetos, sem teleportar a pipa capturada. Peso e resistência alteram a resposta de controle durante o transporte. 
+Manobras bruscas podem romper o vínculo; terceiros podem cortar a linha ou disputar o resgate. Se o vínculo se desfizer, retornar ao voo livre com inércia preservada. Confirmar recuperação somente quando a pipa estiver acessível ao jogador, conforme a regra de coleta existente. Evitar duplicação de inventário. 
+ 08 Escolha após perder a pipa 
+Recolher Recuperar a linha restante com a carretilha, reduzindo o comprimento físico gradualmente. 
+Abandonar e correr Deixar a linha, perder o material não recolhido e buscar a pipa. 
+Preparar outra Voltar à jogabilidade normal respeitando as regras de equipamento já existentes. 
+Não obrigar recolhimento. A forma de liberar a linha e os comandos devem reaproveitar a interface existente, ou ser acordados caso não existam. Validar contabilização de material sem duplicação. 
+ 09 Arquitetura e integração 
+Os nomes abaixo são conceituais, não classes verificadas no repositório. O desenvolvedor deve mapear os componentes atuais antes de implementar e evitar refatoração desnecessária. 
+ Módulo conceitual Responsabilidade 
+ LineSegmentSystem Identidade, vínculos, comprimento e divisão dos segmentos. 
+ DetachedKitePhysics Voo livre, arrasto e continuidade de movimento. 
+ TailCutSystem Contato e corte localizado da rabiola. 
+ FatearSystem Reutilizar validação de corte para segmentos soltos. 
+ EntanglementSystem Vínculo temporário, ruptura e resgate. 
+ LineRecoverySystem Recolhimento, abandono e integração com inventário. 
+Estados principais: controlada → cortada/voo livre → enroscada ou pousada → recuperada. Enrosco desfeito retorna ao voo livre; fatear altera segmentos sem alterar obrigatoriamente o estado da pipa. Rabiola e linha têm vínculos independentes. 
+Modelo de evento sugerido: ID da pipa, ID e revisão do segmento, ponto de contato, instante de simulação, autor e tipo de ação. Validar referências antes de aplicar; eventos repetidos devem ser idempotentes. 
+ 10 Online, equipamentos e estatísticas 
+Validar eventos de corte, enrosco e coleta na autoridade de rede existente (preferencialmente servidor). Sincronizar divisão de segmentos, vínculos, estado e comprimento; interpolar visualmente sem usar o visual do cliente como prova de contato. Prevenir disputa de coleta duplicada e reconciliar eventos concorrentes. 
+Usar colisores simplificados, filtro espacial, pooling e limites de processamento de fragmentos sem interação. Não remover objetos em disputa. Medir CPU, memória, FPS e tráfego em cenários com muitas pipas. 
+ Ação Registro proposto 
+ Corte ativo Um corte tradicional. 
+ Fatear Evento próprio, sem duplicar corte ativo. 
+ Corte de rabiola Evento separado. 
+ Enrosco Tentativa, não recuperação. 
+ Coleta efetiva Uma recuperação. 
+ Recolhimento Material restante recuperado conforme economia existente. 
+Estatísticas podem apoiar missões diárias e famílias no futuro. Não criar recompensas, níveis de jogador ou mudanças econômicas sem aprovação. 
+ 11 Sequência e critérios de aceite 
+Mapear código existente e registrar testes de regressão antes de alterar. 
+Implementar persistência e divisão de linha. 
+Suavizar voo livre e linha/rabiola pós-corte. 
+Habilitar fatear sucessivo. 
+Habilitar corte localizado da rabiola. 
+Implementar enrosco, recolhimento e recuperação. 
+Validar multiplayer, desempenho e regressões. Relo e controles ativos permanecem iguais à versão base. Corte em diferentes pontos preserva os dois comprimentos e a continuidade visual. Linha solta segue o vento sem chicoteamento ou oscilação descontrolada em diferentes FPS. Pipa cortada plana e pode sofrer cortes repetidos em pontos distintos. Contato exclusivo na rabiola não corta a linha principal. Modelos sem rabiola mantêm comportamento coerente. Enrosco válido permite transportar, soltar e recuperar; toque simples não captura. Jogador pode recolher ou abandonar a linha e correr. Dois jogadores disputando uma pipa não duplicam coleta ou pontuação. Fragmentos são limpos sem apagar pipas em disputa; desempenho comparado à base. 
+Critérios devem ser demonstrados em gameplay gravado e testes reproduzíveis; nenhum valor de física está fechado antes da comparação com o jogo atual. 
+ 12 Prompt para Claude e desenvolvedor 
+Enviar o HTML completo junto ao prompt. A execução deve respeitar as etapas e critérios de aceite anteriores. Copiar prompt Você é o desenvolvedor responsável pelo Pipa Verso. Implemente uma extensão incremental chamada Sistema de Fatear e Recuperação de Pipas, usando este HTML como especificação funcional.
+ANTES DE CODIFICAR: leia a BASE_MESTRA.md, INSTRUCOES_DO_PROJETO.md e documentos vigentes, se presentes. Inspecione o repositório e identifique a física atual, controles, corte de linha, rabiola, inventário e autoridade multiplayer. Documente os arquivos e símbolos reais, as lacunas e os riscos. Não presuma engine, nomes de classes ou APIs. Preserve decisões aprovadas e não reescreva a jogabilidade.
+IMPLEMENTAÇÃO: mantenha o relo e controles atuais. Ao cortar, divida a linha no ponto físico, preservando comprimento e inércia. Permita recolher o segmento ligado ao jogador ou abandoná-lo. A pipa solta deve planar naturalmente com vento, gravidade, arrasto e estabilidade dependente do modelo; a linha deve seguir fluida, sem efeito cobra louca, jitter ou saltos. Corrija a causa da instabilidade e valide o timestep. Permita novos cortes em segmentos soltos sem limite artificial, usando contato físico e manobras existentes. Permita corte localizado exclusivamente na rabiola, inclusive de pipas ativas, sem cortar a linha principal. A estabilidade deve variar conforme modelo e rabiola restante. Implemente enrosco por contato válido, transporte com resistência, ruptura do vínculo e recuperação confirmada apenas na coleta. Preserve a possibilidade de disputa por terceiros.
+REDE E DESEMPENHO: mantenha autoridade existente, valide eventos de forma idempotente, sincronize segmentos e vínculos, impeça duplicação de inventário, use detecção de contato em movimento, filtros espaciais e limpeza segura. Não crie níveis de jogador nem altere recompensas ou economia sem aprovação. Use parâmetros configuráveis e testes de regressão.
+ENTREGA: primeiro apresente diagnóstico e plano com arquivos reais e decisões pendentes; depois, mediante autorização do responsável, implemente em etapas isoladas e testáveis. Inclua testes automatizados quando viáveis e roteiro manual, evidências de gameplay comparativo, métricas de desempenho, arquivos modificados e limitações. Não publique nem faça merge sem autorização. Não trate exemplos numéricos ou nomes conceituais como regras fechadas. PIPA VERSO · Especificação de evolução da jogabilidade · v1.0 [SCRIPT 1598 chars] 

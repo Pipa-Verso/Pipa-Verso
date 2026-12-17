@@ -1,0 +1,19 @@
+﻿T1 — diagnóstico determinístico de lógica, Unity Editor fora do Play
+Execução: tools/rs.sh t1_diag_logica.cs 120
+Resultado CLI: success=True; diagnostics=[]; compileMs=79; executeMs=152.
+Escopo: pipas sintéticas; não grava cena/save; NÃO é aceite de gameplay.
+
+C1 — linhas projetadas para contato geométrico real:
+- B subindo 1 m/s: dist_inicio=0.000 m; cruzamento 1.9 s; 1 corte; distância amostrada na entrada do passo do corte=1.2 m.
+- B descendo 1 m/s: dist_inicio=0.000 m; cruzamento 3.8 s; 1 corte; distância amostrada na entrada do passo do corte=2.5 m.
+A geometria inicial intersecta em C por construção; a menor distância no registro inicial é 0.000 m.
+
+C2 — linhas paralelas (sem interseção), tremulação vertical alternada de ±0.05 m, 300 passos (6 s a dt=0.02 s):
+- afastamento 1.0 m: zero cruzamentos, zero engates; ambas ativas.
+- afastamento 0.6 m: zero cruzamentos, zero engates; ambas ativas.
+
+C3/C4 — cenário sintético auxiliar: ao mover 6 m a linha de Clara, a pipa do cenário deslocou 13.6 m (13.0 m na direção lateral), ainda engatada; ao recolher, o maior deslocamento bruto da pipa por passo foi 0.55 m. Esse último número NÃO mede os vértices das linhas antes/depois do corte e não pode ser comparado ao aceite B1.2 (0.3 m). A prova B1.2 válida é a série de cortes com amostragem dos vértices em quadros adjacentes.
+
+C4b — primeiro corte do par sintético: 8.04 s com B voando; 4.00 s com B recolhendo.
+
+Conclusão limitada: resultados sintéticos de C1/C2 coerentes com geometria/contato e corte; C3/C4b são diagnósticos. T1 e Fatear permanecem sem aprovação até executar a série de gameplay no aceite.
