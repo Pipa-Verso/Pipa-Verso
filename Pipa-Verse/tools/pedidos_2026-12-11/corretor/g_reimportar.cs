@@ -1,0 +1,2 @@
+// Pedido 11/12 item 9 (guia nova): reimporta as 5 malhas da esquina devolvidas da base (antes de aplicar de novo).
+using UnityEditor; public static class Script { public static string Run() { foreach (var a in new[]{ "Recortes/Calcadas_t18_parque_2026-12-11", "Recortes/Bairro_Centro_Calcada_quadra_20", "Recortes/Bairro_Centro_Calcada_quadra_21", "Recortes/Bairro_Centro_Calcada_quadra_25", "MalhaViaria/LN_R1/R1_MalhaViaria_Asfalto" }) AssetDatabase.ImportAsset("Assets/PipaVerse/Cenario/ReeloCity/" + a + ".asset", ImportAssetOptions.ForceUpdate); return "reimportadas 5"; } }

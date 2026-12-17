@@ -1,0 +1,6 @@
+// triângulos de um objeto com algum vértice abaixo de ARG2 m e fora da caixa do prédio
+using UnityEngine; using System.Linq; using System.Globalization;
+public static class Script { public static string Run() { var a="@ARG@".Split('|'); var g=GameObject.Find(a[0]); float ym=float.Parse(a[1],CultureInfo.InvariantCulture); var r=g.GetComponent<Renderer>(); var m=g.GetComponent<MeshFilter>().sharedMesh; var W=g.transform.localToWorldMatrix; var v=m.vertices; var sb=new System.Text.StringBuilder(); sb.Append($"readable={m.isReadable} sub={m.subMeshCount} mats={string.Join(",",r.sharedMaterials.Select(x=>x?x.name:"-"))} ");
+  if(!m.isReadable) return sb.ToString();
+  for(int s=0;s<m.subMeshCount;s++){ var t=m.GetTriangles(s); int k=0; for(int i=0;i<t.Length&&k<25;i+=3){ var A=W.MultiplyPoint3x4(v[t[i]]);var B=W.MultiplyPoint3x4(v[t[i+1]]);var C=W.MultiplyPoint3x4(v[t[i+2]]); if(Mathf.Max(A.y,Mathf.Max(B.y,C.y))>ym) continue; var n=Vector3.Cross(B-A,C-A); float ar=n.magnitude/2; if(ar<0.05f) continue; k++; n.Normalize(); sb.Append($"s{s}[({A.x:F1},{A.y:F2},{A.z:F1})({B.x:F1},{B.y:F2},{B.z:F1})({C.x:F1},{C.y:F2},{C.z:F1}) a={ar:F1} n=({n.x:F1},{n.y:F1},{n.z:F1})] "); } }
+  return sb.ToString(); } }

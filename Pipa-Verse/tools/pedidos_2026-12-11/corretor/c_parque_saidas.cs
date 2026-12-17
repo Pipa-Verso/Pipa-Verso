@@ -1,0 +1,3 @@
+using UnityEngine; using System.Linq;
+public static class Script { public static string Run() { var p = GameObject.Find("ReeloCityBairros/Bairro_Parque").transform;
+  return string.Join(" | ", p.Cast<Transform>().Where(t => t.name.Contains("saida") || t.name.Contains("Portao") || t.name.Contains("portao") || t.name.Contains("Entrada")).Select(t => { var r = t.GetComponentsInChildren<Renderer>(); var b = r.Length > 0 ? r.Select(x => x.bounds).Aggregate((a, c) => { a.Encapsulate(c); return a; }) : new Bounds(t.position, Vector3.zero); return $"{t.name} {b.min.x:F0}..{b.max.x:F0} z{b.min.z:F0}..{b.max.z:F0}"; })); } }

@@ -1,0 +1,3 @@
+using UnityEngine; using System.Linq; using System.Globalization;
+public static class Script { public static string Run() { var a="@ARG@".Split(';').Select(s=>float.Parse(s,CultureInfo.InvariantCulture)).ToArray(); var B=new Bounds(); B.SetMinMax(new Vector3(a[0],a[2],a[4]),new Vector3(a[1],a[3],a[5]));
+  return string.Join(" | ", Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(r=>r.bounds.Intersects(B)).Select(r=>{ var mf=r.GetComponent<MeshFilter>(); var m=mf?mf.sharedMesh:null; return r.name+" legivel="+(m?m.isReadable.ToString():"-")+" ativo="+r.enabled+" path="+(m?UnityEditor.AssetDatabase.GetAssetPath(m):""); })); } }

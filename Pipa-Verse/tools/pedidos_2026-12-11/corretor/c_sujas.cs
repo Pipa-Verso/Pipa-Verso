@@ -1,0 +1,1 @@
+using UnityEngine.SceneManagement; public static class Script { public static string Run() { string s=""; for (int i=0;i<SceneManager.sceneCount;i++){var c=SceneManager.GetSceneAt(i); s+=c.path+(c.isDirty?" SUJA":" limpa")+"; ";} return s; } }

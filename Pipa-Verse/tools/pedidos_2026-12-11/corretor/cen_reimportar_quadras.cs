@@ -1,0 +1,2 @@
+// Pedido 11/12 item 9: reimporta as Calcada_quadra_* do Centro devolvidas das cópias (antes/cenario/*_antes_pontinhos.asset).
+using UnityEditor; public static class Script { public static string Run() { int n = 0; foreach (var q in new[]{ 7, 8, 9, 12, 15, 20, 21, 22, 23, 25 }) { AssetDatabase.ImportAsset($"Assets/PipaVerse/Cenario/ReeloCity/Recortes/Bairro_Centro_Calcada_quadra_{q}.asset", ImportAssetOptions.ForceUpdate); n++; } return $"reimportadas {n}"; } }

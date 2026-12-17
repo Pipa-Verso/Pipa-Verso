@@ -1,0 +1,4 @@
+using UnityEngine; using System.Linq; using System.Globalization;
+public static class Script { public static string Run() { var a="@ARG@".Split('|'); var g=GameObject.Find(a[0]); var bx=a[1].Split(';').Select(x=>float.Parse(x,CultureInfo.InvariantCulture)).ToArray(); var m=g.GetComponent<MeshFilter>().sharedMesh; var W=g.transform.localToWorldMatrix; var v=m.vertices; var sb=new System.Text.StringBuilder();
+  for(int s=0;s<m.subMeshCount;s++){ var t=m.GetTriangles(s); int k=0; for(int i=0;i<t.Length&&k<14;i+=3){ var A=W.MultiplyPoint3x4(v[t[i]]); var B=W.MultiplyPoint3x4(v[t[i+1]]); var C=W.MultiplyPoint3x4(v[t[i+2]]); var c=(A+B+C)/3f; if(c.x<bx[0]||c.x>bx[1]||c.z<bx[2]||c.z>bx[3]) continue; k++; sb.Append($"s{s}[({A.x:F2},{A.y:F2},{A.z:F2})({B.x:F2},{B.y:F2},{B.z:F2})({C.x:F2},{C.y:F2},{C.z:F2})] "); } }
+  return sb.ToString(); } }
