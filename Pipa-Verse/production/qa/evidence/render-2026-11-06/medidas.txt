@@ -1,0 +1,66 @@
+Agente LL (render/CPU), 06/11/2026: CPU da thread principal andando na cidade, perfil Alta.
+Build de DESENVOLVIMENTO da cópia (PipaVerse-Web/Build/WindowsDev, cena da 05/11g + KK), -percurso-curto -qualidade 2, 1600x900,
+Profiler ligado, marcadores 30 s depois da cidade abrir por 75 s; árvore = últimos 1500 quadros (LL_arvore.cs). Mesmo percurso nas 4 rodadas.
+"antes" e "fl_antes" = código original (duas medições para ver o ruído); "depois2" e "final" = código novo (duas medições).
+Save conferido com cmp em todas as execuções (perfil, censo, fotos): igual.
+
+ms/quadro (TOTAL)                                     antes  fl_antes  depois2   final   média antes -> média depois
+PlayerLoop (inclui ~4,9 ms do próprio Profiler)       27,20   26,26     25,93    25,97   26,73 -> 25,95  (-0,78; parte é ruído)
+Render URP na thread principal                         4,62    4,55      4,29     4,37    4,59 -> 4,33   (-0,26)
+  BeginCameraRendering (desenhos por instância)        0,378   0,381     0,278    0,286   0,380 -> 0,282 (-0,10)
+    PV.Floresta.Desenhar (marcador novo)                 -       -       0,164    0,167   (depois1, antes de juntar as células: 0,264)
+    PV.Aberturas.Desenhar (marcador novo)                -       -       0,082    0,087
+  Culling (CullScriptable)                             1,302   1,299     1,194    1,231   1,30 -> 1,21   (-0,09)
+    CreateSharedRendererScene (renderers fora do GRD)  0,481   0,498     0,429    0,445   0,49 -> 0,44   (-0,05)
+  Envio (Submit)                                       1,679   1,603     1,596    1,603   1,64 -> 1,60
+    IMGUI (GUI.Repaint)                                0,603   0,567     0,550    0,554   = Development Console da build dev (ver abaixo)
+GPU Resident Drawer                                    0,813   0,750     0,829    0,799   igual (ruído)
+UpdateAllRenderers (bounds + espera do skinning)       0,794   0,809     0,820    0,809   igual
+Física (PhysicsFixedUpdate)                            1,358   1,215     1,240    1,241   igual (sem mudança)
+NavMesh (NavMeshManager)                               0,735   0,717     0,684    0,694   igual (sem mudança)
+FixedUpdate dos scripts                                0,226   0,211     0,212    0,200   igual
+TextureStreaming.UpdateRenderers                       0,339   0,335     0,334    0,332   igual
+Esperas de jobs (WaitForJobGroupID somadas)            3,19    3,05      3,06     3,02
+Marcadores do jogo (desempenho_marcadores, PlayerLoop)  25,70   24,58     23,79    23,70
+
+O que mudou (código; nenhuma configuração de Quality/URP/física mexida):
+ 1) PaletaVeiculo: pintura dos carros por material em cache (material original, cor, liso, metal) em vez de MaterialPropertyBlock.
+ 2) LuzesVeiculo: faróis/lanternas/freio/pisca/sirene por material em cache por estado em vez de MaterialPropertyBlock.
+ 3) Pipa.AplicarAcabamentoPecas: limpava o bloco com um MaterialPropertyBlock VAZIO (continua "posto"); agora SetPropertyBlock(null).
+    Censo: renderizadores com MaterialPropertyBlock 739 -> 109 (sobram LineRenderer/partículas, que não entram no GRD de qualquer jeito).
+ 4) FlorestaReelo: as células visíveis são juntadas por (modelo, perto/longe/cartão, sombra) — poucas chamadas de RenderMeshInstanced
+    em vez de uma por célula × modelo; mesmas árvores, malhas e regras de distância/sombra. 0,264 -> 0,165 ms.
+ 5) AberturasInstanciadas/FlorestaReelo: RenderMeshInstanced direto da lista (sem copiar as matrizes); marcadores PV.*.Desenhar
+    (também em VegetacaoChao, que não apareceu no percurso).
+ 6) CensoRender (novo, só diagnóstico, só build dev com -censo S): conta câmeras, luzes, renderers, MPB, skinning, Animator,
+    Rigidbody, colisores, NavMesh -> censo_<rodada>.txt.
+
+Censo (censo_antes.txt), o que passa pelo render/física/NavMesh na cidade:
+ - Câmeras: só a CameraPrincipal desenha (far 550 m). As 5 outras (vitrine, prévia, retrato, Genies) ficam DESLIGADAS — nada a cortar.
+ - Luzes: 95 pontuais + 8 spot ligadas, 0 com sombra (o pool do CicloDiaNoite já faz isso); 1 direcional com sombra. Forward+:
+   o custo de luz na CPU é 0,06 (Setup Forward Lights) + 0,07 (CullAllVisibleLights). Probes: 0 reflection probes, 0 light probes.
+ - Renderers: 99,4 mil (98,7 mil ligados, 74,5 mil MeshRenderer visíveis); 14,9 mil LODGroups; 1 190-1 450 SkinnedMeshRenderer ligados
+   (66-102 visíveis), só 21 com updateWhenOffscreen (o jogador). Culling por camada já existe (DistanciaDeCorte/Horizonte: 14, 15,
+   Moradores); o GRD não respeita layerCullDistances e já usa o "tamanho mínimo na tela" (TelaMinima 0,4 % na Alta).
+ - Física: 1 007 Rigidbody, TODOS cinemáticos, 3-21 acordados; 31,8 mil colisores (22,9 mil MeshCollider côncavos estáticos);
+   41 colisores sem Rigidbody se movendo (cápsulas de animais/moradores). autoSyncTransforms já é false. fixedDeltaTime = 1/60
+   (Jogo.cs, FIXED_DT, área do JJ — não mexi; 0,02 tiraria ~17 % dos passos mas muda a sensação).
+ - NavMesh: 191-202 agentes ligados, 180-189 deles a mais de 150 m da câmera, ~140 parados; 18 obstáculos com carving.
+
+Esperas de jobs (3,0-3,2 ms somadas no perfil, a maior parte motor): GRD 0,4 (FindRenderers/TransformInstances/DestroyDrawInstances),
+culling 0,6 (ExecuteRenderQueueJob 0,28, BuildDrawListsJob 0,24, CalculateLOD 0,08), UpdateAllRenderers 0,59 (bounds dos MeshRenderer
+que mudaram 0,25 + skinning 0,35), NavMesh 0,54 (crowd), EndContextRendering 0,17 (visibilidade do GRD), sombras 0,11, prepass 0,15,
+física 0,05. Nenhuma vem de sincronização pedida por script (não há Physics.SyncTransforms por quadro; autoSyncTransforms false).
+
+IMGUI: o HUD do jogo é UGUI (5 Canvas). Os OnGUI do jogo (LayoutHud = nome do bairro por alguns segundos, Basquete, PeladaPES, Mergulho,
+ChuvaClima) ficam parados na cidade. Os 0,55 ms de GUI.Repaint do perfil são o "Development Console" da build de desenvolvimento
+(a caixa vermelha de erros CollisionMeshData nas fotos; 22 GetDimensions/quadro = as linhas dele): NÃO existe na build normal.
+Trocar HUD para UGUI: não há o que trocar.
+
+Fotos (-conferir, roteiro W, mesmas posições): conferir_antes/ x conferir_depois1/, conferir_depois2/, conferir_final/
+  (pranchas comparacao_depois1/, comparacao_depois2/, comparacao_final/). Cenário igual; diferenças = console da build dev,
+  posição da câmera de 3ª pessoa no instante da foto, NPCs/carros andando e relógio.
+Floresta (roteiro novo tools/agentes_2026-11-06/LL_render/roteiro_floresta_LL.txt: dentro da mata com sombra, mata longe, cartões):
+  floresta_fl_antes/ x floresta_final/ (comparacao_floresta/): diferença média 0,8-3,0 de 255 — iguais.
+Carros: a cor sorteada depende do GetInstanceID (muda a cada execução), então não dá foto pixel a pixel; a mudança só troca o
+  MaterialPropertyBlock por um material com as MESMAS propriedades (_BaseColor/_Color/baseColorFactor, _Smoothness, _Metallic...).

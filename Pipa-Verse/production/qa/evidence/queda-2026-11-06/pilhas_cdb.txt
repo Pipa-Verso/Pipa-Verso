@@ -1,0 +1,60 @@
+===== Crash_2026-11-06_105310425
+ExceptionAddress: 00007fff01149d4b (d3d11!CContext::TID3D11DeviceContext_SetSamplers_<1,4>+0x000000000000004b)
+   ExceptionCode: c0000005 (Access violation)
+  ExceptionFlags: 00000000
+NumberParameters: 2
+   Parameter[0]: 0000000000000001
+   Parameter[1]: 000002731444d8bd
+Attempt to write to address 000002731444d8bd
+rax=00000273140c6da0 rbx=0000027314446cc1 rcx=0000000000000000
+rdx=0000000000380001 rsi=0000000000380001 rdi=0000027315cc6cc8
+rip=00007fff01149d4b rsp=000000aab55fae50 rbp=000000000000ffff
+ r8=0000000000000000  r9=000000aab55faeb0 r10=0000000000000001
+r11=00000273140c6cc0 r12=0000000000000001 r13=000002745c448d90
+r14=0000027260f54d80 r15=0000000000000002
+iopl=0         nv up ei pl nz na pe nc
+cs=0033  ss=002b  ds=002b  es=002b  fs=0053  gs=002b             efl=00010202
+d3d11!CContext::TID3D11DeviceContext_SetSamplers_<1,4>+0x4b:
+00007fff`01149d4b c68419fc6b000000 mov     byte ptr [rcx+rbx+6BFCh],0 ds:00000273`1444d8bd=??
+ # Child-SP          RetAddr               Call Site
+00 000000aa`b55fae50 00007ffe`3dafd6e4     d3d11!CContext::TID3D11DeviceContext_SetSamplers_<1,4>+0x4b
+01 000000aa`b55fae90 00007ffe`3db081bf     UnityPlayer!GfxDeviceD3D11Base::SetSamplers+0xe4
+02 000000aa`b55faef0 00007ffe`3dafda74     UnityPlayer!D3D11CommonShader::ApplyGpuProgram+0x19f
+03 000000aa`b55faf60 00007ffe`3e57ab1f     UnityPlayer!GfxDeviceD3D11Base::SetShadersThreadable+0x84
+04 000000aa`b55faf90 00007ffe`3e58576b     UnityPlayer!GfxDeviceWorker::RunCommand+0x1aff
+05 000000aa`b55fd300 00007ffe`3e578f5d     UnityPlayer!GfxDeviceWorker::RunCommand+0xc74b
+06 000000aa`b55ff670 00007ffe`3e578eac     UnityPlayer!GfxDeviceWorker::RunExt+0x9d
+07 000000aa`b55ff6a0 00007ffe`3e49ce14     UnityPlayer!GfxDeviceWorker::RunGfxDeviceWorker+0xac
+08 000000aa`b55ff6d0 00007fff`0746dda7     UnityPlayer!Thread::RunThreadWrapper+0x794
+09 000000aa`b55ff790 00007fff`07e9ee4c     kernel32!BaseThreadInitThunk+0x17
+0a 000000aa`b55ff7c0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+quit:
+===== Crash_2026-11-03_231746066
+ExceptionAddress: 00007ffaebec4328 (UnityPlayer!GfxDeviceVKBase::SetShadersThreadable+0x0000000000000098)
+   ExceptionCode: c0000005 (Access violation)
+  ExceptionFlags: 00000000
+NumberParameters: 2
+   Parameter[0]: 0000000000000000
+   Parameter[1]: ffffffffffffffff
+Attempt to read from address ffffffffffffffff
+rax=0000000000000060 rbx=0000024375423700 rcx=003802426b75ac40
+rdx=0000000000000000 rsi=000000a950fff230 rdi=003802426b758030
+rip=00007ffaebec4328 rsp=000000a950ffd520 rbp=000000a950fff058
+ r8=000000a950fff058  r9=000000a950fff230 r10=00007ffaed428bb0
+r11=000000a950ffd5b8 r12=0000024375432fb8 r13=00000242bd9a0ea4
+r14=000002419d824a40 r15=0000024374eae260
+iopl=0         nv up ei pl nz na pe nc
+cs=0033  ss=002b  ds=002b  es=002b  fs=0053  gs=002b             efl=00010202
+UnityPlayer!GfxDeviceVKBase::SetShadersThreadable+0x98:
+00007ffa`ebec4328 488bafc0000000  mov     rbp,qword ptr [rdi+0C0h] ds:00380242`6b7580f0=????????????????
+ # Child-SP          RetAddr               Call Site
+00 000000a9`50ffd520 00007ffa`ec99ab1f     UnityPlayer!GfxDeviceVKBase::SetShadersThreadable+0x98
+01 000000a9`50ffd5c0 00007ffa`ebedbfed     UnityPlayer!GfxDeviceWorker::RunCommand+0x1aff
+02 000000a9`50fff930 00007ffa`ebb6b923     UnityPlayer!GfxDeviceVKBase::ExecuteAsyncSplitSetup+0xfd
+03 000000a9`50fff990 00007ffa`ebb6bee1     UnityPlayer!ujob_execute_job+0x33
+04 000000a9`50fffa00 00007ffa`ebb6bf69     UnityPlayer!lane_guts+0x371
+05 000000a9`50fffab0 00007ffa`ec8bce14     UnityPlayer!worker_thread_routine+0x69
+06 000000a9`50fffaf0 00007ffb`9b7ddda7     UnityPlayer!Thread::RunThreadWrapper+0x794
+07 000000a9`50fffbb0 00007ffb`9d83ee4c     kernel32!BaseThreadInitThunk+0x17
+08 000000a9`50fffbe0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+quit:

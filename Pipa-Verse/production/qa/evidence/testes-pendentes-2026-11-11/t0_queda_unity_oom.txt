@@ -1,0 +1,17 @@
+11/11/2026 17:47 - Unity caiu na ativação da ReeloCity (Continuar), antes de qualquer teste. Memória livre do PC: 2,55 GB -> 0,35 -> 0,14 GB (Unity, 2 Blenders 6,3+1,7 GB e várias sessões claude abertas). Depois da queda: 20,9 GB livres de 31,8.
+Crash: C:\Users\USURIO~2\AppData\Local\Temp/Unity/Editor/Crashes/Crash_2026-11-11_204734491
+linhas Vulkan Out of memory no log: 38
+0x00007FFB5517EB4A (Unity) vk::BufferResource::SetLabel
+0x00007FFB55153684 (Unity) vk::ScratchBuffer::GetPool
+0x00007FFB55156687 (Unity) vk::ScratchBuffer::ReserveImpl
+0x00007FFB55156435 (Unity) vk::ScratchBuffer::Reserve
+0x00007FFB551A56CE (Unity) vk::ImageManager::Upload
+0x00007FFB5518BDB2 (Unity) vk::ImageManager::CreateImage
+0x00007FFB55131FE1 (Unity) vk::Texture::Create
+0x00007FFB551A5ECE (Unity) GfxDeviceVK::UploadTexture2D
+0x00007FFB54CCAB4B (Unity) GfxDeviceWorker::RunCommand
+0x00007FFB54CD56EC (Unity) GfxDeviceWorker::RunExt
+0x00007FFB54CD581F (Unity) GfxDeviceWorker::RunGfxDeviceWorker
+0x00007FFB5659F160 (Unity) Thread::RunThreadWrapper
+0x00007FFC117BDDA7 (KERNEL32) BaseThreadInitThunk
+0x00007FFC128F9C5C (ntdll) RtlUserThreadStart

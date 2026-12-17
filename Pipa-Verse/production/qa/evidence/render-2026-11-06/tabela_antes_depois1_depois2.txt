@@ -1,0 +1,21 @@
+custo (ms/quadro, build dev, -percurso-curto Alta, últimos 1500 quadros) | antes | depois1 | depois2
+PlayerLoop (inclui ~4,9 do Profiler)                 | 27.200 | 26.730 | 25.934
+Render URP (FinishFrameRendering)                    |  4.622 |  4.570 |  4.286
+  BeginCameraRendering (desenhos por instância)      |  0.378 |  0.377 |  0.278
+    PV.Aberturas.Desenhar                            | - |  0.082 |  0.082
+    PV.Floresta.Desenhar                             | - |  0.264 |  0.164
+    PV.Vegetacao.Desenhar                            | - | - | -
+  Culling (CullScriptable)                           |  1.302 |  1.297 |  1.194
+    CreateSharedRendererScene (fora do GRD)          |  0.481 |  0.479 |  0.429
+    SceneCulling                                     |  0.609 |  0.614 |  0.538
+  Envio (ScriptableRenderContext.Submit)             |  1.679 |  1.639 |  1.596
+    IMGUI (GUI.Repaint)                              |  0.603 |  0.562 |  0.550
+  RecordRenderGraph                                  |  0.266 |  0.255 |  0.235
+  EndContextRendering                                |  0.209 |  0.210 |  0.215
+GPU Resident Drawer                                  |  0.813 |  0.791 |  0.829
+UpdateAllRenderers (bounds/skinning)                 |  0.794 |  0.796 |  0.820
+Física (PhysicsFixedUpdate)                          |  1.358 |  1.292 |  1.240
+NavMesh (NavMeshManager)                             |  0.735 |  0.719 |  0.684
+FixedUpdate dos scripts                              |  0.226 |  0.219 |  0.212
+TextureStreaming                                     |  0.339 |  0.343 |  0.334
+Esperas de jobs (WaitForJobGroupID, somadas)         |  3.188 |  3.132 |  3.058
