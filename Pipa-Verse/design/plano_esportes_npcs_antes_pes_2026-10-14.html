@@ -1,0 +1,295 @@
+<title>Esportes e Rodas em Reelo City</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: coluna de leitura de 72ch; cada bloco de trabalho é uma "ficha de obra" com faixa lateral da cor do lugar (asfalto, grama, quadra, terra) */
+:root{
+  --bg:#f6f7f4; --fg:#1d2420; --muted:#5d6862; --line:#d6dbd5; --panel:#ffffff;
+  --accent:#0f7a5c;            /* verde de quadra/campinho */
+  --accent-2:#d0611f;          /* laranja de bola de basquete */
+  --chip:#e7efe9; --warn-bg:#fdf1e6; --warn-fg:#8a3c0c;
+  --f-display:"Archivo Narrow","Arial Narrow",Arial,sans-serif;
+  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141917; --fg:#e4e9e5; --muted:#9aa6a0; --line:#2c3531; --panel:#1b221f;
+  --accent:#4cc39b; --accent-2:#f0894a; --chip:#20302a; --warn-bg:#2d2015; --warn-fg:#f3b98f; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#141917; --fg:#e4e9e5; --muted:#9aa6a0; --line:#2c3531; --panel:#1b221f;
+  --accent:#4cc39b; --accent-2:#f0894a; --chip:#20302a; --warn-bg:#2d2015; --warn-fg:#f3b98f; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 var(--f-body);padding-inline:16px;padding-block:32px 64px}
+main{max-width:72ch;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--f-display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:2.4rem;font-weight:700}
+h2{font-size:1.6rem;font-weight:700;padding-bottom:6px;border-bottom:2px solid var(--fg)}
+h3{font-size:1.2rem;font-weight:700}
+p{margin:0}
+.sub{color:var(--muted);font-size:1.05rem;margin-top:8px}
+.eyebrow{font:500 .75rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+section{display:flex;flex-direction:column;gap:16px}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+ul,ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+.resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.num b{font:700 1.8rem var(--f-display);font-variant-numeric:tabular-nums}
+.num span{color:var(--muted);font-size:.85rem}
+.tabela{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.92rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 .72rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;font:500 .72rem var(--f-mono);padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--accent);white-space:nowrap}
+.pill.nao{background:var(--warn-bg);color:var(--warn-fg)}
+.aviso{background:var(--warn-bg);color:var(--warn-fg);border-radius:6px;padding:12px 14px;font-size:.95rem}
+.ficha{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--lugar,var(--accent));border-radius:6px;padding:18px 18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ficha header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px}
+.ficha .onde{color:var(--muted);font-size:.9rem}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 20px}
+.cols > div{min-width:0;display:flex;flex-direction:column;gap:6px}
+.rot{font:500 .72rem var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.anim li::marker{color:var(--accent-2)}
+.etapas{counter-reset:e;list-style:none;padding:0;gap:10px}
+.etapas li{counter-increment:e;display:grid;grid-template-columns:2.2rem 1fr;gap:10px;align-items:start}
+.etapas li::before{content:counter(e);font:700 1.2rem var(--f-display);color:var(--accent);text-align:right;font-variant-numeric:tabular-nums}
+.leis li{padding-left:2px}
+footer{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:12px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">Pipa Verse · plano de implementação · 13/10/2026</div>
+  <h1>Esportes e rodas em Reelo City</h1>
+  <p class="sub">Pulos de BMX do jogador e moradores jogando frisbee, futebol, basquete e vôlei, andando de bike, skate e patinete pela cidade. O plano diz o que fazer, em que ordem, o que você precisa baixar e o que eu faço à mão no Blender.</p>
+</header>
+
+<section>
+  <div class="resumo">
+    <div class="num"><b>8</b><span>blocos de trabalho</span></div>
+    <div class="num"><b>56</b><span>animações novas, feitas à mão no Blender</span></div>
+    <div class="num"><b>4</b><span>objetos para eu modelar</span></div>
+    <div class="num"><b>5</b><span>pacotes grátis para você baixar</span></div>
+  </div>
+  <p>Cada animação é mostrada ao vivo no Blender e só vai para o Unity depois da sua aprovação, uma de cada vez. As animações já aprovadas da BMX (pedalar sentado, em pé, sprint, parado, montar e descer) são reaproveitadas pelos NPCs sem refazer nada.</p>
+</section>
+
+<section id="baixar">
+  <h2>O que você precisa baixar</h2>
+  <p>Só pacotes grátis da Asset Store. Conferi o preço em cada página hoje. Abra no Unity pelo Package Manager → My Assets depois de pegar na loja.</p>
+  <div class="tabela"><table>
+    <thead><tr><th>Pacote</th><th>Preço</th><th>Para quê</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://assetstore.unity.com/packages/3d/props/skateboard-pbr-72179">Skateboard PBR</a></td><td><span class="pill">Free</span></td><td>Skate dos NPCs</td><td>10,5 MB. Pacote antigo (Unity 5): eu converto o material para URP.</td></tr>
+      <tr><td><a href="https://assetstore.unity.com/packages/3d/vehicles/land/bicycle-scooter-skateboard-170056">Bicycle, scooter, skateboard</a></td><td><span class="pill">Free</span></td><td>2ª opção de skate e possível patinete</td><td>391 KB, modelo simples. Só uso se o patinete servir; senão eu modelo.</td></tr>
+      <tr><td><a href="https://assetstore.unity.com/packages/3d/props/free-sport-balls-293937">Free Sport Balls</a></td><td><span class="pill">Free</span></td><td>Bolas de futebol, basquete e vôlei</td><td>61 MB. Feito para Built-in: eu converto os materiais para URP.</td></tr>
+      <tr><td><a href="https://assetstore.unity.com/packages/3d/characters/free-sports-kit-239377">Free Sports Kit</a></td><td><span class="pill">Free</span></td><td>Reserva de bolas de vôlei e futebol</td><td>A página não lista o conteúdo; confiro ao importar.</td></tr>
+      <tr><td><a href="https://assetstore.unity.com/packages/3d/props/exterior/electric-scooter-prop-171335">Electric Scooter Prop</a></td><td><span class="pill">Free</span></td><td>Patinete (se for de pé)</td><td>69,9 MB. A página não diz se é patinete de pé ou scooter; confiro ao importar.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="aviso"><b>Não tem free</b> para frisbee, tabela de basquete com aro e rede, rede de vôlei com postes e patinete de empurrar confirmado. Esses eu modelo no Blender com as medidas oficiais e mostro para você aprovar.</div>
+  <p>Fora isso não precisa baixar mais nada: Blender, Unity, física e os esqueletos Genies já estão no projeto.</p>
+</section>
+
+<section id="lugares">
+  <h2>Onde cada coisa acontece</h2>
+  <div class="tabela"><table>
+    <thead><tr><th>Lugar</th><th>Atividade</th><th>Já existe</th><th>Falta</th></tr></thead>
+    <tbody>
+      <tr><td>Campinho da Vila</td><td>Futebol (pelada)</td><td>Gramado e as duas traves (<code>Trave_1/2</code>)</td><td>Rede do gol, bola</td></tr>
+      <tr><td>Quadra de basquete (Praça do Vento)</td><td>Basquete</td><td>Piso da quadra e vestiário</td><td>Conferir tabela e aro na cena; bola</td></tr>
+      <tr><td>Pista de skate (Praça do Vento)</td><td>Skate, BMX (pulos)</td><td>Pista com concreto de skate</td><td>Medir rampas e bordas para as manobras</td></tr>
+      <tr><td>Parque Solto</td><td>Frisbee, vôlei</td><td>Gramados, alameda, lago</td><td>Quadra de vôlei (rede, postes, marcação)</td></tr>
+      <tr><td>Ruas, calçadas e praças</td><td>Bike, skate e patinete dos NPCs</td><td>Malha viária, NavMesh das vielas, trânsito</td><td>Rotas de quem anda de rodas</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="blocos">
+  <h2>Blocos de trabalho</h2>
+
+  <article class="ficha" style="--lugar:#3d4a52">
+    <header><h3>1. Pulos de BMX do jogador</h3><span class="onde">ruas, meio-fio, pista de skate</span></header>
+    <div class="cols">
+      <div><span class="rot">Animações · 4</span><ul class="anim">
+        <li>Bunny hop (puxa o guidão, a traseira sobe)</li>
+        <li>Pulo de rampa: saída e corpo no ar</li>
+        <li>Aterrissagem (joelhos e braços amortecem)</li>
+        <li>Subir e descer meio-fio ou degrau</li></ul></div>
+      <div><span class="rot">Unity</span><ul>
+        <li><code>Pedalar.cs</code>: Espaço pula; altura pela velocidade; gravidade real</li>
+        <li>Bike inclina pela rampa medida no chão (como o <code>NoChao</code>)</li>
+        <li>Aterrissagem torta derruba (sem dano por enquanto)</li></ul></div>
+    </div>
+  </article>
+
+  <article class="ficha" style="--lugar:#3d4a52">
+    <header><h3>2. NPCs de BMX</h3><span class="onde">ruas e praças</span></header>
+    <div class="cols">
+      <div><span class="rot">Animações · 0 novas</span><ul class="anim">
+        <li>Reaproveita pedalar sentado, em pé, sprint, parado, montar e descer (todas aprovadas)</li></ul></div>
+      <div><span class="rot">Unity</span><ul>
+        <li>Componente de ciclista no NPC (mesma pose calculada, na escala dele)</li>
+        <li>Rotas pela rua, freia para pedestre e carro, para no cruzamento</li>
+        <li>Desce da bike e encosta a bike quando chega no destino da agenda</li></ul></div>
+    </div>
+  </article>
+
+  <article class="ficha" style="--lugar:#7a7f84">
+    <header><h3>3. Skate</h3><span class="onde">calçadas, praças, pista de skate</span></header>
+    <div class="cols">
+      <div><span class="rot">Animações · 7</span><ul class="anim">
+        <li>Subir na prancha</li><li>Remar (pé de trás empurra o chão)</li>
+        <li>Deslizar equilibrado</li><li>Curva (corpo e prancha inclinam)</li>
+        <li>Ollie</li><li>Drop na rampa da pista</li><li>Frear e descer</li></ul></div>
+      <div><span class="rot">Objeto e Unity</span><ul>
+        <li>Prancha do pacote grátis, com rodas e trucks girando</li>
+        <li>Curva pelo raio do truck; velocidade cai sem remar</li>
+        <li>Pés presos nos parafusos da prancha (contato na malha)</li></ul></div>
+    </div>
+  </article>
+
+  <article class="ficha" style="--lugar:#7a7f84">
+    <header><h3>4. Patinete</h3><span class="onde">calçadas e praças</span></header>
+    <div class="cols">
+      <div><span class="rot">Animações · 5</span><ul class="anim">
+        <li>Subir</li><li>Empurrar com um pé</li><li>Deslizar</li><li>Curva pelo guidão</li><li>Descer e dobrar o patinete</li></ul></div>
+      <div><span class="rot">Objeto e Unity</span><ul>
+        <li>Patinete de empurrar modelado no Blender (prancha 50 × 12 cm, guidão 80 cm)</li>
+        <li>Mesmo sistema de rotas do skate</li></ul></div>
+    </div>
+  </article>
+
+  <article class="ficha" style="--lugar:#2f8a4e">
+    <header><h3>5. Frisbee</h3><span class="onde">gramados do Parque Solto</span></header>
+    <div class="cols">
+      <div><span class="rot">Animações · 5</span><ul class="anim">
+        <li>Arremesso de costas (backhand)</li><li>Arremesso de frente (forehand)</li>
+        <li>Pegar alto</li><li>Pegar baixo</li><li>Correr e pegar</li></ul></div>
+      <div><span class="rot">Objeto e Unity</span><ul>
+        <li>Disco modelado: 27 cm, 175 g</li>
+        <li>Voo com sustentação e giro, desviado pelo vento do jogo (o mesmo da pipa)</li>
+        <li>Duplas e trios trocando passes; erram, buscam o disco no chão</li></ul></div>
+    </div>
+  </article>
+
+  <article class="ficha" style="--lugar:#2f8a4e">
+    <header><h3>6. Futebol no campinho da Vila</h3><span class="onde">campinho com as traves</span></header>
+    <p>Pelada de rua: chinelo ou pé descalço, bola de capotão, gol pequeno. Cada animação que toca na bola tem um <b>quadro de contato</b> medido no Blender (pé, peito, cabeça ou mão). Nesse quadro o Unity aplica a força na bola, com a direção e a força tiradas do próprio movimento.</p>
+    <div class="tabela"><table>
+      <thead><tr><th>#</th><th>Animação</th><th>O que faz</th><th>Toca na bola</th></tr></thead>
+      <tbody>
+        <tr><td colspan="4"><span class="rot">Sem a bola</span></td></tr>
+        <tr><td>1</td><td>Base atenta</td><td>Parado, joelho dobrado, peso na ponta dos pés, acompanha a bola com a cabeça (laço)</td><td>—</td></tr>
+        <tr><td>2</td><td>Trote de marcação</td><td>Corre de lado e de costas acompanhando o adversário</td><td>—</td></tr>
+        <tr><td>3</td><td>Pedir a bola</td><td>Levanta o braço, bate palma e chama</td><td>—</td></tr>
+        <tr><td colspan="4"><span class="rot">Com a bola</span></td></tr>
+        <tr><td>4</td><td>Conduzir andando</td><td>Toques curtos com a parte de dentro do pé, um a cada dois passos</td><td>Pé (vários)</td></tr>
+        <tr><td>5</td><td>Conduzir correndo</td><td>Toque mais longo com o peito do pé e corrida atrás da bola</td><td>Pé (vários)</td></tr>
+        <tr><td>6</td><td>Domínio rasteiro</td><td>Amortece com a sola ou a parte de dentro do pé</td><td>Pé</td></tr>
+        <tr><td>7</td><td>Domínio no peito</td><td>Bola alta: arqueia o tronco, amortece e deixa cair no pé</td><td>Peito</td></tr>
+        <tr><td>8</td><td>Passe curto</td><td>Parte de dentro do pé, pé de apoio ao lado da bola</td><td>Pé</td></tr>
+        <tr><td>9</td><td>Lançamento</td><td>Passe longo pelo alto, corpo inclinado para trás</td><td>Pé</td></tr>
+        <tr><td>10</td><td>Chute forte ao gol</td><td>Peito do pé, braços abrem para equilibrar, perna termina alta</td><td>Pé</td></tr>
+        <tr><td>11</td><td>Chute de bico</td><td>Bicuda rápida de pelada, sem preparar</td><td>Pé</td></tr>
+        <tr><td>12</td><td>Cabeceio</td><td>Pula, tronco vai para trás e bate na bola com a testa</td><td>Cabeça</td></tr>
+        <tr><td>13</td><td>Drible de corte</td><td>Finta com o corpo e puxa a bola para o lado</td><td>Pé</td></tr>
+        <tr><td>14</td><td>Proteger de costas</td><td>Corpo entre o marcador e a bola, braço afastando</td><td>Sola</td></tr>
+        <tr><td colspan="4"><span class="rot">Disputa</span></td></tr>
+        <tr><td>15</td><td>Bote</td><td>Estica a perna para tirar a bola do adversário</td><td>Pé</td></tr>
+        <tr><td>16</td><td>Dividida em pé</td><td>Ombro com ombro, os dois pés na bola</td><td>Pé</td></tr>
+        <tr><td colspan="4"><span class="rot">Goleiro</span></td></tr>
+        <tr><td>17</td><td>Goleiro em posição</td><td>Base baixa, mãos abertas, passinhos laterais (laço)</td><td>—</td></tr>
+        <tr><td>18</td><td>Encaixe</td><td>Agarra a bola no peito</td><td>Mãos</td></tr>
+        <tr><td>19</td><td>Ponte</td><td>Salta de lado e cai na grama; a direita é a esquerda espelhada</td><td>Mãos</td></tr>
+        <tr><td>20</td><td>Reposição</td><td>Rola a bola com a mão para um companheiro</td><td>Mãos</td></tr>
+        <tr><td colspan="4"><span class="rot">Momentos do jogo</span></td></tr>
+        <tr><td>21</td><td>Comemorar gol</td><td>Corre com os braços abertos; o time vem abraçar</td><td>—</td></tr>
+        <tr><td>22</td><td>Lamentar</td><td>Mãos na cabeça depois de chute para fora</td><td>—</td></tr>
+        <tr><td>23</td><td>Buscar a bola</td><td>Abaixa, pega a bola que saiu e joga de volta com as mãos</td><td>Mãos</td></tr>
+      </tbody>
+    </table></div>
+    <div class="cols">
+      <div><span class="rot">Reaproveitadas, sem refazer</span><ul>
+        <li>Andar e correr do jogador, já aprovados, para os deslocamentos sem bola</li></ul></div>
+      <div><span class="rot">Unity</span><ul>
+        <li>Bola com física de verdade: quica na grama, rola, bate na trave, sai pela linha</li>
+        <li>Pelada 3 contra 3 com goleiro-linha: correm para a bola, tocam, chutam, voltam ao meio depois do gol</li>
+        <li>Crianças e adolescentes pela ficha e pelo horário</li></ul></div>
+    </div>
+  </article>
+
+  <article class="ficha" style="--lugar:#d0611f">
+    <header><h3>7. Basquete</h3><span class="onde">quadra da Praça do Vento</span></header>
+    <div class="cols">
+      <div><span class="rot">Animações · 6</span><ul class="anim">
+        <li>Drible parado</li><li>Drible andando</li><li>Arremesso</li><li>Bandeja</li><li>Rebote</li><li>Passe</li></ul></div>
+      <div><span class="rot">Objeto e Unity</span><ul>
+        <li>Tabela, aro e rede no padrão oficial (aro a 3,05 m, 45 cm de diâmetro)</li>
+        <li>Aro com colisores reais: a bola bate no aro e cai ou entra</li>
+        <li>Jogo de 21 ou 2 contra 2</li></ul></div>
+    </div>
+  </article>
+
+  <article class="ficha" style="--lugar:#d0611f">
+    <header><h3>8. Vôlei</h3><span class="onde">quadra nova no Parque Solto</span></header>
+    <div class="cols">
+      <div><span class="rot">Animações · 6</span><ul class="anim">
+        <li>Em posição</li><li>Saque</li><li>Manchete</li><li>Toque</li><li>Cortada</li><li>Bloqueio</li></ul></div>
+      <div><span class="rot">Objeto e Unity</span><ul>
+        <li>Rede e postes modelados (rede a 2,43 m, quadra 18 × 9 m)</li>
+        <li>Rally com a bola em física; quem está mais perto vai na bola</li></ul></div>
+    </div>
+  </article>
+</section>
+
+<section id="comum">
+  <h2>Partes comuns a todos</h2>
+  <ul>
+    <li><b>Agenda dos moradores:</b> esporte entra como atividade na agenda que já existe, pelo horário e pela ficha (criança joga bola à tarde, adulto de bike de manhã).</li>
+    <li><b>Memória de vídeo:</b> o teto atual é de uns 120 avatares Genies. Os jogadores contam nesse teto, então cada jogo só liga quando o jogador está perto.</li>
+    <li><b>Sons:</b> chute, quique, rodas de skate e patinete. Vêm da lista de sons grátis que já está em andamento.</li>
+    <li><b>Desempenho:</b> bola e disco com física só perto do jogador; longe, o jogo vira animação simples.</li>
+  </ul>
+</section>
+
+<section id="ordem">
+  <h2>Ordem sugerida</h2>
+  <ol class="etapas">
+    <li><div><b>Pulos de BMX</b> do jogador. Usa o arquivo e as medidas da BMX que já estão aprovados.</div></li>
+    <li><div><b>NPCs de BMX</b>. Sem animação nova, só código e rotas.</div></li>
+    <li><div><b>Futebol na Vila</b>. O campinho e as traves já existem.</div></li>
+    <li><div><b>Basquete</b>. A quadra já existe.</div></li>
+    <li><div><b>Skate</b>, nas ruas e depois na pista.</div></li>
+    <li><div><b>Patinete</b>, reaproveitando o sistema de rotas do skate.</div></li>
+    <li><div><b>Frisbee</b> no Parque Solto.</div></li>
+    <li><div><b>Vôlei</b>, que precisa da quadra nova no parque.</div></li>
+  </ol>
+</section>
+
+<section id="leis">
+  <h2>Regras que valem em todo o plano</h2>
+  <ul class="leis">
+    <li>Animação feita à mão no Blender, no esqueleto Genies, contra o objeto e o lugar de verdade. Nunca Mixamo.</li>
+    <li>Tudo no Blender ao vivo na sua tela, uma animação de cada vez, e só a próxima depois da aprovação.</li>
+    <li>Nada vai para o Unity sem a sua ordem; cada integração é testada em Play antes de eu dizer que está pronta.</li>
+    <li>Pé humano no limite (tornozelo até 20° para cima e 35° para baixo), malha sem distorção e contato na pele, medidos em todos os quadros antes de mostrar.</li>
+    <li>Versão aprovada é travada com cópia datada e nunca mais é sobrescrita.</li>
+  </ul>
+</section>
+
+<section id="perguntas">
+  <h2>Preciso que você confirme</h2>
+  <ul>
+    <li>"Campo da vela" é o campinho da Vila? Não achei outro campo com esse nome no mapa.</li>
+    <li>O Parque Solto não tem quadra de vôlei. Posso criar uma no gramado perto da alameda?</li>
+    <li>Skate e patinete são só dos NPCs ou o jogador também vai poder andar?</li>
+  </ul>
+</section>
+
+<footer>Arquivo: <code>Pipa-Verse/design/plano_esportes_npcs.html</code>. Preços conferidos nas páginas da Asset Store em 13/10/2026.</footer>
+</main>

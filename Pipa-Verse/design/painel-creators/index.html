@@ -1,0 +1,474 @@
+<title>Pipa Verse Creators</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800;900&display=swap">
+<style>
+/* Layout: casca do jogo (barra lateral de papel + palco céu/areia), igual à UI do Pipa Verse; no celular, barra de baixo. */
+:root{
+  --tinta:#26253a; --papel:#fffaf0; --creme:#ffeab1; --laranja:#ff9d45; --laranja-forte:#ed7e2e;
+  --verde:#63cf79; --verde-texto:#2f8a46; --roxo:#9373e6; --amarelo:#ffd95f; --azul:#5a93ea; --rosa:#ef7cae; --vermelho:#ef6666;
+  --mudo:#646074; --rotulo:#7d7688; --trilho:#e6ddcf; --cartao:#ffffff; --cartao-suave:#faf4e8; --ativo:#fff3c7;
+  --ceu-1:#92d8ff; --ceu-2:#e4f6ff; --areia:#f6e2aa; --borda:#26253a12; --sombra-solida:#26253a1c;
+  --sombra:0 9px 0 #3f38521b,0 18px 40px #3f385220;
+  --t-amarelo:#8a5a00; --t-azul:#2f62b5; --t-roxo:#6a4cc4; --t-vermelho:#b73b3b;
+  --f-titulo:"Lilita One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;
+  --f-texto:"Nunito",system-ui,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --tinta:#f4efe4; --papel:#24233a; --creme:#3a3550; --mudo:#b9b3c6; --rotulo:#a39cb4; --trilho:#3b3852;
+  --cartao:#2d2b44; --cartao-suave:#34324d; --ativo:#4a4160; --ceu-1:#1c2550; --ceu-2:#232b52; --areia:#3a2f3a;
+  --borda:#ffffff14; --sombra-solida:#00000055; --verde-texto:#7fdc93; --laranja-forte:#ffae63;
+  --sombra:0 9px 0 #0000004d,0 18px 40px #00000055; --t-amarelo:#ffd95f; --t-azul:#9cc0ff; --t-roxo:#c4b0ff; --t-vermelho:#ff9d9d; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --tinta:#f4efe4; --papel:#24233a; --creme:#3a3550; --mudo:#b9b3c6; --rotulo:#a39cb4; --trilho:#3b3852;
+  --cartao:#2d2b44; --cartao-suave:#34324d; --ativo:#4a4160; --ceu-1:#1c2550; --ceu-2:#232b52; --areia:#3a2f3a;
+  --borda:#ffffff14; --sombra-solida:#00000055; --verde-texto:#7fdc93; --laranja-forte:#ffae63;
+  --sombra:0 9px 0 #0000004d,0 18px 40px #00000055; --t-amarelo:#ffd95f; --t-azul:#9cc0ff; --t-roxo:#c4b0ff; --t-vermelho:#ff9d9d; color-scheme:dark }
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--f-texto);font-size:15px;color:var(--tinta);background:linear-gradient(var(--ceu-1) 0 38%,var(--areia) 38%);background-attachment:fixed}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-family:var(--f-titulo);font-weight:400;margin:0;letter-spacing:.005em;text-wrap:balance}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px;border-radius:10px}
+
+.app{min-height:100%;display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.lado{position:sticky;top:12px;align-self:start;height:calc(100vh - 24px);background:var(--papel);border:3px solid var(--borda);border-radius:26px;box-shadow:var(--sombra);padding:14px;display:flex;flex-direction:column;gap:6px}
+.marca{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 4px 12px;border-bottom:3px dashed var(--trilho);margin-bottom:6px}
+.marca img{width:150px;height:auto}
+.marca b{font-family:var(--f-titulo);font-weight:400;font-size:19px;letter-spacing:.02em}
+.marca small{font-size:12px;color:var(--rotulo);font-weight:800}
+.rotulo{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--rotulo);font-weight:900;padding:8px 8px 2px}
+.nav{border:0;background:transparent;border-radius:15px;padding:9px;width:100%;display:flex;gap:10px;align-items:center;font-weight:900;text-align:left}
+.nav:hover{background:var(--cartao)}
+.nav[aria-current="page"]{background:var(--ativo);box-shadow:0 4px 0 var(--borda)}
+.ico{width:34px;height:34px;border-radius:11px;background:var(--cartao-suave);display:grid;place-items:center;flex:none}
+.ico svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.nav[aria-current="page"] .ico{background:var(--amarelo);color:#26253a}
+
+.palco{min-width:0;background:linear-gradient(var(--ceu-2) 0 200px,transparent 200px);border:3px solid var(--borda);border-radius:28px;box-shadow:var(--sombra);overflow:hidden}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;background:var(--papel);border-bottom:3px solid var(--borda)}
+.topo .quem{display:flex;gap:10px;align-items:center;min-width:0}
+.avatar{width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,var(--laranja),var(--amarelo));display:grid;place-items:center;font-family:var(--f-titulo);color:#fff;font-size:18px;border:3px solid #fff;box-shadow:0 4px 0 #6c41234d;flex:none}
+.topo .nome{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topo .nome small{display:block;font-weight:700;color:var(--rotulo);font-size:12px}
+.selo-proto{background:var(--tinta);color:var(--papel);font-size:11px;font-weight:900;letter-spacing:.06em;border-radius:99px;padding:6px 11px;white-space:nowrap}
+.conteudo{padding:22px;display:flex;flex-direction:column;gap:16px;max-width:1040px;margin:0 auto}
+
+.cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cab h1{font-size:34px;line-height:1}
+.cab p{margin:6px 0 0;color:var(--mudo);font-weight:700;max-width:62ch}
+.sobre{font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--rotulo);font-weight:900}
+
+.cartao{background:var(--cartao);border:3px solid var(--borda);border-radius:22px;padding:16px 18px;box-shadow:0 6px 0 var(--borda)}
+.cartao h2{font-size:20px}
+.cartao .dica{margin:4px 0 0;color:var(--mudo);font-size:13px;font-weight:700}
+.cartao > .corpo{margin-top:14px}
+.grade{display:grid;gap:12px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* o número que a pessoa abre o painel para ver */
+.saldo{position:relative;overflow:hidden;background:linear-gradient(145deg,#2c2a45,#3d3360);color:#fffaf0;border-radius:26px;padding:24px 26px;box-shadow:var(--sombra)}
+.saldo:after{content:"";position:absolute;width:420px;height:200px;border-radius:50%;background:#63cf79;right:-150px;bottom:-120px;box-shadow:-90px -12px 0 #8ddf8d;opacity:.9}
+.saldo > *{position:relative;z-index:1}
+.saldo .l{font-weight:800;color:#fffaf0c0;font-size:14px}
+.saldo .v{font-family:var(--f-titulo);font-size:52px;line-height:1;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.saldo .s{font-weight:700;color:#fffaf0e0;max-width:46ch}
+.pipa-deco{position:absolute;right:28px;top:18px;width:74px;height:auto;transform:rotate(12deg);z-index:1}
+@media (prefers-reduced-motion:no-preference){.pipa-deco{animation:balanca 4s ease-in-out infinite}}
+@keyframes balanca{0%,100%{transform:rotate(8deg) translateY(0)}50%{transform:rotate(16deg) translateY(-6px)}}
+
+.num{background:var(--cartao-suave);border:2px solid var(--borda);border-radius:18px;padding:14px}
+.num .l{font-size:13px;font-weight:900;color:var(--rotulo)}
+.num .v{font-family:var(--f-titulo);font-size:28px;display:block;margin:4px 0;font-variant-numeric:tabular-nums}
+.num p{margin:0;font-size:13px;color:var(--mudo);font-weight:700;line-height:1.4}
+.num.destaque{background:var(--ativo);border-color:#ffd95f80}
+
+.funil{display:flex;flex-direction:column;gap:16px}
+.etapa .linha{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-weight:900}
+.etapa .linha b{font-family:var(--f-titulo);font-weight:400;font-size:22px;font-variant-numeric:tabular-nums}
+.barra{height:14px;border-radius:99px;background:var(--trilho);margin-top:6px;overflow:hidden}
+.barra i{display:block;height:100%;border-radius:99px}
+.etapa p{margin:6px 0 0;font-size:13px;color:var(--mudo);font-weight:700}
+
+.btn{border:0;border-radius:15px;padding:11px 16px;font-weight:900;box-shadow:0 5px 0 var(--sombra-solida);display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--sombra-solida)}
+.laranja{background:var(--laranja);color:#fff}
+.verde{background:var(--verde);color:#26253a}
+.roxo{background:var(--roxo);color:#fff}
+.branco{background:var(--cartao);color:var(--tinta);border:2px solid var(--borda)}
+
+.campo{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.codigo{flex:1 1 260px;min-width:0;background:var(--cartao-suave);border:3px dashed var(--trilho);border-radius:16px;padding:12px 14px;font-weight:800;word-break:break-all;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:14px}
+.codigo.grande{font-family:var(--f-titulo);font-size:26px;letter-spacing:.08em;word-break:normal}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+.ganho{font-family:var(--f-titulo);font-size:24px;color:var(--laranja-forte)}
+.mini-pipa{display:flex;gap:14px;align-items:center}
+.mini-pipa svg{width:64px;height:64px;flex:none}
+
+.lista{list-style:none;margin:0;padding:0}
+.lista li{padding:14px 18px;border-top:2px solid var(--borda)}
+.lista li:first-child{border-top:0}
+.item{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.item .quem{flex:1 1 200px;min-width:0}
+.item .quem b{font-weight:900}
+.item .quem small{display:block;color:var(--rotulo);font-weight:700;font-size:12.5px;margin-top:2px}
+.valor{font-family:var(--f-titulo);font-size:20px;min-width:92px;text-align:right;font-variant-numeric:tabular-nums}
+.conta{margin:8px 0 0;font-size:12.5px;color:var(--mudo);font-weight:700;line-height:1.5}
+.lista-cartao{padding:0;overflow:hidden}
+
+.pilula{display:inline-block;border-radius:99px;padding:5px 11px;font-size:12px;font-weight:900;white-space:nowrap}
+.p-verde{background:#63cf7933;color:var(--verde-texto)}
+.p-amarelo{background:#ffd95f55;color:var(--t-amarelo)}
+.p-cinza{background:var(--trilho);color:var(--mudo)}
+.p-azul{background:#5a93ea2e;color:var(--t-azul)}
+.p-roxo{background:#9373e62e;color:var(--t-roxo)}
+.p-vermelho{background:#ef666630;color:var(--t-vermelho)}
+
+.filtros{display:flex;gap:8px;flex-wrap:wrap}
+.filtro{border:0;background:var(--cartao);border-radius:13px;padding:9px 13px;font-weight:900;box-shadow:0 4px 0 var(--borda)}
+.filtro[aria-pressed="true"]{background:var(--amarelo);color:#26253a}
+
+details.explica{background:var(--papel);border:3px dashed var(--trilho);border-radius:20px;padding:4px 18px}
+details.explica summary{cursor:pointer;font-family:var(--f-titulo);font-size:18px;padding:12px 0;list-style:none;display:flex;justify-content:space-between;gap:10px}
+details.explica summary::-webkit-details-marker{display:none}
+details.explica summary:after{content:"+";font-size:22px;line-height:1}
+details.explica[open] summary:after{content:"−"}
+details.explica p{margin:0 0 12px;color:var(--mudo);font-weight:700;line-height:1.55;max-width:70ch}
+details.explica p strong{color:var(--tinta)}
+
+.aviso{background:#ffd95f33;border:2px solid #ffd95f88;border-radius:14px;padding:9px 12px;font-size:12.5px;font-weight:800;color:var(--tinta);margin-top:10px}
+.metas li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:2px dashed var(--trilho)}
+.metas li:first-child{border-top:0}
+.progresso{flex:1;max-width:220px}
+
+.formulario{display:grid;gap:12px}
+.formulario label{font-weight:900;font-size:13px;display:grid;gap:6px}
+.formulario input,.formulario select{font:inherit;font-weight:700;color:var(--tinta);background:var(--cartao-suave);border:3px solid var(--borda);border-radius:14px;padding:11px 12px;width:100%}
+.formulario input:focus,.formulario select:focus{outline:none;border-color:var(--amarelo)}
+
+.btn-largo{width:100%;justify-content:center;font-size:17px;padding:13px}
+
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tinta);color:var(--papel);font-weight:900;border-radius:99px;padding:10px 18px;z-index:40;box-shadow:var(--sombra)}
+
+.baixo{display:none}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr);padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .lado{display:none}
+  .g3{grid-template-columns:minmax(0,1fr)}
+  .g2{grid-template-columns:minmax(0,1fr)}
+  .conteudo{padding:16px}
+  .cab h1{font-size:28px}
+  .saldo .v{font-size:42px}
+  .pipa-deco{width:54px;right:18px}
+  .baixo{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--papel);border-top:3px solid var(--borda);padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+  .baixo button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:900;color:var(--rotulo);padding:4px 0;border-radius:12px}
+  .baixo button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .baixo button[aria-current="page"]{color:var(--tinta);background:var(--ativo)}
+  .topo{padding:12px 16px}
+  .topo .marca-mob{display:block}
+}
+.marca-mob{display:none;width:70px;height:auto}
+</style>
+
+<div class="app">
+  <aside class="lado" aria-label="Menu do painel">
+    <div class="marca">
+      <img src="logo.png" alt="Pipa Verse">
+      <b>Creators</b>
+      <small>Painel do criador</small>
+    </div>
+    <div class="rotulo">Minha parceria</div>
+    <nav id="navLado"></nav>
+  </aside>
+
+  <main class="palco">
+    <header class="topo">
+      <div class="quem">
+        <img class="marca-mob" src="logo.png" alt="Pipa Verse">
+        <div class="avatar" aria-hidden="true">L</div>
+        <div class="nome">Lari Empina<small>@lari.empina · criadora desde 02/09/2026</small></div>
+      </div>
+      <span class="selo-proto" title="Todos os números desta página são de exemplo">Protótipo · dados de exemplo</span>
+    </header>
+    <div class="conteudo" id="conteudo"></div>
+  </main>
+</div>
+
+<nav class="baixo" id="navBaixo" aria-label="Menu do painel"></nav>
+
+<script>
+/* ---------- dados de exemplo (no painel real vêm da API do Pipa Verse Creators) ---------- */
+const HOJE = new Date(2026, 9, 17);
+const D = {
+  criador: { nome: "Lari Empina", primeiro: "Lari" },
+  parceria: {
+    situacao: "ativa",
+    link: "https://pipaverse.gg/c/lari-empina",
+    codigo: "LARIEMPINA",
+    beneficio: "+20% de Reelo Rubi",
+    beneficioDetalhe: "Na primeira compra de Reelo Rubi, mais a pipa exclusiva “Pipa da Lari” no inventário.",
+    comissao: "15% de cada compra",
+    comissaoDetalhe: "Sobre o que o jogador pagou em Reelo Rubi nos 90 dias depois de criar o personagem.",
+    inicio: new Date(2026, 8, 2), fim: null,
+    diasAnalise: 30, diasProtegidos: 30, diaFechamento: 5, minimo: 5000, exclusividade: false,
+    metas: [
+      { rotulo: "100 jogadores com a primeira compra no mês", atual: 38, alvo: 100, bonus: 30000 },
+      { rotulo: "500 personagens criados pelo seu link", atual: 412, alvo: 500, bonus: 15000 },
+    ],
+  },
+  funil: { cliques: 4830, criaram: 412, compraram: 96, pagos: 61, devolvidas: 4 },
+  dinheiro: { saldo: 18456, analise: 9370, recebido: 41290 },
+  proximoFechamento: new Date(2026, 10, 5),
+  indicacoes: [
+    { id: "Pipeiro #18452", criou: new Date(2026, 9, 15), ate: new Date(2026, 10, 14), sit: "aguardando", comissao: null },
+    { id: "Pipeiro #18390", criou: new Date(2026, 9, 12), ate: null, sit: "comprou", comissao: 1199 },
+    { id: "Pipeiro #18211", criou: new Date(2026, 9, 9), ate: null, sit: "comprou", comissao: 599 },
+    { id: "Pipeiro #17964", criou: new Date(2026, 9, 3), ate: new Date(2026, 10, 2), sit: "aguardando", comissao: null },
+    { id: "Pipeiro #17702", criou: new Date(2026, 8, 28), ate: null, sit: "comprou", comissao: 2399 },
+    { id: "Pipeiro #17110", criou: new Date(2026, 8, 14), ate: null, sit: "fora_prazo", comissao: null },
+    { id: "Pipeiro #16985", criou: new Date(2026, 8, 10), ate: null, sit: "venceu", comissao: null },
+    { id: "Pipeiro #16540", criou: new Date(2026, 8, 4), ate: null, sit: "comprou", comissao: 299 },
+  ],
+  comissoes: [
+    { id: 1, quem: "Pipeiro #18390", pagou: new Date(2026, 9, 13), pacote: "Pacote Carretel · 650 Rubis", bruto: 3990, desconto: 0, pago: 3990, comissao: 599, sit: "analise", libera: new Date(2026, 10, 12), compra: 1 },
+    { id: 2, quem: "Pipeiro #18390", pagou: new Date(2026, 9, 14), pacote: "Pacote Laje · 1.400 Rubis", bruto: 7990, desconto: 0, pago: 7990, comissao: 1199, sit: "analise", libera: new Date(2026, 10, 13), compra: 2 },
+    { id: 3, quem: "Pipeiro #18211", pagou: new Date(2026, 9, 10), pacote: "Pacote Carretel · 650 Rubis", bruto: 3990, desconto: 0, pago: 3990, comissao: 599, sit: "analise", libera: new Date(2026, 10, 9), compra: 1 },
+    { id: 4, quem: "Pipeiro #17702", pagou: new Date(2026, 8, 29), pacote: "Pacote Cerol Dourado · 3.000 Rubis", bruto: 15990, desconto: 0, pago: 15990, comissao: 2399, sit: "liberado", libera: new Date(2026, 9, 29), compra: 1 },
+    { id: 5, quem: "Pipeiro #16540", pagou: new Date(2026, 8, 6), pacote: "Pacote Linha · 120 Rubis", bruto: 990, desconto: 0, pago: 990, comissao: 149, sit: "recebido", libera: new Date(2026, 9, 6), compra: 1 },
+    { id: 6, quem: "Pipeiro #16540", pagou: new Date(2026, 8, 20), pacote: "Pacote Linha · 120 Rubis", bruto: 990, desconto: 0, pago: 990, comissao: 149, sit: "no_fechamento", libera: new Date(2026, 9, 20), compra: 2 },
+    { id: 7, quem: "Pipeiro #16211", pagou: new Date(2026, 8, 8), pacote: "Pacote Laje · 1.400 Rubis", bruto: 7990, desconto: 0, pago: 7990, comissao: 1199, sit: "devolvido", libera: null, compra: 1 },
+  ],
+  fechamentos: [
+    { de: new Date(2026, 8, 6), ate: new Date(2026, 9, 5), qtd: 58, comissoes: 32490, ajustes: -1199, liquido: 31291, sit: "pago", pagoEm: new Date(2026, 9, 6, 14, 20), metodo: "Pix", comprovante: "E1823-0610" },
+    { de: new Date(2026, 8, 2), ate: new Date(2026, 8, 5), qtd: 11, comissoes: 9999, ajustes: 0, liquido: 9999, sit: "pago", pagoEm: new Date(2026, 8, 8, 10, 2), metodo: "Pix", comprovante: "E1611-0809" },
+  ],
+  recebimento: { tipo: "Pix", chave: "lari.empina@exemplo.com", titular: "Larissa M. S.", verificada: true },
+};
+
+/* ---------- formatação ---------- */
+const brl = c => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const dia = d => d.toLocaleDateString("pt-BR");
+const diaHora = d => d.toLocaleDateString("pt-BR") + " às " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const int = n => n.toLocaleString("pt-BR");
+const pct = x => (x * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+
+/* ---------- ícones ---------- */
+const ICONES = {
+  inicio: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
+  link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+  pessoas: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>',
+  ganhos: '<svg viewBox="0 0 24 24"><path d="M12 2l7 7-7 13-7-13z"/><path d="M5 9h14"/><path d="M12 2v20"/></svg>',
+  recibo: '<svg viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>',
+};
+const PAGINAS = [
+  { id: "inicio", nome: "Início", ico: "inicio" },
+  { id: "link", nome: "Meu link", ico: "link" },
+  { id: "indicacoes", nome: "Indicações", ico: "pessoas" },
+  { id: "ganhos", nome: "Meus ganhos", ico: "ganhos" },
+  { id: "pagamentos", nome: "Pagamentos", ico: "recibo" },
+];
+
+const PIPA = (a = "#ff9d45", b = "#ffd95f", c = "#5a93ea", d = "#63cf79") =>
+  `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 28 32 52 8 28Z" fill="${a}"/><path d="M32 4 56 28H32Z" fill="${b}"/><path d="M8 28h24v24Z" fill="${c}"/><path d="M32 28h24L32 52Z" fill="${d}"/><path d="M32 4v48M8 28h48" stroke="#26253a" stroke-width="2.5" fill="none"/><path d="M32 52c-3 4 4 6 0 10" stroke="#ef7cae" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+
+/* ---------- peças ---------- */
+const situacao = s => ({
+  ativa: ['p-verde', 'Parceria ativa'], pausada: ['p-amarelo', 'Pausada'],
+  analise: ['p-amarelo', 'Em análise'], liberado: ['p-verde', 'Liberado'], no_fechamento: ['p-azul', 'No próximo pagamento'],
+  recebido: ['p-roxo', 'Recebido'], devolvido: ['p-vermelho', 'Devolvido'], descontado: ['p-vermelho', 'Descontado depois'],
+  pago: ['p-verde', 'Pago'], conferencia: ['p-amarelo', 'Em conferência'], abaixo_minimo: ['p-cinza', 'Abaixo do mínimo'],
+}[s] || ['p-cinza', s]);
+const pilula = s => { const [c, t] = situacao(s); return `<span class="pilula ${c}">${t}</span>`; };
+const cartao = (titulo, dica, corpo) => `<section class="cartao"><h2>${titulo}</h2>${dica ? `<p class="dica">${dica}</p>` : ""}<div class="corpo">${corpo}</div></section>`;
+const numero = (l, v, p, destaque) => `<div class="num${destaque ? " destaque" : ""}"><span class="l">${l}</span><span class="v">${v}</span><p>${p}</p></div>`;
+const explica = (titulo, ps) => `<details class="explica"><summary>${titulo}</summary>${ps.map(p => `<p>${p}</p>`).join("")}</details>`;
+const cab = (titulo, sub, direita = "") => `<div class="cab"><div><h1>${titulo}</h1><p>${sub}</p></div>${direita}</div>`;
+const copiar = (texto, rotulo, cor = "laranja") => `<button class="btn ${cor}" type="button" data-copiar="${encodeURIComponent(texto)}">${rotulo}</button>`;
+
+/* ---------- páginas ---------- */
+const ETAPAS = [
+  { k: "cliques", t: "Clicaram no seu link", p: "Abriram a página do Pipa Verse por você.", cor: "var(--azul)" },
+  { k: "criaram", t: "Criaram o personagem", p: "Baixaram o jogo e montaram o avatar em Reelo City.", cor: "var(--roxo)" },
+  { k: "compraram", t: "Fizeram a primeira compra de Rubis", p: "Compraram Reelo Rubi no jogo. É aqui que nasce a sua comissão.", cor: "var(--laranja)" },
+  { k: "pagos", t: "Já viraram dinheiro no seu bolso", p: "Compras cuja comissão o Pipa Verse já pagou a você.", cor: "var(--verde)" },
+];
+
+function pgInicio() {
+  const f = D.funil, m = D.dinheiro, maior = Math.max(f.cliques, 1);
+  const taxa = f.compraram / Math.max(f.criaram, 1);
+  return `
+  ${cab(`Olá, ${D.criador.primeiro}`, "Este é o resumo da sua parceria com o Pipa Verse.")}
+  <section class="saldo">
+    <div class="pipa-deco">${PIPA()}</div>
+    <div class="l">Você tem para receber</div>
+    <div class="v">${brl(m.saldo)}</div>
+    <div class="s">Entra no fechamento de ${dia(D.proximoFechamento)} e cai na sua chave Pix.</div>
+  </section>
+  <div class="grade g3">
+    ${numero("Ainda em análise", brl(m.analise), "Compras feitas há pouco tempo. Entram no seu saldo quando o prazo do contrato termina.")}
+    ${numero("Você já recebeu", brl(m.recebido), "Tudo o que o Pipa Verse já pagou a você desde o começo da parceria.")}
+    ${numero("Jogadores que compraram", int(f.compraram), "Pessoas que chegaram pelo seu link e já compraram Reelo Rubi.")}
+  </div>
+  ${cartao("Do clique até o seu pagamento", `De quem cria o personagem pelo seu link, ${pct(taxa)} chega a comprar Rubis.`,
+    `<div class="funil">${ETAPAS.map(e => {
+      const v = f[e.k], w = Math.max(2, Math.round(v / maior * 100));
+      return `<div class="etapa"><div class="linha"><span>${e.t}</span><b>${int(v)}</b></div><div class="barra"><i style="width:${w}%;background:${e.cor}"></i></div><p>${e.p}</p></div>`;
+    }).join("")}</div>`)}
+  ${explica("Como eu ganho com o Pipa Verse?", [
+    "<strong>1. Alguém clica no seu link.</strong> A pessoa vai para a página do jogo já com o seu presente preparado. Ela não precisa digitar código nenhum.",
+    "<strong>2. A pessoa cria o personagem.</strong> Fica registrado que foi você quem trouxe. Jogar é de graça e, por isso, ainda não gera comissão.",
+    "<strong>3. A pessoa compra Reelo Rubi.</strong> Quando o pagamento é aprovado, nasce a sua comissão, calculada sobre o valor que a pessoa realmente pagou.",
+    "<strong>4. O Pipa Verse paga você.</strong> A comissão fica um tempo em análise (o prazo do seu contrato), entra no fechamento do mês e cai no seu Pix.",
+  ])}
+  ${f.devolvidas ? cartao("Compras que não valeram", "", `<p class="dica" style="margin:0">${int(f.devolvidas)} compras foram canceladas, recusadas ou devolvidas. Nesses casos a comissão não é paga, porque o Pipa Verse também não recebeu.</p>`) : ""}`;
+}
+
+function pgLink() {
+  const p = D.parceria;
+  const msg = `Bora empinar comigo em Reelo City? Baixa o Pipa Verse pelo meu link e ganha ${p.beneficio} na primeira compra + a Pipa da Lari: ${p.link}`;
+  return `
+  ${cab("Meu link", "Divulgue este link. É por ele que o Pipa Verse sabe que o jogador veio de você.", pilula(p.situacao))}
+  ${cartao("Seu link exclusivo", "Quem entra por ele já ganha o presente, sem digitar nada.",
+    `<div class="campo"><code class="codigo">${p.link}</code>${copiar(p.link, "Copiar link")}</div>
+     <div class="acoes"><a class="btn verde" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noreferrer">Enviar no WhatsApp</a>${copiar(msg, "Copiar mensagem pronta", "branco")}</div>`)}
+  ${cartao("Seu código exclusivo", "Para quem chegou por outro caminho e quer digitar o código na loja do jogo.",
+    `<div class="campo"><code class="codigo grande">${p.codigo}</code>${copiar(p.codigo, "Copiar código")}</div>`)}
+  <div class="grade g2">
+    ${cartao("O que o jogador ganha", "", `<div class="mini-pipa">${PIPA("#ef7cae", "#ffd95f", "#9373e6", "#63cf79")}<div><div class="ganho">${p.beneficio}</div><p class="dica" style="margin:4px 0 0">${p.beneficioDetalhe}</p></div></div>`)}
+    ${cartao("O que você ganha", "", `<div class="ganho">${p.comissao}</div><p class="dica" style="margin:4px 0 0">${p.comissaoDetalhe}</p>`)}
+  </div>
+  ${cartao("Suas metas", "Bônus combinados no seu contrato, além da comissão.",
+    `<ul class="lista metas">${p.metas.map(m => `<li><div style="flex:1;min-width:0"><b>${m.rotulo}</b><div class="barra progresso"><i style="width:${Math.round(m.atual / m.alvo * 100)}%;background:var(--amarelo)"></i></div><small class="dica">${int(m.atual)} de ${int(m.alvo)}</small></div><span class="ganho" style="font-size:20px">+ ${brl(m.bonus)}</span></li>`).join("")}</ul>`)}
+  ${explica("O que mais está combinado no meu contrato", [
+    `<strong>Começou em</strong> ${dia(p.inicio)}${p.fim ? ` e vai até ${dia(p.fim)}.` : " e não tem data para terminar."}`,
+    `<strong>Prazo para o dinheiro liberar:</strong> ${p.diasAnalise} dias depois da compra. Esse tempo existe porque a loja do celular pode devolver uma compra logo depois.`,
+    `<strong>Prazo da sua indicação:</strong> ${p.diasProtegidos} dias. Se a pessoa criar o personagem pelo seu link e comprar Rubis nesse período, a comissão é sua.`,
+    `<strong>Pagamento:</strong> fechamento todo dia ${p.diaFechamento}, a partir de ${brl(p.minimo)} acumulados.`,
+  ])}`;
+}
+
+const SIT_IND = {
+  comprou: ["p-verde", "Comprou Rubis", "Comprou e gerou comissão para você."],
+  aguardando: ["p-amarelo", "Ainda não comprou", "Criou o personagem, mas ainda não comprou Reelo Rubi."],
+  venceu: ["p-cinza", "Prazo terminou", "O prazo da sua indicação terminou sem compra."],
+  fora_prazo: ["p-cinza", "Comprou fora do prazo", "Comprou depois que o prazo terminou, então não gerou comissão."],
+};
+let filtroInd = "todos";
+function pgIndicacoes() {
+  const todas = D.indicacoes, compraram = todas.filter(i => i.sit === "comprou").length;
+  const lista = todas.filter(i => filtroInd === "todos" ? true : filtroInd === "sem" ? (i.sit === "venceu" || i.sit === "fora_prazo") : i.sit === filtroInd);
+  const F = [["todos", "Todas"], ["comprou", "Compraram"], ["aguardando", "Ainda não compraram"], ["sem", "Sem comissão"]];
+  return `
+  ${cab("Indicações", `${int(D.funil.criaram)} pessoas criaram personagem pelo seu link, ${int(D.funil.compraram)} já compraram Rubis. Abaixo, as mais recentes.`)}
+  <div class="filtros" role="group" aria-label="Filtrar indicações">${F.map(([v, r]) => `<button class="filtro" type="button" data-filtro="${v}" aria-pressed="${filtroInd === v}">${r}</button>`).join("")}</div>
+  <section class="cartao lista-cartao"><ul class="lista">${lista.length ? lista.map(i => {
+    const [c, t, ajuda] = SIT_IND[i.sit];
+    return `<li><div class="item"><div class="quem"><b>${i.id}</b><small>Criou o personagem em ${dia(i.criou)}${i.ate && i.sit === "aguardando" ? ` · seu prazo vai até ${dia(i.ate)}` : ""} · ${ajuda}</small></div><span class="pilula ${c}">${t}</span><span class="valor">${i.comissao === null ? "—" : brl(i.comissao)}</span></div></li>`;
+  }).join("") : `<li><p class="dica">Nada neste filtro. Experimente outro.</p></li>`}</ul></section>
+  ${explica("Por que não aparece o nome dos jogadores?", [
+    "O Pipa Verse não mostra a ninguém os dados de quem joga, nem a você. Cada jogador recebe um número interno, como <strong>Pipeiro #18452</strong>, e é assim que ele aparece em todo o painel.",
+    "Você continua vendo tudo o que importa para a parceria: quando a pessoa entrou, se comprou e quanto isso rendeu.",
+  ])}`;
+}
+
+function pgGanhos() {
+  const m = D.dinheiro;
+  return `
+  ${cab("Meus ganhos", "Cada compra de Rubis que você trouxe e quanto ela rendeu.")}
+  <div class="grade g3">
+    ${numero("Em análise", brl(m.analise), "Aguardando o prazo do seu contrato.")}
+    ${numero("Pronto para receber", brl(m.saldo), "Entra no próximo fechamento.", true)}
+    ${numero("Já recebido", brl(m.recebido), "Somando todos os pagamentos.")}
+  </div>
+  <section class="cartao lista-cartao"><ul class="lista">${D.comissoes.map(c => `
+    <li><div class="item"><div class="quem"><b>${c.quem}</b><small>Comprou em ${dia(c.pagou)} · ${c.pacote}${c.compra > 1 ? ` · ${c.compra}ª compra` : ""}</small></div>${pilula(c.sit)}<span class="valor">${brl(c.comissao)}</span></div>
+    <p class="conta">${c.pacote.split(" · ")[0]}, de ${brl(c.bruto)}${c.desconto ? `, com ${brl(c.desconto)} de desconto` : ""}. O jogador pagou ${brl(c.pago)} e a sua parte foi ${brl(c.comissao)}.${c.sit === "analise" ? ` Libera em ${dia(c.libera)}.` : ""}${c.sit === "devolvido" ? " A loja devolveu o dinheiro ao jogador antes de liberar, então não há comissão." : ""}</p></li>`).join("")}
+  </ul></section>
+  ${explica("O que quer dizer cada situação", [
+    "<strong>Em análise:</strong> o jogador pagou, mas ainda estamos dentro do prazo do seu contrato. É o tempo em que a loja do celular pode devolver a compra.",
+    "<strong>Liberado:</strong> o prazo passou e o valor já é seu. Entra no próximo fechamento.",
+    "<strong>No próximo pagamento:</strong> o valor já está reservado no fechamento que o Pipa Verse vai pagar.",
+    "<strong>Recebido:</strong> o Pipa Verse já transferiu esse valor para você.",
+    "<strong>Devolvido:</strong> o jogador pediu o dinheiro de volta antes de a comissão liberar. Como o Pipa Verse também não ficou com o valor, a comissão não é paga.",
+    "<strong>Descontado depois:</strong> a devolução aconteceu depois que você já recebeu. O valor sai do próximo pagamento e fica registrado aqui.",
+  ])}
+  ${cartao("Pacotes diferentes rendem valores diferentes", "", `<p class="dica" style="margin:0">Cada pacote de Reelo Rubi custa um valor. Como a sua parte é uma porcentagem do que o jogador pagou, quem compra um pacote maior rende mais para você, sem mudar nada no seu contrato.</p>`)}`;
+}
+
+function pgPagamentos() {
+  const pagos = D.fechamentos.filter(f => f.sit === "pago"), total = pagos.reduce((s, f) => s + f.liquido, 0), r = D.recebimento;
+  return `
+  ${cab("Pagamentos", "Cada fechamento que o Pipa Verse já fez com você.")}
+  <section class="saldo">
+    <div class="pipa-deco">${PIPA("#9373e6", "#ffd95f", "#ef7cae", "#63cf79")}</div>
+    <div class="l">Total recebido até hoje</div>
+    <div class="v">${brl(total)}</div>
+    <div class="s">Em ${pagos.length} pagamentos. Próximo fechamento em ${dia(D.proximoFechamento)}.</div>
+  </section>
+  ${cartao("Onde você recebe", "O Pipa Verse paga por Pix, na chave cadastrada no seu nome.",
+    `<div class="item"><div class="quem"><b>Chave ${r.tipo}: ${r.chave}</b><small>Titular: ${r.titular}</small></div>${r.verificada ? '<span class="pilula p-verde">Chave conferida</span>' : '<span class="pilula p-amarelo">Aguardando conferência</span>'}<button class="btn branco" type="button" id="trocarChave">Trocar chave</button></div>
+     <form class="formulario" id="formChave" hidden style="margin-top:14px">
+       <label for="tipoChave">Tipo da chave<select id="tipoChave"><option>E-mail</option><option>CPF</option><option>Celular</option><option>Chave aleatória</option></select></label>
+       <label for="novaChave">Nova chave<input id="novaChave" placeholder="Digite a chave Pix"></label>
+       <button class="btn laranja" type="submit">Salvar chave</button>
+       <p class="dica" style="margin:0">A nova chave passa por conferência antes do próximo pagamento.</p>
+     </form>`)}
+  <h2 style="font-size:20px">Histórico de fechamentos</h2>
+  <section class="cartao lista-cartao"><ul class="lista">${D.fechamentos.map(f => `
+    <li><div class="item"><div class="quem"><b>${dia(f.de)} a ${dia(f.ate)}</b><small>${f.qtd} comissões no período${f.pagoEm ? ` · pago em ${diaHora(f.pagoEm)}` : ""}</small></div>${pilula(f.sit)}<span class="valor">${brl(f.liquido)}</span></div>
+    <p class="conta">Comissões: ${brl(f.comissoes)}${f.ajustes ? ` · Ajustes: ${brl(f.ajustes)}` : ""} · Pago por ${f.metodo} · Comprovante ${f.comprovante}</p></li>`).join("")}
+  </ul></section>
+  ${explica("Como funciona o fechamento", [
+    "Todo mês o Pipa Verse junta as comissões que já passaram do prazo de análise, desconta eventuais devoluções e fecha o valor do período.",
+    "O demonstrativo passa por conferência e só depois o Pix é feito. Quando isso acontece, o comprovante aparece nesta lista.",
+    "Se o período fechar abaixo do valor mínimo do seu contrato, nada se perde: o valor continua acumulado para o próximo fechamento.",
+  ])}`;
+}
+
+const RENDER = { inicio: pgInicio, link: pgLink, indicacoes: pgIndicacoes, ganhos: pgGanhos, pagamentos: pgPagamentos };
+let atual = "inicio";
+try { const s = localStorage.getItem("pvc_pagina"); if (s && RENDER[s]) atual = s; } catch (e) {}
+
+function montarNav() {
+  document.getElementById("navLado").innerHTML = PAGINAS.map(p => `<button class="nav" type="button" data-pg="${p.id}"><span class="ico">${ICONES[p.ico]}</span>${p.nome}</button>`).join("");
+  document.getElementById("navBaixo").innerHTML = PAGINAS.map(p => `<button type="button" data-pg="${p.id}">${ICONES[p.ico]}${p.nome}</button>`).join("");
+}
+function ir(id) {
+  atual = id;
+  try { localStorage.setItem("pvc_pagina", id); } catch (e) {}
+  document.getElementById("conteudo").innerHTML = RENDER[id]();
+  document.querySelectorAll("[data-pg]").forEach(b => b.setAttribute("aria-current", b.dataset.pg === id ? "page" : "false"));
+  window.scrollTo(0, 0);
+}
+function toast(t) {
+  const el = document.createElement("div"); el.className = "toast"; el.textContent = t; el.setAttribute("role", "status");
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1800);
+}
+document.addEventListener("click", e => {
+  const pg = e.target.closest("[data-pg]"); if (pg) { ir(pg.dataset.pg); return; }
+  const f = e.target.closest("[data-filtro]"); if (f) { filtroInd = f.dataset.filtro; ir("indicacoes"); return; }
+  const c = e.target.closest("[data-copiar]");
+  if (c) {
+    const texto = decodeURIComponent(c.dataset.copiar);
+    const ok = () => toast("Copiado");
+    try { navigator.clipboard.writeText(texto).then(ok, () => selecionar(c)); } catch (err) { selecionar(c); }
+    return;
+  }
+  if (e.target.id === "trocarChave") { const fm = document.getElementById("formChave"); fm.hidden = !fm.hidden; return; }
+});
+function selecionar(botao) {
+  const cod = botao.parentElement.querySelector("code");
+  if (cod) { const r = document.createRange(); r.selectNodeContents(cod); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Texto selecionado: use Ctrl+C"); }
+  else toast("Não deu para copiar aqui");
+}
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  if (e.target.id === "formChave") { e.target.hidden = true; toast("Chave enviada para conferência (protótipo)"); }
+});
+montarNav();
+ir(atual);
+</script>

@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pipa Verse — Manual de Identidade Visual</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: manual em "papel" creme com índice fixo à esquerda; capítulos em cartões só quando o conteúdo é um objeto (cor, botão, tela). */
+@font-face{font-family:"Lilita One";src:url("fontes/LilitaOne-Regular.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Nunito";src:url("fontes/Nunito-wght.ttf") format("truetype");font-weight:200 1000;font-display:swap}
+:root{
+  /* Interface (Pv no Unity) */
+  --tinta:#26253a; --papel:#fffaf0; --creme:#ffeab1; --laranja:#ff9d45; --laranja-forte:#ff7a1a;
+  --amarelo:#ffd95f; --verde:#63cf79; --roxo:#9373e6; --azul:#5a93ea; --rosa:#ff5fa2; --vermelho:#ef6666;
+  --mudo:#646074; --rotulo:#7d7688; --trilho:#e6ddcf; --tracejado:#eadfce; --verde-texto:#3a9a52;
+  /* Céu e noite (landing) */
+  --ceu:#8fdcff; --ceu-claro:#c9f0ff; --ciano:#4fc3ff; --areia:#f2daa1;
+  --noite:#2a1758; --noite-funda:#1a0f3a; --noite-media:#3a1f8f; --violeta:#5b34c9;
+  /* Pipa quadricolor e logo */
+  --pipa-vermelho:#ef4b3f; --pipa-amarelo:#ffd23f; --pipa-azul:#2f7de1; --pipa-verde:#4cc44a;
+  --logo-amarelo:#fed004; --logo-azul:#33b5fe; --logo-marinho:#0b1452;
+  /* Tipos */
+  --f-titulo:"Lilita One","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  --f-texto:"Nunito","Segoe UI",system-ui,-apple-system,sans-serif;
+  --f-dado:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--papel);color:var(--tinta);font-family:var(--f-texto);font-size:17px;line-height:1.55;font-weight:600}
+img{max-width:100%;display:block}
+h1,h2,h3,h4{font-family:var(--f-titulo);font-weight:400;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.005em}
+p{margin:0}
+a{color:inherit}
+code,.dado{font-family:var(--f-dado);font-size:.82em;font-weight:500}
+:focus-visible{outline:3px solid var(--laranja-forte);outline-offset:3px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* ---------- moldura ---------- */
+.moldura{display:grid;grid-template-columns:250px minmax(0,1fr);gap:0;min-height:100vh}
+.indice{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 14px 24px max(16px,env(safe-area-inset-left,0px));border-right:2px dashed var(--tracejado);background:var(--papel)}
+.indice .marca{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+.indice .marca svg{width:34px;height:42px;flex:none}
+.indice .marca b{font-family:var(--f-titulo);font-weight:400;font-size:21px;line-height:1}
+.indice .marca small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--rotulo);font-weight:900;margin-top:3px}
+.indice nav{display:grid;gap:2px}
+.indice a{display:flex;gap:10px;align-items:center;text-decoration:none;padding:7px 8px;border-radius:13px;font-weight:800;font-size:15px}
+.indice a span{width:28px;height:28px;flex:none;border-radius:9px;background:#f2ead8;display:grid;place-items:center;font-family:var(--f-titulo);font-size:14px;font-variant-numeric:tabular-nums}
+.indice a:hover{background:#fff}
+.indice a.ativo{background:#fff3c7;box-shadow:0 4px 0 #26253a12}
+.indice a.ativo span{background:var(--amarelo)}
+main{min-width:0}
+.faixa{padding-block:72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.faixa>.conteudo{max-width:1060px;margin:0 auto}
+.faixa+.faixa{border-top:2px dashed var(--tracejado)}
+
+/* ---------- capa ---------- */
+.capa{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--ceu) 0%,var(--ceu-claro) 62%,var(--areia) 62%,#f6e2aa 100%);padding-block:40px 56px}
+.capa .conteudo{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px;align-items:end}
+.capa .logo{width:100%;max-width:560px;filter:drop-shadow(0 10px 0 #26253a22)}
+.capa .ficha{background:var(--papel);border-radius:28px;padding:26px;box-shadow:0 8px 0 #26253a1f,0 18px 40px #3f385224;border:3px solid #26253a10}
+.capa .ficha h1{font-size:clamp(34px,4.4vw,50px);margin:6px 0 14px}
+.capa .ficha h1 em{font-style:normal;color:var(--laranja-forte)}
+.capa dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:16px 0 0;font-size:14px}
+.capa dt{color:var(--rotulo);font-weight:900;text-transform:uppercase;letter-spacing:.12em;font-size:11px;padding-top:3px}
+.capa dd{margin:0;font-weight:800}
+.nuvem{position:absolute;background:#fff;border-radius:999px;opacity:.9}
+.nuvem::before,.nuvem::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.nuvem::before{width:46%;height:150%;left:16%;bottom:20%}
+.nuvem::after{width:34%;height:120%;right:14%;bottom:30%}
+.pipa-voa{position:absolute;width:58px;animation:balanca 5s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes balanca{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(6deg) translateY(-8px)}}
+
+/* ---------- títulos de capítulo ---------- */
+.cap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;margin-bottom:34px}
+.cap .num{width:60px;height:60px;border-radius:18px;background:var(--tinta);color:var(--amarelo);display:grid;place-items:center;font-family:var(--f-titulo);font-size:28px;box-shadow:0 5px 0 #00000033;font-variant-numeric:tabular-nums}
+.cap h2{font-size:clamp(32px,4vw,46px);margin:2px 0 8px}
+.cap p{max-width:66ch;color:var(--mudo)}
+.sobre{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--rotulo);font-weight:900}
+h3{font-size:24px;margin:44px 0 14px}
+h3:first-child{margin-top:0}
+.texto{max-width:66ch}
+.texto p+p{margin-top:12px}
+.muted{color:var(--mudo)}
+.grade{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cartao{background:#fff;border-radius:22px;padding:18px;border:3px solid #26253a0d;box-shadow:0 6px 0 #26253a10;min-width:0}
+.tracejado{border:0;border-top:2px dashed var(--tracejado);margin:28px 0}
+.nota{display:flex;gap:12px;align-items:flex-start;background:#fff3c7;border-radius:16px;padding:14px 16px;font-size:15px;max-width:76ch}
+.nota b{font-family:var(--f-titulo);font-weight:400;font-size:17px;flex:none}
+
+/* ---------- 01 essência ---------- */
+.lema{font-family:var(--f-titulo);font-size:clamp(44px,7vw,84px);line-height:.95;color:var(--amarelo);-webkit-text-stroke:12px var(--tinta);paint-order:stroke fill;filter:drop-shadow(0 7px 0 var(--tinta));letter-spacing:.01em;margin:6px 0 22px}
+.pilares{counter-reset:p}
+.pilar h4{font-size:22px;margin-bottom:6px;display:flex;gap:10px;align-items:center}
+.pilar h4 i{width:14px;height:14px;border-radius:4px;transform:rotate(45deg);flex:none}
+.pilar p{font-size:15px;color:var(--mudo)}
+
+/* ---------- 02 logo ---------- */
+.palco{margin:0;border-radius:24px;display:grid;place-items:center;padding:28px;min-height:230px;position:relative;overflow:hidden}
+.palco img{width:min(100%,330px)}
+.palco figcaption,.rotulo-palco{position:absolute;left:12px;bottom:10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:900;background:#ffffffd9;color:var(--tinta);border-radius:8px;padding:3px 8px}
+.p-ceu{background:linear-gradient(var(--ceu),var(--ceu-claro))}
+.p-papel{background:var(--papel);border:3px solid var(--tracejado)}
+.p-noite{background:radial-gradient(circle at 50% 30%,var(--violeta),var(--noite) 55%,var(--noite-funda))}
+.p-foto{background:url("imagens/fundo-vila.webp") center/cover}
+.protecao{position:relative;border:2px dashed var(--laranja-forte);border-radius:12px;padding:clamp(18px,4vw,44px);background:repeating-linear-gradient(45deg,#ff9d4514 0 8px,transparent 8px 16px)}
+.protecao .miolo{background:var(--papel);border-radius:6px;outline:1px solid #ff7a1a66}
+.protecao .x{position:absolute;font-family:var(--f-titulo);color:var(--laranja-forte);font-size:18px}
+.erro .palco{min-height:190px;background:linear-gradient(var(--ceu),var(--ceu-claro))}
+.erro .palco img{width:min(100%,250px)}
+.erro .palco::after{content:"";position:absolute;inset:auto 12px 12px auto;width:34px;height:34px;border-radius:50%;background:var(--vermelho) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7l10 10M17 7L7 17' stroke='white' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E") center/20px no-repeat;box-shadow:0 3px 0 #26253a33}
+.erro p{font-size:14px;margin-top:10px}
+.erro b{display:block;font-family:var(--f-titulo);font-weight:400;font-size:18px}
+.simbolo{display:flex;gap:22px;align-items:end;flex-wrap:wrap}
+.app{width:120px;height:120px;border-radius:30px;display:grid;place-items:center;box-shadow:0 7px 0 #26253a33;border:4px solid var(--tinta)}
+.app svg{width:58%}
+.app.s{width:64px;height:64px;border-radius:17px;border-width:3px}
+.app.xs{width:36px;height:36px;border-radius:10px;border-width:2px;box-shadow:0 3px 0 #26253a33}
+
+/* ---------- 03 cores ---------- */
+.cores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.cores.c6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.cores.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cor{margin:0;background:#fff;border-radius:20px;border:3px solid #26253a0d;box-shadow:0 5px 0 #26253a10;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.cor .chip{height:96px;position:relative;cursor:pointer;display:block;border-bottom:3px solid #26253a0d}
+.cor .chip input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
+.cor .chip::after{content:"trocar";position:absolute;right:8px;top:8px;font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;background:#ffffffd9;color:var(--tinta);border-radius:7px;padding:2px 7px;opacity:0;transition:.15s}
+.cor .chip:hover::after,.cor .chip:focus-within::after{opacity:1}
+.cor figcaption{padding:12px 14px 14px;display:grid;gap:2px;font-size:13px}
+.cor figcaption b{font-family:var(--f-titulo);font-weight:400;font-size:18px}
+.cor .hex{font-size:13px;text-transform:uppercase}
+.cor .rgb{color:var(--rotulo);font-family:var(--f-dado);font-size:11px}
+.cor .uso{color:var(--mudo);margin-top:6px;line-height:1.4}
+.cor .cod{font-family:var(--f-dado);font-size:11px;color:var(--verde-texto)}
+.proporcao{display:flex;height:64px;border-radius:18px;overflow:hidden;border:3px solid var(--tinta);box-shadow:0 5px 0 var(--tinta);margin:8px 0 10px}
+.proporcao div{display:flex;align-items:flex-end;padding:6px 8px;font-size:11px;font-weight:900;min-width:0;white-space:nowrap;overflow:hidden}
+.legenda-prop{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mudo)}
+.contraste{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+.contraste th,.contraste td{text-align:left;padding:10px 12px;border-bottom:2px dashed var(--tracejado)}
+.contraste th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--rotulo)}
+.contraste .am{display:inline-block;border-radius:10px;padding:4px 12px;font-family:var(--f-titulo);font-size:16px}
+.rolar{overflow-x:auto}
+
+/* ---------- 04 tipografia ---------- */
+.especime{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.especime .cartao{padding:24px}
+.especime .grande{font-size:clamp(72px,10vw,120px);line-height:.9;margin:10px 0}
+.especime .alfabeto{font-size:20px;line-height:1.4;word-break:break-word}
+.escala{display:grid;gap:0}
+.escala .linha{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:baseline;padding:16px 0;border-bottom:2px dashed var(--tracejado)}
+.escala .meta{font-size:12px;color:var(--rotulo);font-weight:800;line-height:1.35}
+.escala .meta code{display:block;color:var(--verde-texto)}
+.contorno{color:var(--amarelo);-webkit-text-stroke:8px var(--tinta);paint-order:stroke fill;filter:drop-shadow(0 5px 0 var(--tinta))}
+.realce{color:var(--laranja-forte)}
+
+/* ---------- 05 forma ---------- */
+.raios{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+.raios div{background:var(--creme);border:3px solid var(--tinta);display:grid;place-items:end start;padding:8px;font-size:12px;font-weight:900}
+.sombras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.sombras .amostra{height:110px;border-radius:22px;background:#fff;display:grid;place-items:center;font-family:var(--f-titulo);font-size:18px;text-align:center;padding:10px}
+
+/* ---------- 06 componentes ---------- */
+.vitrine{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.vitrine .cartao{display:grid;gap:14px;align-content:start}
+.vitrine .cartao h4{font-size:20px}
+.vitrine .spec{font-size:13px;color:var(--mudo);line-height:1.45}
+.fileira{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{font-family:var(--f-titulo);font-size:20px;border:0;border-radius:16px;padding:12px 22px;cursor:pointer;color:#fff;text-shadow:0 2px 0 #0000002e;transition:transform .08s,box-shadow .08s;position:relative;top:0}
+.btn:active{top:4px}
+.b-laranja{background:var(--laranja);box-shadow:0 5px 0 #a8603f8f}
+.b-verde{background:var(--verde);box-shadow:0 5px 0 #4f7a6a8f}
+.b-roxo{background:var(--roxo);box-shadow:0 5px 0 #5a4a8c8f}
+.b-branco{background:#fff;color:var(--tinta);text-shadow:none;box-shadow:0 5px 0 #8f8e9a8f}
+.b-off{background:#d1d1d1;color:#fff;box-shadow:0 5px 0 #8a8a948f;cursor:not-allowed}
+.btn:active{box-shadow:0 1px 0 #26253a55}
+.b-cta{background:var(--laranja-forte);border:4px solid var(--tinta);box-shadow:0 7px 0 var(--tinta);font-size:22px;letter-spacing:.02em}
+.b-cta2{background:#fff;color:var(--tinta);text-shadow:none;border:4px solid var(--tinta);box-shadow:0 7px 0 var(--tinta);font-size:22px}
+.b-cta:active,.b-cta2:active{box-shadow:0 2px 0 var(--tinta)}
+.pilula{display:inline-flex;gap:8px;align-items:center;border-radius:999px;padding:7px 16px;font-weight:800;font-size:15px}
+.pl-tinta{background:#26253aeb;color:#fff}
+.pl-papel{background:var(--papel);color:var(--tinta);box-shadow:0 4px 0 #26253a1a;border:2px solid #26253a10}
+.pl-tinta kbd,.pl-papel kbd{font-family:var(--f-titulo);font-size:14px;background:#ffffff26;border-radius:7px;padding:1px 8px}
+.pl-papel kbd{background:var(--creme)}
+.moeda{display:inline-flex;align-items:center;gap:10px;background:#26253ad0;color:#fff;border-radius:999px;padding:5px 16px 5px 6px;font-weight:800;font-size:14px}
+.moeda i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal}
+.moeda b{font-family:var(--f-titulo);font-weight:400;font-size:19px;margin-left:8px;font-variant-numeric:tabular-nums}
+.barra{height:16px;background:var(--trilho);border-radius:99px;overflow:hidden;position:relative}
+.barra span{display:block;height:100%;border-radius:99px;background:var(--verde);position:relative}
+.barra span::after{content:"";position:absolute;left:6px;right:6px;top:15%;height:30%;border-radius:99px;background:#ffffff47}
+.abas{display:flex;gap:8px;flex-wrap:wrap}
+.aba{border:0;font:inherit;font-weight:900;background:#fff;border-radius:13px;padding:8px 14px;box-shadow:0 4px 0 #26253a10;cursor:pointer}
+.aba.on{background:var(--amarelo)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip-t{font-size:12px;font-weight:900;border-radius:999px;padding:3px 11px;background:var(--creme);border:2px solid var(--tinta)}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.slot{aspect-ratio:1;max-width:100%;background:#fff;border:3px solid #26253a0d;border-radius:18px;display:grid;place-items:center;position:relative;box-shadow:0 4px 0 #26253a0d}
+.slot svg{width:52%}
+.slot.sel{outline:5px solid #ffd95f99;background:#fff8d8}
+.slot.tranca{opacity:.5;filter:saturate(.3)}
+.slot .qtd{position:absolute;right:6px;bottom:5px;background:var(--tinta);color:#fff;border-radius:7px;padding:1px 6px;font-size:10px;font-weight:900}
+.chave{width:54px;height:30px;border-radius:99px;background:#d6cec0;position:relative;flex:none}
+.chave::after{content:"";position:absolute;width:24px;height:24px;background:#fff;border-radius:50%;left:3px;top:3px}
+.chave.on{background:var(--verde)}
+.chave.on::after{left:27px}
+.dialogo{position:relative;background:var(--papel);border-radius:22px;padding:28px 20px 18px;box-shadow:0 6px 0 #26253a1a;border:3px solid #26253a10;margin-top:14px}
+.dialogo .nome{position:absolute;left:18px;top:-16px;background:var(--laranja);color:#fff;font-family:var(--f-titulo);font-size:18px;border-radius:12px;padding:3px 14px;box-shadow:0 4px 0 #a8603f8f}
+.selo{width:96px;height:96px;position:relative;display:grid;place-items:center}
+.selo svg{position:absolute;inset:0}
+.selo b{position:relative;font-family:var(--f-titulo);font-weight:400;font-size:20px;transform:rotate(-8deg)}
+
+/* ---------- 07 telas ---------- */
+.tela{position:relative;border-radius:22px;overflow:hidden;border:4px solid var(--tinta);box-shadow:0 8px 0 var(--tinta)}
+.tela img{width:100%}
+.marcador{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--laranja-forte);color:#fff;border:3px solid #fff;display:grid;place-items:center;font-family:var(--f-titulo);font-size:15px;box-shadow:0 3px 0 #26253a66}
+.leitura{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;margin-top:20px;padding:0;list-style:none;counter-reset:m}
+.leitura li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;font-size:15px;counter-increment:m}
+.leitura li::before{content:counter(m);width:26px;height:26px;border-radius:50%;background:var(--laranja-forte);color:#fff;display:grid;place-items:center;font-family:var(--f-titulo);font-size:13px}
+.leitura b{font-weight:900}
+
+/* ---------- 08 grafismos ---------- */
+.bairros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.bairro{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start}
+.bairro svg{width:56px;height:70px;filter:drop-shadow(0 4px 0 #26253a33)}
+.bairro h4{font-size:19px}
+.bairro p{font-size:14px;color:var(--mudo)}
+.bairro .nv{font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--rotulo)}
+.icones{display:flex;flex-wrap:wrap;gap:26px;align-items:center}
+.icones figure{margin:0;display:grid;justify-items:center;gap:8px;font-size:12px;font-weight:900;color:var(--rotulo);text-transform:uppercase;letter-spacing:.12em}
+.icones svg{height:70px;width:auto}
+
+/* ---------- 09 personagens ---------- */
+.turma{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px;align-items:center}
+.turma .foto{background:radial-gradient(circle at 50% 40%,#fff 0,var(--ceu-claro) 45%,var(--ceu) 100%);border-radius:28px;padding:16px;border:4px solid var(--tinta);box-shadow:0 8px 0 var(--tinta)}
+.turma .foto img{max-height:520px;margin:0 auto}
+.fala{font-family:var(--f-titulo);font-size:26px;line-height:1.15;background:#fff;border:4px solid var(--tinta);border-radius:24px;padding:16px 20px;position:relative;box-shadow:0 6px 0 var(--tinta);margin:18px 0 26px}
+.fala::after{content:"";position:absolute;left:36px;bottom:-18px;width:26px;height:26px;background:#fff;border-right:4px solid var(--tinta);border-bottom:4px solid var(--tinta);transform:rotate(45deg)}
+.membros{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.membro{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:start;background:#fff;border-radius:18px;padding:12px;border:3px solid #26253a0d}
+.membro .ini{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-family:var(--f-titulo);font-size:22px;color:#fff;border:3px solid var(--tinta);text-shadow:0 2px 0 #0003}
+.membro b{font-family:var(--f-titulo);font-weight:400;font-size:18px;display:block}
+.membro small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:900;color:var(--rotulo)}
+.membro p{font-size:13px;color:var(--mudo);line-height:1.4;margin-top:4px}
+
+/* ---------- 10 imagem ---------- */
+.galeria{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:clamp(150px,17vw,210px);gap:12px}
+.galeria figure{margin:0;border-radius:18px;overflow:hidden;position:relative;background:var(--trilho);min-width:0}
+.galeria img{width:100%;height:100%;object-fit:cover}
+.galeria figcaption{position:absolute;left:8px;bottom:8px;font-size:12px;font-weight:800;background:#26253ad9;color:#fff;border-radius:9px;padding:3px 9px}
+.galeria .larga{grid-column:span 2;grid-row:span 2}
+.galeria .comprida{grid-column:span 2}
+
+/* ---------- 11 voz ---------- */
+.fazer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fazer .cartao{border-top:8px solid var(--verde)}
+.fazer .cartao.nao{border-top-color:var(--vermelho)}
+.fazer ul{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;font-size:15px}
+.glossario{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 28px}
+.glossario div{padding:12px 0;border-bottom:2px dashed var(--tracejado);font-size:14px;color:var(--mudo)}
+.glossario dt{font-family:var(--f-titulo);font-size:19px;color:var(--tinta)}
+.glossario dd{margin:2px 0 0}
+
+/* ---------- 12 código ---------- */
+.codigo{background:var(--tinta);color:#f4efe4;border-radius:20px;padding:18px 20px;font-family:var(--f-dado);font-size:13px;line-height:1.6;overflow-x:auto;white-space:pre;margin:0}
+.codigo .c{color:#9b97b0}
+.codigo .h{color:var(--amarelo)}
+.mapa-cod{width:100%;border-collapse:collapse;font-size:14px;min-width:620px}
+.mapa-cod td,.mapa-cod th{padding:9px 10px;border-bottom:2px dashed var(--tracejado);text-align:left}
+.mapa-cod th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--rotulo)}
+.mapa-cod i{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:6px;border:2px solid #26253a22}
+
+.rodape{background:var(--tinta);color:#f4efe4;padding-block:36px}
+.rodape .conteudo{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;font-size:14px}
+.rodape b{font-family:var(--f-titulo);font-weight:400;font-size:22px;color:var(--amarelo)}
+
+/* ---------- barra de edição ---------- */
+.ferramentas{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;gap:6px;background:var(--tinta);padding:6px;border-radius:18px;box-shadow:0 6px 0 #00000040;flex-wrap:wrap;max-width:calc(100vw - 28px)}
+.ferramentas button{font-family:var(--f-titulo);font-size:15px;border:0;border-radius:12px;padding:9px 13px;cursor:pointer;background:#ffffff1a;color:#fff}
+.ferramentas button:hover{background:#ffffff33}
+.ferramentas button.on{background:var(--amarelo);color:var(--tinta)}
+.aviso{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);opacity:0;background:var(--tinta);color:#fff;padding:10px 16px;border-radius:13px;font-weight:800;z-index:50;transition:.2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.aviso.on{opacity:1;transform:translate(-50%,0)}
+body.editando main [contenteditable="true"] :is(p,h1,h2,h3,h4,b,li,dd,dt,span,figcaption,small,td):hover{outline:2px dashed #ff7a1a88;outline-offset:2px;border-radius:4px}
+body.editando img[data-troca]{cursor:copy}
+body.editando img[data-troca]:hover{outline:4px dashed var(--laranja-forte);outline-offset:-4px}
+
+/* ---------- responsivo ---------- */
+@media (max-width:1100px){.membros{grid-template-columns:repeat(3,minmax(0,1fr))}.cores.c6{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.bairros{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){
+  .moldura{grid-template-columns:1fr}
+  .indice{position:static;height:auto;border-right:0;border-bottom:2px dashed var(--tracejado);padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+  .indice nav{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  .capa .conteudo,.especime,.vitrine,.turma,.g2,.g3,.fazer{grid-template-columns:minmax(0,1fr)}
+  .sombras{grid-template-columns:minmax(0,1fr)}
+  .galeria{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .leitura{grid-template-columns:minmax(0,1fr)}
+  .faixa{padding-block:52px}
+}
+@media (max-width:560px){
+  .membros{grid-template-columns:minmax(0,1fr)}
+  .cores,.cores.c6,.cores.c3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g4,.bairros,.galeria{grid-template-columns:minmax(0,1fr)}
+  .galeria .larga,.galeria .comprida{grid-column:auto;grid-row:auto}
+  .galeria{grid-auto-rows:200px}
+  .cap{grid-template-columns:minmax(0,1fr)}
+  .escala .linha{grid-template-columns:minmax(0,1fr);gap:4px}
+  .lema{-webkit-text-stroke:9px var(--tinta)}
+  .slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+
+<!-- Símbolos reaproveitados -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pipa4" viewBox="0 0 40 50">
+    <path d="M20 38.7c-3.3 4 3.3 6.6 0 10.6" fill="none" stroke="var(--tinta)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M20 1.3L1.3 20H20z" style="fill:var(--pipa-vermelho)"/>
+    <path d="M20 1.3L38.7 20H20z" style="fill:var(--pipa-amarelo)"/>
+    <path d="M1.3 20L20 38.7V20z" style="fill:var(--pipa-azul)"/>
+    <path d="M38.7 20L20 38.7V20z" style="fill:var(--pipa-verde)"/>
+    <path d="M20 38.7L38.7 20 20 1.3 1.3 20zM20 1.3V20m18.7 0H20m0 18.7V20M1.3 20H20" fill="none" stroke="var(--tinta)" stroke-width="2.3" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="pipinha" viewBox="0 0 40 50">
+    <path d="M20 38.7c-3.3 4 3.3 6.6 0 10.6" fill="none" stroke="var(--tinta)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M20 38.7L38.7 20 20 1.3 1.3 20z" fill="currentColor"/>
+    <path d="M20 1.3L1.3 20H20z" fill="#ffffff" opacity=".28"/>
+    <path d="M20 38.7L38.7 20 20 1.3 1.3 20zM20 1.3V20m18.7 0H20m0 18.7V20M1.3 20H20" fill="none" stroke="var(--tinta)" stroke-width="2.3" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<div class="moldura">
+<aside class="indice" aria-label="Índice do manual">
+  <div class="marca"><svg><use href="#pipa4"/></svg><div><b>Pipa Verse</b><small>Identidade visual</small></div></div>
+  <nav>
+    <a href="#essencia"><span>1</span>Essência</a>
+    <a href="#logo"><span>2</span>Logotipo</a>
+    <a href="#cores"><span>3</span>Cores</a>
+    <a href="#tipografia"><span>4</span>Tipografia</a>
+    <a href="#forma"><span>5</span>Forma e volume</a>
+    <a href="#componentes"><span>6</span>Componentes</a>
+    <a href="#telas"><span>7</span>UI do jogo</a>
+    <a href="#grafismos"><span>8</span>Pipas e ícones</a>
+    <a href="#personagens"><span>9</span>Personagens</a>
+    <a href="#imagem"><span>10</span>Imagem</a>
+    <a href="#voz"><span>11</span>Voz e tom</a>
+    <a href="#codigo"><span>12</span>Arquivos e código</a>
+  </nav>
+</aside>
+
+<main id="manual">
+
+<!-- ================= CAPA ================= -->
+<header class="faixa capa">
+  <div class="nuvem" style="width:150px;height:34px;left:6%;top:70px"></div>
+  <div class="nuvem" style="width:110px;height:26px;right:12%;top:40px"></div>
+  <div class="nuvem" style="width:190px;height:40px;right:30%;top:170px;opacity:.7"></div>
+  <svg class="pipa-voa" style="right:6%;top:120px" viewBox="0 0 40 50"><use href="#pipa4"/></svg>
+  <svg class="pipa-voa" style="right:20%;top:56px;width:34px;animation-delay:-2s;color:var(--rosa)" viewBox="0 0 40 50"><use href="#pipinha"/></svg>
+  <div class="conteudo">
+    <img class="logo" src="imagens/logo.webp" alt="Logotipo Pipa Verse com o Digo espiando por trás da palavra" data-troca>
+    <div class="ficha">
+      <div class="sobre">Reelo City · Mundo aberto online</div>
+      <h1>Manual de <em>Identidade Visual</em></h1>
+      <p class="muted">Como o Pipa Verse aparece no jogo, na loja, no site e nas redes. Tudo aqui saiu do que já existe: o logo, a UI do jogo, o protótipo de UI e a landing page.</p>
+      <dl>
+        <dt>Versão</dt><dd>1.0</dd>
+        <dt>Data</dt><dd>11/11/2026</dd>
+        <dt>Fontes</dt><dd>pipaverso_ui_completa.html · landing (Figma) · EstiloPipaverso.cs · Logo pipa verse.PNG</dd>
+      </dl>
+    </div>
+  </div>
+</header>
+
+<!-- ================= 1 ESSÊNCIA ================= -->
+<section class="faixa" id="essencia">
+<div class="conteudo">
+  <div class="cap"><div class="num">1</div><div><div class="sobre">A marca</div><h2>Essência</h2><p>Pipa Verse é a tarde de pipa da quebrada transformada em mundo aberto. A identidade tem que lembrar céu azul, papel de seda, linha esticada e a turma toda na laje.</p></div></div>
+
+  <div class="lema">O VENTO JÁ VIROU!</div>
+  <div class="texto">
+    <p>Volte a ser criança, reencontre o Digo e domine o céu das quebradas. Empine, corte, pedale e vire lenda com a sua turma.</p>
+  </div>
+
+  <h3>Quatro pilares</h3>
+  <div class="grade g4 pilares">
+    <div class="cartao pilar"><h4><i style="background:var(--pipa-vermelho)"></i>Rua</h4><p>Laje, escadão, fio de poste, muro pintado. O cenário é a quebrada brasileira, com orgulho.</p></div>
+    <div class="cartao pilar"><h4><i style="background:var(--pipa-amarelo)"></i>Brincadeira</h4><p>Botões gordinhos, cantos redondos, cor saturada. Tudo parece de brinquedo e dá vontade de apertar.</p></div>
+    <div class="cartao pilar"><h4><i style="background:var(--pipa-azul)"></i>Céu</h4><p>O azul do céu é o fundo natural da marca. A pipa é a protagonista e sempre aparece voando.</p></div>
+    <div class="cartao pilar"><h4><i style="background:var(--pipa-verde)"></i>Turma</h4><p>Ninguém joga sozinho. Personagens com cara de gente de verdade, no estilo de animação.</p></div>
+  </div>
+
+  <h3>Para quem</h3>
+  <div class="grade g2">
+    <div class="cartao"><div class="sobre">Público principal</div><h4 style="font-size:22px;margin:6px 0">Crianças e pré-adolescentes</h4><p class="muted" style="font-size:15px">A referência de acabamento é Roblox e Minecraft: leitura imediata, cor forte, botão grande, texto curto.</p></div>
+    <div class="cartao"><div class="sobre">Público afetivo</div><h4 style="font-size:22px;margin:6px 0">Quem já foi criança na rua</h4><p class="muted" style="font-size:15px">Pais e adultos que empinaram pipa. A história é sobre voltar àquela tarde, por isso o Digo é adulto.</p></div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 2 LOGO ================= -->
+<section class="faixa" id="logo">
+<div class="conteudo">
+  <div class="cap"><div class="num">2</div><div><div class="sobre">Assinatura</div><h2>Logotipo</h2><p>O logo é uma peça só: a palavra PIPA em amarelo, VERSE em azul, a pipa quadricolor no lugar do I e o Digo espiando por trás. Contorno marinho grosso e borda branca fazem ele funcionar em cima de qualquer fundo.</p></div></div>
+
+  <h3>Fundos aprovados</h3>
+  <div class="grade g2">
+    <figure class="palco p-ceu"><img src="imagens/logo.webp" alt="Logo sobre o céu"><figcaption>Céu · preferido</figcaption></figure>
+    <figure class="palco p-papel"><img src="imagens/logo.webp" alt="Logo sobre papel creme"><figcaption>Papel</figcaption></figure>
+    <figure class="palco p-noite"><img src="imagens/logo.webp" alt="Logo sobre noite roxa"><figcaption>Noite</figcaption></figure>
+    <figure class="palco p-foto"><img src="imagens/logo.webp" alt="Logo sobre a foto da Vila do Alto"><figcaption>Foto · céu atrás do logo</figcaption></figure>
+  </div>
+
+  <h3>Área de proteção e tamanho mínimo</h3>
+  <div class="grade g2" style="align-items:center">
+    <div class="protecao">
+      <span class="x" style="left:8px;top:2px">x</span><span class="x" style="right:10px;bottom:0">x</span>
+      <div class="miolo"><img src="imagens/logo.webp" alt="Logo com área de proteção marcada"></div>
+    </div>
+    <div class="texto">
+      <p><b>x = 1/8 da largura do logo.</b> Nada entra nessa margem: texto, botão, borda de tela ou outro logo.</p>
+      <p><b>Mínimo na tela:</b> 160 px de largura. <b>Impresso:</b> 35 mm. Abaixo disso o Digo e a pipa viram borrão; use o símbolo da pipa.</p>
+      <p><b>No jogo:</b> o menu inicial usa o logo a 465 × 310 px, balançando devagar, centralizado sobre o céu da Vila.</p>
+    </div>
+  </div>
+
+  <h3>Símbolo</h3>
+  <div class="texto" style="margin-bottom:16px"><p>A pipa quadricolor sozinha é o símbolo da marca: ícone do app, favicon, marca d'água em vídeo e avatar das redes.</p></div>
+  <div class="simbolo">
+    <div class="app" style="background:linear-gradient(var(--ceu),var(--ceu-claro))"><svg viewBox="0 0 40 50"><use href="#pipa4"/></svg></div>
+    <div class="app" style="background:var(--amarelo)"><svg viewBox="0 0 40 50"><use href="#pipa4"/></svg></div>
+    <div class="app" style="background:var(--noite)"><svg viewBox="0 0 40 50"><use href="#pipa4"/></svg></div>
+    <div class="app s" style="background:linear-gradient(var(--ceu),var(--ceu-claro))"><svg viewBox="0 0 40 50"><use href="#pipa4"/></svg></div>
+    <div class="app xs" style="background:var(--papel)"><svg viewBox="0 0 40 50"><use href="#pipa4"/></svg></div>
+  </div>
+
+  <h3>Não faça</h3>
+  <div class="grade g3">
+    <div class="erro"><div class="palco"><img src="imagens/logo.webp" alt="" style="transform:scaleX(1.4)"></div><b>Esticar ou achatar</b><p class="muted">Sempre na proporção original, 3 : 2.</p></div>
+    <div class="erro"><div class="palco"><img src="imagens/logo.webp" alt="" style="filter:hue-rotate(150deg)"></div><b>Trocar as cores</b><p class="muted">Amarelo, azul e marinho são fixos, inclusive em datas especiais.</p></div>
+    <div class="erro"><div class="palco"><img src="imagens/logo.webp" alt="" style="transform:rotate(-16deg)"></div><b>Girar</b><p class="muted">Só a animação de balanço do menu, no máximo ±3°.</p></div>
+    <div class="erro"><div class="palco"><div style="background:#fff;padding:14px;border-radius:14px;box-shadow:0 12px 30px #0004"><img src="imagens/logo.webp" alt="" style="width:200px"></div></div><b>Caixa atrás do logo</b><p class="muted">O logo já tem borda branca. Retângulo claro atrás foi erro real da landing em 10/11.</p></div>
+    <div class="erro"><div class="palco"><img src="imagens/logo.webp" alt="" style="filter:drop-shadow(0 0 10px #ff00d4) drop-shadow(0 0 4px #ff00d4)"></div><b>Brilho ou contorno extra</b><p class="muted">Sombra só a sólida, para baixo, em tinta.</p></div>
+    <div class="erro"><div class="palco"><img src="imagens/logo.webp" alt="" style="clip-path:inset(0 30% 0 0)"></div><b>Cortar o Digo</b><p class="muted">Logo e Digo andam juntos. Se não couber, use o símbolo.</p></div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 3 CORES ================= -->
+<section class="faixa" id="cores">
+<div class="conteudo">
+  <div class="cap"><div class="num">3</div><div><div class="sobre">Paleta</div><h2>Cores</h2><p>Clique em qualquer amostra para trocar a cor. A troca vale para o manual inteiro e entra no arquivo quando você salvar. Os nomes em verde são os do código do jogo (classe <code>Pv</code> em EstiloPipaverso.cs).</p></div></div>
+
+  <h3>Base da interface</h3>
+  <div class="cores c6">
+    <figure class="cor" data-var="--tinta"><label class="chip"><input type="color" aria-label="Trocar Tinta"></label><figcaption><b>Tinta</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Tinta</span><span class="uso">Todo texto, contornos, sombras. Nunca preto puro.</span></figcaption></figure>
+    <figure class="cor" data-var="--papel"><label class="chip"><input type="color" aria-label="Trocar Papel"></label><figcaption><b>Papel</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Papel</span><span class="uso">Fundo de cartões, menus e painéis. Nunca branco frio.</span></figcaption></figure>
+    <figure class="cor" data-var="--creme"><label class="chip"><input type="color" aria-label="Trocar Creme"></label><figcaption><b>Creme</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Creme</span><span class="uso">Ícones de missão, fundo das prévias, destaques suaves.</span></figcaption></figure>
+    <figure class="cor" data-var="--mudo"><label class="chip"><input type="color" aria-label="Trocar Mudo"></label><figcaption><b>Mudo</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Mudo</span><span class="uso">Texto secundário e descrições.</span></figcaption></figure>
+    <figure class="cor" data-var="--rotulo"><label class="chip"><input type="color" aria-label="Trocar Rótulo"></label><figcaption><b>Rótulo</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Rotulo</span><span class="uso">Sobretítulos em caixa alta.</span></figcaption></figure>
+    <figure class="cor" data-var="--trilho"><label class="chip"><input type="color" aria-label="Trocar Trilho"></label><figcaption><b>Trilho</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Trilho</span><span class="uso">Fundo de barras de progresso e do mapa.</span></figcaption></figure>
+  </div>
+
+  <h3>Ação e estado</h3>
+  <div class="cores">
+    <figure class="cor" data-var="--laranja"><label class="chip"><input type="color" aria-label="Trocar Laranja"></label><figcaption><b>Laranja</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Laranja</span><span class="uso">Ação principal: Começar, Comprar, nome no diálogo, rota do GPS.</span></figcaption></figure>
+    <figure class="cor" data-var="--laranja-forte"><label class="chip"><input type="color" aria-label="Trocar Laranja forte"></label><figcaption><b>Laranja forte</b><code class="hex"></code><span class="rgb"></span><span class="cod">landing</span><span class="uso">CTA de marketing com contorno, palavra em destaque no título.</span></figcaption></figure>
+    <figure class="cor" data-var="--amarelo"><label class="chip"><input type="color" aria-label="Trocar Amarelo"></label><figcaption><b>Amarelo</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Amarelo</span><span class="uso">Selecionado e ativo: aba, item escolhido, selo NOVO.</span></figcaption></figure>
+    <figure class="cor" data-var="--verde"><label class="chip"><input type="color" aria-label="Trocar Verde"></label><figcaption><b>Verde</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Verde</span><span class="uso">Vida, progresso, Equipar, chave ligada.</span></figcaption></figure>
+    <figure class="cor" data-var="--roxo"><label class="chip"><input type="color" aria-label="Trocar Roxo"></label><figcaption><b>Roxo</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Roxo</span><span class="uso">Desafios, ranking, conteúdo especial.</span></figcaption></figure>
+    <figure class="cor" data-var="--azul"><label class="chip"><input type="color" aria-label="Trocar Azul"></label><figcaption><b>Azul</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Azul</span><span class="uso">Informação, links, água no mapa.</span></figcaption></figure>
+    <figure class="cor" data-var="--rosa"><label class="chip"><input type="color" aria-label="Trocar Rosa"></label><figcaption><b>Rosa</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Rosa (#ef7cae no jogo)</span><span class="uso">Etiqueta de oferta, evento, novidade na loja.</span></figcaption></figure>
+    <figure class="cor" data-var="--vermelho"><label class="chip"><input type="color" aria-label="Trocar Vermelho"></label><figcaption><b>Vermelho</b><code class="hex"></code><span class="rgb"></span><span class="cod">Pv.Vermelho</span><span class="uso">Perigo, linha cortada, "Se deu mal".</span></figcaption></figure>
+  </div>
+
+  <h3>Céu e noite</h3>
+  <div class="cores">
+    <figure class="cor" data-var="--ceu"><label class="chip"><input type="color" aria-label="Trocar Céu"></label><figcaption><b>Céu</b><code class="hex"></code><span class="rgb"></span><span class="cod">landing</span><span class="uso">Fundo natural da marca. Degradê para Céu claro.</span></figcaption></figure>
+    <figure class="cor" data-var="--ceu-claro"><label class="chip"><input type="color" aria-label="Trocar Céu claro"></label><figcaption><b>Céu claro</b><code class="hex"></code><span class="rgb"></span><span class="cod">landing</span><span class="uso">Horizonte, fim do degradê.</span></figcaption></figure>
+    <figure class="cor" data-var="--noite"><label class="chip"><input type="color" aria-label="Trocar Noite"></label><figcaption><b>Noite</b><code class="hex"></code><span class="rgb"></span><span class="cod">landing</span><span class="uso">Faixas escuras do site, disputa à noite, Arena.</span></figcaption></figure>
+    <figure class="cor" data-var="--violeta"><label class="chip"><input type="color" aria-label="Trocar Violeta"></label><figcaption><b>Violeta</b><code class="hex"></code><span class="rgb"></span><span class="cod">landing</span><span class="uso">Brilho no centro das faixas de noite.</span></figcaption></figure>
+  </div>
+
+  <h3>Pipa quadricolor</h3>
+  <div class="cores">
+    <figure class="cor" data-var="--pipa-vermelho"><label class="chip"><input type="color" aria-label="Trocar Pipa vermelho"></label><figcaption><b>Pipa vermelho</b><code class="hex"></code><span class="rgb"></span><span class="cod">símbolo</span><span class="uso">Quadrante de cima à esquerda.</span></figcaption></figure>
+    <figure class="cor" data-var="--pipa-amarelo"><label class="chip"><input type="color" aria-label="Trocar Pipa amarelo"></label><figcaption><b>Pipa amarelo</b><code class="hex"></code><span class="rgb"></span><span class="cod">símbolo</span><span class="uso">Quadrante de cima à direita.</span></figcaption></figure>
+    <figure class="cor" data-var="--pipa-azul"><label class="chip"><input type="color" aria-label="Trocar Pipa azul"></label><figcaption><b>Pipa azul</b><code class="hex"></code><span class="rgb"></span><span class="cod">símbolo</span><span class="uso">Quadrante de baixo à esquerda.</span></figcaption></figure>
+    <figure class="cor" data-var="--pipa-verde"><label class="chip"><input type="color" aria-label="Trocar Pipa verde"></label><figcaption><b>Pipa verde</b><code class="hex"></code><span class="rgb"></span><span class="cod">símbolo</span><span class="uso">Quadrante de baixo à direita.</span></figcaption></figure>
+  </div>
+
+  <h3>Logo</h3>
+  <div class="cores c3">
+    <figure class="cor" data-var="--logo-amarelo"><label class="chip"><input type="color" aria-label="Trocar Amarelo do logo"></label><figcaption><b>Amarelo do logo</b><code class="hex"></code><span class="rgb"></span><span class="cod">logo · PIPA</span><span class="uso">Só para peças que imitam as letras do logo.</span></figcaption></figure>
+    <figure class="cor" data-var="--logo-azul"><label class="chip"><input type="color" aria-label="Trocar Azul do logo"></label><figcaption><b>Azul do logo</b><code class="hex"></code><span class="rgb"></span><span class="cod">logo · VERSE</span><span class="uso">Idem, letras azuis.</span></figcaption></figure>
+    <figure class="cor" data-var="--logo-marinho"><label class="chip"><input type="color" aria-label="Trocar Marinho do logo"></label><figcaption><b>Marinho do logo</b><code class="hex"></code><span class="rgb"></span><span class="cod">logo · contorno</span><span class="uso">Contorno do logo. Na UI o contorno é a Tinta.</span></figcaption></figure>
+  </div>
+
+  <h3>Proporção nas telas</h3>
+  <div class="proporcao" aria-label="Proporção aproximada de cada cor numa tela">
+    <div style="flex:38;background:var(--papel)">Papel</div>
+    <div style="flex:18;background:var(--ceu)">Céu</div>
+    <div style="flex:16;background:var(--tinta);color:#fff">Tinta</div>
+    <div style="flex:12;background:var(--laranja);color:#fff">Laranja</div>
+    <div style="flex:8;background:var(--amarelo)">Am.</div>
+    <div style="flex:4;background:var(--verde)"></div>
+    <div style="flex:4;background:var(--roxo)"></div>
+  </div>
+  <p class="legenda-prop"><span>Papel e céu dominam.</span><span>Tinta para ler.</span><span>Laranja é uma ação por tela.</span><span>Amarelo marca o que está escolhido.</span></p>
+
+  <h3>Texto sobre cor</h3>
+  <div class="rolar">
+  <table class="contraste">
+    <thead><tr><th>Fundo</th><th>Texto</th><th>Exemplo</th><th>Uso</th></tr></thead>
+    <tbody>
+      <tr><td>Papel</td><td>Tinta</td><td><span class="am" style="background:var(--papel);color:var(--tinta);border:2px solid var(--tracejado)">Configurações</span></td><td>Padrão de tudo</td></tr>
+      <tr><td>Laranja</td><td>Branco + sombra</td><td><span class="am" style="background:var(--laranja);color:#fff;text-shadow:0 2px 0 #0003">Começar jogo</span></td><td>Botões grandes, 20 px ou mais</td></tr>
+      <tr><td>Amarelo</td><td>Tinta</td><td><span class="am" style="background:var(--amarelo);color:var(--tinta)">Pipas</span></td><td>Aba ativa, selo</td></tr>
+      <tr><td>Verde</td><td>Branco + sombra</td><td><span class="am" style="background:var(--verde);color:#fff;text-shadow:0 2px 0 #0003">Equipar</span></td><td>Botões grandes</td></tr>
+      <tr><td>Tinta</td><td>Branco ou amarelo</td><td><span class="am" style="background:var(--tinta);color:var(--amarelo)">2010</span></td><td>Moedas, dicas de tecla</td></tr>
+      <tr><td>Céu</td><td>Tinta</td><td><span class="am" style="background:var(--ceu);color:var(--tinta)">Vento 5,5 m/s</span></td><td>Nunca texto branco fino no céu</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+</section>
+
+<!-- ================= 4 TIPOGRAFIA ================= -->
+<section class="faixa" id="tipografia">
+<div class="conteudo">
+  <div class="cap"><div class="num">4</div><div><div class="sobre">Letras</div><h2>Tipografia</h2><p>Duas famílias, as duas gratuitas (licença OFL, arquivos na pasta <code>fontes/</code>). Lilita One fala alto; Nunito explica.</p></div></div>
+
+  <div class="especime">
+    <div class="cartao">
+      <div class="sobre">Títulos, botões, números</div>
+      <div class="grande" style="font-family:var(--f-titulo)">Aa</div>
+      <h4 style="font-size:30px">Lilita One</h4>
+      <p class="alfabeto" style="font-family:var(--f-titulo)">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 ç ã õ é ê á ó !?</p>
+      <p class="muted" style="font-size:14px;margin-top:10px">Peso único. Evite ▶ e o sinal − tipográfico: a fonte não tem esses desenhos no jogo.</p>
+    </div>
+    <div class="cartao">
+      <div class="sobre">Textos, descrições, dicas</div>
+      <div class="grande" style="font-weight:900">Aa</div>
+      <h4 style="font-size:30px">Nunito</h4>
+      <p class="alfabeto"><span style="font-weight:600">Regular 600 — Sete dias ajudando a Dona Cida.</span><br><span style="font-weight:800">Negrito 800 — No domingo, a pipa extra é sua.</span><br><span style="font-weight:900">Black 900 — BORA EMPINAR</span></p>
+      <p class="muted" style="font-size:14px;margin-top:10px">No jogo, o texto corrido ainda usa a fonte padrão do Unity (LegacyRuntime). Próximo passo: trocar por Nunito.</p>
+    </div>
+  </div>
+
+  <h3>Escala</h3>
+  <div class="escala">
+    <div class="linha"><div class="meta">Display com contorno<code>Lilita 72–96 · contorno 12</code></div><div class="contorno" style="font-family:var(--f-titulo);font-size:clamp(40px,6vw,72px);line-height:1">BORA EMPINAR?</div></div>
+    <div class="linha"><div class="meta">Título de tela<code>Lilita 40</code></div><div style="font-family:var(--f-titulo);font-size:40px;line-height:1.05">A rua chama. <span class="realce">Solta a pipa.</span></div></div>
+    <div class="linha"><div class="meta">Título de cartão<code>Lilita 24</code></div><div style="font-family:var(--f-titulo);font-size:24px">Campeonato Reelo</div></div>
+    <div class="linha"><div class="meta">Botão<code>Lilita 20–24</code></div><div style="font-family:var(--f-titulo);font-size:22px">Começar jogo</div></div>
+    <div class="linha"><div class="meta">Texto<code>Nunito 600 · 16–18</code></div><div style="max-width:60ch">Conhece caidouro, telhado e atalho. Ninguém alcança.</div></div>
+    <div class="linha"><div class="meta">Sobretítulo<code>Nunito 900 · 11–12 · +0,16em</code></div><div class="sobre">Bem-vindo a Reelo City</div></div>
+    <div class="linha"><div class="meta">Dica de controle<code>Nunito 800 · 14</code></div><div><span class="pilula pl-papel"><kbd>F</kbd> soltar a pipa</span></div></div>
+  </div>
+
+  <div class="nota" style="margin-top:24px"><b>Regra</b><span>Em cada título, só uma parte em laranja: a ação ou a recompensa ("Solta a pipa.", "Clique para <span class="realce">jogar</span>"). O resto fica em tinta.</span></div>
+</div>
+</section>
+
+<!-- ================= 5 FORMA ================= -->
+<section class="faixa" id="forma">
+<div class="conteudo">
+  <div class="cap"><div class="num">5</div><div><div class="sobre">Volume</div><h2>Forma e volume</h2><p>Tudo é gordinho e tem chão. Cantos bem redondos e uma sombra sólida, sem desfoque, embaixo de cada peça: parece que dá para pegar.</p></div></div>
+
+  <h3>Cantos</h3>
+  <div class="raios">
+    <div style="width:70px;height:70px;border-radius:10px">10</div>
+    <div style="width:90px;height:90px;border-radius:16px">16</div>
+    <div style="width:110px;height:110px;border-radius:22px">22</div>
+    <div style="width:130px;height:130px;border-radius:28px">28</div>
+    <div style="width:180px;height:60px;border-radius:999px;place-items:center">pílula</div>
+  </div>
+  <p class="muted" style="margin-top:14px;font-size:15px">Botão: 16 (ou 32 % da altura, o que for menor). Cartão: 22. Painel grande e moldura de foto: 28. Dica e moeda: pílula.</p>
+
+  <h3>Dois registros de sombra</h3>
+  <div class="sombras">
+    <div><div class="amostra" style="box-shadow:0 6px 0 #26253a1a;border:3px solid #26253a0d">Jogo<br><small style="font-family:var(--f-texto);font-size:13px;color:var(--mudo)">sombra tinta 10–13 %, sem contorno</small></div></div>
+    <div><div class="amostra" style="border:4px solid var(--tinta);box-shadow:0 7px 0 var(--tinta)">Marketing<br><small style="font-family:var(--f-texto);font-size:13px;color:var(--mudo)">contorno tinta 4 px + sombra 7 px</small></div></div>
+    <div><div class="amostra" style="background:var(--noite);color:#fff;box-shadow:0 10px 0 #0000008c">Noite<br><small style="font-family:var(--f-texto);font-size:13px;color:#c9c2e6">sombra preta 55 %</small></div></div>
+  </div>
+  <div class="nota" style="margin-top:20px"><b>Atenção</b><span>Em texto com contorno, a sombra vai como <code>filter: drop-shadow</code>, nunca <code>text-shadow</code>: o Chrome pinta a sombra por cima do contorno e as letras mancham (erro da landing em 10/11).</span></div>
+
+  <h3>Detalhes que se repetem</h3>
+  <div class="grade g3">
+    <div class="cartao"><h4 style="font-size:19px">Linha tracejada</h4><hr class="tracejado" style="margin:14px 0"><p class="muted" style="font-size:14px">Separa linhas de configuração e listas. 2 px, cor Tracejado.</p></div>
+    <div class="cartao"><h4 style="font-size:19px">Botão que afunda</h4><p class="muted" style="font-size:14px;margin:8px 0 12px">Ao apertar, a face desce até a sombra (BotaoFofo).</p><button class="btn b-laranja" type="button">Aperte</button></div>
+    <div class="cartao"><h4 style="font-size:19px">Brilho de bala</h4><div class="barra" style="margin:12px 0"><span style="width:72%"></span></div><p class="muted" style="font-size:14px">Faixa branca 28 % no alto das barras cheias.</p></div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 6 COMPONENTES ================= -->
+<section class="faixa" id="componentes">
+<div class="conteudo">
+  <div class="cap"><div class="num">6</div><div><div class="sobre">Peças da interface</div><h2>Componentes</h2><p>As peças são as mesmas no jogo, no protótipo e no site. No Unity cada uma tem um construtor em <code>Pv</code>.</p></div></div>
+
+  <div class="vitrine">
+    <div class="cartao">
+      <h4>Botões do jogo</h4>
+      <div class="fileira">
+        <button class="btn b-laranja" type="button">Começar jogo</button>
+        <button class="btn b-branco" type="button">Configurações</button>
+      </div>
+      <div class="fileira">
+        <button class="btn b-verde" type="button">Equipar</button>
+        <button class="btn b-roxo" type="button">Desafio</button>
+        <button class="btn b-off" type="button" disabled>Bloqueado</button>
+      </div>
+      <p class="spec"><code>Pv.Botao</code> · 54 px de altura · texto branco com sombra nos coloridos e tinta no branco · sombra = 60 % tinta + 40 % da cor, a 35 %.</p>
+    </div>
+    <div class="cartao">
+      <h4>Botões de marketing</h4>
+      <div class="fileira">
+        <button class="btn b-cta" type="button">JOGUE AGORA</button>
+        <button class="btn b-cta2" type="button">VER TRAILER</button>
+      </div>
+      <div class="chips"><span class="chip-t">Solo</span><span class="chip-t">Mundo aberto</span><span class="chip-t">30 manobras</span></div>
+      <p class="spec">Site, loja e redes. Caixa alta, contorno tinta 4 px, sombra tinta 7 px. Etiquetas creme com contorno.</p>
+    </div>
+    <div class="cartao">
+      <h4>HUD: moedas e dicas</h4>
+      <div class="fileira">
+        <span class="moeda"><i style="background:var(--amarelo)"><svg width="16" height="20" viewBox="0 0 40 50"><use href="#pipinha" style="color:var(--laranja)"/></svg></i>Réelo Coin<b>2010</b></span>
+        <span class="moeda"><i style="background:var(--vermelho);color:#fff">◆</i>Réelo Rubi<b>300</b></span>
+      </div>
+      <div class="fileira">
+        <span class="pilula pl-papel"><kbd>F</kbd> soltar a pipa</span>
+        <span class="pilula pl-tinta"><kbd>E</kbd> abrir o guarda-roupa</span>
+      </div>
+      <p class="spec"><code>Pv.PilulaTinta</code> tinta a 92 %. Dica de papel no rodapé da tela, sempre com a tecla primeiro.</p>
+    </div>
+    <div class="cartao">
+      <h4>Progresso</h4>
+      <div><div style="display:flex;justify-content:space-between;font-weight:900;font-size:14px"><span>Rei do Vento · corte 25 pipas</span><span style="font-variant-numeric:tabular-nums">16 / 25</span></div><div class="barra" style="margin-top:6px"><span style="width:64%"></span></div></div>
+      <div><div style="display:flex;justify-content:space-between;font-weight:900;font-size:14px"><span>Carregando moradores</span><span>85 %</span></div><div class="barra" style="margin-top:6px"><span style="width:85%;background:var(--laranja)"></span></div></div>
+      <p class="spec"><code>Pv.Barra</code> · trilho bege, cheio verde (vida, missão) ou laranja (carregamento).</p>
+    </div>
+    <div class="cartao">
+      <h4>Abas e seleção</h4>
+      <div class="abas"><button class="aba on" type="button">Pipas</button><button class="aba" type="button">Linhas</button><button class="aba" type="button">Roupas</button><button class="aba" type="button">Bikes</button></div>
+      <div class="slots">
+        <div class="slot sel"><svg viewBox="0 0 40 50"><use href="#pipa4"/></svg><span class="qtd">x3</span></div>
+        <div class="slot"><svg viewBox="0 0 40 50" style="color:var(--roxo)"><use href="#pipinha"/></svg></div>
+        <div class="slot"><svg viewBox="0 0 40 50" style="color:var(--verde)"><use href="#pipinha"/></svg><span class="qtd">x1</span></div>
+        <div class="slot tranca"><svg viewBox="0 0 40 50" style="color:#c8a04a"><use href="#pipinha"/></svg></div>
+      </div>
+      <p class="spec">Amarelo = escolhido. Bloqueado = 50 % e sem saturação. Quantidade em etiqueta tinta.</p>
+    </div>
+    <div class="cartao">
+      <h4>Diálogo e selo</h4>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <div class="dialogo" style="flex:1;min-width:200px"><span class="nome">Digo</span><p>Vai ficar aí parado? O vento já virou. Cola aí.</p></div>
+        <div class="selo"><svg viewBox="0 0 130 130"><path d="M65 4l14 18 22-7 3 23 22 8-12 19 12 19-22 8-3 23-22-7-14 18-14-18-22 7-3-23-22-8 12-19-12-19 22-8 3-23 22 7z" style="fill:var(--amarelo)" stroke="var(--tinta)" stroke-width="5" stroke-linejoin="round"/></svg><b>NOVO!</b></div>
+      </div>
+      <div class="fileira" style="justify-content:space-between;border-top:2px dashed var(--tracejado);padding-top:12px"><span style="font-weight:800">Sons da cidade</span><span class="chave on" role="img" aria-label="Ligado"></span></div>
+      <p class="spec">Nome de quem fala em etiqueta laranja. Câmera enquadra quem fala.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 7 TELAS ================= -->
+<section class="faixa" id="telas">
+<div class="conteudo">
+  <div class="cap"><div class="num">7</div><div><div class="sobre">No jogo</div><h2>UI do jogo</h2><p>Capturas da build atual. O mundo é colorido e cheio de detalhe, então a interface fica nos cantos, em papel, e deixa o meio da tela para a pipa.</p></div></div>
+
+  <h3>Menu inicial</h3>
+  <div class="tela"><img src="imagens/ui-menu-inicial.webp" alt="Menu inicial: logo sobre a Vila do Alto e cartão com Começar jogo, Configurações e Sair" data-troca></div>
+  <p class="muted" style="margin-top:14px;font-size:15px;max-width:70ch">Fundo da Vila, logo no céu, um único cartão de papel. Sobretítulo, título com a parte laranja, um botão laranja e os demais brancos.</p>
+
+  <h3>HUD em jogo</h3>
+  <div class="tela">
+    <img src="imagens/ui-hud.webp" alt="HUD: retrato e vida, moedas, rubi, vento, hora, minimapa e dica de tecla" data-troca>
+    <span class="marcador" style="left:2.5%;top:20%">1</span>
+    <span class="marcador" style="left:21%;top:7%">2</span>
+    <span class="marcador" style="left:45%;top:6%">3</span>
+    <span class="marcador" style="left:89%;top:5%">4</span>
+    <span class="marcador" style="left:64%;top:42%">5</span>
+    <span class="marcador" style="left:36%;top:95%">6</span>
+    <span class="marcador" style="left:88%;top:76%">7</span>
+  </div>
+  <ol class="leitura">
+    <li><span><b>Retrato e vida.</b> Moldura arredondada, barra verde.</span></li>
+    <li><span><b>Réelo Coin.</b> Pílula tinta, valor em Lilita.</span></li>
+    <li><span><b>Réelo Rubi.</b> Moeda premium, sempre no topo, ao centro.</span></li>
+    <li><span><b>Vento e hora.</b> Pílulas de papel no canto direito.</span></li>
+    <li><span><b>Cartão central.</b> Só para pausa e "Clique para jogar".</span></li>
+    <li><span><b>Dica de tecla.</b> Pílula de papel no rodapé, uma por vez.</span></li>
+    <li><span><b>Minimapa.</b> Aro creme, rota laranja, casa do jogador marcada.</span></li>
+  </ol>
+
+  <div class="nota" style="margin-top:24px"><b>Regra</b><span>Texturas de UI vão sem compressão e sem streaming de mip. Ícones da loja e da bag ficam sobre fundo creme (<code>VitrinePrevia.Fundo</code>).</span></div>
+</div>
+</section>
+
+<!-- ================= 8 GRAFISMOS ================= -->
+<section class="faixa" id="grafismos">
+<div class="conteudo">
+  <div class="cap"><div class="num">8</div><div><div class="sobre">Desenhos da marca</div><h2>Pipas e ícones</h2><p>A pipa é o ícone de tudo. Cada bairro de Reelo City tem uma pipinha-troféu com cor própria, e essa cor marca o bairro no mapa, no GPS e nas missões.</p></div></div>
+
+  <h3>As seis pipinhas</h3>
+  <div class="bairros">
+    <div class="bairro"><svg viewBox="0 0 40 50" style="color:var(--amarelo)"><use href="#pipinha"/></svg><div><div class="nv">Nível 1–4</div><h4>Vila do Alto</h4><p>Bairro da chegada: sua casa, a do Digo e as primeiras missões.</p></div></div>
+    <div class="bairro"><svg viewBox="0 0 40 50" style="color:var(--azul)"><use href="#pipinha"/></svg><div><div class="nv">Nível 5–7</div><h4>Laje Nova</h4><p>Telhado, corredor de vento e pipa que cai lá no alto.</p></div></div>
+    <div class="bairro"><svg viewBox="0 0 40 50" style="color:var(--verde)"><use href="#pipinha"/></svg><div><div class="nv">Nível 1–4</div><h4>Parque Solto</h4><p>Festival, árvore, lago e pipa gigante.</p></div></div>
+    <div class="bairro"><svg viewBox="0 0 40 50" style="color:#a4a2ad"><use href="#pipinha"/></svg><div><div class="nv">Nível 8–10</div><h4>Centro Reelo</h4><p>Prédios altos, oficina avançada. Desça planando com a pipa!</p></div></div>
+    <div class="bairro"><svg viewBox="0 0 40 50" style="color:#ffffff"><use href="#pipinha"/></svg><div><div class="nv">Nível 1–4</div><h4>Praça do Vento</h4><p>Batalhas X5 e X10, pista de skate e o Hall da Fama.</p></div></div>
+    <div class="bairro"><svg viewBox="0 0 40 50" style="color:#e8b23a"><use href="#pipinha"/></svg><div><div class="nv">Todos os níveis</div><h4>Arena Reelo</h4><p>O Grande Rélo. A estátua do Digo te espera.</p></div></div>
+  </div>
+
+  <h3>Desenhos de apoio</h3>
+  <div class="icones">
+    <figure><svg viewBox="0 0 40 50"><use href="#pipa4"/></svg>Pipa</figure>
+    <figure><svg viewBox="0 0 130 70"><path d="M4 62C30 22 70 72 110 24" fill="none" stroke="var(--tinta)" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><g transform="translate(102 0) scale(.5)"><use href="#pipa4"/></g></svg>Linha</figure>
+    <figure><svg viewBox="0 0 60 60"><path d="M30 4l7 17 18 2-14 12 4 18-15-9-15 9 4-18L5 23l18-2z" style="fill:var(--amarelo)" stroke="var(--tinta)" stroke-width="4" stroke-linejoin="round"/></svg>Estrela</figure>
+    <figure><svg viewBox="0 0 110 60"><path d="M22 50a16 16 0 010-32 22 22 0 0142-6 18 18 0 0124 20 14 14 0 01-4 18z" fill="#fff" stroke="var(--tinta)" stroke-width="4" stroke-linejoin="round"/></svg>Nuvem</figure>
+    <figure><svg viewBox="0 0 70 70"><g stroke="var(--laranja)" stroke-width="5" stroke-linecap="round"><path d="M35 6v12M35 52v12M6 35h12M52 35h12M14 14l8 8M48 48l8 8M14 56l8-8M48 22l8-8"/></g><circle cx="35" cy="35" r="12" style="fill:var(--amarelo)" stroke="var(--tinta)" stroke-width="4"/></svg>Sol</figure>
+    <figure><svg viewBox="0 0 70 40"><path d="M4 30c10-14 20-14 31 0s21 14 31 0" fill="none" stroke="var(--azul)" stroke-width="6" stroke-linecap="round"/></svg>Onda</figure>
+  </div>
+  <p class="muted" style="margin-top:16px;font-size:15px;max-width:70ch">Todos com contorno tinta grosso e cores chapadas. Emoji não entra em peça oficial: no protótipo eles marcavam lugar, na arte final viram desenho.</p>
+</div>
+</section>
+
+<!-- ================= 9 PERSONAGENS ================= -->
+<section class="faixa" id="personagens">
+<div class="conteudo">
+  <div class="cap"><div class="num">9</div><div><div class="sobre">A turma</div><h2>Personagens</h2><p>Rostos de animação, no estilo Pixar, com corpo e roupa de gente de verdade. O Digo é adulto, careca no alto da cabeça, cabelo cacheado dos lados, camiseta branca.</p></div></div>
+
+  <div class="turma">
+    <div class="foto"><img src="imagens/digo-pipa.webp" alt="Digo empinando a pipa quadricolor com carretel na mão" data-troca></div>
+    <div>
+      <div class="sobre">Dupla · melhor amigo</div>
+      <h3 style="font-size:52px;margin:6px 0 10px">Digo</h3>
+      <p class="muted">Improvisa, lê gente e corta no risco. Perde material e fala demais. Não é mestre: é a pessoa que você deixou no passado, e ele nunca saiu daquela tarde.</p>
+      <div class="fala">"Vai ficar aí parado? O vento já virou. Cola aí."</div>
+
+    </div>
+  </div>
+  <div class="membros" style="margin-top:22px">
+        <div class="membro"><span class="ini" style="background:var(--laranja)">V</span><div><small>Quem voltou</small><b>Você</b><p>Lembra o sentimento, não o mapa.</p></div></div>
+        <div class="membro"><span class="ini" style="background:var(--verde)">M</span><div><small>Corredor</small><b>Marreco</b><p>Conhece caidouro, telhado e atalho.</p></div></div>
+        <div class="membro"><span class="ini" style="background:var(--rosa)">B</span><div><small>Artesã</small><b>Bia</b><p>Faz a pipa mais linda da Vila.</p></div></div>
+        <div class="membro"><span class="ini" style="background:var(--azul)">T</span><div><small>Olheiro</small><b>Tico</b><p>Lê o vento antes de todo mundo.</p></div></div>
+        <div class="membro"><span class="ini" style="background:var(--roxo)">L</span><div><small>Registro</small><b>Lekinho</b><p>Filma rélo e acha o padrão do rival.</p></div></div>
+      </div>
+      <p class="muted" style="font-size:13px;margin-top:10px">Cor de cada membro: proposta para avatares e balões. Clique para editar.</p>
+</div>
+</section>
+
+<!-- ================= 10 IMAGEM ================= -->
+<section class="faixa" id="imagem">
+<div class="conteudo">
+  <div class="cap"><div class="num">10</div><div><div class="sobre">Capturas e arte</div><h2>Imagem</h2><p>As imagens da marca são capturas do próprio jogo. Tarde de sol, céu azul com nuvem, casas coloridas, fio de poste cruzando e pipa no ar.</p></div></div>
+
+  <div class="galeria">
+    <figure class="larga"><img src="imagens/fundo-vila.webp" alt="Arte da Vila do Alto: casas coloridas, escadão, fios e céu azul" data-troca><figcaption>Arte-chave · Vila do Alto</figcaption></figure>
+    <figure><img src="imagens/praca-pipas.webp" alt="Céu cheio de pipas sobre a praça" data-troca><figcaption>Céu cheio de pipas</figcaption></figure>
+    <figure><img src="imagens/vila-escadao.webp" alt="Rua da Vila com escadão e lojas" data-troca><figcaption>Vila do Alto</figcaption></figure>
+    <figure><img src="imagens/arena-bike.webp" alt="Bike empinando perto da estátua na Arena" data-troca><figcaption>Arena Reelo</figcaption></figure>
+    <figure class="comprida"><img src="imagens/lojas-reelo.webp" alt="Fachadas das lojas Reelo" data-troca><figcaption>Lojas</figcaption></figure>
+  </div>
+
+  <div class="fazer" style="margin-top:24px">
+    <div class="cartao"><h4 style="font-size:20px">Faça</h4><ul><li>Câmera baixa, olhando para o céu, com pipa no quadro.</li><li>Luz de tarde, sombras longas e quentes.</li><li>Personagem fazendo algo: empinando, pedalando, cortando.</li><li>Deixar céu livre onde o logo ou o título vai entrar.</li></ul></div>
+    <div class="cartao nao"><h4 style="font-size:20px">Evite</h4><ul><li>Noite escura onde o personagem perde detalhe.</li><li>Captura com HUD, menu de debug ou texto de teste.</li><li>Imagem que não é do jogo (banco de imagem, IA sem revisão).</li><li>Marcas reais em carros, roupas e fachadas.</li></ul></div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 11 VOZ ================= -->
+<section class="faixa" id="voz">
+<div class="conteudo">
+  <div class="cap"><div class="num">11</div><div><div class="sobre">Como a marca fala</div><h2>Voz e tom</h2><p>Fala como a turma na calçada: curto, no convite, com gíria de pipa. Nunca palavrão, nunca texto de manual técnico.</p></div></div>
+
+  <div class="grade g3">
+    <div class="cartao"><div class="sobre">Convite</div><p style="font-family:var(--f-titulo);font-size:24px;margin:6px 0">Bora empinar ►</p><p class="muted" style="font-size:14px">Botões e chamadas começam com "Bora".</p></div>
+    <div class="cartao"><div class="sobre">Direto</div><p style="font-family:var(--f-titulo);font-size:24px;margin:6px 0">F soltar a pipa</p><p class="muted" style="font-size:14px">Dica = tecla + verbo. Sem "pressione" e sem ponto final.</p></div>
+    <div class="cartao"><div class="sobre">Afetivo</div><p style="font-family:var(--f-titulo);font-size:24px;margin:6px 0">Volte a ser criança.</p><p class="muted" style="font-size:14px">Para o adulto, a marca fala de memória e de turma.</p></div>
+  </div>
+
+  <div class="fazer" style="margin-top:16px">
+    <div class="cartao"><h4 style="font-size:20px">Escreva assim</h4><ul><li>"Sete dias ajudando a Dona Cida. No domingo, a pipa extra é sua."</li><li>"A bike é de todo mundo. São 30 manobras pra destravar."</li><li>"Esc solta o mouse · H mostra os controles"</li></ul></div>
+    <div class="cartao nao"><h4 style="font-size:20px">Não assim</h4><ul><li>"Complete a missão diária para receber recompensas."</li><li>"Pressione a tecla F para iniciar a ação de lançamento."</li><li>"Erro: inventário cheio."  →  "Bag cheia. Abra a bag (I) e libere espaço."</li></ul></div>
+  </div>
+
+  <h3>Glossário da quebrada</h3>
+  <dl class="glossario">
+    <div><dt>Rélo</dt><dd>Disputa de corte entre pipas. O Grande Rélo é na Arena.</dd></div>
+    <div><dt>Cortar</dt><dd>Derrubar a pipa do outro cruzando a linha.</dd></div>
+    <div><dt>X1 · X5 · X10</dt><dd>Quantas pipas disputam ao mesmo tempo.</dd></div>
+    <div><dt>Rabiola</dt><dd>A cauda de fitas que dá estabilidade.</dd></div>
+    <div><dt>Cabresto</dt><dd>Os fios que prendem a linha na pipa.</dd></div>
+    <div><dt>Carretel</dt><dd>Onde a linha fica enrolada.</dd></div>
+    <div><dt>Armação · vela</dt><dd>As varetas e o papel da pipa.</dd></div>
+    <div><dt>Caidouro</dt><dd>Lugar onde as pipas cortadas costumam cair.</dd></div>
+    <div><dt>Pipinha-troféu</dt><dd>O troféu de cada bairro, cada um com sua cor.</dd></div>
+    <div><dt>Réelo Coin · Rubi</dt><dd>Moeda do jogo e moeda especial.</dd></div>
+    <div><dt>Quebrada</dt><dd>O bairro. Dito com carinho e orgulho.</dd></div>
+    <div><dt>Resenha</dt><dd>A conversa da turma depois da disputa.</dd></div>
+  </dl>
+</div>
+</section>
+
+<!-- ================= 12 CÓDIGO ================= -->
+<section class="faixa" id="codigo">
+<div class="conteudo">
+  <div class="cap"><div class="num">12</div><div><div class="sobre">Para quem implementa</div><h2>Arquivos e código</h2><p>Onde cada coisa mora no projeto, e os mesmos valores prontos para colar no CSS. O botão "Copiar tokens" embaixo copia as cores atuais deste manual.</p></div></div>
+
+  <div class="rolar">
+  <table class="mapa-cod">
+    <thead><tr><th>Cor</th><th>CSS</th><th>Unity (Pv)</th><th>Figma / landing</th></tr></thead>
+    <tbody id="tabela-cod"></tbody>
+  </table>
+  </div>
+
+  <h3>Arquivos</h3>
+  <div class="grade g2">
+    <div class="cartao"><div class="sobre">Unity</div><p style="font-size:14px;margin-top:6px"><code>Scripts/UI/EstiloPipaverso.cs</code> cores, Cartao, Botao, Barra, PilulaTinta<br><code>Resources/Fontes/LilitaOne-Regular.ttf</code><br><code>Resources/TelaInicial/fundo.jpg · logo.png</code></p></div>
+    <div class="cartao"><div class="sobre">Site e referências</div><p style="font-size:14px;margin-top:6px"><code>D:\Pipa Verse\landing_site</code> (gerado do Figma)<br><code>pipaverso_ui_completa.html</code> protótipo da UI<br><code>Logo pipa verse.PNG</code> 1536 × 1024 com transparência</p></div>
+  </div>
+
+  <h3>Tokens CSS</h3>
+  <pre class="codigo" id="tokens-css"></pre>
+</div>
+</section>
+
+<footer class="faixa rodape">
+  <div class="conteudo">
+    <div><b>Pipa Verse</b><br>Manual de Identidade Visual · v1.0 · 11/11/2026</div>
+    <div>Lilita One e Nunito sob licença SIL OFL.</div>
+  </div>
+</footer>
+</main>
+</div>
+
+<div class="ferramentas" id="ferramentas" aria-label="Ferramentas de edição">
+  <button type="button" id="b-editar">Editar textos</button>
+  <button type="button" id="b-copiar">Copiar tokens</button>
+  <button type="button" id="b-salvar">Salvar HTML</button>
+</div>
+<div class="aviso" id="aviso" role="status"></div>
+<input type="file" id="troca-img" accept="image/*" hidden>
+
+<script>
+(function(){
+  const raiz=document.documentElement, manual=document.getElementById('manual');
+  const avisoEl=document.getElementById('aviso'); let tAviso, alterado=false;
+  function aviso(t){avisoEl.textContent=t;avisoEl.classList.add('on');clearTimeout(tAviso);tAviso=setTimeout(()=>avisoEl.classList.remove('on'),2600)}
+  const valor=v=>getComputedStyle(raiz).getPropertyValue(v).trim();
+  function norm(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return '#'+h.toLowerCase()}
+  function rgb(h){h=norm(h);return [1,3,5].map(i=>parseInt(h.substr(i,2),16)).join(', ')}
+
+  /* Cores: amostras, nomes no código e tokens */
+  const nomes={'--tinta':'Pv.Tinta','--papel':'Pv.Papel','--creme':'Pv.Creme','--laranja':'Pv.Laranja','--amarelo':'Pv.Amarelo','--verde':'Pv.Verde','--roxo':'Pv.Roxo','--azul':'Pv.Azul','--rosa':'Pv.Rosa = #ef7cae','--vermelho':'Pv.Vermelho','--mudo':'Pv.Mudo','--rotulo':'Pv.Rotulo','--trilho':'Pv.Trilho','--tracejado':'Pv.Tracejado','--verde-texto':'Pv.VerdeTexto'};
+  const cores=[...document.querySelectorAll('.cor')];
+  function pintar(){
+    cores.forEach(f=>{const v=f.dataset.var,h=norm(valor(v));f.querySelector('.chip').style.background='var('+v+')';f.querySelector('input').value=h;f.querySelector('input').setAttribute('value',h);f.querySelector('.hex').textContent=h;f.querySelector('.rgb').textContent='RGB '+rgb(h)});
+    const vars=cores.map(f=>f.dataset.var);['--tracejado','--verde-texto'].forEach(v=>vars.includes(v)||vars.push(v));
+    document.getElementById('tabela-cod').innerHTML=vars.map(v=>{const h=norm(valor(v));const rot={'--tracejado':'Tracejado','--verde-texto':'Verde texto'};const lab=(document.querySelector('.cor[data-var="'+v+'"] b')||{}).textContent||rot[v]||v.slice(2);return '<tr><td><i style="background:'+h+'"></i>'+lab+'</td><td><code>'+v+': '+h+'</code></td><td><code>'+(nomes[v]||'—')+'</code></td><td><code>'+h.toUpperCase()+'</code></td></tr>'}).join('');
+    document.getElementById('tokens-css').innerHTML='<span class="c">/* Pipa Verse · tokens de cor */</span>\n:root{\n'+vars.map(v=>'  '+v+': <span class="h">'+norm(valor(v))+'</span>;').join('\n')+'\n  --f-titulo: "Lilita One", sans-serif;\n  --f-texto: "Nunito", sans-serif;\n}';
+  }
+  cores.forEach(f=>f.querySelector('input').addEventListener('input',e=>{raiz.style.setProperty(f.dataset.var,e.target.value);alterado=true;pintar()}));
+  pintar();
+
+  /* Índice: marca o capítulo visível */
+  const links=[...document.querySelectorAll('.indice a')];
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('ativo',a.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-40% 0px -55% 0px'});
+  document.querySelectorAll('main section[id]').forEach(s=>io.observe(s));
+
+  /* Abas de exemplo */
+  document.querySelectorAll('.abas').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('.aba');if(!b||document.body.classList.contains('editando'))return;g.querySelectorAll('.aba').forEach(x=>x.classList.toggle('on',x===b))}));
+
+  /* Edição de texto */
+  const bEd=document.getElementById('b-editar');
+  function editar(on){manual.contentEditable=on?'true':'false';if(!on)manual.removeAttribute('contenteditable');document.body.classList.toggle('editando',on);bEd.classList.toggle('on',on);bEd.textContent=on?'Terminar edição':'Editar textos'}
+  bEd.addEventListener('click',()=>{const on=!document.body.classList.contains('editando');editar(on);aviso(on?'Clique em qualquer texto para editar. Clique numa imagem para trocar.':'Edição encerrada. Salve para guardar.')});
+  manual.addEventListener('input',()=>{alterado=true});
+
+  /* Troca de imagem (no modo edição) */
+  const fIn=document.getElementById('troca-img'); let alvo=null;
+  manual.addEventListener('click',e=>{const img=e.target.closest('img[data-troca]');if(!img||!document.body.classList.contains('editando'))return;e.preventDefault();alvo=img;fIn.value='';fIn.click()});
+  fIn.addEventListener('change',()=>{const f=fIn.files&&fIn.files[0];if(!f||!alvo)return;const r=new FileReader();r.onload=()=>{alvo.src=r.result;alterado=true;aviso('Imagem trocada. Ela vai dentro do arquivo ao salvar.')};r.readAsDataURL(f)});
+
+  /* Copiar tokens */
+  document.getElementById('b-copiar').addEventListener('click',()=>{const t=document.getElementById('tokens-css').textContent;
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>aviso('Tokens copiados.'),()=>selecionar())}else selecionar();
+    function selecionar(){const el=document.getElementById('tokens-css');const s=getSelection(),r=document.createRange();r.selectNodeContents(el);s.removeAllRanges();s.addRange(r);el.scrollIntoView({block:'center'});aviso('Tokens selecionados. Use Ctrl+C.')}});
+
+  /* Salvar: grava o HTML com textos, cores e imagens atuais */
+  async function salvar(){
+    const estavaEditando=document.body.classList.contains('editando');editar(false);
+    document.querySelectorAll('.indice a.ativo').forEach(a=>a.classList.remove('ativo'));
+    avisoEl.classList.remove('on');
+    const html='<!doctype html>\n'+raiz.outerHTML;
+    if(estavaEditando)editar(true);
+    const nome='manual_identidade_visual.html';
+    try{
+      if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:nome,types:[{description:'Página HTML',accept:{'text/html':['.html']}}]});const w=await h.createWritable();await w.write(html);await w.close();alterado=false;aviso('Salvo. Mantenha o arquivo na pasta com imagens/ e fontes/.');return}
+    }catch(e){if(e&&e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=nome;document.body.appendChild(a);a.click();a.remove();alterado=false;
+    aviso('Baixado. Coloque na pasta do manual, junto de imagens/ e fontes/.');
+  }
+  document.getElementById('b-salvar').addEventListener('click',salvar);
+  addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();salvar()}});
+  addEventListener('beforeunload',e=>{if(alterado){e.preventDefault();e.returnValue=''}});
+})();
+</script>
+</body>
+</html>
