@@ -1,6 +1,6 @@
 # CÉREBRO DO PIPA VERSE
 
-Gerado em 17/12/2026 09:12. 109 leis/correções, 113 memórias de projeto.
+Gerado em 17/12/2026 14:49. 109 leis/correções, 113 memórias de projeto.
 
 - `LEIS.md`: tudo o que é PROIBIDO ou OBRIGATÓRIO (ler inteiro antes de julgar)
 - `PROJETO.md`: índice de cada sistema/asset/ferramenta, com o arquivo da memória completo

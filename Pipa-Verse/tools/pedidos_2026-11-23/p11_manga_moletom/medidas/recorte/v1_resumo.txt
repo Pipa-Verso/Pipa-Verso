@@ -1,0 +1,14 @@
+quadros de referência: [('BASE_Manu·rec7sg', 'empinando', '0.9 mm'), ('BASE2_Manu·rec7sg', 'empinando', '0.9 mm'), ('PUX_Manu·rec7sg', 'puxando', '0.9 mm'), ('PUX2_Manu·rec7sg', 'puxando', '0.9 mm'), ('R_parado·rec7sg', 'parado', '0.9 mm'), ('V25·rec7sg', 'puxando', '0.9 mm'), ('BASE_Vitor·9e0747', 'empinando', '1.0 mm'), ('BASE2_Vitor·9e0747', 'empinando', '1.0 mm'), ('PUX_Vitor·9e0747', 'puxando', '1.0 mm'), ('PUX2_Vitor·9e0747', 'puxando', '1.0 mm'), ('A_S2·9e0747', 'empinando', '1.0 mm')]
+| grupo | quadros | manga × tronco: quadros com v dentro, antes → depois (pior) | roupa × pele: quadros, antes → depois (pior) | rente (< 2 mm), pior | área mín–máx | triângulos fora / viradas (pior quadro) | silhueta máx por vista: frente / trás / esq. / dir. / baixo / cima (mm) |
+|---|---|---|---|---|---|---|---|
+Traceback (most recent call last):
+  File "D:\Pipa Verse\Pipa-Verse\tools\pedidos_2026-11-23\p11_manga_moletom\p11_recorte.py", line 247, in <module>
+    elif sys.argv[1] == "resumo": resumo(sys.argv[2])
+                                  ^^^^^^^^^^^^^^^^^^^
+  File "D:\Pipa Verse\Pipa-Verse\tools\pedidos_2026-11-23\p11_manga_moletom\p11_recorte.py", line 239, in resumo
+    f"{f(9).min():.2f}–{f(10).max():.2f} | {int(f(11).max())} / {int(f(12).max())} | " + " / ".join(f"{f(k).max():.0f}" for k in range(13, 19)) + f" | resto (barra/gola) pior: {int(f(21).max())} → {int(f(22).max())} v |")
+                                                                                                                                                                                     ^^^^^
+  File "D:\Pipa Verse\Pipa-Verse\tools\pedidos_2026-11-23\p11_manga_moletom\p11_recorte.py", line 237, in <lambda>
+    f = lambda k: np.array([float(t[k]) for t in T])
+                                  ~^^^
+IndexError: list index out of range

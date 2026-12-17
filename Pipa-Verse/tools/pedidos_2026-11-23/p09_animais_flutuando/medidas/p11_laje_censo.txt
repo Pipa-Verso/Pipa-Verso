@@ -1,0 +1,24 @@
+P09 censo 'p11_laje_censo' FIM t=40s raio 60 m jogador (-10.0, -0.9, 322.9) câmera (-10.6, 1.2, 328.4) hora 12,3
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+JUNTAS fora da faixa: 0 (amostras do censo, 0 juntas com IK conferidas) | quadros com junta fora (ApoioNoChao): 0 
+SOBRE PEDRA (amostras com o contato numa Pedras_lago): 
+empinador | 1 | 22 | 0,001 | 0,001 | 0 | 0 | 0 | 0
+galinha | 4 | 148 | 0,002 | -0,001 | 0 | 0 | 0 | 0
+gato | 1 | 37 | 0,003 | 0,000 | 0 | 0 | 0 | 0
+morador | 2 | 56 | 0,002 | -0,026 | 0 | 0 | 1 | 1
+TOTAL seres 8; >2cm 0; >8mm 0; folga máx 0,003 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  gato Gato_Laranjado_LajeNova_9 Andar 33m | 0,003/0,000 | 0,000 | -0,108 | Patamar_Medio | 16,5 6,25 341,2 || no máx: Parado vert(15,37,6,253,340,61) chão 6,250 Patamar_Medio ajustePatas 0,000
+  galinha Galinha_LajeNova_6 Andar 23m | 0,002/0,000 | 0,000 | -0,050 | Chao_Nivel_Baixo | 1,8 0,25 303,2 || no máx: Bicar vert(1,87,0,252,304,37) chão 0,250 Chao_Nivel_Baixo ajustePatas 0,000
+  galinha Galinha_LajeNova_9 Bicar 10m | 0,002/0,001 | 0,000 | -0,083 | Patamar_Medio | -11,4 6,25 329,8 || no máx: Andar vert(-11,03,6,252,329,66) chão 6,250 Patamar_Medio ajustePatas -0,001
+  galinha Galinha_LajeNova_7 Andar 20m | 0,002/0,001 | 0,000 | -0,066 | Chao_Nivel_Baixo | 0,3 0,25 305,4 || no máx: Andar vert(1,82,0,252,303,22) chão 0,250 Chao_Nivel_Baixo ajustePatas -0,001
+  galinha Galinha_LajeNova_8 Bicar 10m | 0,002/0,000 | 0,000 | -0,084 | Patamar_Medio | -8,6 6,25 330,3 || no máx: Andar vert(-8,48,6,252,329,02) chão 6,250 Patamar_Medio ajustePatas 0,000
+  morador Morador da cidade 11 [idle_peso ag:Vitrine Fazendo Loja_Materiais_Vitrine_N5 res:0,000] 34m | 0,002/-0,026 | 0,079 | 0,000 | LN_R1_Q-1_5_colisor | -42,9 6,50 329,8 || no máx: [espera ag:Passear Fazendo res:0,000] vert(-45,84,6,419,329,82) chão 6,417 LN_R1_Q-1_5_colisor ajustePatas -
+  morador Morador da cidade 42 [espera ag:Casa Fazendo Venda_Refrescos_Porta res:0,000] 41m | 0,001/0,001 | 0,091 | 0,000 | Patamar_Medio | 27,5 6,34 339,2 || no máx: [idle_peso ag:Passear Fazendo res:0,000] vert(30,67,6,251,338,89) chão 6,250 Patamar_Medio ajustePatas -
+  empinador Empinador_Clara 2 [puxar_linha res:0,000] 33m | 0,001/0,001 | 0,000 | -0,138 | Praca_Piso_colisor | -17,5 0,63 290,4 || no máx: [pipa_parado res:0,000] vert(-17,59,0,626,290,35) chão 0,625 Praca_Piso_colisor ajustePatas -
+DENTRO DE OBJETO (colisor fechado): 0 seres
+MAIS ENTERRADOS (folga mín):
+  morador Morador da cidade 11 -0,026 || no mín: [idle_peso ag:Vitrine Fazendo Loja_Materiais_Vitrine_N5 res:0,000] vert(-42,73,6,396,329,77) chão 6,422 LN_R1_Q-1_5_colisor ajustePatas -
+SEM CHÃO (nenhum colisor embaixo):
+  morador Morador da cidade 42 41m 27,5 6,34 339,2

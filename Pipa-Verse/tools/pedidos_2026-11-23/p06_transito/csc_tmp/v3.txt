@@ -1,0 +1,13 @@
+ # v3 (Play final 1: Chevette x Sedan94 encostados 1,8 cm — a caixa lógica fica em pos e o colisor tem o centro deslocado):
+ # folga de segurança na trava carro x carro: +0,15 m de cada lado e +0,30 m na frente/atrás de cada carro.
+ ("                float antes = Sobrepoe(c0, f0, meiaLargura, meioComprimento, co, fo, o.meiaLargura, o.meioComprimento);\n"
+  "                float depois = Sobrepoe(c1, f1, meiaLargura, meioComprimento, co, fo, o.meiaLargura, o.meioComprimento);",
+  "                // 23/11/2026 (P06 v3): com folga de segurança (FOLGA_LADO/FOLGA_PONTA) — nunca encosta no colisor do outro\n"
+  "                float antes = Sobrepoe(c0, f0, meiaLargura + FOLGA_LADO, meioComprimento + FOLGA_PONTA, co, fo, o.meiaLargura + FOLGA_LADO, o.meioComprimento + FOLGA_PONTA);\n"
+  "                float depois = Sobrepoe(c1, f1, meiaLargura + FOLGA_LADO, meioComprimento + FOLGA_PONTA, co, fo, o.meiaLargura + FOLGA_LADO, o.meioComprimento + FOLGA_PONTA);"),
+ ("                float sob = Sobrepoe(c0, f0, meiaLargura, meioComprimento, co, fo, o.meiaLargura, o.meioComprimento);",
+  "                float sob = Sobrepoe(c0, f0, meiaLargura + FOLGA_LADO, meioComprimento + FOLGA_PONTA, co, fo, o.meiaLargura + FOLGA_LADO, o.meioComprimento + FOLGA_PONTA);   // P06 v3"),
+ ("        static float Sobrepoe(Vector2 ca, Vector2 fa, float wa, float la, Vector2 cb, Vector2 fb, float wb, float lb)",
+  "        /// <summary>23/11/2026 (P06 v3): folga de segurança (m) somada à meia-largura e ao meio-comprimento de cada carro na trava carro x carro.</summary>\n"
+  "        const float FOLGA_LADO = 0.15f, FOLGA_PONTA = 0.3f;\n"
+  "        static float Sobrepoe(Vector2 ca, Vector2 fa, float wa, float la, Vector2 cb, Vector2 fb, float wb, float lb)"),

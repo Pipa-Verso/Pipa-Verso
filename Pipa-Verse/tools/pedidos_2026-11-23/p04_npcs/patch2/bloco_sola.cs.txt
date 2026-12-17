@@ -1,0 +1,53 @@
+
+        // ------------------------------------------------------------------ 23/11/2026 (P04, revisão do Controle de Qualidade)
+        // Censo no Play: a sola de TODOS os moradores em pé ficava 11–35 mm DENTRO do chão (LEI: nada entra em nada). A espessura da
+        // sola era estimada por anatomia (tornozelo a 11 %, dedos a 3,5 % da perna); o calçado do Genies é mais alto que isso. Agora,
+        // como o PesNoChao do jogador (SolasAte), a sola é MEDIDA na malha do próprio avatar, em pé e parado: o vértice mais baixo de
+        // cada pé (mais perto dele que do outro, a até 16 cm na horizontal) abaixo do tornozelo e da ponta. Uma vez por corpo montado.
+        // O chão continua o mesmo (ChaoSemMovel, máscara da física única ChaoMundo/MascaraChao).
+        bool solaMedida; int solaTentativas;
+        /// <summary>P04: sola medida na malha (m do tornozelo / dos dedos até a sola), NaN se ainda não medida.</summary>
+        public float SolaMedidaPe { get; private set; } = float.NaN;
+        public float SolaMedidaDedo { get; private set; } = float.NaN;
+        static Mesh solaMalha;
+
+        void MedirSolaNaMalha()
+        {
+            if (solaMedida || anim == null || peE == null || peD == null || solaTentativas > 40) return;
+            var pers = GetComponent<Personagem>();
+            var a = pers != null ? pers.Animacao : null;
+            bool parado = a != null && (a.StartsWith("idle") || a.StartsWith("espera")) && !suspenso && Mathf.Abs(peE.position.y - peD.position.y) < 0.02f;
+            if (!parado) return;
+            solaTentativas++;
+            if (solaMalha == null) solaMalha = new Mesh();
+            float minE = float.MaxValue, minD = float.MaxValue, minDE = float.MaxValue, minDD = float.MaxValue;
+            Vector3 pE = peE.position, pD = peD.position;
+            Vector3 dE = dedoE != null ? dedoE.position : pE, dD = dedoD != null ? dedoD.position : pD;
+            foreach (var smr in anim.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!smr.enabled || smr.sharedMesh == null || !smr.gameObject.activeInHierarchy) continue;
+                smr.BakeMesh(solaMalha, true);
+                var mt = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                var vs = solaMalha.vertices;
+                for (int i = 0; i < vs.Length; i++)
+                {
+                    var v = mt.MultiplyPoint3x4(vs[i]);
+                    float ex = v.x - pE.x, ez = v.z - pE.z, dx = v.x - pD.x, dz = v.z - pD.z;
+                    float e2 = ex * ex + ez * ez, d2 = dx * dx + dz * dz;
+                    if (e2 < 0.16f * 0.16f && e2 < d2 && v.y < pE.y && v.y < minE) minE = v.y;
+                    if (d2 < 0.16f * 0.16f && d2 < e2 && v.y < pD.y && v.y < minD) minD = v.y;
+                    float te = (v.x - dE.x) * (v.x - dE.x) + (v.z - dE.z) * (v.z - dE.z), td = (v.x - dD.x) * (v.x - dD.x) + (v.z - dD.z) * (v.z - dD.z);
+                    if (te < 0.06f * 0.06f && te < td && v.y < dE.y && v.y < minDE) minDE = v.y;
+                    if (td < 0.06f * 0.06f && td < te && v.y < dD.y && v.y < minDD) minDD = v.y;
+                }
+            }
+            if (minE == float.MaxValue || minD == float.MaxValue) return;
+            float sp = Mathf.Clamp(0.5f * ((pE.y - minE) + (pD.y - minD)), 0.02f, 0.25f);
+            solaPe = sp; SolaMedidaPe = sp;
+            if (dedoE != null && dedoD != null && minDE != float.MaxValue && minDD != float.MaxValue)
+            {
+                float sd = Mathf.Clamp(0.5f * ((dE.y - minDE) + (dD.y - minDD)), 0.005f, 0.15f);
+                solaDedo = sd; SolaMedidaDedo = sd;
+            }
+            solaMedida = true;
+        }

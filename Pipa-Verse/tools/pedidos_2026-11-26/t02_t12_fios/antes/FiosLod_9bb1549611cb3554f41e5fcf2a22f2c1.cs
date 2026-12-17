@@ -1,0 +1,154 @@
+// P05 POSTES_FIOS_PICOTADOS_LOD (26/11) — vai para Assets/PipaVerse/Scripts/FiosLod.cs só na vaga (Unity fechado).
+// Defeito: fio = tubo Ø14 mm (tools/energia/cidade/gerar_rede_blender.py:278); na vista do jogador da LN_025 entram 444 cabos
+// (Fios_RE_*, Ramal_RE_*, Fios_LN_*), 434 deles com < 0,5 px (os que picotam no céu estão a 100–420 m: 0,03 px).
+// Largura em tela = 2r·f/d, f = 788 px (1004 linhas, P[1,1] 1,570) → para ≥ 1,2 px: r ≥ 0,00076·d.
+// LOD de MALHA por cabo, dentro do LODGroup que o cabo JÁ TEM (O12): LOD0 = malha de hoje até 25 m (perto, igual);
+// LOD1 4 cm até 50 m; LOD2 8 cm até 100 m; LOD3 15 cm até 200 m; além de 200 m o cabo some (Ø14 mm a 200 m = 0,24 arcmin,
+// abaixo do que o olho resolve). Engrossar = empurrar pela normal (radial, cos 1,000 medido): o eixo e as pontas não mudam (0,00 mm).
+// Vaga de 05:58: o limiar era DIVIDIDO pelo lodBias (troca a ~100 m) e o raio único de 2 cm só vale até ~26 m → nada mudou nas fotos.
+// Agora o limiar é MULTIPLICADO pelo lodBias (o Unity compara size·lodBias / (2·d·tan(fov/2)) com o limiar).
+// Fios de fachada já dentro do LODGroup da casa (LOD1_CF_Fio, LOD2_…): troca a malha desses níveis pela de 4 cm.
+// Sem cena editada. Chave da prova: FiosLod.Ligar(false) devolve EXATAMENTE os níveis de antes e esconde as malhas grossas.
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace PipaVerse
+{
+    /// <summary>Fios elétricos e de fachada com ≥ ~1,2 px de longe por LOD de malha em faixas de distância (P05, 26/11).</summary>
+    public static class FiosLod
+    {
+        /// <summary>Raio real do tubo de hoje (m), do gerador da rede.</summary>
+        public const float RaioReal = 0.007f;
+        /// <summary>Início de cada faixa (m): LOD1, LOD2, LOD3; FimVisivel = onde o cabo some.</summary>
+        public static readonly float[] Faixa = { 11f, 25f, 50f, 100f };   // 26/11: 1 px em d = 2r·f = 2·0,007·788 = 11 m (o fino picotava de 11 a 25 m)
+        /// <summary>Raio do tubo em cada faixa (m): ≥ 0,00076·(fim da faixa).</summary>
+        public static readonly float[] Raio = { 0.02f, 0.04f, 0.08f, 0.15f };   // r ≥ 0,00076·d no fim de cada faixa (≥ 1,2 px)
+        /// <summary>Distância (m) além da qual o cabo some.</summary>
+        public const float FimVisivel = 200f;
+
+        static readonly Dictionary<(Mesh, int), Mesh> grossas = new Dictionary<(Mesh, int), Mesh>();
+        // (grupo, níveis de antes, níveis novos, renderers de longe por faixa)
+        static readonly List<(LODGroup lg, LOD[] antes, LOD[] novos, Renderer[] longe)> grupos = new List<(LODGroup, LOD[], LOD[], Renderer[])>();
+        static readonly List<(MeshFilter mf, Mesh fina, Mesh grossa)> trocadas = new List<(MeshFilter, Mesh, Mesh)>();
+
+        /// <summary>true = LOD de longe ativo; false = exatamente como antes.</summary>
+        public static bool Ligado { get; private set; } = true;
+        /// <summary>Contagens para o log da vaga.</summary>
+        public static int Cabos, Fachada, Pulados, Malhas; static float ms;
+
+        /// <summary>Resumo de uma linha para o log, com quantos cabos de cada faixa estão sendo desenhados agora.</summary>
+        public static string Relatorio
+        {
+            get
+            {
+                int[] vis = new int[Faixa.Length]; int fino = 0;
+                foreach (var g in grupos)
+                {
+                    if (g.lg == null) continue;
+                    var r0 = g.antes.Length > 0 && g.antes[0].renderers.Length > 0 ? g.antes[0].renderers[0] : null;
+                    if (r0 != null && r0.isVisible) fino++;
+                    for (int i = 0; i < g.longe.Length; i++) if (g.longe[i] != null && g.longe[i].isVisible) vis[i]++;
+                }
+                return $"FiosLod: cabos {Cabos}, fachada {Fachada}, malhas grossas {Malhas}, pulados {Pulados}, {ms:F0} ms | ligado {Ligado} | desenhados agora: fino {fino}, 4 cm {vis[0]}, 8 cm {vis[1]}, 15 cm {vis[2]}";
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Iniciar()
+        {
+            SceneManager.sceneLoaded -= AoCarregar; SceneManager.sceneLoaded += AoCarregar;
+            for (int i = 0; i < SceneManager.sceneCount; i++) Processar(SceneManager.GetSceneAt(i));
+        }
+
+        static void AoCarregar(Scene s, LoadSceneMode m) => Processar(s);
+
+        static bool EhFio(Material m) => m != null && (m.name.StartsWith("Cabo_") || m.name.StartsWith("CF_Fio"));
+
+        /// <summary>Altura relativa de tela em que o cabo (tamanho do grupo) fica a d metros, já com o lodBias.</summary>
+        static float Altura(float size, float d, float tanMeio, float bias) => size * bias / (2f * d * tanMeio);
+
+        /// <summary>Monta os LODs dos fios de uma cena carregada (idempotente).</summary>
+        public static void Processar(Scene s)
+        {
+            if (!s.isLoaded) return;
+            float t0 = Time.realtimeSinceStartup;
+            float tanMeio = Mathf.Tan(0.5f * Mathf.Deg2Rad * (Camera.main ? Camera.main.fieldOfView : 60f));
+            float bias = Mathf.Max(QualitySettings.lodBias, 0.01f);
+            foreach (var raiz in s.GetRootGameObjects())
+                foreach (var mr in raiz.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (!EhFio(mr.sharedMaterial) || mr.name.Contains("_longe")) continue;
+                    var mf = mr.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue;
+                    var pai = mr.GetComponentInParent<LODGroup>();
+                    if (pai != null && pai.gameObject != mr.gameObject)
+                    {   // fio de fachada dentro do LOD da casa: só os níveis de longe (LOD1_, LOD2_…) ganham a malha de 4 cm
+                        if (!(mr.name.StartsWith("LOD") && mr.name.Length > 3 && char.IsDigit(mr.name[3]) && mr.name[3] != '0')) continue;
+                        if (trocadas.Exists(x => x.mf == mf)) continue;
+                        var gf = Grossa(mf.sharedMesh, 0); if (gf == null) { Pulados++; continue; }
+                        trocadas.Add((mf, mf.sharedMesh, gf)); if (Ligado) mf.sharedMesh = gf; Fachada++; continue;
+                    }
+                    var lg = pai != null ? pai : mr.gameObject.AddComponent<LODGroup>();
+                    if (grupos.Exists(x => x.lg == lg)) continue;
+                    var antes = pai != null ? lg.GetLODs() : new[] { new LOD(0.0001f, new Renderer[] { mr }) };
+                    if (pai == null) { lg.SetLODs(antes); lg.RecalculateBounds(); lg.fadeMode = LODFadeMode.None; }
+                    float corteAntes = antes.Length > 0 ? antes[antes.Length - 1].screenRelativeTransitionHeight : 0f;
+                    var longe = new Renderer[Faixa.Length]; bool ok = true;
+                    for (int i = 0; i < Faixa.Length; i++) { var g = Grossa(mf.sharedMesh, i); if (g == null) { ok = false; break; } longe[i] = Longe(mr, g, i); }
+                    if (!ok) { foreach (var r in longe) if (r != null) Object.Destroy(r.gameObject); Pulados++; continue; }
+                    // limiares decrescentes: LOD k vale enquanto a altura > t[k]; o último corte não fica abaixo do corte de antes
+                    float size = lg.size;
+                    var tt = new float[Faixa.Length + 1];
+                    for (int i = 0; i < Faixa.Length; i++) tt[i] = Altura(size, Faixa[i], tanMeio, bias);
+                    tt[Faixa.Length] = Mathf.Max(Altura(size, FimVisivel, tanMeio, bias), corteAntes);
+                    for (int i = 0; i < tt.Length; i++) tt[i] = Mathf.Clamp(tt[i], 0.00002f * (tt.Length - i), 0.98f - 0.01f * i);
+                    for (int i = 1; i < tt.Length; i++) if (tt[i] >= tt[i - 1]) tt[i] = tt[i - 1] * 0.9f;
+                    var novos = new LOD[Faixa.Length + 1];
+                    novos[0] = new LOD(tt[0], new Renderer[] { mr });
+                    for (int i = 0; i < Faixa.Length; i++) novos[i + 1] = new LOD(tt[i + 1], new Renderer[] { longe[i] });
+                    if (Ligado) lg.SetLODs(novos); else foreach (var r in longe) r.enabled = false;
+                    grupos.Add((lg, antes, novos, longe)); Cabos++;
+                }
+            ms += (Time.realtimeSinceStartup - t0) * 1000f;
+        }
+
+        /// <summary>Filho "_longeN" com a malha grossa da faixa N e os mesmos materiais (sem sombra: a sombra continua a do tubo real).</summary>
+        static MeshRenderer Longe(MeshRenderer mr, Mesh g, int faixa)
+        {
+            var go = new GameObject(mr.name + "_longe" + (faixa + 1)); go.transform.SetParent(mr.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = g;
+            var r2 = go.AddComponent<MeshRenderer>(); r2.sharedMaterials = mr.sharedMaterials;
+            r2.shadowCastingMode = ShadowCastingMode.Off; r2.receiveShadows = false;
+            return r2;
+        }
+
+        /// <summary>Mesma malha com o tubo empurrado pela normal até o raio da faixa; null se a malha não puder ser lida.</summary>
+        static Mesh Grossa(Mesh m, int faixa)
+        {
+            if (grossas.TryGetValue((m, faixa), out var g)) return g;
+            g = null;
+            if (m.isReadable && !m.name.StartsWith("Combined Mesh"))
+            {
+                var v = m.vertices; var n = m.normals;
+                if (n != null && n.Length == v.Length && v.Length > 0)
+                {
+                    float d = Raio[faixa] - RaioReal;
+                    for (int i = 0; i < v.Length; i++) v[i] += n[i] * d;
+                    g = Object.Instantiate(m); g.name = m.name + "_grossa" + (faixa + 1); g.vertices = v; g.RecalculateBounds(); g.UploadMeshData(true); Malhas++;
+                }
+            }
+            grossas[(m, faixa)] = g; return g;
+        }
+
+        /// <summary>Chave da prova: true = LOD de longe; false = exatamente os níveis de antes.</summary>
+        public static void Ligar(bool ligar)
+        {
+            Ligado = ligar;
+            grupos.RemoveAll(x => x.lg == null);
+            foreach (var (lg, antes, novos, longe) in grupos) { foreach (var r in longe) if (r != null) r.enabled = ligar; lg.SetLODs(ligar ? novos : antes); }
+            trocadas.RemoveAll(x => x.mf == null);
+            foreach (var (mf, fina, grossa) in trocadas) mf.sharedMesh = ligar ? grossa : fina;
+        }
+    }
+}

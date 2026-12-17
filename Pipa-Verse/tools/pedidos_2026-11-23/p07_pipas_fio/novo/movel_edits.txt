@@ -1,0 +1,53 @@
+MOVEL = [
+ ("        float yaw;\n        bool indo;\n",
+  "        float yaw;\n        bool indo;\n"
+  "        // 25/11 (P07): destino pedido, velocidade, ponto da malha para onde anda quando está fora dela, tempo parado a caminho\n"
+  "        Vector3 destinoIr; float velIr = 1.8f, paradoT; Vector3? pontoMalha;\n"),
+ ("            agente.speed = velocidade;\n            agente.isStopped = false;\n            if (NavMesh.SamplePosition(destino, out var hit, 4f, NavMesh.AllAreas)) destino = hit.position;\n            agente.SetDestination(destino);\n            indo = true;\n",
+  "            agente.speed = velocidade;\n            if (NavMesh.SamplePosition(destino, out var hit, 4f, NavMesh.AllAreas)) destino = hit.position;\n"
+  "            destinoIr = destino; velIr = velocidade; paradoT = 0f; pontoMalha = null; indo = true;\n"
+  "            // 25/11 (P07): fora da malha não há caminho — o Update anda até o ponto da malha mais perto e segue de lá\n"
+  "            if (!agente.isOnNavMesh) return;\n"
+  "            agente.isStopped = false;\n"
+  "            // destino que a malha não alcança: vai até o ponto alcançável mais perto (fim do caminho parcial) e chega lá\n"
+  "            var cam = new NavMeshPath();\n"
+  "            if (NavMesh.CalculatePath(agente.nextPosition, destino, NavMesh.AllAreas, cam) && cam.status == NavMeshPathStatus.PathPartial && cam.corners.Length > 0)\n"
+  "                destino = cam.corners[cam.corners.Length - 1];\n"
+  "            agente.SetDestination(destino);\n"),
+ ("            if (agente == null || !agente.isOnNavMesh)\n            {\n",
+  "            if (agente != null && !agente.isOnNavMesh && indo) { AndarForaDaMalha(dt); return; }   // 25/11 (P07)\n"
+  "            if (agente == null || !agente.isOnNavMesh)\n            {\n"),
+ ("            if (indo && speedNow <= 0.3f)\n            {\n",
+  "            if (indo && speedNow <= 0.3f && !agente.pathPending) { paradoT += dt; if (paradoT > 6f) { Chegar(); return; } }   // 25/11 (P07): parado a caminho tem prazo\n"
+  "            else paradoT = 0f;\n"
+  "            if (indo && speedNow <= 0.3f)\n            {\n"),
+ ("        public void Parar()\n",
+  "        /// <summary>25/11 (P07): chegou (ou não há como andar mais): para e chama o aoChegar.</summary>\n"
+  "        void Chegar()\n"
+  "        {\n"
+  "            indo = false; paradoT = 0f; pontoMalha = null;\n"
+  "            if (agente != null && agente.isOnNavMesh) { agente.isStopped = true; agente.velocity = Vector3.zero; agente.ResetPath(); }\n"
+  "            var cb = aoChegar; aoChegar = null; cb?.Invoke();\n"
+  "        }\n\n"
+  "        /// <summary>25/11 (P07): fora da malha de navegação (nasceu/ficou num lugar sem malha): anda com a animação de andar até o\n"
+  "        /// ponto da malha mais perto (até 20 m), entra nela ali (Warp no mesmo lugar, sem salto) e segue o caminho até o destino.\n"
+  "        /// Sem malha a 20 m: anda reto até o destino, rente ao chão. Nunca teleporte.</summary>\n"
+  "        void AndarForaDaMalha(float dt)\n"
+  "        {\n"
+  "            if (!pontoMalha.HasValue) pontoMalha = NavMesh.SamplePosition(transform.position, out var h0, 20f, NavMesh.AllAreas) ? h0.position : destinoIr;\n"
+  "            var alvo = pontoMalha.Value; var d = alvo - transform.position; d.y = 0f; float L = d.magnitude;\n"
+  "            if (L < 0.3f)\n"
+  "            {\n"
+  "                if (agente.enabled && NavMesh.SamplePosition(alvo, out var h1, 1f, NavMesh.AllAreas)) agente.Warp(h1.position);\n"
+  "                pontoMalha = null;\n"
+  "                if (agente.isOnNavMesh) { var cb = aoChegar; Ir(destinoIr, velIr, cb); } else Chegar();\n"
+  "                return;\n"
+  "            }\n"
+  "            var p = transform.position + d / L * Mathf.Min(L, velIr * dt);\n"
+  "            if (Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out var hc, 3f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) p.y = hc.point.y;\n"
+  "            transform.position = p;\n"
+  "            yaw = Tri.DampAngle(yaw, Tri.YawDe(d), 10f, dt); transform.rotation = Tri.Rot(yaw);\n"
+  "            if (personagem != null) personagem.Tocar(velIr > 3.2f ? animCorrer : animAndar, 0.3f);\n"
+  "        }\n\n"
+  "        public void Parar()\n"),
+]

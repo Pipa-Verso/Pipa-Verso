@@ -1,0 +1,17 @@
+quadros de referência: [('BASE_Manu·rec7sg', 'empinando', '0.9 mm'), ('BASE2_Manu·rec7sg', 'empinando', '0.9 mm'), ('PUX_Manu·rec7sg', 'puxando', '0.9 mm'), ('PUX2_Manu·rec7sg', 'puxando', '0.9 mm'), ('R_parado·rec7sg', 'parado', '0.9 mm'), ('V25·rec7sg', 'puxando', '0.9 mm'), ('BASE_Vitor·9e0747', 'empinando', '1.0 mm'), ('BASE2_Vitor·9e0747', 'empinando', '1.0 mm'), ('PUX_Vitor·9e0747', 'puxando', '1.0 mm'), ('PUX2_Vitor·9e0747', 'puxando', '1.0 mm'), ('A_S2·9e0747', 'empinando', '1.0 mm')]
+faixa: 797 vértices livres (620 no núcleo); esq 400, dir 397
+fim: bind pele 0/0.0 manga 0/0.0 ; R pele 0/0.0 manga 17/8.8 ; BASE pele 0/0.0 manga 15/8.5 ; BASE2 pele 35/9.3 manga 45/20.7 ; PUX pele 0/0.0 manga 17/8.9 ; PUX2 pele 0/0.0 manga 17/8.4 ; V25 pele 0/0.0 manga 11/7.1 ; NAT5 pele 0/0.0 manga 17/8.7 ; NAT5 pele 11/8.1 manga 33/15.1 | área repouso (np.float64(1.0), np.float64(1.0), 0)
+mexeram 0 vértices (máx 0.0 mm); peso novo em 1031; parâmetros {'FOLGA': 0.003, 'FOLGA_G': 0.0015, 'X1': 0.3, 'ITS': 0.0, 'MU': 0.25, 'PASSO': 0.7, 'FINAL': 0.0, 'PELE_W': 1.0, 'G0': -0.15, 'G1': 0.5, 'RELAX': 0, 'DIV': 0.5, 'SUAVE': 0.0, 'L1': 0.004, 'L2': 0.013, 'GANHO': 1.3, 'K': 1.0, 'OMBRO': 1, 'POS_RELAX': 8, 'DUAS_PELES': 1, 'POT': 2.0}
+## (5) malha: original 2182 vértices / 3698 triângulos -> nova 2754 vértices / 4758 triângulos (+572 v, +1060 tri)
+vértices originais que saíram do lugar: 0 de 2182 (máx 0.0 mm); com peso diferente: 589; vértices novos: 572; triângulos novos/mexidos: 1472 (os outros 3286 são idênticos ao original)
+| quadro | estado | (1) manga×tronco ANTES | (1) DEPOIS (régua P07) | (1) DEPOIS, régua dura | (2) roupa×pele na axila/manga: antes → depois (novos) | (2) peça inteira | (3) área nova/original | (3) fora de 0,6–1,6 | (3) faces viradas | (4) silhueta máx (vista) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| bind | repouso (pose T, forma menino) | 0 v, 0.0 mm | 0 v, 0.0 mm | 0 v, 0.0 mm | 0 → 0 (0) | 4 → 4 | 0.53–1.93 | 76 de 1472 | 0 | nan mm (-) |
+| R_parado | parado (pipa_parado) | 3 v, 13.3 mm | 2 v, 2.2 mm | 21 v, 11.2 mm | 0 → 0 (0) | 5 → 1 | 0.11–2.11 ; pano amassado (<0,3 do repouso): 3.8% → 3.7% | 44 de 1306 | 1 | nan mm (-) |
+| BASE_Manu | empinando | 3 v, 12.9 mm | 2 v, 3.5 mm | 18 v, 11.0 mm | 2 → 0 (0) | 7 → 1 | 0.08–2.13 ; pano amassado (<0,3 do repouso): 4.4% → 3.6% | 43 de 1302 | 1 | nan mm (-) |
+| BASE2_Manu | empinando | 11 v, 34.1 mm | 33 v, 21.7 mm | 52 v, 21.7 mm | 26 → 51 (31) | 30 → 55 | 0.06–2.65 ; pano amassado (<0,3 do repouso): 2.7% → 3.0% | 108 de 1326 | 3 | nan mm (-) |
+| PUX_Manu | puxando a linha | 3 v, 13.3 mm | 2 v, 3.3 mm | 21 v, 11.0 mm | 0 → 0 (0) | 5 → 1 | 0.15–2.14 ; pano amassado (<0,3 do repouso): 4.1% → 4.0% | 45 de 1310 | 1 | nan mm (-) |
+| PUX2_Manu | puxando a linha | 5 v, 17.3 mm | 3 v, 7.9 mm | 20 v, 10.3 mm | 0 → 0 (0) | 2 → 0 | 0.20–2.10 ; pano amassado (<0,3 do repouso): 4.0% → 4.1% | 39 de 1310 | 5 | nan mm (-) |
+| V25 | puxando a linha | 0 v, 0.0 mm | 0 v, 0.0 mm | 13 v, 9.8 mm | 0 → 0 (0) | 3 → 1 | 0.32–2.22 ; pano amassado (<0,3 do repouso): 4.6% → 4.8% | 32 de 1326 | 0 | nan mm (-) |
+| NAT5 | jogo normal | 3 v, 13.8 mm | 2 v, 1.4 mm | 21 v, 11.6 mm | 2 → 0 (0) | 7 → 1 | 0.03–2.15 ; pano amassado (<0,3 do repouso): 3.5% → 3.2% | 45 de 1312 | 1 | nan mm (-) |
+| NAT5_PIOR | PIOR quadro do jogo normal (pele real gravada) | 6 v, 22.6 mm | 22 v, 14.7 mm | 39 v, 16.5 mm | 13 → 17 (10) | 16 → 20 | 0.19–2.50 ; pano amassado (<0,3 do repouso): 3.3% → 2.9% | 103 de 1318 | 7 | nan mm (-) |

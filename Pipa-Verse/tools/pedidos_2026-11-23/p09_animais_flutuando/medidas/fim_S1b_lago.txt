@@ -1,0 +1,12 @@
+P09 censo 'fim_S1b_lago' FIM t=30s raio 90 m jogador (-189.0, -0.7, -241.0) câmera (-189.6, 1.4, -235.5) hora 18,8
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+mata_Capivara | 2 | 58 | 0,030 | -0,175 | 1 | 1 | 1 | 0
+mata_Gamba | 1 | 29 | 0,000 | 0,000 | 0 | 0 | 0 | 0
+TOTAL seres 3; >2cm 1; >8mm 1; folga máx 0,030 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  mata_Capivara Capivara_Margem Extra 6m | 0,030/0,001 | 0,001 | 0,000 | Chao_lago_margem | -191,5 -0,66 -246,7 || no máx: Andando vert(-194,17,-0,601,-247,14) chão -0,631 Chao_lago_margem ajustePatas 0,069
+  mata_Capivara Capivara_Margem Extra 17m | 0,001/0,001 | 0,004 | 0,000 | Chao_lago_margem | -200,0 -0,45 -253,4 || no máx: Extra vert(-199,85,-0,462,-253,38) chão -0,463 Chao_lago_margem ajustePatas 0,000
+  mata_Gamba Gamba_Margem Extra 84m | 0,000/0,000 | -0,002 | 0,000 | Chao_lago_margem | -193,6 -0,27 -156,8 || no máx: Parado vert(-193,49,-0,271,-156,82) chão -0,272 Chao_lago_margem ajustePatas 0,000
+MAIS ENTERRADOS (folga mín):
+  mata_Capivara Capivara_Margem -0,175 || no mín: Andando vert(-194,95,-0,608,-247,44) chão -0,433 Pedras_lago ajustePatas 0,000

@@ -1,0 +1,33 @@
+P09 censo 'q11r2_cao_atras' FIM t=14s raio 30 m jogador (-30.8, -0.1, 50.0) câmera (-30.9, 2.0, 55.5) hora 12,1
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+JUNTAS fora da faixa: 0 (amostras do censo, 0 juntas com IK conferidas) | quadros com junta fora (ApoioNoChao): 0 
+VISUAL cao_atras | 1 | 0,006 | -0,071 | Cao_germanshepherd_1 0,006/-0,071
+VISUAL cao_rua | 1 | 0,006 | -0,071 | Cao_germanshepherd_1 0,006/-0,071
+VISUAL morador | 4 | 0,183 | -0,255 | Dono da oficina (ao telefone) -0,239/-0,255, Vendedor da Reelo Bikes Vila 0,183/0,173, Morador da cidade 06 0,014/0,001
+SOBRE PEDRA (amostras com o contato numa Pedras_lago): 
+cao_atras | 1 | 10 | 0,019 | -0,071 | 0 | 1 | 1 | 0
+cao_rua | 1 | 10 | 0,019 | -0,071 | 0 | 1 | 1 | 0
+empinador | 1 | 12 | 0,003 | 0,001 | 0 | 0 | 0 | 0
+gato_missao | 1 | 12 | 0,003 | 0,003 | 0 | 0 | 0 | 0
+morador | 5 | 60 | 0,014 | -0,240 | 0 | 1 | 2 | 0
+TOTAL seres 9; >2cm 0; >8mm 3; folga máx 0,019 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  cao_rua Cao_germanshepherd_1 Corrida 2m | 0,019/0,019 | 0,000 | 0,000 | Chao_grama_cidade | -29,4 -0,08 49,1 || no máx: Corrida vert(-6,66,-0,061,46,40) chão -0,080 Chao_grama_cidade ajustePatas 0,004
+  cao_atras Cao_germanshepherd_1  2m | 0,019/0,019 | 0,000 | 0,000 | Chao_grama_cidade | -29,4 -0,08 49,1 || no máx:  vert(-6,66,-0,061,46,40) chão -0,080 Chao_grama_cidade ajustePatas 0,004
+  morador Morador da cidade 06 [andar ag:Passear Fazendo res:0,000] 9m | 0,014/0,001 | 0,000 | 0,000 | R2_SUL_05_L0_Rua_Calcada_colisor | -36,9 0,16 57,2 || no máx: [andar ag:Passear Fazendo res:0,000] vert(-37,68,0,174,57,16) chão 0,160 R2_SUL_05_L0_Rua_Calcada_colisor ajustePatas -
+  gato_missao Gato_DonaCida_teste_P09  1m | 0,003/0,003 | 0,000 | 0,000 | Chao_grama_cidade | -30,2 -0,08 49,0 || no máx:  vert(-30,15,-0,077,49,12) chão -0,080 Chao_grama_cidade ajustePatas 0,000
+  empinador Empinador_Lívia 2 [pipa_parado res:0,000] 23m | 0,003/0,001 | 0,000 | 0,000 | Calcadas | -29,3 0,16 73,3 || no máx: [andar res:0,000] vert(-30,57,0,163,74,32) chão 0,160 Calcadas ajustePatas -
+  morador Seu Zé (idoso) [espera_idoso ag:Passear Fazendo res:0,000] 9m | 0,003/0,003 | 0,000 | 0,000 | R2_SUL_05_L0_Rua_Calcada_colisor | -37,0 0,16 56,5 || no máx: [espera_idoso ag:Passear Fazendo res:0,000] vert(-37,60,0,163,56,43) chão 0,160 R2_SUL_05_L0_Rua_Calcada_colisor ajustePatas -
+  morador Adolescente no topo da escadaria [dancar res:0,000] 30m | 0,001/0,001 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -2,5 3,00 41,0 || no máx: [dancar res:0,000] vert(-2,57,3,001,41,17) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  morador Vendedor da Reelo Bikes Vila [espera_forte res:0,000] 22m | -0,137/-0,144 | 0,000 | NaN | Collider_Loja_Balcao_Caixa_Object_6 | -52,8 0,16 51,9 || no máx: [espera_forte res:0,000] vert(-52,93,0,183,52,24) chão 0,320 Collider_Loja_Balcao_Caixa_Object_6 ajustePatas -
+  morador Dono da oficina (ao telefone) [idle_peso res:0,000] 24m | -0,239/-0,239 | -0,160 | -0,160 | R2_SUL_04_L0_Rua_Calcada_colisor | -8,0 0,00 56,8 || no máx: [idle_peso res:0,000] vert(-7,96,-0,079,56,57) chão 0,160 R2_SUL_04_L0_Rua_Calcada_colisor ajustePatas -
+DENTRO DE OBJETO (colisor fechado): 3 seres
+  morador Vendedor da Reelo Bikes Vila 6 amostras || Collider_Loja_Balcao_Caixa [espera_forte res:0,000]
+  cao_rua Cao_germanshepherd_1 1 amostras || defaultMaterial Corrida
+  cao_atras Cao_germanshepherd_1 1 amostras || defaultMaterial 
+MAIS ENTERRADOS (folga mín):
+  morador Dono da oficina (ao telefone) -0,240 || no mín: [idle_peso res:0,000] vert(-7,96,-0,079,56,54) chão 0,160 R2_SUL_04_L0_Rua_Calcada_colisor ajustePatas -
+  morador Vendedor da Reelo Bikes Vila -0,146 || no mín: [espera_forte res:0,000] vert(-52,95,0,173,52,23) chão 0,320 Collider_Loja_Balcao_Caixa_Object_6 ajustePatas -
+  cao_rua Cao_germanshepherd_1 -0,071 || no mín: Corrida vert(-22,34,0,189,46,22) chão 0,260 crate_1_crate_1_0 ajustePatas -0,044
+  cao_atras Cao_germanshepherd_1 -0,071 || no mín:  vert(-22,34,0,189,46,22) chão 0,260 crate_1_crate_1_0 ajustePatas -0,044

@@ -1,0 +1,17 @@
+P09 censo 'final_S2_mata' FIM t=30s raio 90 m jogador (80.0, 7.4, -210.0) câmera (79.5, 9.4, -204.5) hora 10,3
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+mata_Capivara | 1 | 29 | 0,001 | 0,000 | 0 | 0 | 0 | 0
+mata_Gamba | 1 | 29 | 0,003 | -0,003 | 0 | 0 | 0 | 0
+mata_Quati | 6 | 174 | 0,004 | -0,002 | 0 | 0 | 0 | 0
+TOTAL seres 8; >2cm 0; >8mm 0; folga máx 0,004 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  mata_Quati Quati_Mata Andando 44m | 0,004/0,002 | 0,013 | 0,000 | Chao_grama_cidade | 59,6 0,65 -171,8 || no máx: Andando vert(65,11,1,320,-168,59) chão 1,317 Chao_grama_cidade ajustePatas 0,001
+  mata_Quati Quati_Mata Andando 53m | 0,003/0,000 | 0,059 | 0,000 | Chao_grama_cidade | 130,4 16,52 -196,8 || no máx: Andando vert(128,73,16,932,-197,28) chão 16,928 Chao_grama_cidade ajustePatas 0,000
+  mata_Quati Quati_Mata Andando 60m | 0,003/0,000 | 0,095 | 0,000 | Chao_grama_cidade | 138,5 20,01 -213,3 || no máx: Andando vert(137,82,20,164,-213,79) chão 20,161 Chao_grama_cidade ajustePatas -0,001
+  mata_Quati Quati_Mata Extra 28m | 0,003/-0,001 | 0,047 | 0,000 | Chao_grama_cidade | 106,4 16,27 -214,5 || no máx: Andando vert(107,76,16,707,-216,38) chão 16,704 Chao_grama_cidade ajustePatas -0,002
+  mata_Gamba Gamba_Margem Andando 77m | 0,003/-0,001 | 0,071 | 0,000 | Pedras_lago | 12,9 2,02 -247,5 || no máx: Andando vert(13,41,2,243,-247,98) chão 2,240 Pedras_lago ajustePatas 0,006
+  mata_Quati Quati_Mata Andando 70m | 0,003/0,002 | 0,042 | 0,000 | Chao_grama_cidade | 126,2 3,63 -157,5 || no máx: Andando vert(123,11,2,183,-153,46) chão 2,180 Chao_grama_cidade ajustePatas 0,000
+  mata_Quati Quati_Mata Andando 68m | 0,002/0,002 | 0,010 | 0,000 | Chao_grama_cidade | 98,0 0,04 -145,2 || no máx: Andando vert(103,74,0,055,-145,52) chão 0,053 Chao_grama_cidade ajustePatas 0,000
+  mata_Capivara Capivara_Margem Deitado 87m | 0,001/0,001 | 0,012 | 0,000 | Chao_lago_margem | 3,6 -0,57 -251,7 || no máx: Parado vert(3,57,-0,586,-251,44) chão -0,587 Chao_lago_margem ajustePatas 0,001
+MAIS ENTERRADOS (folga mín):

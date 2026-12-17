@@ -1,0 +1,91 @@
+T03 — faces duplicadas em cima dos prédios (26/11)
+
+MÉTODO (só leitura, fora do Unity)
+- cena.py lê Assets/PipaVerse/Cenas/ReeloCity.unity (YAML): 50.457 GameObjects, 46.040 Transforms, 38.132 MeshFilters.
+- mundo.py monta a matriz de mundo de cada objeto; lods.py lê os LODGroups (5.736). Só entra o que desenha de perto
+  (LOD0 ou objeto sem LODGroup). Os LOD1/"Longe" ficam de fora (13.568), porque não desenham junto com o LOD0.
+  Conferido: as 712 casas novas têm todos os renderers no LODGroup (9.317 no LOD0, 9.200 no LOD1, nenhum solto).
+- malha_asset.py lê Mesh YAML (_typelessdata + m_IndexBuffer); glb.py lê .glb como o glTFast importa.
+- analisar_mundo.py: faces voltadas para cima (normal.y > 0,9) de prédios e casas no espaço do mundo, 819.600 faces
+  em 13.551 objetos. Par duplicado = mesmo plano (normal ±0,02, distância < 12 mm) com área sobreposta >= 0,01 m²
+  (recorte de polígonos). Resultado: 3.942 pares. Lista completa em resumo.txt.
+
+CASO DA FOTO (laje com escada de corrimão, parede azul, mureta de pedra, escada de agarrar na parede)
+- É uma casa da Vila (Casa_G##). Só a Vila tem parede azul Paredes_2fa7f4, pedras e escada de agarrar (EscadaMao).
+- Causa: cada caixa de parede da casa (Casa_G##_Paredes_<cor> ou Casa_G##_Tijolo, em Malhas/Vila_Casas.asset) tem uma
+  TAMPA de 2 triângulos. A tampa é um retângulo cortado na diagonal e fica no MESMO plano do piso da laje
+  (Casa_G##_Laje, material concreto). As duas brigam pela profundidade, e a diagonal da tampa aparece como o
+  "triângulo grande de outra cor" riscando a laje.
+- Exemplos (área sobreposta):
+  - G129 Paredes_2fa7f4 × Laje: 96 m², 2 faces de 48 m².
+  - G87 Tijolo × Laje: 84 m², nos 2 andares (y 5,80 e 11,40).
+  - G65: 80 m². G121: 70 m². G40: 70 m².
+  - Mais umas 100 casas G entre 21 e 55 m² cada.
+- Conta da cobertura: em cada tampa medi 66 pontos com 1 cm de tolerância. A laje cobre a tampa INTEIRA
+  (ex.: G87 face 20,60 m², coberta 20,60). Tirar a tampa não abre buraco.
+
+OUTROS TELHADOS DUPLICADOS (prédios)
+- Laje Nova, prédios B1–B6, Loja_Materiais, Venda_Refrescos e Quiosque_Praca (*_Corpo em LajeNova_v2_LN_Predios.asset):
+  - Duas faces na mesma malha, no topo (y 18,25 no B6): a tampa LN_pilar (2 tri, 200,58 m²) e a laje LN_Laje_telhado
+    (2 tri, 197,37 m²).
+  - A tampa é 8 cm maior em cada lado, então tirá-la inteira abriria uma fresta de 8 cm.
+  - Área por prédio: B6 395 m², B4 270, B2 251, Loja_Materiais 247, B1 197, B3 191, B5 156, Venda_Refrescos 84, Quiosque 34.
+- Vila_Mapa_EscadasLaje (escadas das lajes): o "piso" de cada degrau está no mesmo plano do topo da "alvenaria".
+  São 16 escadas, de 1,5 a 6,7 m² cada.
+- Pequenos, de 0,4 a 4 m² por casa: triângulos repetidos dentro de Casa_G##_Laje e Casa_G##_Pedras, e
+  ponte/passarela × corpo na Laje Nova.
+
+CORREÇÃO (decidir.py -> decisao.json; aplicar.py)
+- Em cada par sai a face que está 100% coberta por outra no mesmo plano, então não abre buraco. Quando as duas se cobrem,
+  sai a de menor prioridade e fica a do modelo: laje/telhado > piso > ponte/patamar > corpo > escada > outros >
+  paredes/tijolo/pedras/alvenaria.
+  - Vila: saem as tampas das Paredes/Tijolo e fica Casa_G##_Laje.
+  - Escadas da laje: sai o topo da alvenaria e fica o piso.
+- Laje Nova: fica a laje LN_Laje_telhado. A tampa LN_pilar vira MOLDURA de 8 triângulos que ligam os 4 cantos de fora
+  aos 4 cantos da laje. Usa os vértices que já existem na malha, sem vértice novo e sem fresta.
+- A edição é feita no lugar, só no m_IndexBuffer e nos campos firstByte/indexCount/firstVertex/vertexCount das
+  submalhas. Vértices, fileID e guid não mudam, então nada muda de tamanho e a CENA NÃO É TOCADA. Os MeshColliders
+  que usam a mesma malha também perdem a tampa, e a laje que cobre tem colisor próprio.
+- Malha usada por mais de 1 objeto: pulada (2 casos).
+- --conferir (conferir.txt): 121 malhas em 19 arquivos .asset; 582 triângulos saem e 64 entram (8 molduras).
+- Teste na cópia (testar_copia.py -> teste_copia.txt):
+  - As malhas editadas abrem.
+  - Nas remoções dentro da mesma malha (molduras, Laje interna), a área vista de cima é IGUAL antes e depois.
+  - Nas remoções entre objetos, a área sai da malha de baixo e quem cobre é o outro objeto (medido no decidir.py).
+  - Diferenças pequenas medidas: Casa_G64_Laje −0,14 m², Casa_G124/G81_Pedras −0,08/−0,19 m². Nos três a face tirada
+    está 100% coberta por outro objeto.
+- Sobra sem resolver: 129 m² de sobreposição PARCIAL, em que nenhuma das duas faces está toda coberta. As maiores:
+  - G5 Laje × Paredes: 15,7 m². G53 Laje × Tijolo: 14,9 m².
+  - B1 × B2: 9,3 m². B3 × B4: 7,8 m².
+  - Cortar essas faces exigiria criar vértices novos, então ficaram como estão.
+
+ARQUIVOS QUE O APLICADOR MUDA (19, todos .asset de malha; a cópia vai para antes/ com md5)
+  Cenario/ReeloCity/Malhas/Vila_Casas.asset, LajeNova_v2_LN_Predios.asset, Vila_Mapa_EscadasLaje.asset, LajeNova_v2_LN_Escadas.asset;
+  Cenario/ReeloCity/Recortes/alvenaria.001/.002/.003/.005/.008/.015/.020_zf.asset, Casa_G64_Paredes_fcb554_zf.asset, Escada_Laje_t15.asset;
+  Cenario/ReeloCity/SemPlacasPedra/Casa_G44/G65/G81/G124_Pedras_semMolduras.asset;
+  Environment/Shops/Shared/MalhasCortadas/Casa_G121_Paredes_fec350_t18.asset, Casa_G124_Paredes_fada75_cortada_semFundo.asset.
+  A lista exata por malha está em conferir.txt.
+
+GERADOR
+- Não há gerador ativo que recrie essas tampas: elas vêm dos modelos importados (Vila_Casas, LN_Predios).
+- Os scripts antigos de z-fighting (tools/ue/rs/zfight_fix2.cs, t18*, t20*) só recortam e não criam tampas, então não
+  foram alterados.
+- Se a Vila ou a Laje Nova forem reimportadas do Blender, as tampas voltam. Antes de reimportar, rodar
+  decidir.py + aplicar.py de novo.
+
+NÃO CORRIGIDO (fora do pedido ou sem risco visível)
+- Casas novas Vila_Casa2.glb (406 casas): Materiais.013 × Material.037 com 0,016 m² por casa (12×12 cm). É no .glb
+  compartilhado e não é visível.
+- Hall da Fama: piso do Hall_corpo duplicado (y 0,29, 699 m²) e Tapete, ambos no CHÃO do hall, não em telhado.
+  Também Canteiros/Jardineiras do Parque e Patio_Galpao da Arena. Outro defeito, só citado.
+
+SETORES
+- A cena não muda. Os setores gerados usam as mesmas malhas (mesmo guid/fileID), então a correção vale neles sem
+  regerar. Regerar não atrapalha.
+
+COMPILAÇÃO
+- Não há .cs (aplicador em Python sobre arquivos de malha), então não compilei.
+
+SÓ SE VÊ NO JOGO
+- O piso das lajes da Vila sem o triângulo piscando.
+- O telhado dos prédios da Laje Nova com a laje LN_Laje_telhado e a moldura de 8 cm de LN_pilar na borda.

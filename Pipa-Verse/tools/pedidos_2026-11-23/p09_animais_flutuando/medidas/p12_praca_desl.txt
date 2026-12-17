@@ -1,0 +1,42 @@
+P09 censo 'p12_praca_desl' FIM t=20s raio 60 m jogador (770.8, 0.5, 40.0) câmera (770.3, 2.6, 45.5) hora 12,2
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+JUNTAS fora da faixa: 0 (amostras do censo, 0 juntas com IK conferidas) | quadros com junta fora (ApoioNoChao): 0 
+SOBRE PEDRA (amostras com o contato numa Pedras_lago): 
+cachorro_missao | 1 | 17 | 0,004 | -0,026 | 0 | 0 | 1 | 0
+cao_do_dono | 3 | 51 | 0,001 | -0,003 | 0 | 0 | 0 | 0
+empinador | 21 | 325 | 0,100 | -0,001 | 1 | 5 | 0 | 0
+morador | 13 | 221 | 0,342 | -0,072 | 4 | 5 | 2 | 0
+TOTAL seres 38; >2cm 5; >8mm 10; folga máx 0,342 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  morador Mãe no piquenique 2 [cadeira_sentado suspenso res:0,070] 7m | 0,342/0,055 | -0,134 | -0,169 | Campao_grama_terra | 766,8 0,35 46,1 || no máx: [cadeira_levantar suspenso res:0,004] vert(767,58,0,827,46,72) chão 0,485 Campao_grama_terra ajustePatas -
+  morador Pai no piquenique 2 [idle_peso res:0,000] 8m | 0,262/0,002 | 0,000 | -0,035 | Campao_grama_terra | 769,1 0,49 48,0 || no máx: [cadeira_sentado suspenso res:0,004] vert(768,99,0,747,47,76) chão 0,485 Campao_grama_terra ajustePatas -
+  morador Mãe no piquenique 3 [cadeira_sentado suspenso res:0,019] 33m | 0,244/0,044 | -0,159 | -0,201 | Campao_grama_terra | 741,1 0,33 53,3 || no máx: [cadeira_sentar suspenso res:0,000] vert(741,86,0,729,53,41) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Caio [correr res:0,000] 29m | 0,100/0,100 | 0,000 | -0,035 | Campao_grama_terra | 748,2 0,49 21,4 || no máx: [correr res:0,000] vert(748,30,0,585,21,76) chão 0,485 Campao_grama_terra ajustePatas -
+  morador Pai no piquenique 3 [cadeira_sentado suspenso res:0,016] 29m | 0,039/0,039 | -0,157 | -0,199 | Campao_grama_terra | 744,6 0,33 53,4 || no máx: [cadeira_sentado suspenso res:0,016] vert(744,08,0,524,53,35) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Davi [puxar_linha res:0,000] 11m | 0,014/0,001 | 0,000 | -0,035 | Campao_grama_terra | 781,8 0,49 40,5 || no máx: [andar res:0,000] vert(781,27,0,499,40,79) chão 0,485 Campao_grama_terra ajustePatas -
+  morador Senhor com o cachorro (Praça do Vento) [andar_idoso ag:Sentar Indo Banco_passeio_018 res:0,000] 46m | 0,009/0,001 | 0,080 | 0,000 | Campao_grama_terra | 761,1 0,57 -5,3 || no máx: [andar_idoso ag:Sentar Indo Banco_passeio_018 res:0,000] vert(759,76,0,494,-3,05) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Gui [pipa_parado res:0,000] 6m | 0,009/0,001 | 0,000 | -0,035 | Campao_grama_terra | 776,5 0,49 42,0 || no máx: [andar res:0,000] vert(776,07,0,494,42,77) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Nina [puxar_linha res:0,000] 24m | 0,008/0,002 | 0,000 | -0,035 | Campao_grama_terra | 794,7 0,49 40,1 || no máx: [andar res:0,000] vert(794,57,0,493,40,13) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Kauã [pipa_parado res:0,000] 26m | 0,008/0,001 | 0,000 | -0,035 | Campao_grama_terra | 796,8 0,49 35,0 || no máx: [andar res:0,000] vert(797,78,0,493,35,19) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Malu [andar res:0,000] 11m | 0,007/0,001 | 0,000 | -0,035 | Campao_grama_terra | 780,4 0,49 45,6 || no máx: [pipa_parado res:0,000] vert(780,76,0,492,45,27) chão 0,485 Campao_grama_terra ajustePatas -
+  morador Moço com o cachorro (Praça do Vento) [andar_malandro ag:Passear Fazendo res:0,000] 39m | 0,006/0,002 | 0,035 | 0,000 | Campao_grama_terra | 732,0 0,52 34,3 || no máx: [andar_malandro ag:Passear Fazendo res:0,000] vert(733,51,0,491,32,98) chão 0,485 Campao_grama_terra ajustePatas -
+  morador Morador da cidade 94 [cadeira_sentado ag:Passear Escolher suspenso res:0,000] 45m | 0,005/0,002 | -0,380 | 0,120 | Banco_passeio_007 | 784,9 0,22 83,0 || no máx: [cadeira_sentado ag:Passear Escolher suspenso res:0,000] vert(784,86,0,605,82,76) chão 0,600 Banco_passeio_007 ajustePatas -
+  cachorro_missao Cachorro Correndo 20m | 0,004/0,000 | 0,035 | 0,000 | Campao_grama_terra | 752,3 0,52 33,1 || no máx: Correndo vert(768,42,0,489,42,66) chão 0,485 Campao_grama_terra ajustePatas 0,000
+  empinador Empinador_Théo [pipa_parado res:0,000] 14m | 0,003/0,001 | 0,000 | -0,035 | Campao_grama_terra | 785,3 0,49 39,0 || no máx: [andar res:0,000] vert(786,02,0,488,39,38) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Yasmin [pipa_parado res:0,000] 14m | 0,003/0,001 | 0,000 | -0,040 | Campao_grama_terra | 765,7 0,49 52,8 || no máx: [pipa_parado res:0,000] vert(764,74,0,488,52,63) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Léo [pipa_parado res:0,000] 33m | 0,003/0,003 | 0,000 | -0,035 | Campao_grama_terra | 803,1 0,49 33,3 || no máx: [pipa_parado res:0,000] vert(802,98,0,488,33,33) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Bela [pipa_parado res:0,000] 22m | 0,003/0,001 | 0,000 | -0,048 | Campao_grama_terra | 755,7 0,49 55,3 || no máx: [andar res:0,000] vert(754,63,0,488,56,31) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Rafa [pipa_parado res:0,000] 20m | 0,002/0,002 | 0,000 | -0,035 | Campao_grama_terra | 790,2 0,49 36,7 || no máx: [pipa_parado res:0,000] vert(790,24,0,487,36,61) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Pedro [puxar_linha res:0,000] 6m | 0,002/0,002 | 0,000 | -0,035 | Campao_grama_terra | 770,6 0,49 46,1 || no máx: [pipa_parado res:0,000] vert(770,23,0,487,45,32) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Igor [pipa_parado res:0,000] 18m | 0,002/0,001 | 0,000 | -0,035 | Campao_grama_terra | 755,4 0,49 50,2 || no máx: [pipa_parado res:0,000] vert(755,41,0,487,50,40) chão 0,485 Campao_grama_terra ajustePatas -
+  morador Menina com o cachorro (Praça do Vento) [espera_adolescente res:0,000] 17m | 0,002/0,001 | 0,000 | -0,035 | Campao_grama_terra | 766,0 0,49 23,3 || no máx: [espera_adolescente res:0,000] vert(766,18,0,487,23,32) chão 0,485 Campao_grama_terra ajustePatas -
+  morador Morador da cidade 32 [espera res:0,000] 50m | 0,002/0,002 | 0,000 | 0,000 | Passeio_do_campao | 799,2 0,12 81,0 || no máx: [espera res:0,000] vert(798,98,0,122,80,75) chão 0,120 Passeio_do_campao ajustePatas -
+  morador Filho no piquenique 2 [espera_adolescente res:0,000] 6m | 0,002/0,001 | 0,000 | -0,035 | Campao_grama_terra | 769,2 0,49 46,0 || no máx: [espera_adolescente res:0,000] vert(769,47,0,487,45,95) chão 0,485 Campao_grama_terra ajustePatas -
+  empinador Empinador_Lívia [pipa_parado res:0,000] 17m | 0,002/0,001 | 0,000 | -0,040 | Campao_grama_terra | 759,5 0,49 52,9 || no máx: [andar res:0,000] vert(759,79,0,487,53,56) chão 0,485 Campao_grama_terra ajustePatas -
+DENTRO DE OBJETO (colisor fechado): 0 seres
+MAIS ENTERRADOS (folga mín):
+  morador Morador da cidade 94 -0,072 || no mín: [cadeira_sentado ag:Passear Escolher suspenso res:0,000] vert(784,97,0,528,82,56) chão 0,600 Banco_passeio_007 ajustePatas -
+  cachorro_missao Cachorro -0,026 || no mín: Correndo vert(771,15,0,459,42,69) chão 0,485 Campao_grama_terra ajustePatas -0,047
+  morador Mãe no piquenique 2 -0,024 || no mín: [cadeira_sentar suspenso res:0,000] vert(767,40,0,461,46,51) chão 0,485 Campao_grama_terra ajustePatas -
+  morador Mãe no piquenique 3 -0,019 || no mín: [cadeira_levantar suspenso res:0,012] vert(741,58,0,466,53,32) chão 0,485 Campao_grama_terra ajustePatas -

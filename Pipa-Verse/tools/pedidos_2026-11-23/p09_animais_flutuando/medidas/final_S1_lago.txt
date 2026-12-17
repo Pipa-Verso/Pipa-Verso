@@ -1,0 +1,16 @@
+P09 censo 'final_S1_lago' FIM t=30s raio 90 m jogador (-80.0, -0.1, -163.0) câmera (-80.6, 1.9, -157.5) hora 18,8
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+empinador | 2 | 41 | -0,011 | -0,017 | 0 | 0 | 0 | 0
+mata_Capivara | 1 | 28 | -0,014 | -0,020 | 0 | 0 | 0 | 0
+mata_Tatu | 1 | 28 | 0,000 | -0,002 | 0 | 0 | 0 | 0
+TOTAL seres 4; >2cm 0; >8mm 0; folga máx 0,000 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  mata_Tatu Tatu_Margem Andando 68m | 0,000/-0,002 | -0,009 | 0,000 | Chao_lago_margem | -17,4 -0,05 -189,2 || no máx: Andando vert(-19,50,-0,071,-189,42) chão -0,071 Chao_lago_margem ajustePatas 0,000
+  empinador Empinador_Biel 2  56m | -0,011/-0,012 | 0,000 | 0,000 | Calcadas | -121,1 0,15 -125,6 || no máx:  vert(-120,97,0,139,-125,77) chão 0,150 Calcadas ajustePatas -
+  mata_Capivara Capivara_Margem Deitado 7m | -0,014/-0,020 | 0,017 | 0,000 | Chao_lago | -73,5 -0,13 -162,3 || no máx: Deitado vert(-73,62,-0,162,-162,09) chão -0,148 Chao_lago ajustePatas -0,021
+  empinador Empinador_Mel 2  61m | -0,015/-0,017 | 0,000 | 0,000 | Calcadas | -43,4 0,15 -114,7 || no máx:  vert(-43,28,0,135,-114,82) chão 0,150 Calcadas ajustePatas -
+MAIS ENTERRADOS (folga mín):
+  mata_Capivara Capivara_Margem -0,020 || no mín: Deitado vert(-73,56,-0,167,-162,44) chão -0,147 Chao_lago ajustePatas -0,021
+  empinador Empinador_Mel 2 -0,017 || no mín:  vert(-43,28,0,133,-114,83) chão 0,150 Calcadas ajustePatas -
+  empinador Empinador_Biel 2 -0,012 || no mín:  vert(-120,96,0,138,-125,80) chão 0,150 Calcadas ajustePatas -

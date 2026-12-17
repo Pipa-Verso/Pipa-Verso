@@ -1,6 +1,6 @@
 # PROJETO PIPA VERSE — índice de tudo o que existe
 
-Gerado em 17/12/2026 09:12. Cada linha aponta para o arquivo completo em `C:\Users\Usuário\.claude\projects\D--Pipa-Verse-Pipa-Verse\memory` (ler quando a tarefa tocar naquele assunto).
+Gerado em 17/12/2026 14:49. Cada linha aponta para o arquivo completo em `C:\Users\Usuário\.claude\projects\D--Pipa-Verse-Pipa-Verse\memory` (ler quando a tarefa tocar naquele assunto).
 
 ## Quem é o Eduardo
 - **user-eduardo** (`user-eduardo.md`) — Who the user is and how they like to communicate

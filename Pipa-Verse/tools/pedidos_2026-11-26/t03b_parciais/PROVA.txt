@@ -1,0 +1,105 @@
+T03b — sobreposicao PARCIAL de faces nos telhados (26/11), por cima do T03
+
+PASSO 1 — base
+- base.py: copiou os 19 .asset que o T03 muda para base/Assets e rodou t03_faces_predios/aplicar.py --copia base.
+- 16:31: o coordenador aplicou o T03 no projeto. Conferido: os 19 arquivos do projeto tem o md5 IGUAL ao da base
+  (base_md5.json, campo depois_t03). A base = projeto atual. O aplicador deste T03b exige esse md5 de partida.
+
+PASSO 2 — objetos (objetos.py -> objetos.json)
+- Mesmo filtro do T03 (escopo predios/casas, so LOD0 ou sem LODGroup): 10.852 objetos (1.787 .asset, 9.065 .glb).
+- Cena lida uma vez (cena_cache.pkl do T03), gravado so o filtrado com a matriz de mundo.
+- 9 malhas .asset compartilhadas no escopo, 566 usuarios.
+
+PASSO 3 — malha.py (leitor/gravador)
+- Le todas as streams/canais do vertex buffer (todos float32 nos 234 arquivos: posicao, normal, tangente, uv0/uv1).
+- Grava acrescentando vertices no fim da stream, mesmo layout.
+- Ida e volta sem mudanca: 1.847 de 1.847 malhas voltam ao texto IDENTICO.
+
+PASSO 4 — deteccao da BASE (deteccao.py base -> pares_base.json)
+- Mesmo detector do T03 (normal.y > 0,9; normal +-0,02; distancia < 12 mm), mas com limite de 1 cm2 por par (o T03 usava 100 cm2).
+- 311.964 faces para cima; 17.989 pares; 185,24 m2 de area sobreposta.
+  - .asset x .asset: 135,45 m2 (72,75 na mesma malha + 62,70 entre objetos); .asset compartilhada (mesma malha): 1,19 m2.
+  - .glb: 48,6 m2 (Fachada_G131.glb 28,6; Vila_Casa2.glb 16,6 = 405 casas x 0,04; Praca_Casa2_LP.glb 3,4).
+  - Maiores: G131 Laje x Tijolo 28,3 (.glb); Vila_Casa2 Materiais.013 x Material.037 16,6; G5 Laje x Paredes 15,7;
+    G53 Laje x Tijolo 14,9; B1 x B2 9,5; B3 x B4 8,0; G21_Laje 4,0; Patamar_Alto x Patamar_Medio 3,4.
+
+PASSO 5 — recorte (recorte.py -> plano.json; recorte_glb.py -> plano_glb.json)
+- Regra: em cada par, a face de menor posto e recortada pelo contorno da(s) de maior posto: F_nova = F - uniao(G).
+  - A sobra e triangulada por Delaunay restrito (shapely 2.1).
+  - Posto: nao editavel > prioridade do nome (tabela do T03: laje/telhado > piso > ponte > corpo > escada > outros >
+    paredes/tijolo/pedras) > area > ordem fixa.
+  - Prova: uniao final = F u uniao(G) = uniao de antes. Nao abre buraco e F_nova nao toca G.
+- Vertices novos: coordenada baricentrica no triangulo original (posicao, normal, tangente, uv0/uv1), mesma submalha.
+  - Ficam no mesmo plano e dentro do triangulo original, entao nada cresce e o AABB nao muda.
+  - Canto que coincide com um vertice original reusa esse vertice.
+- Malhas .asset: 235 malhas em 102 arquivos. 10.130 triangulos recortados -> 7.507 novos, 10.379 vertices novos.
+  - Area das faces recortadas: 2.914,6 m2 antes, 2.780,2 de sobra (a diferenca esta coberta pela face que fica).
+  - Lascas < 1 mm2 nao trianguladas: 97,8 mm2 no total.
+- Malha .asset compartilhada (9 malhas, ex. AbGLB_porta_sacada 18 objetos, CaixaDagua 113):
+  - So ha par DENTRO da propria malha, entao o recorte e local e igual para todos os usuarios.
+  - Posto e coberturas tirados so de dados locais, juntando as coberturas de todas as instancias.
+  - Par ENTRE objetos com malha compartilhada: ela fica e a outra e recortada.
+- .glb (Fachada_G131, Vila_Casa2, Praca_Casa2_LP): o par e entre nos do MESMO arquivo, entao o recorte e feito no espaco do arquivo
+  e vale para todas as casas do modelo.
+  - Conta: Vila_Casa2 = 0,0376 m2 no arquivo x 405 casas ~ 16,6 m2 no mundo.
+  - Mais 1 par que so existe no mundo (Praca 031 x 032, instancias com escala).
+  - Nos que dividem a mesma malha glTF (G131 Janela_01/_02): recorte uma vez so.
+  - glbw.py remonta o BIN. Acessor compartilhado com outra primitiva vira acessor novo (a outra nao muda).
+  - O .glb abre no leitor com o mesmo numero de nos/primitivas.
+  - G131: -100 tri / +84 tri / +132 vertices. Vila_Casa2: -3/+2/+2. Praca: -33/+111/+83.
+
+CORRECOES NO CAMINHO
+- 1a rodada no final: sobravam 46 pares (0,014 m2 = 140 cm2).
+  - 0,0009 m2 = CaixaDagua (malha de 113 casas). O posto dependia da instancia; agora usa so dados locais.
+  - O resto era a G131 Janela_02, que divide a malha da Janela_01 e foi editada 2 vezes; agora e uma vez so.
+  - Mais Praca 031 x 032, o par que so existe no mundo.
+  Os tres foram corrigidos e o recorte refeito.
+- O detector do T03 ignora faces < 1 cm2, e os triangulos novos pequenos sumiam da conta ("buraco" falso de 1,5 cm2 por
+  casa Vila_Casa2). Agora o final confere TODA face (sobrepos.py, face_min 1e-10) e os pares a partir de 1 mm2.
+  - Conferido no espaco do arquivo Vila_Casa2: uniao antes 15,412045 m2, depois 15,412045 m2. Diferenca 0,002 cm2.
+- 2a etapa (ETAPA=2: recorte.py/recorte_glb.py sobre o final da 1a, pares >= 1 mm2 -> plano2.json/plano2_glb.json):
+  - Sobravam 7.897 pares de 1 mm2 a 1 cm2, 0,165 m2 no total. Sao faces pequenas (< 1 cm2) que o detector do T03 nao via.
+  - 201 malhas, 3.475 triangulos recortados -> 1.360 (a maioria eram lascas inteiras cobertas).
+  - .glb: G131 -487/+274, Praca -37/+41.
+  - O aplicador grava as 2 etapas em sequencia, no mesmo arquivo.
+
+PASSO 6 — RESULTADO NA COPIA (final/ = projeto atual + aplicar.py --copia; deteccao.py final 1e-6; conferir_area.py)
+- Area sobreposta, pares >= 1 cm2: ANTES 185,2388 m2 -> DEPOIS 0,0000 m2 (zero pares).
+- Pares >= 1 mm2: DEPOIS 0,000899 m2 (9 cm2 no total) em 234 pares, o maior com 0,14 cm2.
+  - Sao borda numerica: a aresta do recorte fica sobre a aresta da face que fica, com o float32 dos vertices.
+  - Nenhum passa de 14 mm2.
+- Por objeto: tabela_objetos.txt. Todos os maiores ficam em 0:
+  G131 Laje x Tijolo 28,28 -> 0 | Vila_Casa2 013 x 037 16,59 -> 0 | G5 Laje x Paredes 15,69 -> 0 | G53 Laje x Tijolo 14,88 -> 0 |
+  B1 x B2 9,50 -> 0 | B3 x B4 8,00 -> 0 | G21_Laje 3,97 -> 0 | Patamar_Alto x Medio 3,41 -> 0 | ... (todas as linhas).
+- Sem buraco: nos 2.563 grupos coplanares, area no plano ANTES 7.273,3117 m2, DEPOIS 7.273,3102 m2.
+  - Diferenca 14,6 cm2 no total, nenhum grupo acima de 1 cm2.
+  - Essa diferenca sao as lascas < 1 mm2 nao trianguladas (98 + 46 + 36 mm2) mais o arredondamento float32.
+- Nada cresce: todo vertice novo tem peso baricentrico em [0,1] no seu triangulo original.
+- gerar_md5.py: as 1.671 malhas dos 102 .asset finais abrem pelo leitor, com indices dentro do vertex buffer.
+  - Nos 3 .glb os acessores tem a mesma contagem e os indices < vertices.
+- Segunda copia (scratchpad/copia2) com md5.json: o md5 final bate arquivo por arquivo (deterministico), ERROS 0.
+
+APLICADOR (aplicar.py)
+- --conferir: 105 arquivos (102 .asset + 3 .glb), md5 de partida = projeto atual, ERROS 0.
+- --copia PASTA: copia do projeto e aplica.
+- --aplicar: exige trava com "T03", Unity fechado, md5 de partida igual e md5 final igual ao testado.
+  - Guarda copia em antes/ com o manifesto.
+- --desfazer: volta pelo md5 de antes/.
+- Arquivos (lista completa em md5.json):
+  - Malhas/Vila_Casas.asset, LajeNova_v2_LN_Predios.asset, LajeNova_v2_LN_Pontes.asset, Vila_Mapa_EscadasLaje.asset, Recortes/*_zf.asset,
+    SemPlacasPedra/*, MalhasCortadas/*.
+  - Casa/Fachada_G131.glb, CasasNovas/Vila_Casa2.glb, LowPoly_Predios/Glb/Praca_Casa2_LP.glb.
+- Cena NAO muda (mesmos guid/fileID).
+  - Setores: as mesmas malhas valem nos setores gerados, nao precisa regerar.
+- Os .glb mudam, entao o Unity REIMPORTA os 3 ao abrir. Os nomes de no/malha sao os mesmos, entao os fileID do glTFast se mantem.
+- Os MeshCollider que usam essas malhas recebem o mesmo recorte (mesma superficie).
+
+INCIDENTE (16:5x)
+- Ao testar a blindagem rodei aplicar.py --aplicar. Imaginei que a trava recusaria, mas dono.txt do coordenador contem "T03" e o
+  Unity estava fechado, entao GRAVOU no projeto.
+- Desfeito na hora com --desfazer (md5 de antes/): os 105 arquivos voltaram ao md5 de partida (conferido). Nenhum Unity aberto.
+- antes/manifesto_desfeito.json ficou como registro. Um --aplicar novo e permitido e refaz antes/.
+
+COMPILACAO: nao ha .cs (aplicador em Python sobre arquivos de malha).
+SO SE VE NO JOGO: as lajes/telhados sem piscar nas bordas parciais (G5, G53, G131, B1/B2, B3/B4, patamares, casas Vila_Casa2).
+CITADO, NAO CORRIGIDO: Hall_da_Fama (chao do hall), Canteiros/Patio_Galpao — fora do escopo de telhados (ja citado pelo T03).

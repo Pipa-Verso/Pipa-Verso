@@ -1,0 +1,18 @@
+P09 censo 'fim_S1_lago' FIM t=35s raio 90 m jogador (-80.0, -0.1, -163.0) câmera (-80.6, 1.9, -157.5) hora 18,8
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+empinador | 2 | 46 | -0,011 | -0,016 | 0 | 0 | 0 | 0
+mata_Capivara | 1 | 33 | 0,009 | 0,000 | 0 | 1 | 0 | 0
+mata_Tatu | 1 | 33 | 0,000 | -0,001 | 0 | 0 | 0 | 0
+morador | 1 | 33 | -0,001 | -0,134 | 0 | 0 | 1 | 0
+TOTAL seres 5; >2cm 0; >8mm 1; folga máx 0,009 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  mata_Capivara Capivara_Margem Deitado 7m | 0,009/0,002 | 0,017 | 0,000 | Chao_lago | -73,5 -0,13 -162,3 || no máx: Deitado vert(-73,60,-0,139,-162,02) chão -0,148 Chao_lago ajustePatas 0,000
+  mata_Tatu Tatu_Mata Andando 28m | 0,000/-0,001 | 0,005 | 0,000 | Chao_lago | -107,1 -0,11 -154,2 || no máx: Parado vert(-109,60,-0,109,-153,48) chão -0,109 Chao_lago ajustePatas 0,000
+  morador Seu Zé (idoso)  62m | -0,001/-0,016 | 0,000 | 0,000 | Canteiros_centrais | -117,9 0,15 -114,4 || no máx:  vert(-113,57,0,149,-119,25) chão 0,150 Canteiros_centrais ajustePatas -
+  empinador Empinador_Biel 2  56m | -0,011/-0,011 | 0,000 | 0,000 | Calcadas | -121,1 0,15 -125,6 || no máx:  vert(-120,97,0,139,-125,77) chão 0,150 Calcadas ajustePatas -
+  empinador Empinador_Mel 2  61m | -0,015/-0,016 | 0,000 | 0,000 | Calcadas | -43,4 0,15 -114,7 || no máx:  vert(-43,28,0,135,-114,82) chão 0,150 Calcadas ajustePatas -
+MAIS ENTERRADOS (folga mín):
+  morador Seu Zé (idoso) -0,134 || no mín:  vert(-109,25,0,016,-124,12) chão 0,150 Canteiros_centrais ajustePatas -
+  empinador Empinador_Mel 2 -0,016 || no mín:  vert(-43,28,0,134,-114,83) chão 0,150 Calcadas ajustePatas -
+  empinador Empinador_Biel 2 -0,012 || no mín:  vert(-120,96,0,138,-125,80) chão 0,150 Calcadas ajustePatas -

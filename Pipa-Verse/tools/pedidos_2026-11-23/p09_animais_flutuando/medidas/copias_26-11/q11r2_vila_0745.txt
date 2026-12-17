@@ -1,0 +1,51 @@
+P09 censo 'q11r2_vila' FIM t=31s raio 90 m jogador (36.0, 3.1, 5.0) câmera (35.5, 5.1, 10.5) hora 15,0
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+JUNTAS fora da faixa: 0 (amostras do censo, 0 juntas com IK conferidas) | quadros com junta fora (ApoioNoChao): 0 
+VISUAL cachorro_missao | 1 | -0,075 | -0,104 | Cachorro_Mandado -0,075/-0,104
+VISUAL cao_rua | 1 | 0,005 | 0,003 | 
+VISUAL galinha | 3 | 0,002 | -0,015 | Galinha_Vila_0 0,000/-0,003, Galinha_Vila_4 -0,013/-0,015
+VISUAL gato | 5 | 0,004 | -0,016 | Gato_Branco_Vila_1 -0,014/-0,014, Gato_Laranjado_Vila_4 -0,012/-0,016, Gato_Laranjado_Vila_0 0,004/-0,001, Gato_Siames_Vila_3 -0,014/-0,015, Gato_Preto_Vila_2 -0,012/-0,015
+VISUAL morador | 5 | 0,184 | -0,300 | Dono da oficina (ao telefone) -0,239/-0,255, Vendedor da Reelo Skate Vila 0,183/0,180, Moradora alegre 0,184/-0,013, Jovem descolado 0,027/-0,300
+SOBRE PEDRA (amostras com o contato numa Pedras_lago): 
+cachorro_missao | 1 | 16 | 0,005 | -0,024 | 0 | 0 | 1 | 0
+cao_rua | 1 | 16 | 0,019 | 0,018 | 0 | 1 | 0 | 0
+empinador | 16 | 254 | 0,013 | 0,000 | 0 | 1 | 0 | 0
+galinha | 6 | 96 | 0,002 | -0,001 | 0 | 0 | 0 | 0
+gato | 5 | 80 | 0,003 | 0,000 | 0 | 0 | 0 | 0
+morador | 11 | 162 | 0,198 | -0,300 | 3 | 3 | 3 | 0
+pessoa | 1 | 16 | 0,008 | 0,000 | 0 | 1 | 0 | 0
+TOTAL seres 41; >2cm 3; >8mm 6; folga máx 0,198 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  morador Moradora alegre [correr ag:Passear Escolher res:0,000] 9m | 0,198/0,088 | 0,000 | 0,000 | grama_obj12_dfc8bc_0_0_colisor | 28,1 3,03 0,7 || no máx: [correr ag:Passear Escolher res:0,000] vert(26,14,3,241,3,53) chão 3,043 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Passeante da praça [correr ag:Passear Escolher res:0,000] 22m | 0,198/0,052 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | 14,3 3,00 9,1 || no máx: [correr ag:Passear Escolher res:0,000] vert(12,72,3,198,9,61) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  morador Jovem descolado [correr ag:Passear Escolher res:0,000] 48m | 0,027/-0,210 | 0,000 | 0,000 | Escada_1461 | 6,5 3,00 43,4 || no máx: [correr ag:Passear Escolher res:0,000] vert(6,41,1,322,45,88) chão 1,295 Escada_1461 ajustePatas -
+  cao_rua Cao_germanshepherd_1 Passeio 6m | 0,019/0,018 | 0,000 | 0,000 | grama_obj12_dfc8bc_0_0_colisor | 40,9 3,03 1,0 || no máx: Passeio vert(40,07,3,049,1,41) chão 3,031 grama_obj12_dfc8bc_0_0_colisor ajustePatas 0,006
+  empinador Empinador_Lucas [pipa_parado res:0,000] 65m | 0,013/0,001 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -24,2 6,00 -20,1 || no máx: [andar res:0,000] vert(-24,13,6,013,-20,20) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  pessoa Digo [idle_peso res:0,000] 59m | 0,008/0,005 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -21,8 6,00 -3,9 || no máx: [idle_peso res:0,000] vert(-22,02,6,008,-3,94) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  empinador Empinador_Gael [pipa_parado res:0,000] 66m | 0,007/0,001 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -25,9 6,00 -16,5 || no máx: [pipa_parado res:0,000] vert(-25,81,6,007,-16,57) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  morador Morador da cidade 01 [espera ag:Passear Fazendo res:0,000] 55m | 0,006/0,001 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -17,2 3,00 18,3 || no máx: [andar ag:Passear Fazendo res:0,000] vert(123,53,0,156,8,83) chão 0,150 Calcadas ajustePatas -
+  cachorro_missao Cachorro_Mandado Provocando 49m | 0,005/0,005 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -12,7 6,00 7,5 || no máx: Provocando vert(-12,86,6,005,7,39) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -0,002
+  morador Vendedora da loja de roupas [espera_elegante res:0,000] 56m | 0,003/0,001 | -0,160 | -0,160 | Calcadas | 14,0 0,00 56,6 || no máx: [espera_elegante res:0,000] vert(14,25,0,163,56,49) chão 0,160 Calcadas ajustePatas -
+  empinador Empinador_Clara [andar res:0,000] 53m | 0,003/0,002 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -11,4 6,00 -19,6 || no máx: [andar res:0,000] vert(-11,69,6,003,-19,58) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  gato Gato_Preto_Vila_2 Andar 14m | 0,003/0,000 | 0,000 | -0,001 | grama_obj12_dfc8bc_0_0_colisor | 24,2 3,03 12,6 || no máx: Parado vert(24,36,3,037,12,51) chão 3,034 grama_obj12_dfc8bc_0_0_colisor ajustePatas 0,000
+  gato Gato_Laranjado_Vila_4 Parado 6m | 0,003/0,003 | 0,000 | 0,005 | grama_obj12_dfc8bc_0_0_colisor | 31,1 3,04 7,9 || no máx: Parado vert(31,00,3,046,8,00) chão 3,043 grama_obj12_dfc8bc_0_0_colisor ajustePatas 0,000
+  empinador Empinador_Mel [pipa_parado res:0,000] 62m | 0,003/0,001 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -18,0 6,00 -24,7 || no máx: [pipa_parado res:0,000] vert(-18,18,6,003,-24,64) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  empinador Empinador_Helena [pipa_parado res:0,000] 54m | 0,002/0,001 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -13,4 6,00 -17,4 || no máx: [pipa_parado res:0,000] vert(-13,25,6,002,-17,55) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  empinador Empinador_Vitor [pipa_parado res:0,000] 72m | 0,002/0,002 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -32,5 6,00 -16,6 || no máx: [pipa_parado res:0,000] vert(-32,56,6,002,-16,34) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  galinha Galinha_Vila_5 Andar 21m | 0,002/0,001 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | 55,0 3,00 -4,7 || no máx: Andar vert(55,09,3,002,-4,66) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas 0,000
+  galinha Galinha_Vila_4 Andar 17m | 0,002/0,001 | 0,000 | 0,003 | grama_obj12_dfc8bc_0_0_colisor | 50,6 3,03 -3,6 || no máx: Andar vert(50,68,3,032,-3,59) chão 3,030 grama_obj12_dfc8bc_0_0_colisor ajustePatas 0,000
+  empinador Empinador_Bento [pipa_parado res:0,000] 63m | 0,002/0,002 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -23,0 6,00 -16,7 || no máx: [pipa_parado res:0,000] vert(-22,96,6,002,-16,55) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  empinador Empinador_Isa [puxar_linha res:0,000] 69m | 0,002/0,001 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -27,8 6,00 -21,6 || no máx: [pipa_parado res:0,000] vert(-27,85,6,002,-21,47) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  empinador Empinador_Biel [puxar_linha res:0,000] 60m | 0,002/0,001 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -18,2 6,00 -21,1 || no máx: [pipa_parado res:0,000] vert(-18,31,6,002,-20,94) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  galinha Galinha_Vila_3 Parada 21m | 0,002/0,001 | 0,000 | -0,001 | terra_obj13_4f0db1_0_0_colisor | 19,6 3,04 -8,7 || no máx: Parada vert(19,51,3,043,-8,62) chão 3,041 terra_obj13_4f0db1_0_0_colisor ajustePatas 0,000
+  morador Morador da cidade 39 [espera ag:Passear Escolher res:0,000] 57m | 0,002/0,002 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -20,8 6,00 6,8 || no máx: [espera ag:Passear Escolher res:0,000] vert(-20,80,6,002,6,88) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  morador Criança na amarelinha 1 [idle_peso res:0,000] 22m | 0,002/0,001 | -0,026 | -0,027 | terra_obj14_459e29_0_0_colisor | 31,0 3,00 26,0 || no máx: [idle_peso res:0,000] vert(31,11,3,028,26,15) chão 3,027 terra_obj14_459e29_0_0_colisor ajustePatas -
+  morador Gari varrendo [idle_peso res:0,000] 84m | 0,002/0,001 | 0,000 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -45,4 6,00 -14,6 || no máx: [idle_peso res:0,000] vert(-45,32,6,002,-14,74) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+DENTRO DE OBJETO (colisor fechado): 1 seres
+  morador Vendedor da Reelo Skate Vila 16 amostras || Collider_Loja_Balcao_Caixa [espera_forte res:0,000]
+MAIS ENTERRADOS (folga mín):
+  morador Jovem descolado -0,300 || no mín: [correr ag:Passear Escolher res:0,000] vert(6,52,2,325,43,73) chão 2,625 Escada_1461 ajustePatas -
+  morador Dono da oficina (ao telefone) -0,240 || no mín: [idle_peso res:0,000] vert(-7,95,-0,079,56,54) chão 0,160 R2_SUL_04_L0_Rua_Calcada_colisor ajustePatas -
+  morador Vendedor da Reelo Skate Vila -0,139 || no mín: [espera_forte res:0,000] vert(75,61,0,180,51,47) chão 0,320 Collider_Loja_Balcao_Caixa_Object_6 ajustePatas -
+  cachorro_missao Cachorro_Mandado -0,024 || no mín: Provocando vert(-12,53,5,976,7,53) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -0,042

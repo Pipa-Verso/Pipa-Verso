@@ -1,0 +1,26 @@
+06:55:17 [jbq] TRAVA MINHA
+06:56:11 [jbq] natural_clipes: "result":"natural_clipes v2: andar_jogador: N1 2.51 N2 2.51 (apoio 19/48 %, voo 33 %); correr: N1 3.43 N2 3.41 (apoio 5/2 %, voo 93 %, PÉS NÃO CONCORDAM); correr SEM VEREDITO (pés não concordam)" 
+06:56:24 [jbq] TRAVA SOLTA
+06:56:24 [jbq] === andar_jogador (Assets/PipaVerse/Resources/AnimacoesJogadorGenies/andar_jogador.anim): ciclo 0.5667 s; passos por segundo a ritmo 1: 3.53
+06:56:24 [jbq]    movimento de raiz embutido no clipe: averageSpeed (0.00; 0.00; 0.00) m/s, × humanScale = 0.00 no eixo de avanço; apparentSpeed 0.00; hasMotionCurves False; hasRootCurves True; isHumanMotion True
+06:56:24 [jbq]    APOIO (quartil inferior da altura e |vy| < 0,3 m/s): esquerdo de 6 % por 19 % do ciclo (0.109 s); direito de 56 % por 48 % (0.269 s); apoio duplo 0 %; VOO 33 %
+06:56:25 [jbq]    N1 (mediana da velocidade para trás do ponto de contato no apoio): esquerdo 2.476, direito 2.537 -> 2.507 m/s — os pés concordam (±10 %)
+06:56:25 [jbq]    N2 (conferência: 2 × (excursão no apoio + N1 × voo do passo) ÷ ciclo): esquerdo 2.482, direito 2.540 -> 2.511 m/s; excursão do ponto de contato no apoio 0.271 / 0.684 m
+06:56:25 [jbq] === correr (Assets/PipaVerse/Resources/AnimacoesJogadorGenies/correr.anim): ciclo 0.6667 s; passos por segundo a ritmo 1: 3.00
+06:56:25 [jbq]    movimento de raiz embutido no clipe: averageSpeed (0.00; 0.00; 0.00) m/s, × humanScale = 0.00 no eixo de avanço; apparentSpeed 0.00; hasMotionCurves False; hasRootCurves True; isHumanMotion True
+06:56:25 [jbq]    APOIO (quartil inferior da altura e |vy| < 0,3 m/s): esquerdo de 7 % por 5 % do ciclo (0.033 s); direito de 52 % por 2 % (0.014 s); apoio duplo 0 %; VOO 93 %
+06:56:25 [jbq]    N1 (mediana da velocidade para trás do ponto de contato no apoio): esquerdo 6.591, direito 0.262 -> 3.426 m/s — OS PÉS NÃO CONCORDAM (> 10 %): SEM VEREDITO
+06:56:25 [jbq]    N2 (conferência: 2 × (excursão no apoio + N1 × voo do passo) ÷ ciclo): esquerdo 6.550, direito 0.263 -> 3.406 m/s; excursão do ponto de contato no apoio 0.206 / 0.004 m
+06:56:26 [jbq] VALIDAÇÃO pelo andar_jogador (o código usa 2,6; a 1ª rodada deu 2,320; o Play mede 1–3 % de deslize): N1 = 2.507 — dentro de 2,1–2,7: MÉTODO VÁLIDO
+06:56:26 [jbq]    JOGADOR a 5,5 m/s, escala 1,00:
+06:56:26 [jbq]       HOJE: ritmo pedido 2.59, depois do teto 2.20 (6.6 passos/s); pé no apoio 7.54 m/s; deslize 2.04 m/s = 37 % (+ = o pé corre mais que o corpo)
+06:56:27 [jbq]       COM NaturalGenies["correr"] = 3.43: ritmo pedido 1.61, depois do teto 1.61 (4.8 passos/s); pé 5.50 m/s; deslize 0.00 m/s = 0 %
+06:56:27 [jbq]    NPC a 5,0 m/s, escala 0,89:
+06:56:27 [jbq]       HOJE: ritmo pedido 2.65, depois do teto 2.20 (6.6 passos/s); pé no apoio 6.71 m/s; deslize 1.71 m/s = 34 % (+ = o pé corre mais que o corpo)
+06:56:27 [jbq]       COM NaturalGenies["correr"] = 3.43: ritmo pedido 1.64, depois do teto 1.64 (4.9 passos/s); pé 5.00 m/s; deslize 0.00 m/s = 0 %
+06:56:27 [jbq]    abaixo do teto: 3,5 m/s, escala 1,00 (o correr entra acima de 3,1–3,2 m/s):
+06:56:27 [jbq]       HOJE: ritmo pedido 1.65, depois do teto 1.65 (5.0 passos/s); pé no apoio 5.66 m/s; deslize 2.16 m/s = 62 % (+ = o pé corre mais que o corpo)
+06:56:28 [jbq]       COM NaturalGenies["correr"] = 3.43: ritmo pedido 1.02, depois do teto 1.02 (3.1 passos/s); pé 3.50 m/s; deslize 0.00 m/s = 0 %
+06:56:28 [jbq]    velocidade em que o teto 2,2 passa a valer HOJE: 4.66 m/s × escala; entre o limiar do correr e ela o ritmo é velocidade ÷ 2,12 e o pé anda N ÷ 2,12 = 1.62× o corpo
+06:56:28 [jbq] método validado pelo andar: a conta do correr vale; a correção (aplicar_natural_genies_correr.py <N>) está pronta e NÃO foi aplicada
+06:56:28 [jbq] save 5e2f9d40; nada foi gravado no projeto

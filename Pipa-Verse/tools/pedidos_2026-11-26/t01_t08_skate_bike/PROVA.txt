@@ -1,0 +1,74 @@
+T08 (+ notas do T01) — lote de 26/11/2026. Achado só lendo código e arquivos; nada medido no Unity.
+
+======================================================================== T08 — cair fácil do skate e da bike
+CAUSA
+1) A regra que derruba: Scripts/GTA4/Corpo/QuedaBicicleta.cs:33-46. Mede a velocidade pela POSIÇÃO do jogador ((p - ant)/dt);
+   se passava de 5 m/s (ParametrosQueda.gatilhos.bikeVelocidadeMin) e em <= 0,12 s caía abaixo de 35 % (bikeDesaceleracao),
+   chamava CairAgora.
+2) SKATE: sem filtro nenhum (linha 42 só olha o Pedalar). Encostar de lado num poste, placa ou carro faz o CharacterController
+   parar o passo, a velocidade MEDIDA cai e ele derruba, mesmo sem batida de frente. E o rebote de frente do Skate
+   (Skate.cs:242, v = -v·0,3 quando a incidência passa de 55°) já a 5,1 m/s deixa 30 % < 35 % e derruba.
+3) BIKE: só cai se o Pedalar marcou UltimoImpactoReal (Pedalar.cs:724-725): de frente (mais de 60° com a parede) e v·cos >= 5,5 m/s
+   (AjustesBike.velQuedaFrontal). A bike vai a 11 m/s com Shift: num poste fino, a normal do cilindro fica "de frente" com a cápsula
+   desviada até ~0,17 m do centro, então qualquer encostada rápida derrubava.
+   A normal do Pedalar já vem do contato real (OnControllerColliderHit -> bateuNormal/bateuPonto): não mudei esse cálculo, só o limiar.
+
+CONTA DOS LIMIARES (velocidades máximas do próprio código)
+- Skate: remada normal até 8 m/s (Skate.VEL_MAX_REMADA, × peça "rolamentos"), Shift até 12 m/s (× shiftTeto 1,5; VEL_MAX 12).
+- Bike: W até 4,5 m/s (AjustesBike, aceleraArrancada), Shift até 11 m/s (aceleraAlta).
+- Limiar novo das duas = 7 m/s (25 km/h) de velocidade CONTRA o obstáculo (componente normal = |v|·sen da incidência).
+  Por quê: 7 m/s é uma corrida rápida. Abaixo disso o skatista ou ciclista desce correndo ou pula e fica em pé.
+  Resultado:
+    bike no W (4,5): nunca cai.  Bike no Shift (até 11): de frente reto cai a partir de 7 m/s; no limite de 60° só a partir de
+    7/sen60 = 8,1 m/s; abaixo de 60° nunca.
+    skate na remada normal (até 8): só cai de frente reto acima de 7 m/s (sen >= 0,875, ou seja >= 61°) — quase no teto.
+    skate no Shift (12): de frente cai a partir de 7/12 => sen >= 0,58, mas o rebote só existe acima de 55° (paredeDeslizaAng):
+    abaixo de 55° é raspão, que desliza e NUNCA derruba.
+- Encostar ou raspar de lado (incidência <= 55° no skate, <= 60° na bike) nunca derruba, em qualquer velocidade.
+
+O QUE O APLICADOR MUDA (3 arquivos .cs, 4 trechos; nada em cena, prefab ou ProjectSettings)
+  Scripts/Skate.cs
+    + [Header("Queda (T08 26/11/2026)")] public float velQuedaFrontal = 7f;   (Inspector)
+    + public float UltimoImpactoReal { get; private set; }
+    * BaterParede, ramo do rebote: marca UltimoImpactoReal só se |v|·(-d) >= velQuedaFrontal  (-d = sen da incidência)
+  Scripts/GTA4/Corpo/QuedaBicicleta.cs
+    + no skate, soRaspao = true se a última batida real tem mais de 0,2 s (o mesmo filtro que a bike já tinha)
+  Scripts/Bike/AjustesBike.cs
+    * velQuedaFrontal 5,5 -> 7 (continua sobrescrevível pelo Resources/Bike/ajustes_bike.json, que hoje não existe)
+  Valores ajustáveis: Skate.velQuedaFrontal (Inspector), AjustesBike.velQuedaFrontal (json), ParametrosQueda.gatilhos (os mesmos).
+
+APLICAR
+  python tools/pedidos_2026-11-26/t01_t08_skate_bike/aplicar.py --conferir
+  python tools/pedidos_2026-11-26/t01_t08_skate_bike/aplicar.py --aplicar     (Unity FECHADO; tools/.trava_unity/dono.txt com "T01")
+  python tools/pedidos_2026-11-26/t01_t08_skate_bike/aplicar.py --desfazer    (volta pelo md5 guardado em antes/)
+  md5 de antes: Skate.cs 7bbc9967df649368182da71d73b702d2, QuedaBicicleta.cs 219f35b135f3a86e7c2070c50e9d93ee,
+                AjustesBike.cs cf81f0f7f1e52110126dd4107b6a23e3
+  Só código: NÃO precisa regerar os setores da cidade.
+
+COMPILAÇÃO
+  compilar.py (cópia temporária, csc do editor 6000.3.25f1, lista do Library/Bee, com a trava tools/.trava_compilar):
+  Assembly-CSharp com os 3 arquivos novos: 0 erros. Recusas testadas (sem modo/--help/digitação errada/dois modos -> 2;
+  dono de outra tarefa -> 3; 2º --aplicar -> 3); --desfazer volta os 3 md5 do projeto. Detalhe em compilacao.txt.
+
+SÓ SE VÊ NO JOGO
+  Skate e bike encostando ou raspando em placa, poste ou carro sem cair; batida de frente a toda velocidade continua derrubando.
+
+FORA DO ESCOPO (só citado)
+  Carro EM MOVIMENTO que encosta no ciclista ou skatista a >= 2 m/s derruba pelo atropelamento (AtropelamentoTrafego.vAtropelar = 2,
+  TrafegoCidade.V_ATROPELA = 2, que leva em conta a velocidade do carro, não a velocidade relativa). Não mexi nisso.
+
+======================================================================== T01 — skate parado na grama (NÃO FECHADO; passado a outro agente)
+O que já foi lido (para o próximo agente não repetir):
+- Skate.cs e Skateboard.cs não têm regra por superfície, material, tag ou PhysicMaterial (procurei "grama|grass": nada).
+- Malhas de colisão lidas com Python (malha.py, chao_parque.py), na cena fonte e na Gerado/Cidade/ReeloCity.unity (ColisorSo):
+  * Bairro_Parque/Gramado_campo: laje plana, topo y=+0,04 e fundo -0,05, mundo x 726–916, z 304–440 (ColisorSo/ad56…_col);
+  * Chao_grama_cidade embaixo: plano y=-0,08 com FACE DUPLA (cada triângulo também virado para baixo), inclusive no bosque
+    (x 632–772, z 258–450) (ColisorSo/6ada…_col);
+  * Bairro_Praca/Campao_grama_terra: laje em y 0,125–0,485 com borda inclinada 14° (normal.y 0,97).
+  * Árvores do bosque: cápsulas só do tronco (r ~0,3). Água (AguaMundo) longe do parque (lago em x -223..33).
+  Tudo plano. A geometria sozinha não explica o skate parado.
+- Hipótese mais forte (não provada): noAr piscando. Com noAr, o Animar troca Remar -> Andar e a remada só ganha velocidade nos
+  quadros do pé no chão do Remar (Skate.cs:496). O RemarEntra toca inteiro sem conferir noAr, então o corpo repete "entrar na
+  remada" sem nunca empurrar, que é o que aparece no vídeo. Falta achar por que rodasNoChao dá 0 na grama (Skateboard.NoChao,
+  curso de 5 cm).
+Ferramentas na pasta: ler_cena.py, insp.py, tr.py, setor.py, malha.py, chao_parque.py, caps.py.

@@ -1,0 +1,20 @@
+VELOCIDADE NATURAL DOS CLIPES (medida no clipe, sem Play) — 26/11/2026 06:45
+esqueleto: Resources/AvatarProprio/EsqueletoAvatar.prefab (avatar EsqueletoAvatar_Humanoide, humanScale 0.818); dedos: sim; 240 amostras por ciclo
+
+andar_jogador (Assets/PipaVerse/Resources/AnimacoesJogadorGenies/andar_jogador.anim): ciclo 0.5667 s; passos por segundo a ritmo 1: 3.53
+   apoio: pé esquerdo 41 % do ciclo, direito 57 %; apoio duplo 7 %; VOO (nenhum pé no chão) 8 %
+   velocidade do pé PARA TRÁS no apoio (relativa à raiz, escala 1): esquerdo 2.313 m/s, direito 2.326 m/s -> VELOCIDADE NATURAL = 2.320 m/s; excursão do tornozelo no eixo de avanço: 0.693 / 0.698 m
+
+correr (Assets/PipaVerse/Resources/AnimacoesJogadorGenies/correr.anim): ciclo 0.6667 s; passos por segundo a ritmo 1: 3.00
+   apoio: pé esquerdo 4 % do ciclo, direito 4 %; apoio duplo 0 %; VOO (nenhum pé no chão) 92 %
+   velocidade do pé PARA TRÁS no apoio (relativa à raiz, escala 1): esquerdo 6.004 m/s, direito 8.606 m/s -> VELOCIDADE NATURAL = 7.305 m/s; excursão do tornozelo no eixo de avanço: 0.891 / 0.894 m
+
+VALIDAÇÃO pelo andar_jogador (o código usa 2,6; esperado 2,4–2,6): 2.320 — MÉTODO REPROVADO: fora de 2,4–2,6; a conta do correr abaixo NÃO deve ser usada
+
+CONTA FECHADA DO CORRER (N medido = 7.305; o código usa NaturalGenies["correr"] = 2,12, Personagem.cs:115; teto do ritmo 2,2, Jogador.cs:771 e PersonagemMovel.RITMO_CORRER_MAX)
+   JOGADOR a 5,5 m/s, escala 1,00:
+      HOJE: ritmo pedido 2.59, depois do teto 2.20 (6.6 passos/s); pé no apoio 16.07 m/s; deslize 10.57 m/s = 192 % (+ = o pé corre mais que o corpo)
+      COM NaturalGenies["correr"] = 7.30: ritmo pedido 0.75, depois do teto 0.75 (2.3 passos/s); pé 5.50 m/s; deslize 0.00 m/s = 0 %
+   NPC a 5,0 m/s, escala 0,89:
+      HOJE: ritmo pedido 2.65, depois do teto 2.20 (6.6 passos/s); pé no apoio 14.30 m/s; deslize 9.30 m/s = 186 % (+ = o pé corre mais que o corpo)
+      COM NaturalGenies["correr"] = 7.30: ritmo pedido 0.77, depois do teto 0.77 (2.3 passos/s); pé 5.00 m/s; deslize 0.00 m/s = 0 %

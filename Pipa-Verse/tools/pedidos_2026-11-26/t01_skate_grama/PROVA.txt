@@ -1,0 +1,198 @@
+T01 skate na grama — lote 26/11/2026 (rascunho gravado cedo; completado no fim)
+Base: Skate.cs com o T08 (tools/pedidos_2026-11-26/t01_t08_skate_bike/aplicar.py --copia).
+
+CAUSA candidata 1 a conferir: Skate.cs:529-534 zera v se AguaMundo.Nivel(0,8 m à frente) - chão > 0,12 (Lago_agua/Riacho_agua).
+[passo 1] ÁGUA DESCARTADA pela conta. AguaMundo.Nivel (AguaMundo.cs:140-159) NÃO é plano infinito: no editor procura
+  triângulos reais das malhas chamadas exatamente "Lago_agua"/"Riacho_agua" (grade de 4 m + teste baricêntrico, null fora);
+  na build usa a grade de 1 m rasterizada das mesmas malhas (DadosSetoresCidade.cs:238, EhAgua = nome exato); sem água = null.
+  Lago_agua_v3 (Malhas/Lago_v3.asset, objeto em 0,0,0): AABB x -222,8..32,8  z -323,4..-148,2  y -0,42.
+  Riacho_agua_v3: x -169,2..-119,5  z -479,1..-317,7.  Gramado_campo do parque: x 725,7..916  z 304..440 (Bairro_Parque em 778,0,354).
+  Distância mínima ~700 m → Nivel() devolve null no parque → Skate.cs:529-534 não zera nada ali.
+[passo 2] Campo.asset: tampo plano y=0,04 (138 tris normal.y=1), fundo -0,05, 280 faces verticais (laje de 9 cm). Grama em si sem degrau.
+[passo 3] Campo.asset: faces de cima (normal +1) em y=0,04 com winding certo (raycast de cima acerta), 19 752 m², sem degrau/rampa; faces de lado = contorno com cantos arredondados. A malha do gramado NÃO trava o skate.
+[passo 4] Build: o colisor do gramado na cena gerada (Gerado/Cidade/ReeloCity.unity, objeto Gramado_campo, MeshCollider camada 0,
+  malha Gerado/ColisorSo/ad56b55a..._4300000_col.asset) é IDÊNTICO ao Campo.asset (tampo 0,04, 19 752 m², winding certo).
+  Camada 0 está em Tri.MascaraCenario (Tri.cs:28 só tira moradores/jogador/pipa/panorama/socamera) → hipótese (c) "acha que está
+  no ar" descartada: NoChao (Skateboard.cs:117-129) lança de 0,6 m acima de cada roda, 1,6 m para baixo; o tampo está a ~0 m da
+  roda → melhor ≈ 0,60 ≤ 0,65 → 4 rodas tocando.
+[passo 5] Vegetação: VegetacaoChao.cs e PlantasInstanciadas.cs só desenham por instância (sem AddComponent<*Collider>).
+  FlorestaReelo.cs:329-361 cria CapsuleCollider só de TRONCO (RaioTronco·escala). Jogo.cs:248 (CorpoParado) e
+  JogoTrabalhoPipa.cs:291 não são do parque. Árvores do parque (Arvore_bosque/Palmeira_*): cápsulas r≈0,29-0,35 m, h 3,3-4,1 m (troncos).
+  Skate.MultPeca/SkateLoja.Mult = 1+0,05·nível ≥ 1 (não zera o teto da remada).
+[passo 6] vizinhos.py (caixa no mundo de todo MeshCollider/BoxCollider ativo da ReeloCity.unity sobre x 725,7..916 z 304..440,
+  acima de 0,05 m): só bancos (0..0,95), muretas de canteiro (0..0,43), postes, e PISOS que cobrem o gramado: Alameda_piso (y 0,08),
+  Trilha_bosque_circuito / Trilha_Alameda_1 / Contorno_campo / Ligacao_* (y -0,05..0,08, malhas "_T14virada"), Piso_quarteiroes
+  (-0,30..0,13), Calcada_interna/externa (-0,10..0,15). Saída completa: viz_out.txt. Próximo: medir essas malhas por ponto.
+[passo 7] pisos.py (todas as superfícies de MeshCollider por ponto, grade de 4 m sobre o gramado; saída pisos_out.txt):
+  1247 pontos só o gramado (0,04 em cima / -0,05 em baixo); Alameda_piso, Contorno_campo, Trilha_* e Ligacao_* = 0,08 (faces para
+  CIMA, as "_T14virada" estão certas) e não se sobrepõem ao gramado. Degrau gramado→trilha/alameda = 0,04 m < DEGRAU_MAX 0,045
+  (Skate.cs:146, SubidaDegrau ignora). Nenhum colisor baixo no gramado aberto além de bancos/muretas/postes listados.
+  Cena gerada da build: Gramado_campo (colisor) sob Bairro_Parque (778,0,354) igual à fonte.
+
+======================================================================== 2º agente (26/11/2026)
+[2a.1] LUGAR CONFIRMADO = Bairro_Parque, gramado Gramado_campo visto da borda da trilha (não é Campão, Vila nem chão natural gerado).
+  Razões (só arquivos):
+  - Faixa avermelhada do primeiro plano = Piso_borda_terracota (_BaseColor 0,88/0,65/0,54 rosado, textura u_tijolo_cor), material
+    da borda de Trilha_bosque_circuito / Trilha_Alameda_1 / Contorno_campo / Alameda_piso — todos do Bairro_Parque.
+  - Grama verde-amarelada = Grama_campo (u_grama_cor, _BaseColor 1,18/1,24/0,93 = puxa para o amarelo), material do Gramado_campo.
+  - Troncos claro e escuro = as duas variantes de Arvore_bosque_00x do parque (MAT_TroncoArvoreVerde_001.001 / .002).
+  - FlorestaReelo (arvores.bytes, 70 242 árvores) tem 0 árvores no parque e 0 no Campão: as do vídeo são objetos da cena do parque.
+  - Descartados como lugar: Bairro_Praca/Campao_grama_terra (Recortes/Campao_sobre_piso, material próprio Campao_grama_terra,
+    sem árvores em volta); Bairro_Vila/Vila_Mapa_ChaoIrregular (grama_obj12/terra_obj13/14: retalhos de 30×3 m a y≈3,0, normal 1,
+    colisores Otimizado/ColisaoO12A/J planos). Não há PisosCelula/ColisorSo de chão natural no parque.
+  => A geometria do lugar já foi medida pelo 1º agente (passos 2-7): plana, sem degrau > 0,04. Causa tem de estar no CÓDIGO.
+[2a.2] Código lido (Skate.cs com a base do T08): no vídeo a remada toca em LOOP => anim==Remar e noAr==false o tempo todo
+  (Skate.cs:866 troca para Andar no 1º quadro de noAr; 870 só sai da remada se v >= TetoRemada). Logo v < TetoRemada e o ganho da
+  linha 496 ENTRA em todo ciclo. TetoRemada = VEL_MAX_REMADA·Mp("rolamentos")·Lerp(1,shiftTeto,turbo) ≥ 8 m/s (Mp ≥ 1): não depende
+  de superfície, loja nem inclinação; nunca ≤ 0. Atrito 0,01·g ≈ 0,1 m/s² e arrasto não seguram um ganho de remada (m/s² × s).
+  Grama plana (normal 1,0): frentePlano.y = 0 → gravidadeRolar não puxa para trás.
+  => v SOBE; o corpo parado só pode vir de (a) v zerado/invertido depois do ganho ou (b) cc.Move cortando desl.
+  Zeradores de v no quadro: água 533 (descartada passo 1), BaterParede rebote v=-0,3v (via SubidaDegrau parede 543 ou
+  CollisionFlags.Sides 633), destravar 644 (exige tContato<0,25, isto é, contato de parede antes). Todos exigem uma "parede".
+[2a.3] Bosque do parque (x 632-772, z 258-450), onde ficam as Arvore_bosque e a trilha de borda terracota: pisos_bosque.py
+  (pisos.py com a área do bosque; saída pisos_bosque_out.txt) + vizinhos.py 632 772 258 450 -0.03 (viz_bosque.txt).
+  985 de 1960 pontos (grade 4 m) só têm o Chao_grama_cidade (-0,08); trilhas (Trilha_bosque_circuito/Oeste/Sul/Alameda_2,
+  Contorno_campo) = tampo 0,08 com lados até -0,05; Gramado_campo 0,04; Praca_palco 0,10. Degraus grama→trilha 0,16 m e
+  grama→gramado 0,12 m: > DEGRAU_MAX (0,045) e < degrauSobeMax (0,22) → SubidaDegrau SOBE por rampa invisível (igual meio-fio
+  do asfalto, 15 cm), não é parede. Nenhum colisor baixo solto na grama aberta (só bancos, mesas, postes, muretas, palco).
+  CharacterController no skate: pés no topo do shape (cc.center = CENTRO_AOS_PES, base no transform), ~AlturaShape acima do chão,
+  skin 0,02 → piso/degrau < ~10 cm nem encosta na cápsula (CollisionFlags.Sides do próprio chão descartado).
+  RampaSuperficie (Skate.cs:480) exige normal.y < 0,998 à frente e < 0,92 em 2 m: chão do parque todo normal 1,0 → não entra.
+  Física: m_QueriesHitBackfaces 0 → a face dupla virada para baixo do Chao_grama_cidade não é vista pelos raios do skate.
+[2a.4] Colisor do Chao_grama_cidade na cena FONTE = Otimizado/ColisaoO12A/4f331792..._5215323628744088916.asset (o ColisorSo 6ada…
+  citado pelo 1º agente é o da cena gerada). chao_bosque.py (grade de 1 m, 26 880 pontos do bosque; saída chao_bosque_out.txt):
+  422 tris, 211 para cima (normal.y 1,0) + 211 viradas (−1,0); em TODOS os pontos o tampo fica em −0,080.
+  Sem buraco, sem fresta, sem degrau, sem célula sobreposta. (O parque não usa PisosCelula/chão natural gerado.)
+  Obs.: as linhas de Skate.cs citadas acima são as do arquivo ANTES do T08 (o T08/T08b foram aplicados às 16:31; o T08 soma
+  ~8 linhas perto da 180 e muda a 237, então as linhas de 246 em diante andam uns 8 para baixo). A lógica é a mesma.
+
+RESULTADO DO 2º AGENTE — CAUSA NÃO FECHADA (parei no limite de passos; nada aplicado, nenhum .cs alterado, sem aplicador)
+DESCARTADO (com conta): lugar ≠ Campão/Vila/chão natural; água; TetoRemada ≤ 0 (sempre ≥ 8 m/s, não depende de superfície);
+  gravidade em rampa (normal 1,0); atrito/arrasto; SubidaDegrau como parede (degraus do parque 0,04/0,12/0,16 m < 0,22);
+  CollisionFlags.Sides pelo próprio chão (a cápsula fica ~AlturaShape acima do piso); RampaSuperficie (normal 1,0); face dupla
+  (QueriesHitBackfaces 0); buracos/frestas no chão do bosque e do gramado.
+PRÓXIMO SUSPEITO (lido no código, NÃO provado; falta a conta fina com as medidas do prefab do skate):
+  "noAr piscando" causado pelo AssentarDepoisDoMove (Skate.cs:687-724 antes do T08) perto de um degrau de 10 a 22 cm.
+  - O laço V4 (710-723) sonda o baixo do shape até 0,20 m ALÉM dos eixos e levanta o corpo até 30 cm para o shape não entrar no
+    chão. No parque a grama é o nível BAIXO (−0,08) e todos os pisos em volta ficam acima (trilha/contorno 0,08, gramado 0,04,
+    praça 0,10). Com o nariz a até 0,20 m da borda, o V4 levanta ≈ 0,16 − 0,03 − 0,364·0,15 ≈ 0,075 m.
+  - Esse levantamento NÃO entra em extraAnt. No quadro seguinte pChao (466) = corpo − (AlturaShape + extraAnt), então as 4 rodas
+    ficam ~7,5 cm acima da grama > CURSO 0,05 (Skateboard.cs:17/128) → rodasNoChao = 0 → noAr = true (476) → Remar vira Andar
+    (866) → cai, pousa, o Andar volta para RemarEntra (que toca inteiro sem empurrar) e o ciclo recomeça sem nunca chegar ao
+    PeEmpurrando (496). Isso dá exatamente a "remada em loop sem sair do lugar".
+  - Como fechar: (1) ler EntreEixos, CentroRodas, AlturaShape e PosRodas do prefab do skate e refazer a conta levantamento × CURSO;
+    (2) se confirmar, a correção mínima candidata é o V4 só olhar além dos eixos no ar/na rampa, OU somar o levantamento ao
+    extraAnt. Precisa do OK do coordenador antes, porque o V4 é do P01 (quina da funbox).
+  - Ressalva: no vídeo o skatista parece estar a alguns metros da faixa terracota, não colado nela. Se ele estiver no meio da
+    grama aberta, este suspeito não explica, e a pista seguinte é algo com colisor que acompanha o jogador (pipa/linha, mochila).
+Ferramentas novas nesta pasta: pisos_bosque.py (+ _out), chao_bosque.py (+ _out), viz_bosque.txt.
+[2a.5] Base conferida: Skate.cs atual do projeto (T08/T08b aplicados), md5 7bd5fe455ae39b6b19ac6fe2f31c8b62 (2× UltimoImpactoReal).
+  As linhas citadas antes andaram +7 (ex.: PeEmpurrando 338→345). Não fiz aplicador, então não há md5 de partida a acertar.
+[2a.6] Conta fina do suspeito com as medidas do Skateboard (padrões de Skateboard.cs:31-37, que o Awake recalcula pelas malhas:
+  EntreEixos 0,44, AlturaShape 0,119, CURSO 0,05). Sonda V4 na ponta: alem = 0,42 − 0,22 − 0,05 = 0,15 → fica 0,03 + 0,364·0,15
+  = 0,085 m acima das rodas. Degrau grama→trilha 0,16 → levanta 0,075 m (> CURSO), e para qualquer distância da borda o
+  levantamento fica ≥ 0,075 enquanto a ponta está sobre a trilha. O ApoioRigido do NoChao (Skateboard.cs:150-158) faz a mesma
+  conta. Resultado: o skate fica no ar o TEMPO TODO (pairando), não piscando. Com noAr fixo o Animar fica no Andar (866/876),
+  não na remada → NÃO bate com o vídeo (remada em loop). SUSPEITO ENFRAQUECIDO; vale só como defeito a citar.
+  Ganho de uma remada: REMADA_PE = 7·0,5/(8/30) = 13,1 m/s² nos quadros 5–13 do Remar (0,267 s) → +3,5 m/s por remada. Logo, no
+  vídeo, alguma coisa corta a remada ANTES do quadro 5 de cada ciclo (noAr curto, ou v zerado/invertido todo quadro).
+CONCLUSÃO DO 2º AGENTE: causa não fechada só lendo os arquivos. O que sobra, em ordem:
+  (1) zerar/inverter v todo quadro por BaterParede (rebote −0,3v) vindo de um contato de lado da cápsula com algo ≥ 0,1 m que
+      não está na cena fonte: colisor criado em Play perto do jogador (NPC/animal do parque, objeto que acompanha o jogador).
+      A cena fonte e as malhas do parque estão limpas (passos 2–7 do 1º agente, 2a.3 e 2a.4).
+  (2) noAr curto por uma roda sem chão dentro de 0,65 m (Skateboard.NoChao), se o jogador estiver em outro lugar que não o
+      parque (o lugar foi provado só pelos materiais).
+  Para fechar sem tentativa e erro, o coordenador precisa de UM dado do momento: posição do jogador e os contadores que o Skate
+  já expõe (Rebotes, Raspoes, Destravadas, NoAr, ShapeDentroDe, FolgaRodas). Pela lei 2 eu não meço no Unity, então paro aqui.
+
+======================================================================== 3º agente (26/11/2026)
+[3a.0] Base conferida: Skate.cs md5 7bd5fe455ae39b6b19ac6fe2f31c8b62 (1563 linhas), Skateboard.cs md5 73b04660... (271 linhas).
+  Trava: tools/.trava_unity/dono.txt já contém "T01" (rodada do coordenador); não mexi nela.
+[3a.1] CORREÇÃO DO "FATO" DO PEDIDO (lido no arquivo atual): o estado Remar SAI no 1º quadro de noAr —
+  Skate.cs:873 `case Anim.Remar: if (noAr) { Trocar(Anim.Andar); break; }`. Quem NÃO confere noAr é o RemarEntra
+  (Skate.cs:870: toca o clipe inteiro e passa para Remar). A entrada (Andar→RemarEntra, Skate.cs:868) exige !noAr.
+  O ganho (Skate.cs:503) só entra com chao && anim==Remar && PeEmpurrando (q 5..13 do ciclo).
+  => "remada em loop sem sair do lugar" só fecha com noAr ALTERNANDO: falso no quadro do Andar (entra RemarEntra),
+     verdadeiro antes do quadro 5 do Remar (volta a Andar sem empurrar), falso de novo... Com noAr fixo verdadeiro o
+     corpo ficaria no Andar (868 não entra) — confirma a ressalva do 2º agente [2a.6].
+[3a.2] Suspeito 1 (shape levantado × limite do NoChao), conta:
+  NoChao (Skateboard.cs:117-129): origem = pChao + rot·PosRoda + up·0,6; roda "tocando" se melhor ≤ 0,6 + CURSO = 0,65.
+  pChao (Skate.cs:473) = corpo − (AlturaShape 0,119 + extraAnt). Se o AssentarDepoisDoMove (Skate.cs:694-731) levanta o
+  corpo h sem somar a extraAnt, no quadro seguinte melhor = 0,6 + h. Limite: h > 0,05 m → a roda deixa de contar.
+  Com o V4 (Skate.cs:716-730, baixo do shape 0,03 + 0,364·alem, alem ≤ 0,15) e degrau grama −0,08 → trilha 0,08
+  (0,16 m): h = 0,16 − 0,03 − 0,364·0,15 = 0,075 > 0,05 → as 4 rodas fora → Skate.cs:483 noAr = true.
+  Mas o mesmo levantamento repete em todo quadro (o V4 roda também no ar, Skate.cs:639) e o pouso (Skate.cs:604-621)
+  assenta no plano do ApoioRigido, que soma o MESMO "sobe" (Skateboard.cs:183-200) → fica no ar FIXO, não alterna.
+  Conclusão parcial: o suspeito 1, sozinho, dá "pairando no Andar", não remada em loop; e exige a ponta do shape a
+  ≤ 0,20 m além do eixo sobre a trilha (no vídeo o skate está a metros da faixa terracota). NÃO FECHA.
+[3a.3] Suspeito 2 (colisor que acompanha o jogador) — achado em andamento:
+  - Tri.cs:28 MascaraCenario tira só 8,9,10,11,12. A camada 13 ("CorpoAtivo", CorpoAtivo.cs:33 camadaCorpo = 13) ENTRA
+    nos raios do skate (NoChao, ApoioRigido, Chao, AssentarDepoisDoMove, SubidaDegrau).
+  - O corpo físico do JOGADOR é pré-montado ao carregar (CorpoAtivo.cs:606) num objeto RAIZ "CorpoAtivo_<nome>"
+    (CorpoAtivo.cs:304, NÃO é filho do Jogador) com 16 colisores (esfera/caixa/cápsulas dos ossos, CorpoAtivo.cs:440-470),
+    Rigidbody cinemático com detectCollisions=false (355). O filtro dos raios do skate é só
+    GetComponentInParent<Skateboard>/<Jogador> (Skateboard.cs:124/194/215/234, Skate.cs:711/726) → esses colisores NÃO são
+    filtrados.
+  - Dormindo (acordado=false, CorpoAtivo.cs:630-646) só Capturar(): a conferir se os rb seguem a pose ou ficam parados
+    onde o jogador estava (colisor "fantasma" no mapa).
+  - Matriz de colisão (DynamicsManager.asset): 9×9 colide; 13×9 é desligado em runtime (CorpoAtivo.cs:410) → o CC não
+    bate nele, só os RAIOS podem vê-lo.
+  - Outros colisores criados no jogador: AlcasMochila.cs:71 e Vestuario.cs:194 são temporários (camada 31, destruídos no
+    mesmo método). Skate_0x.prefab: 1 colisor camada 0, desligado no Montar (Skateboard.cs:250) e filtrado.
+[3a.4] Suspeito 2 FECHADO PELO CÓDIGO — os raios do skate veem o PRÓPRIO corpo físico do jogador (camada 13):
+  - Quando o corpo do jogador está ACORDADO (depois de toda queda/tropeço/apoio: Acordar CorpoAtivo.cs:809-818 liga
+    detectCollisions=true e o FixedUpdate 539-549 leva cada parte à pose animada com MovePosition) ele fica ACORDADO até
+    3 s parado-animado (dormirApos=3, CorpoAtivo.cs:38/669-671). Dormindo, as partes CONGELAM na última pose (LateUpdate
+    630-646 só Capturar; nada move o rb) — ficam paradas no lugar onde ele estava 3 s depois de levantar.
+  - Caso típico: caiu do skate na grama, levantou, montou de novo no skate que ficou ali (Soltar estaciona o skate no lugar,
+    Skate.cs:407-417) → as cápsulas dos PÉS (PeE/PeD: raio 0,045, do tornozelo ao Toes, CorpoAtivo.cs:74/77) e CANELAS (raio
+    0,055) ficam EM CIMA DO SHAPE, onde os raios do skate procuram o chão. A camada 13 está em Tri.MascaraCenario (Tri.cs:28)
+    e o filtro GetComponentInParent<Jogador> não pega "CorpoAtivo_<nome>" (raiz da cena — o próprio CorpoAtivo.Quedas.cs:380
+    diz isso). A regra do projeto já diz que a camada 13 NÃO é chão: ChaoMundo.cs:20-23 (P09), PesNoChaoNpc.cs:636-640 (T21,
+    MEDIDO no Play: o raio do pé do morador batia na perna/pé do jogador e ele subia 7–12 cm), RevideNpc.cs:175,
+    ParametrosBikeQueda.cs:29. Skate.cs, Skateboard.cs e RampaSuperficie.cs são os únicos que ficaram com a máscara crua.
+  - Conta (alturas acima da grama; sola no topo do shape 0,119; tornozelo ~0,08 acima da sola; topo da cápsula do pé =
+    0,119 + 0,08 + 0,045 ≈ 0,244):
+    (a) AssentarDepoisDoMove V4 (Skate.cs:716-730): sondas na linha do meio do shape (x = 0, ±0,08), raio de 0,33 acima da
+        base, 0,35 para baixo → acerta o topo do pé (0,244) → sobe = 0,244 − 0,03 = 0,214 (< limite 0,3) → o corpo é
+        LEVANTADO 21 cm sem somar a extraAnt. Quadro seguinte: rodas a 0,6 + 0,214 = 0,814 > 0,65 (Skateboard.cs:129) →
+        rodasNoChao 0 → noAr = true (Skate.cs:483) → o Remar cai para Andar (Skate.cs:873) antes do quadro 5 do empurrão.
+        Quando o pé físico fica para trás (MovePosition atrasado 1 passo / pé da remada no chão ao lado), a sonda não acerta,
+        o corpo cai, pousa (noAr=false) → Andar → RemarEntra de novo (Skate.cs:868; o RemarEntra toca inteiro sem conferir
+        noAr, 870) → REMADA EM LOOP SEM GANHO (o ganho Skate.cs:503 exige chao + Remar + q 5..13).
+    (b) SubidaDegrau (Skate.cs:263-284) usa Skateboard.Chao, que fica com o ponto MAIS ALTO (Skateboard.cs:235): o pé da
+        frente a 0,242 + s à frente do centro dá "degrau" de 0,19–0,24 m → 0,045 < h ≤ 0,22 = rampa invisível que segura a
+        velocidade (degrauRetem) ou h > 0,22 = PAREDE → BaterParede v = −0,3·v (Skate.cs:249/550).
+    (c) ApoioRigido (Skateboard.cs:183-200): mesma linha do meio; falta = 0,244 − 0,03 = 0,214 vs. APOIO_SOBE_MAX 0,2 →
+        no limite (entra ou não conforme a pose) → o plano das rodas pula.
+    (d) RampaSuperficie.RampaAFrente/Sondar (Skate.cs:487-490) acertam a cápsula (normal curva, ny < 0,92) → pode entrar no
+        modo rampa no plano (EntrarRampa troca para Andar e o Animar não rema com naRampa, 868).
+  - Por que "na grama": não é a grama — é ONDE ELE CAIU. O corpo acordado acompanha o jogador por ≥ 3 s depois de levantar,
+    e o skate não sai do lugar com a remada cortada; quando dorme, congela ali mesmo, em cima do skate, e o defeito continua
+    naquele ponto. A geometria do parque está limpa (1º e 2º agentes) — bate com "andar na grama sem travar".
+  - Ressalva honesta: congelado, as partes têm detectCollisions=false; se o PhysX do Unity ainda devolve raios nelas, o
+    defeito fica preso naquele ponto até ele sair a pé; se não devolve, dura os ≥ 3 s acordado (e reinicia a cada queda).
+    A correção abaixo cobre os dois casos.
+  CORREÇÃO (pela causa): os raios/sobreposições de chão do skate passam a usar ChaoMundo.Mascara (= MascaraCenario sem a
+  camada 13, a física única do P09) em Skate.cs (6), Skateboard.cs (4) e RampaSuperficie.cs (6). Nenhum valor de tuning muda.
+[3a.5] Bike (pedido do coordenador): o MESMO tipo de raio existe e NÃO foi corrigido aqui (só o que foi mandado):
+  Bicicleta.cs:112 (Chao das rodas, ponto mais alto, Tri.MascaraCenario, filtra só Bicicleta — nem o Jogador),
+  Pedalar.cs:183 (Livre: CheckCapsule com a máscara crua — a cápsula do jogador sobrepõe o próprio corpo físico acordado),
+  Pedalar.cs:635 (SphereCast da roda da frente). As rodas da bike ficam ~0,5 m à frente/atrás do pedivela, longe dos pés,
+  então o chão das rodas raramente acerta o corpo; o Livre() pode dar falso "ocupado". A bike usa RampaSuperficie
+  (Pedalar.cs:830-999), que ESTE aplicador corrige junto (fica sem a camada 13 também para a bike — só tira o corpo físico,
+  o cenário é o mesmo). Sugestão para outra tarefa: Bicicleta.Chao/Pedalar.Livre/Pedalar:635 com ChaoMundo.Mascara.
+[3a.6] APLICADOR aplicar.py (blindado, padrão do lote): exige md5 de partida Skate.cs 7bd5fe45…, Skateboard.cs 73b04660…,
+  RampaSuperficie.cs f99ce04b…; troca exata Tri.MascaraCenario → ChaoMundo.Mascara (6 + 4 + 6 linhas) e põe 1 comentário
+  "T01 26/11/2026" antes da 1ª troca de cada arquivo. Depois: Skate.cs c13a5fa6…, Skateboard.cs c999ef6f…,
+  RampaSuperficie.cs 12971214…. Cópia de antes em antes_3a/ + md5.json; --desfazer volta idêntico.
+  Linhas trocadas (base atual): Skate.cs 280 (parede do SubidaDegrau), 303 (MedirContatos), 632 (CapsuleCast do grind),
+  708 e 723 (AssentarDepoisDoMove rodas/V4), 1265 (trilho do grind); Skateboard.cs 120 (NoChao), 190 e 211 (ApoioRigido),
+  230 (Chao — usado pelo SubidaDegrau, Soltar, SairDoVert, MedirContatos); RampaSuperficie.cs 38, 53, 114, 132, 191, 211.
+  Máscara global Tri.MascaraCenario NÃO muda (outros sistemas intactos). Nenhuma cena/prefab; não precisa regerar setores.
+[3a.7] Compilação a seco (trava tools/.trava_compilar pega e solta; sem .PARAR_MEMORIA): compilar.py → compilacao.txt:
+  Assembly-CSharp 522 .cs, 0 erros; testes do aplicador (uso, dono errado recusado, 2º aplicar recusado, desfazer = md5 do
+  projeto) todos OK. (O rótulo "ChaoMundo.Mascara x5/x3" no log desconta 1 a mais; as contas reais são 6/4/6, conferidas
+  pelo --conferir.) Projeto conferido depois: os 3 .cs continuam com o md5 de partida (nada gravado em Assets).
+O QUE SÓ SE VÊ NO JOGO: cair do skate na grama, levantar, montar de novo no mesmo lugar e remar com Shift: tem de sair andando
+  na hora (antes: remada em loop parado). Contadores do Skate para quem for testar: NoAr não pisca, Rebotes não sobe.

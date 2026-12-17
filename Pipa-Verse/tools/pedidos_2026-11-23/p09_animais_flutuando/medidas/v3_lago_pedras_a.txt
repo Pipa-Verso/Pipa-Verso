@@ -1,0 +1,11 @@
+P09 censo 'v3_lago_pedras_a' FIM t=40s raio 90 m jogador (-195.0, 0.1, -248.0) câmera (-193.6, 2.1, -248.0) hora 18,8
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+gato_missao | 1 | 38 | 0,001 | 0,001 | 0 | 0 | 0 | 0
+mata_Capivara | 1 | 38 | 0,005 | 0,001 | 0 | 0 | 0 | 0
+TOTAL seres 2; >2cm 0; >8mm 0; folga máx 0,005 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  mata_Capivara Capivara_Margem Parado 50m | 0,005/0,001 | 0,039 | 0,000 | Chao_lago_margem | -199,5 -0,46 -198,5 || no máx: Deitado vert(-199,22,-0,506,-198,40) chão -0,512 Chao_lago_margem ajustePatas 0,000
+  gato_missao Gato_DonaCida_teste_P09  2m | 0,001/0,001 | 0,000 | -0,053 | Chao_lago_margem | -194,7 -0,62 -246,7 || no máx:  vert(-194,95,-0,616,-246,77) chão -0,616 Chao_lago_margem ajustePatas 0,000
+DENTRO DE OBJETO (colisor fechado): 0 seres
+MAIS ENTERRADOS (folga mín):

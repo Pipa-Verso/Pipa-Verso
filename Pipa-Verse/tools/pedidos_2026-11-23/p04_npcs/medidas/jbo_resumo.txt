@@ -1,0 +1,177 @@
+BIOMECÂNICA DO JOGADOR — AO VIVO, EM PLAY (25/11/2026; JOGADOR-BIO) — dados: jb_p5.csv
+LIMITES EXATOS DA LEI: o limite da perna age em −20° (extensão do quadril), ±60° (rotação do quadril) e ±45° (pé fora do plano), sem margem.
+Contadores do jogo neste Play (jb_p5.fim): limite agiu: quadril_ext 78, quadril_rot 0, joelho_rot 0; correções com o valor cru DENTRO da lei 0; sem solução 0
+A medida anterior (Play das 20:06–20:11, limite com 1° de margem: −19/59/44) está em medidas/jb_p2.csv / jb_p2.txt e no commit 36e330200.
+Medida: a classe Biomecanica de tools/animacao/biomecanica.py, SEM alterar (folga 0,5°), rodada por tools/pedidos_2026-11-23/p04_npcs/jb_analisar.py
+sobre os ossos gravados por quadro por tools/ue/rs/jb_medir.cs no avatar VISÍVEL do jogador (o AvatarJogador do Jogo — JogoDemo.cs:34; raiz a 0,00 m do
+jogador), na pose final do quadro (depois do Animator, do IK dos pés, da pose calculada e de todos os LateUpdate).
+ANTES = 1ª passada, LimiteTornozeloJogador.Ligado = false (pernas como no HEAD; o limite do tornozelo que já existia continua ligado).
+AGORA = 2ª passada do MESMO Play, Ligado = true (o padrão do jogo): limite da extensão/rotação do quadril e do pé fora do plano da perna.
+Dados brutos: medidas/jb_p5.csv (jogador) e medidas/jb_p5_npcs.csv (NPCs perto, 1ª passada).
+A versão anterior deste arquivo (19:44, clipes amostrados a 30/s) está no git (commit 9b6e5b6e1). Ela procurava o avatar com
+FindFirstObjectByType<AvatarJogador>; no Play das 20:00 essa mesma procura devolveu um avatar parado em (−34,5; 6,0; −15,4) com o jogador em
+(752; 1,2; 38) — os NPCs também têm o componente. Não está provado qual avatar a medida das 19:44 pegou; os números dela não são do jogador ao vivo.
+LIMITES DESTA PROVA: um Play, um lugar (Campão, chão plano), 8 s por fase a ~20 quadros/s; não mede escada, nado, pulo, luta, bike/skate nem cenas.
+
+ANTES: quadros 1303; medidas junta×quadro 41696; FORA 9 (em 9 quadros)
+AGORA: quadros 1484; medidas junta×quadro 47488; FORA 0 (em 0 quadros)
+(todos os quadros gravados entram, inclusive os de transição entre as fases)
+
+1) QUAL CLIPE O JOGADOR TOCA (nome do clipe do Personagem em cada quadro da fase; TemAndarNovo lido em cada quadro)
+   andar_sem_pipa: clipe andar_jogador×152; TemAndarNovo True×152; pipa Nenhuma/Guardada×152; peso da pose calculada 0.00…0.00 (pernas 1.00…1.00); velocidade 2.60…2.60 m/s
+   correr: clipe correr×157; TemAndarNovo True×157; pipa Nenhuma/Guardada×157; peso da pose calculada 0.00…0.00 (pernas 1.00…1.00); velocidade 6.20…6.20 m/s
+   empinar_parado: clipe pipa_parado×159; TemAndarNovo True×159; pipa Segurar/Voando×159; peso da pose calculada 1.00…1.00 (pernas 1.00…1.00); velocidade 0.00…0.00 m/s
+   puxar_linha: clipe puxar_linha×149; TemAndarNovo True×149; pipa Puxar/Voando×147, Puxar/Caida×2; peso da pose calculada 1.00…1.00 (pernas 1.00…1.00); velocidade 0.00…0.00 m/s
+   andar_com_pipa: clipe andar_jogador×162; TemAndarNovo True×162; pipa Segurar/Voando×162; peso da pose calculada 1.00…1.00 (pernas 0.00…0.00); velocidade 1.30…1.30 m/s
+   andar_forcado: clipe andar×153; TemAndarNovo False×153; pipa Nenhuma/Guardada×153; peso da pose calculada 0.00…0.00 (pernas 1.00…1.00); velocidade 2.60…2.60 m/s
+   andar_sem_pipa+limite: clipe andar_jogador×175; TemAndarNovo True×175; pipa Nenhuma/Guardada×175; peso da pose calculada 0.00…0.00 (pernas 1.00…1.00); velocidade 2.60…2.60 m/s
+   correr+limite: clipe correr×170; TemAndarNovo True×170; pipa Nenhuma/Guardada×170; peso da pose calculada 0.00…0.00 (pernas 1.00…1.00); velocidade 6.20…6.20 m/s
+   empinar_parado+limite: clipe pipa_parado×188; TemAndarNovo True×188; pipa Segurar/Voando×188; peso da pose calculada 1.00…1.00 (pernas 1.00…1.00); velocidade 0.00…0.00 m/s
+   puxar_linha+limite: clipe puxar_linha×163; TemAndarNovo True×163; pipa Puxar/Voando×161, Puxar/Caida×2; peso da pose calculada 1.00…1.00 (pernas 1.00…1.00); velocidade 0.00…0.00 m/s
+   andar_com_pipa+limite: clipe andar_jogador×193; TemAndarNovo True×193; pipa Segurar/Voando×193; peso da pose calculada 1.00…1.00 (pernas 0.00…0.00); velocidade 1.30…1.30 m/s
+   andar_forcado+limite: clipe andar×189; TemAndarNovo False×189; pipa Nenhuma/Guardada×189; peso da pose calculada 0.00…0.00 (pernas 1.00…1.00); velocidade 2.60…2.60 m/s
+   "andar_forcado": só no teste, o campo Jogador.andarNovo foi posto em 0 para o jogador tocar "andar" (o clipe dos moradores) e provar que o limite age nele.
+
+2) POR CLIPE: quadros e FORA, antes × agora (com as transições)
+   idle_peso — antes: quadros 1; fora 0 (em 0 quadros)
+   idle_peso — agora: quadros 1; fora 0 (em 0 quadros)
+   andar_jogador — antes: quadros 407; fora 0 (em 0 quadros)
+   andar_jogador — agora: quadros 467; fora 0 (em 0 quadros)
+   correr — antes: quadros 209; fora 8 (em 8 quadros): Left_quadril_flex 3 quadros -21.2…-20.7° (limite -20…125); Right_quadril_flex 5 quadros -21.6…-20.7° (limite -20…125)
+   correr — agora: quadros 223; fora 0 (em 0 quadros)
+   pipa_parado — antes: quadros 294; fora 0 (em 0 quadros)
+   pipa_parado — agora: quadros 336; fora 0 (em 0 quadros)
+   puxar_linha — antes: quadros 183; fora 0 (em 0 quadros)
+   puxar_linha — agora: quadros 197; fora 0 (em 0 quadros)
+   andar — antes: quadros 209; fora 1 (em 1 quadros): Right_quadril_flex 1 quadros -20.7…-20.7° (limite -20…125)
+   andar — agora: quadros 260; fora 0 (em 0 quadros)
+
+3) POR CLIPE E POR JUNTA: mín…máx (graus; o pior dos dois lados), antes | agora, e o limite da lei
+   --- idle_peso
+      quadril_flex       antes -7.3…+13.6       | agora -6.1…+14.7       | lei -20…125
+      quadril_abd        antes +7.1…+13.4       | agora +7.7…+13.6       | lei -25…60
+      quadril_rot        antes -11.0…+8.5       | agora -9.6…+8.4        | lei -60…60
+      joelho_flex        antes +25.8…+30.3      | agora +26.1…+30.9      | lei 0…140
+      joelho_hiperext    antes +0.0…+0.0        | agora +0.0…+0.0        | lei 0…5
+      joelho_rot         antes +8.5…+32.8       | agora +8.7…+31.3       | lei -45…45
+      tornozelo          antes -18.3…-1.0       | agora -18.7…-1.0       | lei -20…35
+      coluna_flex        antes +20.5…+20.5      | agora +19.6…+19.6      | lei -30…60
+      coluna_lat         antes +0.0…+0.0        | agora +0.0…+0.0        | lei -30…30
+      coluna_rot         antes +0.0…+0.0        | agora +0.0…+0.0        | lei -45…45
+      pescoco_flex       antes -1.6…-1.6        | agora -3.8…-3.8        | lei -90…50
+      pescoco_lat        antes +1.1…+1.1        | agora +1.7…+1.7        | lei -40…40
+      pescoco_rot        antes +11.0…+11.0      | agora +11.0…+11.0      | lei -70…70
+      ombro_flex         antes -25.3…-15.0      | agora -23.1…-11.3      | lei -55…180
+      ombro_abd          antes +19.9…+26.0      | agora +20.3…+25.8      | lei -30…180
+      cotovelo_flex      antes +31.7…+43.5      | agora +28.8…+43.5      | lei 0…145
+      cotovelo_hiperext  antes +0.0…+0.0        | agora +0.0…+0.0        | lei 0…5
+      punho              antes +12.4…+13.5      | agora +12.4…+13.5      | lei -80…80
+      punho_lat          antes -1.3…-1.1        | agora -1.3…-1.1        | lei -30…30
+   --- andar_jogador
+      quadril_flex       antes -14.1…+57.4      | agora -14.1…+53.4      | lei -20…125
+      quadril_abd        antes -7.5…+12.4       | agora -7.5…+12.4       | lei -25…60
+      quadril_rot        antes -17.9…+13.3      | agora -17.9…+13.2      | lei -60…60
+      joelho_flex        antes +12.9…+77.5      | agora +12.9…+78.1      | lei 0…140
+      joelho_hiperext    antes +0.0…+0.0        | agora +0.0…+0.0        | lei 0…5
+      joelho_rot         antes -7.0…+21.7       | agora -6.9…+21.3       | lei -45…45
+      tornozelo          antes -19.0…+15.2      | agora -19.1…+12.8      | lei -20…35
+      coluna_flex        antes -7.3…+24.3       | agora -7.0…+22.9       | lei -30…60
+      coluna_lat         antes -8.3…+5.1        | agora -7.5…+4.5        | lei -30…30
+      coluna_rot         antes -18.6…+27.0      | agora -18.6…+25.4      | lei -45…45
+      pescoco_flex       antes -25.6…-2.9       | agora -24.0…-3.0       | lei -90…50
+      pescoco_lat        antes -13.1…+2.9       | agora -11.6…+1.3       | lei -40…40
+      pescoco_rot        antes -27.5…+7.7       | agora -25.7…+6.9       | lei -70…70
+      ombro_flex         antes -27.6…+110.8     | agora -27.6…+110.8     | lei -55…180
+      ombro_abd          antes +14.7…+62.4      | agora +16.4…+54.4      | lei -30…180
+      cotovelo_flex      antes +25.5…+85.5      | agora +25.5…+84.8      | lei 0…145
+      cotovelo_hiperext  antes +0.0…+0.0        | agora +0.0…+0.0        | lei 0…5
+      punho              antes -46.2…+19.9      | agora -46.3…+19.7      | lei -80…80
+      punho_lat          antes -1.8…+4.4        | agora -1.7…+4.4        | lei -30…30
+   --- correr
+      quadril_flex       antes -21.6…+91.2      | agora -20.0…+91.4      | lei -20…125   <- FORA antes
+      quadril_abd        antes -4.5…+8.2        | agora -4.5…+8.8        | lei -25…60
+      quadril_rot        antes -6.7…+6.6        | agora -10.1…+6.9       | lei -60…60
+      joelho_flex        antes +0.0…+126.9      | agora +0.0…+126.9      | lei 0…140
+      joelho_hiperext    antes +0.0…+0.0        | agora +0.0…+0.0        | lei 0…5
+      joelho_rot         antes -9.6…+10.1       | agora -9.6…+10.1       | lei -45…45
+      tornozelo          antes -19.0…+29.2      | agora -19.0…+29.2      | lei -20…35
+      coluna_flex        antes -0.2…+35.3       | agora -1.6…+35.3       | lei -30…60
+      coluna_lat         antes -9.4…+14.0       | agora -9.3…+14.0       | lei -30…30
+      coluna_rot         antes -31.4…+30.3      | agora -31.4…+30.3      | lei -45…45
+      pescoco_flex       antes -36.8…-6.4       | agora -36.8…-6.7       | lei -90…50
+      pescoco_lat        antes -16.0…+12.0      | agora -16.0…+12.0      | lei -40…40
+      pescoco_rot        antes -32.4…+31.8      | agora -32.4…+31.8      | lei -70…70
+      ombro_flex         antes -36.4…+10.2      | agora -36.2…+17.2      | lei -55…180
+      ombro_abd          antes +18.8…+57.1      | agora +23.6…+57.1      | lei -30…180
+      cotovelo_flex      antes +41.9…+94.1      | agora +35.4…+94.1      | lei 0…145
+      cotovelo_hiperext  antes +0.0…+0.0        | agora +0.0…+0.0        | lei 0…5
+      punho              antes +8.7…+22.4       | agora +8.4…+22.4       | lei -80…80
+      punho_lat          antes -1.9…-0.7        | agora -1.9…-0.7        | lei -30…30
+   --- pipa_parado
+      quadril_flex       antes +2.5…+25.8       | agora +3.1…+11.3       | lei -20…125
+      quadril_abd        antes -1.7…+6.3        | agora +1.0…+4.0        | lei -25…60
+      quadril_rot        antes -0.1…+7.9        | agora -3.8…+8.8        | lei -60…60
+      joelho_flex        antes +19.6…+41.0      | agora +17.1…+43.2      | lei 0…140
+      joelho_hiperext    antes +0.0…+0.0        | agora +0.0…+0.0        | lei 0…5
+      joelho_rot         antes -6.3…+5.7        | agora -6.0…+5.7        | lei -45…45
+      tornozelo          antes -13.7…-4.4       | agora -12.2…-5.5       | lei -20…35
+      coluna_flex        antes -1.9…+3.0        | agora -1.6…+3.0        | lei -30…60
+      coluna_lat         antes -0.1…+2.6        | agora -0.1…+2.6        | lei -30…30
+      coluna_rot         antes -2.2…+3.9        | agora -2.7…-0.3        | lei -45…45
+      pescoco_flex       antes -24.0…-24.0      | agora -24.0…-24.0      | lei -90…50
+      pescoco_lat        antes -1.6…-1.6        | agora -1.6…-1.6        | lei -40…40
+      pescoco_rot        antes -5.7…-5.3        | agora -5.7…-5.3        | lei -70…70
+      ombro_flex         antes +23.5…+109.7     | agora +23.5…+109.9     | lei -55…180
+      ombro_abd          antes +18.1…+24.0      | agora +18.9…+22.9      | lei -30…180
+      cotovelo_flex      antes +31.0…+81.6      | agora +31.0…+81.6      | lei 0…145
+      cotovelo_hiperext  antes +0.0…+0.0        | agora +0.0…+0.0        | lei 0…5
+      punho              antes -46.1…-5.1       | agora -46.1…-5.1       | lei -80…80
+      punho_lat          antes +0.6…+4.3        | agora +0.6…+4.3        | lei -30…30
+   --- puxar_linha
+      quadril_flex       antes +4.2…+4.2        | agora +4.2…+4.2        | lei -20…125
+      quadril_abd        antes +1.3…+1.3        | agora +1.3…+1.3        | lei -25…60
+      quadril_rot        antes +5.9…+6.0        | agora +5.9…+6.0        | lei -60…60
+      joelho_flex        antes +19.6…+19.6      | agora +19.6…+19.6      | lei 0…140
+      joelho_hiperext    antes +0.0…+0.0        | agora +0.0…+0.0        | lei 0…5
+      joelho_rot         antes -5.7…+5.7        | agora -5.7…+5.7        | lei -45…45
+      tornozelo          antes -10.5…-10.5      | agora -10.5…-10.5      | lei -20…35
+      coluna_flex        antes +3.0…+3.0        | agora +3.0…+3.0        | lei -30…60
+      coluna_lat         antes -0.1…-0.1        | agora -0.1…-0.1        | lei -30…30
+      coluna_rot         antes -2.2…-2.2        | agora -2.2…-2.2        | lei -45…45
+      pescoco_flex       antes -24.0…-24.0      | agora -24.0…-24.0      | lei -90…50
+      pescoco_lat        antes -1.6…-1.6        | agora -1.6…-1.6        | lei -40…40
+      pescoco_rot        antes -5.7…-5.7        | agora -5.7…-5.7        | lei -70…70
+      ombro_flex         antes +23.5…+109.7     | agora +23.5…+109.7     | lei -55…180
+      ombro_abd          antes +19.8…+26.4      | agora +19.8…+26.4      | lei -30…180
+      cotovelo_flex      antes +31.0…+81.6      | agora +31.0…+81.6      | lei 0…145
+      cotovelo_hiperext  antes +0.0…+0.0        | agora +0.0…+0.0        | lei 0…5
+      punho              antes -46.1…-5.1       | agora -46.1…-5.1       | lei -80…80
+      punho_lat          antes +0.6…+4.3        | agora +0.6…+4.3        | lei -30…30
+   --- andar
+      quadril_flex       antes -20.7…+39.1      | agora -20.0…+39.2      | lei -20…125   <- FORA antes
+      quadril_abd        antes -11.5…+3.8       | agora -11.5…+4.0       | lei -25…60
+      quadril_rot        antes -9.3…+11.3       | agora -11.0…+11.3      | lei -60…60
+      joelho_flex        antes +21.2…+73.6      | agora +19.2…+73.6      | lei 0…140
+      joelho_hiperext    antes +0.0…+0.0        | agora +0.0…+0.0        | lei 0…5
+      joelho_rot         antes -22.0…+25.2      | agora -22.0…+25.2      | lei -45…45
+      tornozelo          antes -19.0…+7.6       | agora -19.0…+7.6       | lei -20…35
+      coluna_flex        antes +0.3…+10.3       | agora +0.4…+10.3       | lei -30…60
+      coluna_lat         antes -0.5…+6.1        | agora -0.5…+6.1        | lei -30…30
+      coluna_rot         antes -8.6…+9.3        | agora -8.6…+9.5        | lei -45…45
+      pescoco_flex       antes -19.6…-6.4       | agora -19.0…-6.4       | lei -90…50
+      pescoco_lat        antes -4.0…+0.6        | agora -4.0…+0.6        | lei -40…40
+      pescoco_rot        antes -5.3…+18.9       | agora -5.2…+18.9       | lei -70…70
+      ombro_flex         antes -23.9…+89.9      | agora -23.9…+87.8      | lei -55…180
+      ombro_abd          antes +14.0…+34.7      | agora +14.0…+39.1      | lei -30…180
+      cotovelo_flex      antes +9.7…+68.0       | agora +9.7…+64.2       | lei 0…145
+      cotovelo_hiperext  antes +0.0…+0.0        | agora +0.0…+0.0        | lei 0…5
+      punho              antes -30.2…+6.6       | agora -26.6…+12.8      | lei -80…80
+      punho_lat          antes -0.6…+3.2        | agora -0.8…+3.0        | lei -30…30
+
+4) NPCs AO VIVO no mesmo Play (1ª passada), quadros em que o clipe do Personagem começa com "andar" (correção dos NPCs é de outro agente)
+   Moço com o cachorro (Praça do Vento) — clipe andar_malandro: quadros 500; fora 0 (em 0 quadros); tornozelo -17.0…+15.6; joelho_rot -7.3…+5.8; quadril_rot -19.6…+25.9; quadril_flex -14.8…+43.9
+   Senhor com o cachorro (Praça do Vento) — clipe andar_idoso: quadros 500; fora 0 (em 0 quadros); tornozelo -17.0…+15.6; joelho_rot -7.8…+5.8; quadril_rot -19.6…+26.5; quadril_flex -15.0…+43.8
+   Empinador_Caio — clipe andar: quadros 226; fora 0 (em 0 quadros); tornozelo -19.0…+12.8; joelho_rot -15.5…+10.0; quadril_rot -17.9…+35.3; quadril_flex -15.2…+43.8
+   Empinador_Gui — clipe andar: quadros 157; fora 0 (em 0 quadros); tornozelo -19.0…+12.8; joelho_rot -17.6…+10.1; quadril_rot -17.9…+43.3; quadril_flex -16.4…+43.7
+   Morador da cidade 96 — clipe andar: quadros 271; fora 0 (em 0 quadros); tornozelo -15.0…+15.3; joelho_rot -9.0…+7.4; quadril_rot -19.8…+26.5; quadril_flex -20.0…+71.4
+   Morador da cidade 35 — clipe andar: quadros 245; fora 0 (em 0 quadros); tornozelo -17.4…+12.6; joelho_rot -17.6…+3.5; quadril_rot -17.9…+43.3; quadril_flex -16.7…+40.8

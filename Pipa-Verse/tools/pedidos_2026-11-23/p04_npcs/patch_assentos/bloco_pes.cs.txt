@@ -1,0 +1,146 @@
+
+        // ------------------------------------------------------------------ 23/11/2026 (P04): sentado na CADEIRA ou no BANCO, pés no chão
+        // Foto do Eduardo (piquenique, cadeira de plástico): "porque não corrigiu de todos os NPCs que sentam em bancos e cadeiras?".
+        // A cadeira do Morador (Objetos.MedirCadeira) já põe o bumbum no assento medindo a MALHA (0 vértices dentro), subindo o corpo
+        // a elevação medida (~12 cm no adulto), e os pés ficavam pendurados no ar (suspenso). Aqui, com a cadeira JÁ MEDIDA, cada
+        // pé desce até o chão SEM mexer na coxa nem no quadril (o que a medida deixou fora do assento continua fora):
+        //   1) a canela gira no joelho até CADEIRA_CANELA_MAX° com o pé na mesma inclinação no mundo (sola paralela ao chão);
+        //   2) se ainda faltar, a ponta do pé desce (flexão plantar) até a LEI: no máximo TORNOZELO_PONTA_MAX° abaixo do neutro do
+        //      avatar em pé (CLAUDE.md: 35°, com 2° de margem), como gente em cadeira alta, na ponta dos pés.
+        // Joelho sempre dentro de CADEIRA_JOELHO_MIN…CADEIRA_JOELHO_MAX°. Sem alcance (criança em cadeira de adulto), o resto fica
+        // pendurado, como gente.
+        /// <summary>P04: ida à frente (m, mundo) do corpo sentado no BANCO (AssentoNpc), somada junto com a <see cref="elevacao"/>.</summary>
+        [System.NonSerialized] public Vector3 frente;
+        /// <summary>P04: ida à frente de fato aplicada no último LateUpdate (a medida do assento desconta).</summary>
+        public Vector3 FrenteAplicada { get; private set; }
+        /// <summary>P04: pés ao chão sentado (cadeira: Morador; banco: AssentoNpc), só depois da medida do assento na malha.</summary>
+        [System.NonSerialized] public bool plantarSentado;
+        /// <summary>P04: graus máximos que a canela gira no joelho para o pé chegar ao chão (o tornozelo muda o mesmo tanto).</summary>
+        public static float CADEIRA_CANELA_MAX = 12f;
+        /// <summary>P04 (LEI): joelho só dobra 0…140°.</summary>
+        public static float CADEIRA_JOELHO_MAX = 140f, CADEIRA_JOELHO_MIN = 2f;
+        /// <summary>P04 (LEI 35° para baixo, 20° para cima, 2° de margem): limites do tornozelo em relação ao neutro em pé.</summary>
+        public static float TORNOZELO_PONTA_MAX = 33f, TORNOZELO_CIMA_MAX_CAD = 18f;
+        /// <summary>P04: tolerância (m) da sola ao chão (LEI do contato: ≤ 8 mm).</summary>
+        public static float CADEIRA_CONTATO = 0.004f;
+        /// <summary>P04, para a prova: maior folga sola→chão (m) depois do ajuste; maior dobra do joelho (°); tornozelo em relação ao
+        /// neutro (°, + = ponta para cima) mais longe do neutro; e se algum pé ficou pendurado (não alcançou).</summary>
+        public float CadeiraFolgaPe { get; private set; } = float.NaN;
+        public float CadeiraJoelho { get; private set; }
+        public float CadeiraTornozelo { get; private set; }
+        public bool CadeiraPendurado { get; private set; }
+        readonly float[] neutroTornozelo = { float.NaN, float.NaN };
+        Animator neutroDe;
+
+        void PlantarNaCadeira()
+        {
+            if (!plantarSentado || anim == null || solaPe < 0f) { CadeiraFolgaPe = float.NaN; return; }
+            if (neutroDe != anim) MedirNeutroCadeira();
+            CadeiraFolgaPe = 0f; CadeiraJoelho = 0f; CadeiraTornozelo = 0f; CadeiraPendurado = false;
+            for (int k = 0; k < 2; k++)
+            {
+                var coxa = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg);
+                var joelho = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
+                var pe = k == 0 ? peE : peD; var dedo = k == 0 ? dedoE : dedoD;
+                if (coxa == null || joelho == null || pe == null) continue;
+                float fp = Folga(pe, solaPe, k), fd = Folga(dedo, solaDedo, 2 + k);
+                if (fp == float.MaxValue) continue;
+                // chão embaixo do calcanhar e da ponta (guardado: os ossos vão girar e a conta é refeita sem novos raios)
+                float chP = pe.position.y - solaPe - fp;
+                Quaternion joelho0 = joelho.rotation, pe0 = pe.rotation;
+                bool temDedo = dedo != null && fd != float.MaxValue;
+                float chD = temDedo ? dedo.position.y - solaDedo - fd : 0f;
+                float Sobra() => Mathf.Min(pe.position.y - solaPe - chP, temDedo ? dedo.position.y - solaDedo - chD : float.MaxValue);
+                if (Mathf.Abs(Sobra()) > CADEIRA_CONTATO)
+                {
+                    // 1) canela no joelho, pé com a mesma inclinação no mundo
+                    var eixo = Vector3.Cross(joelho.position - coxa.position, pe.position - joelho.position);
+                    if (eixo.sqrMagnitude > 1e-8f)
+                    {
+                        eixo.Normalize();
+                        var r0 = joelho.rotation; var rp = pe.rotation; float melhor = 0f, s0 = Sobra(), sMelhor = Mathf.Abs(s0);
+                        for (int lado = 0; lado < 2; lado++)
+                        {
+                            float sinal = lado == 0 ? 1f : -1f, lo = 0f, hi = CADEIRA_CANELA_MAX;
+                            for (int it = 0; it < 12; it++)
+                            {
+                                float mid = 0.5f * (lo + hi), th = mid * sinal;
+                                joelho.rotation = Quaternion.AngleAxis(th, eixo) * r0; pe.rotation = rp;
+                                float s = Sobra(), dobra = Vector3.Angle(joelho.position - coxa.position, pe.position - joelho.position);
+                                bool lei = dobra >= CADEIRA_JOELHO_MIN && dobra <= CADEIRA_JOELHO_MAX && TornozeloNaLei(joelho, pe, dedo, k);
+                                if (lei && Mathf.Abs(s) < sMelhor) { sMelhor = Mathf.Abs(s); melhor = th; }
+                                if (lei && Mathf.Sign(s) == Mathf.Sign(s0) && Mathf.Abs(s) > CADEIRA_CONTATO) lo = mid; else hi = mid;
+                            }
+                        }
+                        joelho.rotation = Quaternion.AngleAxis(melhor, eixo) * r0; pe.rotation = rp;
+                    }
+                    // 2) ponta do pé para baixo (flexão plantar), até a LEI
+                    if (Sobra() > CADEIRA_CONTATO && temDedo)   // só a ponta para BAIXO (pé no ar); pé abaixo do chão fica com a canela
+                    {
+                        var fr = dedo.position - pe.position; fr.y = 0f;
+                        if (fr.sqrMagnitude > 1e-6f)
+                        {
+                            var eixoLado = Vector3.Cross(Vector3.up, fr.normalized);
+                            var rp = pe.rotation; float melhor = 0f, s0 = Sobra(), sMelhor = s0;
+                            for (int lado = 0; lado < 2; lado++)
+                            {
+                                float sinal = lado == 0 ? 1f : -1f, lo = 0f, hi = TORNOZELO_PONTA_MAX + TORNOZELO_CIMA_MAX_CAD;
+                                for (int it = 0; it < 12; it++)
+                                {
+                                    float mid = 0.5f * (lo + hi), fi = mid * sinal;
+                                    pe.rotation = Quaternion.AngleAxis(fi, eixoLado) * rp;
+                                    float s = Sobra(); bool lei = TornozeloNaLei(joelho, pe, dedo, k);
+                                    if (lei && s > -CADEIRA_CONTATO && s < sMelhor) { sMelhor = s; melhor = fi; }
+                                    if (lei && s > CADEIRA_CONTATO) lo = mid; else hi = mid;
+                                }
+                            }
+                            pe.rotation = Quaternion.AngleAxis(melhor, eixoLado) * rp;
+                        }
+                    }
+                }
+                float sobra = Sobra();
+                // não alcançou (criança/pessoa baixa no banco ou na cadeira de adulto, revisão do T29 23/11): pé pendurado NATURAL, como
+                // o clipe deixou (joelho ~90°, tornozelo neutro) — nada de ponta esticada no ar
+                if (sobra > 0.008f) { joelho.rotation = joelho0; pe.rotation = pe0; sobra = Sobra(); CadeiraPendurado = true; }
+                CadeiraFolgaPe = Mathf.Max(CadeiraFolgaPe, sobra);
+                CadeiraJoelho = Mathf.Max(CadeiraJoelho, Vector3.Angle(joelho.position - coxa.position, pe.position - joelho.position));
+                float tz = TornozeloRel(joelho, pe, dedo, k);
+                if (!float.IsNaN(tz) && Mathf.Abs(tz) > Mathf.Abs(CadeiraTornozelo)) CadeiraTornozelo = tz;
+            }
+        }
+
+        /// <summary>P04: (canela × pé) − neutro em pé, em graus; + = ponta para cima. NaN sem dedo ou sem neutro.</summary>
+        float TornozeloRel(Transform joelho, Transform pe, Transform dedo, int k)
+        {
+            if (dedo == null || float.IsNaN(neutroTornozelo[k])) return float.NaN;
+            return Vector3.Angle(pe.position - joelho.position, dedo.position - pe.position) - neutroTornozelo[k];
+        }
+
+        bool TornozeloNaLei(Transform joelho, Transform pe, Transform dedo, int k)
+        {
+            float r = TornozeloRel(joelho, pe, dedo, k);
+            return float.IsNaN(r) || (r >= -TORNOZELO_PONTA_MAX && r <= TORNOZELO_CIMA_MAX_CAD);
+        }
+
+        /// <summary>P04: neutro do tornozelo (canela × pé) do avatar EM PÉ, pelos bindposes da malha (pose de ligação).</summary>
+        void MedirNeutroCadeira()
+        {
+            neutroDe = anim; neutroTornozelo[0] = neutroTornozelo[1] = float.NaN;
+            var smrs = anim.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            for (int k = 0; k < 2; k++)
+            {
+                var j = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
+                var p = k == 0 ? peE : peD; var d = k == 0 ? dedoE : dedoD;
+                if (j == null || p == null || d == null) continue;
+                foreach (var r in smrs)
+                {
+                    if (r.sharedMesh == null) continue;
+                    var bs = r.bones; var bp = r.sharedMesh.bindposes;
+                    int ij = System.Array.IndexOf(bs, j), ip = System.Array.IndexOf(bs, p), id = System.Array.IndexOf(bs, d);
+                    if (ij < 0 || ip < 0 || id < 0 || ij >= bp.Length || ip >= bp.Length || id >= bp.Length) continue;
+                    Vector3 J = bp[ij].inverse.GetColumn(3), P = bp[ip].inverse.GetColumn(3), D = bp[id].inverse.GetColumn(3);
+                    neutroTornozelo[k] = Vector3.Angle(P - J, D - P);
+                    break;
+                }
+            }
+        }

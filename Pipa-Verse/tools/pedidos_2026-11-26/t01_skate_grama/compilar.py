@@ -1,0 +1,54 @@
+# -*- coding: utf-8 -*-
+# T01 (3º agente) — compilação a seco fora do Unity, em CÓPIA (pasta temporária nova): nada é gravado no projeto.
+#   [ ! -e "D:/Pipa Verse/Pipa-Verse/tools/.PARAR_MEMORIA" ] && mkdir tools/.trava_compilar && python compilar.py; rmdir tools/.trava_compilar
+# Usa csc/base do tools/pedidos_2026-11-22/t26_pipa_parede/b19/provar.py (csc do editor 6000.3.25f1 e a lista do Unity em Library/Bee).
+import os, sys, io, shutil, tempfile, subprocess, datetime, hashlib
+AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = r"D:\Pipa Verse\Pipa-Verse"
+sys.path.insert(0, os.path.join(RAIZ, r"tools\pedidos_2026-11-22\t26_pipa_parede\b19"))
+import provar as P
+APL = os.path.join(AQUI, "aplicar.py")
+ARQS = {"Assets/PipaVerse/Scripts/Skate.cs": os.path.join(P.SCR, "Skate.cs"),
+        "Assets/PipaVerse/Scripts/Skateboard.cs": os.path.join(P.SCR, "Skateboard.cs"),
+        "Assets/PipaVerse/Scripts/RampaSuperficie.cs": os.path.join(P.SCR, "RampaSuperficie.cs")}
+if os.path.exists(P.PARAR): print("RECUSADO: tools/.PARAR_MEMORIA existe"); sys.exit(4)
+def md5(p): return hashlib.md5(open(p, "rb").read()).hexdigest()
+def py(*a):
+    r = subprocess.run([sys.executable, APL] + list(a), capture_output=True, text=True, encoding="utf-8", errors="replace"); return r.returncode, r.stdout + r.stderr
+
+def main():
+    L = P.L; ok = P.confere
+    L("T01 (3º agente) — compilação a seco (compilar.py) em %s" % datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S"))
+    c = tempfile.mkdtemp(prefix="t01c_")
+    for rel, p in ARQS.items(): shutil.copy2(p, os.path.join(c, os.path.basename(p))); L("projeto: %s md5 %s" % (rel, md5(p)))
+    ini = {n: md5(os.path.join(c, n)) for n in os.listdir(c)}
+    for a in ([], ["--help"], ["--aplcar"], ["--aplicar", "--conferir"]):
+        r, _ = py(*a); ok(r == 2, "aplicar.py %s -> código %d (só mostra o uso)" % (" ".join(a) or "(sem argumento)", r))
+    io.open(os.path.join(c, "dono.txt"), "w", encoding="utf-8").write("T05 outra sessão\n")
+    r, _ = py("--aplicar", "--copia", c); ok(r == 3 and all(md5(os.path.join(c, n)) == ini[n] for n in ini), "dono.txt de outro dono: --aplicar RECUSADO (%d), intactos" % r)
+    io.open(os.path.join(c, "dono.txt"), "w", encoding="utf-8").write("T01\n")
+    r1, o1 = py("--conferir", "--copia", c); r2, o2 = py("--aplicar", "--copia", c)
+    ok(r1 == 0 and r2 == 0, "--conferir %d, --aplicar %d na cópia %s" % (r1, r2, c))
+    L(o1.strip()); L(o2.strip())
+    r3, _ = py("--aplicar", "--copia", c); ok(r3 == 3, "2º --aplicar RECUSADO (%d)" % r3)
+    for n in ("Skate.cs", "Skateboard.cs", "RampaSuperficie.cs"):
+        s = io.open(os.path.join(c, n), encoding="utf-8-sig").read()
+        ok("Tri.MascaraCenario" not in s, "%s: sem Tri.MascaraCenario depois da troca (ChaoMundo.Mascara x%d)" % (n, s.count("ChaoMundo.Mascara") - 1))
+    troca = {rel: os.path.basename(p) for rel, p in ARQS.items()}
+    jogo = P.base("Assembly-CSharp.rsp", "Assembly-CSharp.dll", c, troca)
+    tem = {l.strip('"').replace("\\", "/").lower() for l in jogo if l.endswith('.cs"')}
+    for d_, _, fs_ in os.walk(P.SCR):
+        if "/editor/" in (d_.replace("\\", "/") + "/").lower(): continue
+        for f_ in fs_:
+            rel = os.path.relpath(os.path.join(d_, f_), P.P).replace("\\", "/")
+            if f_.endswith(".cs") and rel.lower() not in tem and rel not in troca: jogo.append('"%s"' % rel)
+    L("  Assembly-CSharp: %d arquivos .cs" % sum(1 for l in jogo if l.endswith('.cs"')))
+    P.csc("Assembly-CSharp [T01 3a]", jogo, c)
+    d, _ = py("--desfazer", "--copia", c)
+    ok(d == 0 and all(md5(os.path.join(c, os.path.basename(p))) == md5(p) for p in ARQS.values()), "--desfazer (%d): os 3 arquivos voltam ao md5 do projeto" % d)
+    L(""); L("RESULTADO: %s" % ("TUDO OK" if P.RUIM[0] == 0 else "%d FALHA(S)" % P.RUIM[0]))
+    io.open(os.path.join(AQUI, "compilacao.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(P.SAI) + "\n")
+    shutil.rmtree(c, ignore_errors=True)
+    sys.exit(1 if P.RUIM[0] else 0)
+
+if __name__ == "__main__":
+    main()

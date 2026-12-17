@@ -1,6 +1,6 @@
 # LEIS DO PIPA VERSE — tudo o que o Eduardo mandou e corrigiu
 
-Gerado em 17/12/2026 09:12 por tools/cerebro/gerar_cerebro.py. NÃO editar à mão: a fonte é a memória do Claude.
+Gerado em 17/12/2026 14:49 por tools/cerebro/gerar_cerebro.py. NÃO editar à mão: a fonte é a memória do Claude.
 
 
 ## 1. LEI DO EDUARDO (CLAUDE.md)

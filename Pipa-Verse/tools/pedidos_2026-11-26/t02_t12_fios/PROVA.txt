@@ -1,0 +1,84 @@
+T02 + T12 — rede elétrica (26/11/2026) — PROVA (parcial, gravada cedo; ainda em andamento)
+
+== T12: fios cruzando a rua / postes ligados sem precisar ==
+Regra que escolhe os vãos: tools/energia/cidade/rede_nova.py
+ 1) linhas 128-171: ao longo de cada eixo de rua, postes num lado só (lado_casas) -> consecutivos, mesmo lado. OK.
+ 2) linhas 172-184 ("liga as pontas das linhas entre si (esquinas / travessias), vão ≤ 40 m"): cada ponta de linha
+    liga no poste mais perto (np.argsort(d)[1:6]) a ≤ 40 m. Só recusa se o vão passa por prédio (PRED) ou está em
+    vaos_proibidos.json. NÃO olha: se o vão cruza o asfalto (ASF), se o outro poste é do outro lado da rua, nem a
+    altura (viaduto x rua de baixo: o z do poste vem do raycast na calçada em gerar_rede_blender.py:208-209, mas a
+    regra é 2D). => ligações em diagonal atravessando a rua e poste do viaduto ligado a poste lá embaixo.
+ 3) linhas 226-257 (ilhas): liga cada ilha no poste mais perto de outra ilha, de novo sem ASF / lado / nível
+    (só recusa prédio quando d > 3 m).
+ 4) linhas 196-223 (ramais): ramal vai para o poste mais perto a ≤ 30 m (d mínima), sem olhar se cruza a rua nem a
+    diferença de nível; a ponta na parede fica em z da calçada + 3,2 m (gerar_rede_blender.py:300-301), então o
+    ramal de um poste do viaduto para casa de baixo desce através do tabuleiro.
+ Catenária usada: gerar_rede_blender.py:249 (flecha f·L, parábola 4f·t(1-t)); BT f=0,025·L, tel 0,02·L, MT 0,015·L.
+
+== T02: pontos pretos parados no céu ==
+CAUSA ACHADA (lida das 2.170 cenas de setor no disco: t02_censo_fios.py / t02_filhos_soltos.py -> .txt):
+ - O glTF importa o cabo de 3 materiais (MT cinza, BT preto, telecom preto) como 1 objeto pai + filhos "_1"/"_2" (uma submalha
+   por material). Nas cenas Perto_* o LODGroup fica no PAI e lista SÓ o renderizador do pai. Os filhos ficam FORA de qualquer LOD.
+   Ex.: Gerado/Cidade/Setores/Perto_-1_-3.unity, Fios_RE_0378_0379.007 (LODGroup size 33,99, 1 LOD com o renderizador do pai)
+   e o filho Fios_RE_0378_0379.007_1 (material Cabo_telecom_preto_compr, malha Gerado/MalhasSetor/fabb3ce2…_veb592c2d4ebeaf7f.asset,
+   legível, com normais) fora do LOD.
+ - Total: 1.792 filhos fora do LOD nas cenas Perto: 1.150 Cabo_telecom_preto/Cabo_BT_preto de vão (Fios_RE_*_1/_2) + 552 de ramal
+   (Ramal_RE_*_1) + 90 sem malha no P05/MalhasSetor. TODOS PRETOS.
+ - PipaVerse/Scripts/FiosLod.cs:84-87: cabo cujo LODGroup está no pai é tratado como "fio de fachada" e, se o nome não é LOD1_/LOD2_,
+   é PULADO (continue). Então esses 1.792 cabos pretos nunca ganham a malha grossa e nunca somem a 200 m: o Unity os desenha a
+   qualquer distância com o tubo real Ø14-36 mm. Largura em tela = Ø·f/d (f = 788 px): Ø18 mm a 150 m = 0,09 px, a 300 m = 0,05 px.
+   Abaixo de 1 px a placa só acende o pixel cujo centro cai no tubo -> fileira de quadradinhos pretos isolados seguindo o cabo.
+   Os cabos longe (morro da Laje Nova/Vila, mais altos que a câmera) caem no céu, acima dos fios de perto; como nenhum LOD os
+   tira, ficam "fixos" ali. O cabo cinza (pai, MT) já era engrossado/cortado pelo FiosLod; os pretos não — por isso sobrou só preto.
+CORREÇÃO: FiosLod.cs — renderizador de cabo que tem LODGroup no pai mas NÃO está em nenhum LOD dele é cabo solto: ganha LODGroup
+ próprio e as mesmas faixas (fino até 11 m, 2/4/8/15 cm até 200 m, some depois), igual aos outros. Fio de fachada que ESTÁ no LOD
+ da casa continua como antes. Nenhuma cena muda (só código); não precisa regerar setores.
+APLICADOR T02: aplicar.py (--conferir/--aplicar/--desfazer/--copia; trava "T02" + Unity fechado). Troca só
+ PipaVerse-Unity63/Assets/PipaVerse/Scripts/FiosLod.cs (md5 base 9bb15496… -> f2c35cc6…). Mudança: função NoGrupo + 1 linha antes do
+ ramo "fachada" (novo/FiosLod.cs). Sem cena, sem regerar setores.
+COMPILAÇÃO A SECO (compilacao.txt): csc do editor 6000.3.25f1, Assembly-CSharp com 533 .cs: 0 error CS. Aplicador testado em cópia:
+ sem modo 2; sem trava/trava de outro 3; aplica 0; 2º aplicar 3; desfazer volta ao md5 de antes.
+SÓ SE VÊ NO JOGO: os cabos pretos longe passam a engrossar por faixa e somem além de 200 m como os cinzas; a fileira de pontos some.
+ FiosLod.Relatorio deve mostrar ~1.792 cabos a mais (por cena Perto carregada). Custo: 1 LODGroup + até 4 renderizadores por filho.
+Fora do T02 (só cito): Cabos_LT_138kV (material LT_Cabo_CAA_compr / EN_Aco_Galvanizado_compr) também não entram no FiosLod (linha 67).
+
+== T12: regra nova e o que sai/entra (gravado 26/11 ~16:20) ==
+Regra nova: t12_regra.py (usada pelo plano e pelo gerador corrigido t12_rede_nova.py).
+ R1 nunca por dentro da rua: vão com > 0,30 m sobre o asfalto que não ATRAVESSA um eixo de rua (ex. canteiro central -> calçada) sai.
+    Diagonal: atravessa um eixo a < 60° (ou > 30 m de asfalto) sai.
+ R2 mesmo lado: ligar ao outro lado da PRÓPRIA rua só se for a única ligação daquela parte da rede (passo das ilhas), em ângulo reto.
+    Atravessar OUTRA rua em ângulo reto só a linha que segue na mesma calçada passando a esquina. Esquina que atravessa: nunca.
+ R3 mesmo nível: |Δz| das bases ≤ 1,5 m, ou rampa contínua (|Δz|/L ≤ 12 %, a rampa do viaduto); viaduto x rua de baixo sai.
+ R4 altura segura: cabo mais baixo (telecom 2 a 5,9 m da base, flecha 0,02·L, gerar_rede_blender.py:249/286):
+    z(t) = zA + (zB−zA)·t + 5,9 − 4·0,02·L·t(1−t) ≥ 4,5 m sobre o terreno (altura_grade.npz) em 16 pontos do vão.
+    Com L ≤ 40 m a flecha é ≤ 0,8 m -> 5,1 m sobre o piso entre as bases; 0 vãos reprovados por isso (os baixos já eram de nível).
+ Ramal: nunca por dentro da rua, nunca em diagonal, nunca em nível diferente (> 1,5 m); travessia em ângulo reto até a casa
+    da frente fica (é como a rede BT de verdade atende o outro lado). Religado ao poste certo mais perto (mesmo lado primeiro), ≤ 30 m,
+    sem passar por prédio, poste ainda com rede.
+Antiga × nova sobre a rede de HOJE (rede_nova.json = RE_Fiacao.glb, 1.055/1.057 nomes casam; bases = quadros_postes.json):
+ vãos hoje 1.057 -> SAEM 249 (diagonal 165, por dentro da rua 37, esquina atravessando 33, nível diferente 11, outro lado 3);
+   80 travessias em ângulo reto FICAM porque são a única ligação daquela parte; ENTRAM 0 vãos.
+   Partes da rede: 1 -> 56 (linhas BT terminam no último poste do lado dela, como numa rede real).
+ ramais hoje 621 -> SAEM 58 (nível 27, diagonal 25, por dentro 6); ENTRAM 14 religados ao poste certo; 44 ficam sem ramal.
+ Conferência da ponta no poste (gerador × RE_Ramais.glb): 8 mm (eixos Unity = (X, Z, Y) Blender).
+Listas: t12_plano.json, t12_ramais.json, t12_plano_unity.txt.
+
+== T12: como chega ao jogo (sem Blender) ==
+Onde os cabos estão: na cena FONTE Assets/PipaVerse/Cenas/ReeloCity.unity, como filhos das instâncias de prefab dos modelos
+ Cenario/RedeEletrica/RE_Fiacao.glb (guid fabb3ce2…, vãos Fios_RE_a_b + filhos _1/_2) e RE_Ramais.glb (guid 015be1ae…, Ramal_RE_i + _1),
+ em ReeloCityBairros/RedeEletrica. A cena já tem m_RemovedGameObjects nessas duas instâncias -> apagar o filho na fonte é o caminho
+ (o .glb não muda; os cabos _P05I são os mesmos objetos com a malha trocada e saem junto se estiverem na lista).
+t12_aplicar.cs (tools/rs.sh, editor ABERTO, fora do Play, trava "T02"): modo em t12_modo.txt ("medir" padrão / "aplicar").
+ medir: casa a lista t12_plano_unity.txt (249 V + 58 R) com a cena e grava t12_medir.txt, sem mexer.
+ aplicar: cópia da ReeloCity em antes/ReeloCity_antes_T12_<md5>.unity, Undo.DestroyObjectImmediate de cada vão/ramal, grava a cena.
+ Conferência pelo disco: 248 dos 249 vãos existem no RE_Fiacao.glb (Fios_RE_0581_0497 já tinha saído antes); 58/58 ramais no RE_Ramais.glb.
+t12_desfazer.cs: devolve a ReeloCity da cópia (confere o md5).
+Compilação a seco (compilacao_t12.txt): t12_aplicar.cs 0 error CS; t12_desfazer.cs 0 error CS.
+Os 14 ramais religáveis (t12_ramais.json) ficaram DE FORA: precisariam de malha nova. Os outros 44 só saem (sem poste certo a ≤ 30 m).
+PRECISA REGERAR OS SETORES do editor (Gerado/Cidade/Setores sai da ReeloCity; a build já regera — lei de 26/11) e os obstáculos da
+ pipa (Resources/obstaculos_pipa.bytes tem os triângulos dos cabos; sem isso a pipa enrosca em fio que não existe mais).
+Gerador para o futuro: t12_rede_nova.py = rede_nova.py com a regra nova em linha/esquina/ilha/ramal; grava rede_nova_T12.json nesta
+ pasta (compila; NÃO rodado — refazer a rede pelo Blender perderia as correções do P05 nos postes e cabos).
+Limite: a regra vale para a rede nova (Fios_RE/Ramal_RE). As redes antigas da Vila (Fios_NN_MM) e da Laje Nova (Fios_LN_*) não têm
+ plano em rede_nova.json e não foram mexidas. Não sei qual viaduto é o da foto; os 11 vãos "nível diferente" e os 27 ramais de nível são
+ desse tipo. Só no jogo se vê: as ruas sem fio na diagonal, linhas terminando no último poste de cada calçada.

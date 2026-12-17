@@ -1,0 +1,49 @@
+[seco] âncoras ok
+[seco] ok, mudou: True
+[seco] âncoras ok (Rival.cs, Missao.cs, PersonagemMovel.cs)
+"result":"compilando=False play=False Desenroscando=True erros_console=0 falhou=False"
+"result":"play (pela fila)"
+"result":"livre=True"
+"result":"PLAY LEVE"
+"result":"corpos: 120 linhas"
+conferência: crianças escolhidas: [Samuel Igor 2 Vitor Manu]
+"result":"rodando 'BASE9C_Samuel' por 10 s"
+conferência: medida de 10 s em Samuel: MEDIU 140 quadros
+conferência: 3 s; ok
+"result":"Arthur posto em (-27.9, 6.0, -12.1); posta a 6,0 m do gancho (simulado)"
+"result":"rodando 'LACO9_Arthur' por 300 s"
+LACO9_Arthur: MEDIU 6390 quadros
+"result":"posta FORA da malha (simulado)"
+"result":"rodando 'FORA9_Samuel' por 180 s"
+FORA9_Samuel: MEDIU 6390 quadros
+"result":"rodando 'CRU9P_Igor 2' por 15 s"
+CRU9P_Igor 2: MEDIU 106 quadros
+pegada: ajuste medido em Igor 2: 0.00010|0.00040|0.00000
+"result":"AjustePegadaNpc=(simulado)"
+"result":"rodando 'CRU9P2_Igor 2' por 15 s"
+CRU9P2_Igor 2: MEDIU 106 quadros
+"result":"rodando 'CRU9P2_Manu' por 15 s"
+CRU9P2_Manu: MEDIU 106 quadros
+"result":"parando"
+### (2) LAÇO do pedido 7 (aplicar12 + aplicar10): a criança no lugar do laço, 300 s vigiada
+  "result":"Arthur posto em (-27.9, 6.0, -12.1); posta a 6,0 m do gancho (simulado)"
+LACO9_Arthur: MEDIU 6390 quadros
+  Arthur: enroscos no mesmo gancho 0 (qualquer criança 0); volta 132 s, mesma pipa SIM, no ar 172 s; varredura: VARREDURA (crianças a ≤ 80 m do jogador) sem pipa no ar > 120 s seguidos: 0 criança(s) (de 4 que ficaram sem pipa no ar em algum momento)
+  contadores do Play inteiro: Arthur     enroscou=0 | Rival: Enroscos=1 Soltas=0 SoltasCaindo=1 Desistencias=0 TiradasPorFora=0 DesviosDeFio=0 esperarCeu=False
+LACO NÃO PASSOU
+### (3) FORA DA MALHA (aplicar12): criança posta sem malha a < 12 m do gancho, pipa presa; 180 s
+  "result":"posta FORA da malha (simulado)"
+FORA9_Samuel: MEDIU 6390 quadros
+  Samuel: volta 95 s, mesma pipa SIM, no ar 172 s; varredura: VARREDURA (crianças a ≤ 80 m do jogador) sem pipa no ar > 120 s seguidos: 0 criança(s) (de 4 que ficaram sem pipa no ar em algum momento)
+FORA PASSOU
+### (4) PEGADA — mão × carretel sem a pose calculada (aplicar11, alvo 2–4 mm fora)
+CRU9P2_Igor 2 (AvatarBase_recmDqoKYpEG1TQV_6_menina): MEDIU 83 quadros, folga mínima 2.6 mm (fora)
+CRU9P2_Manu (AvatarBase_recmdZ4c4ENEO817_6_menino): MEDIU 83 quadros, folga mínima 2.6 mm (fora)
+PEGADA PASSOU
+NADA GRAVADO: âncora 0× em Rival.cs: '        public Vector3? UltimoGancho;\n        /// <summary>25/11 (P07,'
+NADA GRAVADO: âncora 0× ('            public bool correndo, voltando;\n            /// ')
+laço + fora: desfeitos (LACO NÃO PASSOU; FORA PASSOU)
+[seco] ok, mudou: True
+pegada: FICA (0.00010f, 0.00040f, 0.00000f)
+"result":"compilando=False play=False Desenroscando=True erros_console=0 falhou=False"
+SIMULADO: fim (nada gravado em Assets, sem commit)

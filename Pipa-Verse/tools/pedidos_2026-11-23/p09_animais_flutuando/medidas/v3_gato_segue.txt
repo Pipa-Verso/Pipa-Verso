@@ -1,0 +1,56 @@
+P09 censo 'v3_gato_segue' FIM t=12s raio 90 m jogador (50.2, 3.0, 5.0) câmera (50.2, 5.5, 3.8) hora 15,1
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+cachorro_missao | 1 | 9 | 0,004 | -0,024 | 0 | 0 | 1 | 0
+cao_rua | 2 | 22 | 0,001 | -0,010 | 0 | 0 | 0 | 0
+empinador | 24 | 264 | -0,005 | -0,017 | 0 | 0 | 0 | 0
+galinha | 6 | 66 | 0,002 | 0,000 | 0 | 0 | 0 | 0
+gato | 5 | 55 | 0,003 | 0,000 | 0 | 0 | 0 | 0
+gato_missao | 1 | 11 | 0,003 | 0,000 | 0 | 0 | 0 | 0
+morador | 22 | 223 | 0,154 | -0,153 | 6 | 8 | 6 | 0
+pessoa | 1 | 11 | 0,028 | 0,021 | 1 | 1 | 0 | 0
+TOTAL seres 62; >2cm 7; >8mm 9; folga máx 0,154 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  morador Morador sentado [idle_peso res:0,000] 67m | 0,154/-0,014 | 0,000 | -0,032 | inst24_1_tri_pedra_fff4e0_1_1_n | -8,4 6,00 -27,0 || no máx: [sentado suspenso res:0,000] vert(-8,16,6,154,-27,07) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  morador Morador da cidade 40 [idle_peso ag:Passear Fazendo res:0,000] 13m | 0,073/-0,084 | 0,002 | -0,036 | grama_obj12_dfc8bc_0_0_colisor | 38,3 3,04 10,2 || no máx: [idle_peso ag:Passear Fazendo res:0,000] vert(41,92,3,102,12,54) chão 3,029 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Morador da cidade 01 [andar ag:Brincar Fazendo Muro_Campinho_Norte res:0,000] 26m | 0,047/0,046 | 0,057 | 0,000 | grama_obj12_dfc8bc_0_0_colisor | 27,8 3,09 17,4 || no máx: [andar ag:Brincar Fazendo Muro_Campinho_Norte res:0,000] vert(27,64,3,077,17,36) chão 3,031 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Adolescente do campinho [andar_adolescente ag:Brincar Fazendo Campinho_Pinturas res:0,000] 24m | 0,046/0,042 | 0,055 | 0,000 | grama_obj12_dfc8bc_0_0_colisor | 29,4 3,09 17,3 || no máx: [andar_adolescente ag:Brincar Fazendo Campinho_Pinturas res:0,000] vert(27,70,3,076,17,28) chão 3,030 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Morador da cidade 37 [idle_peso ag:Casa Indo Casa_G87_Porta_06 res:0,000] 14m | 0,030/0,005 | 0,008 | -0,051 | grama_obj12_dfc8bc_0_0_colisor | 36,1 3,04 7,5 || no máx: [idle_peso ag:Passear Fazendo res:0,000] vert(33,26,3,059,2,80) chão 3,029 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  pessoa Digo [idle_peso SEM_PES] 73m | 0,028/0,026 | 0,000 | -0,032 | inst24_1_tri_pedra_fff4e0_1_1_n | -22,0 6,00 -3,9 || no máx: [idle_peso SEM_PES] vert(-22,13,6,028,-3,92) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  morador Morador da cidade 38 [idle_peso ag:Passear Fazendo res:0,000] 11m | 0,023/0,023 | 0,003 | -0,046 | grama_obj12_dfc8bc_0_0_colisor | 39,1 3,04 6,4 || no máx: [idle_peso ag:Passear Fazendo res:0,000] vert(39,01,3,057,6,57) chão 3,034 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Morador da cidade 06 [idle_peso ag:Casa Indo Casa_G133_Porta_04 res:0,000] 17m | 0,016/0,016 | 0,001 | -0,013 | grama_obj12_dfc8bc_0_0_colisor | 36,9 3,03 -6,1 || no máx: [idle_peso ag:Casa Indo Casa_G133_Porta_04 res:0,000] vert(37,01,3,044,-5,98) chão 3,027 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Morador da cidade 04 [andar ag:Passear Fazendo res:0,000] 19m | 0,016/0,014 | 0,076 | 0,000 | terra_obj13_4f0db1_0_0_colisor | 36,9 3,11 -8,8 || no máx: [andar ag:Passear Fazendo res:0,000] vert(37,67,3,046,-8,81) chão 3,030 terra_obj13_4f0db1_0_0_colisor ajustePatas -
+  cachorro_missao Cachorro_Mandado Correndo 89m | 0,004/0,000 | 0,043 | 0,000 | Calcadas | 132,2 0,19 39,6 || no máx: Provocando vert(126,84,0,024,28,68) chão 0,020 Asfalto ajustePatas 0,000
+  morador Morador da cidade 11 [idle_peso ag:Vitrine Indo Loja_Materiais_Vitrine_N1 res:0,000] 15m | 0,004/0,004 | -0,002 | -0,043 | grama_obj12_dfc8bc_0_0_colisor | 35,8 3,04 10,2 || no máx: [idle_peso ag:Vitrine Indo Loja_Materiais_Vitrine_N1 res:0,000] vert(35,92,3,043,10,06) chão 3,039 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  gato Gato_Preto_Vila_2 Parado 27m | 0,003/0,003 | 0,000 | -0,105 | grama_obj12_dfc8bc_0_0_colisor | 24,7 3,03 13,1 || no máx: Sentado vert(24,57,3,034,13,18) chão 3,031 grama_obj12_dfc8bc_0_0_colisor ajustePatas 0,000
+  gato Gato_Branco_Vila_1 Sentado 15m | 0,003/0,003 | 0,000 | -0,007 | grama_obj12_dfc8bc_0_0_colisor | 46,5 3,03 19,2 || no máx: Sentado vert(46,41,3,028,19,24) chão 3,025 grama_obj12_dfc8bc_0_0_colisor ajustePatas 0,000
+  gato_missao Gato_DonaCida_teste_P09  1m | 0,003/0,003 | 0,000 | -0,021 | grama_obj12_dfc8bc_0_0_colisor | 48,9 3,03 5,0 || no máx:  vert(48,71,3,028,4,95) chão 3,025 grama_obj12_dfc8bc_0_0_colisor ajustePatas 0,000
+  gato Gato_Siames_Vila_3 Sentado 4m | 0,003/0,003 | 0,000 | -0,024 | grama_obj12_dfc8bc_0_0_colisor | 48,1 3,03 1,1 || no máx: Parado vert(48,05,3,030,1,01) chão 3,027 grama_obj12_dfc8bc_0_0_colisor ajustePatas 0,000
+  galinha Galinha_Vila_1 Andar 25m | 0,002/0,001 | 0,000 | -0,151 | inst24_1_tri_pedra_fff4e0_1_1_n | 40,3 3,00 27,9 || no máx: Andar vert(42,02,3,002,28,20) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas 0,000
+  galinha Galinha_Vila_4 Andar 11m | 0,002/0,002 | 0,000 | -0,054 | grama_obj12_dfc8bc_0_0_colisor | 47,6 3,03 -6,0 || no máx: Andar vert(47,65,3,028,-6,06) chão 3,026 grama_obj12_dfc8bc_0_0_colisor ajustePatas 0,000
+  galinha Galinha_Vila_5 Bicar 9m | 0,001/0,001 | 0,000 | -0,032 | inst24_1_tri_pedra_fff4e0_1_1_n | 53,2 3,00 -3,3 || no máx: Andar vert(54,89,3,001,-3,74) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas 0,000
+  galinha Galinha_Vila_0 Parada 24m | 0,001/0,001 | 0,000 | -0,133 | inst24_1_tri_pedra_fff4e0_1_1_n | 42,6 3,00 27,9 || no máx: Parada vert(42,50,3,001,27,93) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas 0,000
+  gato Gato_Laranjado_Vila_0 Andar 23m | 0,001/0,000 | 0,000 | -0,068 | terra_obj13_4f0db1_0_0_colisor | 32,3 3,04 -8,7 || no máx: Andar vert(33,84,3,033,-9,16) chão 3,032 terra_obj13_4f0db1_0_0_colisor ajustePatas 0,001
+  morador Passeante da praça [andar_relaxado ag:Passear Fazendo res:0,000] 73m | 0,001/-0,012 | 0,032 | 0,000 | inst24_1_tri_pedra_fff4e0_1_1_n | -22,0 6,03 -2,4 || no máx: [andar_relaxado ag:Passear Fazendo res:0,000] vert(-21,57,6,001,-2,27) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  cao_rua Cao_cur_4 Corrida 67m | 0,001/0,001 | 0,048 | 0,000 | Calcadas | 9,7 0,21 58,0 || no máx: Corrida vert(9,49,0,161,57,81) chão 0,160 Calcadas ajustePatas -0,037
+  galinha Galinha_Vila_2 Andar 35m | 0,000/0,000 | 0,000 | -0,079 | inst24_1_tri_pedra_fff4e0_1_1_n | 18,0 3,00 -8,0 || no máx: Andar vert(17,41,3,000,-9,05) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -0,001
+  gato Gato_Laranjado_Vila_4 Andar 16m | 0,000/0,000 | 0,000 | -0,054 | grama_obj12_dfc8bc_0_0_colisor | 35,1 3,04 9,2 || no máx: Andar vert(34,77,3,038,9,07) chão 3,038 grama_obj12_dfc8bc_0_0_colisor ajustePatas -0,004
+  galinha Galinha_Vila_3 Andar 33m | 0,000/0,000 | 0,000 | -0,080 | inst24_1_tri_pedra_fff4e0_1_1_n | 18,7 3,00 -5,4 || no máx: Parada vert(18,94,3,000,-5,15) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas 0,000
+DENTRO DE OBJETO (colisor fechado): 1 seres
+  morador Vendedor da Reelo Skate Vila 11 amostras || Collider_Loja_Balcao_Caixa [espera_forte res:0,000]
+MAIS ENTERRADOS (folga mín):
+  morador Vendedor da Reelo Skate Vila -0,153 || no mín: [espera_forte res:0,000] vert(75,60,0,167,51,44) chão 0,320 Collider_Loja_Balcao_Caixa_Object_6 ajustePatas -
+  morador Morador da cidade 40 -0,084 || no mín: [idle_peso ag:Passear Fazendo res:0,000] vert(38,20,2,953,9,94) chão 3,037 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Dono da oficina (ao telefone) -0,051 || no mín: [idle_peso res:0,000] vert(-7,95,0,109,56,54) chão 0,160 R2_SUL_04_L0_Rua_Calcada_colisor ajustePatas -
+  morador Morador da cidade 11 -0,043 || no mín: [correr ag:Vitrine Indo Loja_Materiais_Vitrine_N1 res:0,000] vert(19,01,-0,123,20,06) chão -0,080 Chao_grama_cidade ajustePatas -
+  morador Malandro da praça -0,030 || no mín: [andar_malandro ag:Passear Fazendo res:0,000] vert(-23,78,5,970,-26,74) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  cachorro_missao Cachorro_Mandado -0,024 || no mín: Correndo vert(129,44,-0,004,34,24) chão 0,020 Asfalto ajustePatas -0,048
+  morador Morador da cidade 04 -0,022 || no mín: [andar ag:Passear Fazendo res:0,000] vert(45,86,3,015,-8,87) chão 3,036 terra_obj13_4f0db1_0_0_colisor ajustePatas -
+  morador Seu Zé (idoso) -0,020 || no mín: [andar_idoso ag:Passear Fazendo res:0,000] vert(59,57,0,140,75,15) chão 0,160 Calcadas ajustePatas -
+  morador Vendedor da loja de pipas -0,017 || no mín: [espera_forte res:0,000] vert(25,16,0,143,56,39) chão 0,160 Calcadas ajustePatas -
+  empinador Empinador_Helena -0,017 || no mín: [pipa_parado res:0,000] vert(-12,59,5,983,-25,02) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  empinador Empinador_Clara -0,016 || no mín: [puxar_linha res:0,000] vert(-35,57,5,984,-15,48) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  empinador Empinador_Vitor -0,016 || no mín: [pipa_parado res:0,000] vert(-32,23,5,984,-17,02) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  morador Morador da cidade 06 -0,016 || no mín: [idle_peso ag:Casa Indo Casa_G133_Porta_04 res:0,000] vert(33,19,3,011,-6,90) chão 3,027 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  empinador Empinador_Lucas 2 -0,016 || no mín: [pipa_parado res:0,000] vert(60,86,2,984,-3,35) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -
+  morador Rapaz bebendo refrigerante -0,015 || no mín: [idle_peso res:0,000] vert(-21,17,5,985,-13,37) chão 6,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -

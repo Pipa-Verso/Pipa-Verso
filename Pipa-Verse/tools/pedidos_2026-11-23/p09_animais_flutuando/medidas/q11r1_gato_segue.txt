@@ -1,0 +1,20 @@
+P09 censo 'q11r1_gato_segue' FIM t=12s raio 25 m jogador (-29.4, -0.1, 50.0) câmera (-29.9, 2.0, 55.5) hora 12,1
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+JUNTAS fora da faixa: 0 (amostras do censo, 0 juntas com IK conferidas) | quadros com junta fora (ApoioNoChao): 0 
+VISUAL morador | 2 | 0,183 | -0,254 | Dono da oficina (ao telefone) -0,238/-0,254, Vendedor da Reelo Bikes Vila 0,183/0,173
+SOBRE PEDRA (amostras com o contato numa Pedras_lago): 
+empinador | 1 | 11 | 0,001 | 0,001 | 0 | 0 | 0 | 0
+gato_missao | 1 | 11 | 0,003 | 0,002 | 0 | 0 | 0 | 0
+morador | 2 | 22 | -0,137 | -0,239 | 0 | 0 | 2 | 0
+TOTAL seres 4; >2cm 0; >8mm 0; folga máx 0,003 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  gato_missao Gato_DonaCida_teste_P09  1m | 0,003/0,003 | 0,000 | 0,000 | Chao_grama_cidade | -30,3 -0,08 49,0 || no máx:  vert(-30,13,-0,077,49,08) chão -0,080 Chao_grama_cidade ajustePatas 0,000
+  empinador Empinador_Lívia 2 [pipa_parado res:0,000] 23m | 0,001/0,001 | 0,000 | 0,000 | Calcadas | -30,2 0,16 73,0 || no máx: [andar res:0,000] vert(-30,07,0,161,73,10) chão 0,160 Calcadas ajustePatas -
+  morador Vendedor da Reelo Bikes Vila [conversar res:0,000] 24m | -0,137/-0,144 | 0,000 | NaN | Collider_Loja_Balcao_Caixa_Object_6 | -52,8 0,16 51,9 || no máx: [espera_forte res:0,000] vert(-52,93,0,183,52,24) chão 0,320 Collider_Loja_Balcao_Caixa_Object_6 ajustePatas -
+  morador Dono da oficina (ao telefone) [idle_peso res:0,000] 22m | -0,238/-0,238 | -0,160 | -0,160 | R2_SUL_04_L0_Rua_Calcada_colisor | -8,0 0,00 56,8 || no máx: [idle_peso res:0,000] vert(-8,07,-0,078,56,98) chão 0,160 R2_SUL_04_L0_Rua_Calcada_colisor ajustePatas -
+DENTRO DE OBJETO (colisor fechado): 1 seres
+  morador Vendedor da Reelo Bikes Vila 5 amostras || Collider_Loja_Balcao_Caixa [conversar res:0,000]
+MAIS ENTERRADOS (folga mín):
+  morador Dono da oficina (ao telefone) -0,239 || no mín: [idle_peso res:0,000] vert(-7,95,-0,079,56,54) chão 0,160 R2_SUL_04_L0_Rua_Calcada_colisor ajustePatas -
+  morador Vendedor da Reelo Bikes Vila -0,146 || no mín: [conversar res:0,000] vert(-52,95,0,173,52,23) chão 0,320 Collider_Loja_Balcao_Caixa_Object_6 ajustePatas -

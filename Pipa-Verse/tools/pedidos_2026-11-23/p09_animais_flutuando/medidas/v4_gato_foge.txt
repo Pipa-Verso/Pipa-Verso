@@ -1,0 +1,49 @@
+P09 censo 'v4_gato_foge' FIM t=20s raio 25 m jogador (36.0, 3.1, 5.0) câmera (35.5, 5.1, 10.5) hora 15,2
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+JUNTAS fora da faixa: 0 (amostras do censo, 37 juntas com IK conferidas) | quadros com junta fora (ApoioNoChao): 0 
+SOBRE PEDRA (amostras com o contato numa Pedras_lago): 
+cao_rua | 1 | 18 | 0,000 | 0,000 | 0 | 0 | 0 | 0
+galinha | 6 | 108 | 0,002 | -0,022 | 0 | 0 | 2 | 0
+gato | 5 | 90 | 0,002 | -0,007 | 0 | 0 | 0 | 0
+gato_missao | 1 | 18 | 0,000 | 0,000 | 0 | 0 | 0 | 0
+morador | 9 | 162 | 0,093 | -0,100 | 5 | 6 | 5 | 0
+TOTAL seres 22; >2cm 5; >8mm 6; folga máx 0,093 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  morador Morador da cidade 01 [andar ag:Brincar Indo Campinho_Pinturas res:0,000] 11m | 0,093/-0,096 | 0,024 | 0,000 | grama_obj12_dfc8bc_0_0_colisor | 37,1 3,05 16,2 || no máx: [andar ag:Brincar Indo Campinho_Pinturas res:0,000] vert(24,76,3,127,9,27) chão 3,034 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Adolescente do campinho [idle_peso ag:Passear Escolher res:0,000] 5m | 0,062/-0,024 | 0,000 | -0,041 | grama_obj12_dfc8bc_0_0_colisor | 35,7 3,04 10,4 || no máx: [idle_peso ag:Passear Escolher res:0,000] vert(33,30,3,095,12,54) chão 3,033 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Morador da cidade 04 [correr ag:Passear Escolher res:0,000] 3m | 0,060/0,060 | 0,000 | -0,096 | grama_obj12_dfc8bc_0_0_colisor | 32,9 3,03 4,5 || no máx: [correr ag:Passear Escolher res:0,000] vert(32,66,3,093,4,52) chão 3,033 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Jovem descolado [idle_peso ag:Passear Escolher res:0,000] 8m | 0,053/-0,006 | 0,000 | -0,041 | grama_obj12_dfc8bc_0_0_colisor | 34,7 3,03 12,9 || no máx: [idle_peso ag:Passear Escolher res:0,000] vert(42,83,3,082,10,69) chão 3,029 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Pedestre apressado [idle_peso ag:Passear Escolher res:0,000] 6m | 0,020/-0,003 | 0,000 | -0,036 | grama_obj12_dfc8bc_0_0_colisor | 30,6 3,03 3,3 || no máx: [idle_peso ag:Passear Escolher res:0,000] vert(35,25,3,056,2,72) chão 3,035 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Passeante da praça [idle_peso ag:Passear Escolher res:0,000] 17m | 0,016/0,001 | 0,000 | -0,003 | grama_obj12_dfc8bc_0_0_colisor | 37,0 3,03 22,4 || no máx: [idle_peso ag:Passear Escolher res:0,000] vert(36,82,3,047,21,87) chão 3,032 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  gato Gato_Branco_Vila_1 Parado 21m | 0,002/0,002 | 0,000 | -0,005 | grama_obj12_dfc8bc_0_0_colisor | 45,7 3,03 23,3 || no máx: Parado vert(45,76,3,030,23,43) chão 3,027 grama_obj12_dfc8bc_0_0_colisor ajustePatas -0,001
+  galinha Galinha_Vila_5 Andar 19m | 0,002/0,000 | 0,000 | -0,032 | inst24_1_tri_pedra_fff4e0_1_1_n | 53,1 3,00 -3,3 || no máx: Andar vert(53,66,3,002,-4,79) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas 0,000
+  galinha Galinha_Vila_4 Andar 18m | 0,002/-0,013 | 0,000 | -0,022 | grama_obj12_dfc8bc_0_0_colisor | 50,3 3,03 -5,4 || no máx: Andar vert(49,70,3,029,-6,61) chão 3,027 grama_obj12_dfc8bc_0_0_colisor ajustePatas 0,000
+  galinha Galinha_Vila_3 Parada 22m | 0,002/0,001 | 0,000 | -0,008 | terra_obj13_4f0db1_0_0_colisor | 19,9 3,04 -10,1 || no máx: Parada vert(19,84,3,046,-10,04) chão 3,044 terra_obj13_4f0db1_0_0_colisor ajustePatas 0,000
+  galinha Galinha_Vila_2 Andar 21m | 0,001/0,001 | 0,000 | -0,040 | terra_obj13_4f0db1_0_0_colisor | 20,3 3,04 -9,5 || no máx: Andar vert(19,06,3,038,-8,51) chão 3,036 terra_obj13_4f0db1_0_0_colisor ajustePatas 0,001
+  galinha Galinha_Vila_0 Parada 23m | 0,001/0,001 | 0,000 | -0,145 | inst24_1_tri_pedra_fff4e0_1_1_n | 42,4 3,00 27,2 || no máx: Andar vert(42,37,3,001,27,36) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas 0,000
+  gato Gato_Laranjado_Vila_0 Parado 15m | 0,001/0,000 | 0,000 | -0,078 | terra_obj13_4f0db1_0_0_colisor | 33,1 3,03 -9,5 || no máx: Parado vert(33,03,3,028,-9,38) chão 3,027 terra_obj13_4f0db1_0_0_colisor ajustePatas 0,001
+  gato Gato_Siames_Vila_3 Parado 12m | 0,001/0,000 | 0,000 | -0,027 | grama_obj12_dfc8bc_0_0_colisor | 47,8 3,03 4,3 || no máx: Andar vert(47,72,3,026,2,35) chão 3,025 grama_obj12_dfc8bc_0_0_colisor ajustePatas -0,002
+  gato Gato_Laranjado_Vila_4 Andar 4m | 0,001/0,000 | 0,000 | -0,040 | grama_obj12_dfc8bc_0_0_colisor | 36,5 3,04 9,3 || no máx: Andar vert(38,27,3,039,9,14) chão 3,038 grama_obj12_dfc8bc_0_0_colisor ajustePatas -0,003
+  gato_missao Gato_DonaCida_teste_P09  9m | 0,000/0,000 | 0,000 | -0,028 | grama_obj12_dfc8bc_0_0_colisor | 36,6 3,03 -3,9 || no máx:  vert(36,63,3,034,-4,10) chão 3,034 grama_obj12_dfc8bc_0_0_colisor ajustePatas -0,003
+  gato Gato_Preto_Vila_2 Andar 16m | 0,000/0,000 | 0,000 | -0,048 | grama_obj12_dfc8bc_0_0_colisor | 23,0 3,03 14,2 || no máx: Andar vert(22,92,3,030,14,21) chão 3,030 grama_obj12_dfc8bc_0_0_colisor ajustePatas -0,003
+  cao_rua Cao_germanshepherd_1 Passeio 12m | 0,000/0,000 | 0,000 | 0,000 | grama_obj12_dfc8bc_0_0_colisor | 23,6 3,04 4,9 || no máx: Passeio vert(21,44,3,000,7,78) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas 0,019
+  morador Moradora alegre [idle_peso ag:Passear Escolher res:0,000] 11m | 0,000/-0,015 | 0,000 | -0,009 | grama_obj12_dfc8bc_0_0_colisor | 35,4 3,03 -6,3 || no máx: [idle_peso ag:Passear Escolher res:0,000] vert(36,44,3,028,-6,62) chão 3,028 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  galinha Galinha_Vila_1 Andar 23m | -0,011/-0,015 | 0,000 | -0,115 | terra_obj14_459e29_0_0_colisor | 44,9 3,03 25,8 || no máx: Andar vert(43,46,3,018,25,74) chão 3,029 terra_obj14_459e29_0_0_colisor ajustePatas 0,006
+  morador Criança na amarelinha 1 [idle_peso res:0,000] 22m | -0,014/-0,014 | -0,026 | -0,079 | terra_obj14_459e29_0_0_colisor | 31,0 3,00 26,0 || no máx: [idle_peso res:0,000] vert(31,16,3,013,26,17) chão 3,027 terra_obj14_459e29_0_0_colisor ajustePatas -
+  morador Criança na amarelinha 2 [idle_peso res:0,000] 23m | -0,015/-0,015 | -0,032 | -0,100 | terra_obj14_459e29_0_0_colisor | 27,5 3,00 26,5 || no máx: [idle_peso res:0,000] vert(27,36,3,027,26,37) chão 3,042 terra_obj14_459e29_0_0_colisor ajustePatas -
+DENTRO DE OBJETO (colisor fechado): 0 seres
+MAIS ENTERRADOS (folga mín):
+  morador Morador da cidade 01 -0,100 || no mín: [andar ag:Brincar Indo Campinho_Pinturas res:0,000] vert(36,04,2,935,15,57) chão 3,035 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Adolescente do campinho -0,047 || no mín: [idle_peso ag:Passear Escolher res:0,000] vert(27,12,2,992,6,08) chão 3,038 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Morador da cidade 04 -0,044 || no mín: [correr ag:Passear Escolher res:0,000] vert(38,38,2,994,9,36) chão 3,037 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Pedestre apressado -0,040 || no mín: [idle_peso ag:Passear Escolher res:0,000] vert(36,66,2,998,2,28) chão 3,038 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Jovem descolado -0,037 || no mín: [idle_peso ag:Passear Escolher res:0,000] vert(42,76,2,992,10,75) chão 3,029 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  galinha Galinha_Vila_4 -0,022 || no mín: Andar vert(49,71,3,004,-6,14) chão 3,026 grama_obj12_dfc8bc_0_0_colisor ajustePatas 0,000
+  galinha Galinha_Vila_5 -0,021 || no mín: Andar vert(53,64,2,979,-5,07) chão 3,000 inst24_1_tri_pedra_fff4e0_1_1_n ajustePatas -0,001
+  galinha Galinha_Vila_1 -0,017 || no mín: Andar vert(44,00,3,022,25,73) chão 3,039 terra_obj14_459e29_0_0_colisor ajustePatas 0,006
+  morador Criança na amarelinha 2 -0,015 || no mín: [idle_peso res:0,000] vert(27,36,3,027,26,37) chão 3,042 terra_obj14_459e29_0_0_colisor ajustePatas -
+  morador Moradora alegre -0,015 || no mín: [idle_peso ag:Passear Escolher res:0,000] vert(35,18,3,013,-6,33) chão 3,028 grama_obj12_dfc8bc_0_0_colisor ajustePatas -
+  morador Criança na amarelinha 1 -0,014 || no mín: [idle_peso res:0,000] vert(31,16,3,013,26,17) chão 3,027 terra_obj14_459e29_0_0_colisor ajustePatas -
+  galinha Galinha_Vila_3 -0,013 || no mín: Andar vert(19,94,3,032,-10,18) chão 3,045 terra_obj13_4f0db1_0_0_colisor ajustePatas 0,000
+  galinha Galinha_Vila_2 -0,010 || no mín: Andar vert(20,52,3,031,-9,45) chão 3,042 terra_obj13_4f0db1_0_0_colisor ajustePatas 0,000

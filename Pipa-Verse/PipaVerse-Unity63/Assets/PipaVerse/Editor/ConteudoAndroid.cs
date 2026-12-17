@@ -143,7 +143,9 @@ namespace PipaVerse.EditorTools
             var defs = PlayerSettings.GetScriptingDefineSymbols(alvo).Split(';');
             Exigir(defs.Contains("GENIES_SDK") && defs.Contains("PV_OTIMIZADO"), "símbolos de avatar e cidade ausentes");
             PlayerSettings.SetScriptingBackend(alvo, ScriptingImplementation.IL2CPP);
-            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            // 17/12/2026: + X86_64 — no emulador (PC x86) o ARM64 roda traduzido e o tradutor não conhece instruções dos jobs do
+            // Unity (SIGILL 0xd50320bf no Background Job). Celular ARM continua usando o ARM64.
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64;
             PlayerSettings.Android.bundleVersionCode = Math.Max(7,PlayerSettings.Android.bundleVersionCode);
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel28;
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);

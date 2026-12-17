@@ -1,0 +1,70 @@
+pipa_parado_npc: 1 curva(s) Left Arm Down-Up ['-0.499', '-0.477', '-0.495', '-0.477', '-0.499'] -> ['-0.266', '-0.243', '-0.262', '-0.243', '-0.266'] (+14°)
+puxar_linha_npc: 1 curva(s) Left Arm Down-Up ['-0.499', '-0.477', '-0.495', '-0.477', '-0.499'] -> ['-0.266', '-0.243', '-0.262', '-0.243', '-0.266'] (+14°)
+pose_empinar_lados: 61 quadros × 18 ossos do braço esq. girados +4° no ombro (eixo frente do peito); abd do úmero (aprox., direção de repouso A-pose) 16.0…28.3° → 19.1…32.1°
+aplicado: cópias de NPC (+14° nos clipes, +4° na pose) e código (Personagem, PoseCalculadaGenies, ClipesPipaNpc)
+aplicado: tempo-limite de 40 s na volta ao posto
+aplicado (AjustePegadaNpc = zero)
+aplicado: relançar só de onde a linha não passa no fio (Rival.PodeLancarAqui + Missao.LevarAoLugar)
+"result":"compilando=False play=False Desenroscando=True erros_console=0 falhou=False"
+memória livre antes do Play: 11.4 GB
+VAGA ABORTADA: só 11.4 GB livres (precisa ≥ 12)
+### (1) BRAÇO — pele braço × tronco (aplicar9: +14° no clipe / +4° na pose, só NPC)
+| Criança | Corpo | Modo | Quadros | PELE: quadros dentro | PELE máx. | juntas FORA | abd ombro esq. |
+|---|---|---|---|---|---|---|---|
+corpos medidos: 0 — 
+  falta: 2 corpos × 2 crianças
+-- regressão do pedido 7 na puxada (1 linha por criança):
+md5 do jogador: INTACTO
+BRACO SEM MEDIDA
+### (2) LAÇO do pedido 7 (aplicar12 + aplicar10): a criança no lugar do laço, 300 s vigiada
+  (sem registro do teste)
+LACO SEM MEDIDA
+### (3) FORA DA MALHA (aplicar12): criança posta sem malha a < 12 m do gancho, pipa presa; 180 s
+  (sem registro do teste)
+FORA SEM MEDIDA
+### (4) PEGADA — mão × carretel sem a pose calculada (aplicar11, alvo 2–4 mm fora)
+PEGADA SEM MEDIDA
+Traceback (most recent call last):
+  File "D:\Pipa Verse\Pipa-Verse\tools\pedidos_2026-11-23\p07_pipas_fio\aplicar9.py", line 46, in <module>
+    open(f, "w", encoding="utf-8-sig" if bom else "utf-8", newline="").write(t)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 22] Invalid argument: 'D:/Pipa Verse/Pipa-Verse/PipaVerse-Unity63/Assets/PipaVerse/Scripts/PoseCalculadaGenies.cs'
+braço: desfeito (BRACO SEM MEDIDA)
+Traceback (most recent call last):
+  File "D:\Pipa Verse\Pipa-Verse\tools\pedidos_2026-11-23\p07_pipas_fio\aplicar12.py", line 242, in <module>
+    open(f, "w", encoding="utf-8-sig" if bom else "utf-8", newline="").write(t)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 22] Invalid argument: 'D:/Pipa Verse/Pipa-Verse/PipaVerse-Unity63/Assets/PipaVerse/Scripts/Rival.cs'
+NADA GRAVADO: âncora 0× ('            public bool correndo, voltando;\n            /// ')
+laço + fora: desfeitos (LACO SEM MEDIDA; FORA SEM MEDIDA)
+desfeito
+pegada: desfeita (PEGADA SEM MEDIDA)
+"result":"compilando=False play=False Desenroscando=True erros_console=0 falhou=False"
+ÊXITO: o processo com PID 23760 (processo filho de PID 28292) foi finalizado.
+ÊXITO: o processo com PID 24720 (processo filho de PID 28060) foi finalizado.
+ÊXITO: o processo com PID 28252 (processo filho de PID 24832) foi finalizado.
+ÊXITO: o processo com PID 5804 (processo filho de PID 20792) foi finalizado.
+ÊXITO: o processo com PID 17660 (processo filho de PID 26196) foi finalizado.
+ÊXITO: o processo com PID 3328 (processo filho de PID 26196) foi finalizado.
+ÊXITO: o processo com PID 23216 (processo filho de PID 20792) foi finalizado.
+ÊXITO: o processo com PID 7228 (processo filho de PID 24832) foi finalizado.
+ÊXITO: o processo com PID 23236 (processo filho de PID 20792) foi finalizado.
+ÊXITO: o processo com PID 14620 (processo filho de PID 24832) foi finalizado.
+ÊXITO: o processo com PID 3412 (processo filho de PID 26196) foi finalizado.
+ÊXITO: o processo com PID 22180 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 2700 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 2648 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 28292 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 14632 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 22468 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 6748 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 28060 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 20792 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 24084 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 24832 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 22348 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 26196 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 2948 (processo filho de PID 2156) foi finalizado.
+ÊXITO: o processo com PID 2156 (processo filho de PID 27712) foi finalizado.
+FIM_B11 tempo 69 s
+fim 0

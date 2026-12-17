@@ -1,0 +1,14 @@
+P09 censo 'v4_lago_pedra' FIM t=40s raio 25 m jogador (-195.0, 0.1, -248.0) câmera (-196.3, 5.3, -244.1) hora 18,8
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+JUNTAS fora da faixa: 0 (amostras do censo, 34 juntas com IK conferidas) | quadros com junta fora (ApoioNoChao): 0 
+SOBRE PEDRA (amostras com o contato numa Pedras_lago): 
+gato_missao | 1 | 37 | 0,001 | 0,000 | 0 | 0 | 0 | 0
+mata_Capivara | 1 | 37 | 0,005 | -0,010 | 0 | 0 | 0 | 0
+TOTAL seres 2; >2cm 0; >8mm 0; folga máx 0,005 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  mata_Capivara Capivara_Margem Deitado 5m | 0,005/0,001 | 0,022 | 0,000 | Chao_lago_margem | -190,0 -0,64 -246,0 || no máx: Deitado vert(-190,19,-0,659,-246,08) chão -0,665 Chao_lago_margem ajustePatas 0,005
+  gato_missao Gato_DonaCida_teste_P09  2m | 0,001/0,001 | 0,000 | -0,053 | Chao_lago_margem | -194,7 -0,62 -246,7 || no máx:  vert(-194,84,-0,618,-246,77) chão -0,618 Chao_lago_margem ajustePatas -0,003
+DENTRO DE OBJETO (colisor fechado): 0 seres
+MAIS ENTERRADOS (folga mín):
+  mata_Capivara Capivara_Margem -0,010 || no mín: Deitado vert(-189,87,-0,676,-245,97) chão -0,665 Chao_lago_margem ajustePatas 0,000

@@ -1,0 +1,21 @@
+quadros de referência: [('BASE_Manu·rec7sg', 'empinando', '0.9 mm'), ('BASE2_Manu·rec7sg', 'empinando', '0.9 mm'), ('PUX_Manu·rec7sg', 'puxando', '0.9 mm'), ('PUX2_Manu·rec7sg', 'puxando', '0.9 mm'), ('R_parado·rec7sg', 'parado', '0.9 mm'), ('V25·rec7sg', 'puxando', '0.9 mm'), ('BASE_Vitor·9e0747', 'empinando', '1.0 mm'), ('BASE2_Vitor·9e0747', 'empinando', '1.0 mm'), ('PUX_Vitor·9e0747', 'puxando', '1.0 mm'), ('PUX2_Vitor·9e0747', 'puxando', '1.0 mm'), ('A_S2·9e0747', 'empinando', '1.0 mm')]
+faixa: 797 vértices livres (620 no núcleo); esq 400, dir 397
+volta  0: roupa×pele dentro 46 (pior 9.3 mm) | manga×tronco 172 (pior 20.7 mm) | mexem 0 v, máx 0.0 mm | área repouso 1.00–1.00 (fora 0)
+volta  2: roupa×pele dentro 9 (pior 4.6 mm) | manga×tronco 45 (pior 5.0 mm) | mexem 170 v, máx 28.1 mm | área repouso 0.26–3.14 (fora 73)
+volta  3: roupa×pele dentro 6 (pior 2.3 mm) | manga×tronco 19 (pior 3.2 mm) | mexem 175 v, máx 26.9 mm | área repouso 0.20–3.14 (fora 93)
+volta  4: roupa×pele dentro 2 (pior 2.4 mm) | manga×tronco 18 (pior 2.1 mm) | mexem 175 v, máx 26.3 mm | área repouso 0.19–3.17 (fora 93)
+fim: bind pele 0/0.0 manga 0/0.0 ; R pele 0/0.0 manga 10/4.4 ; BASE pele 0/0.0 manga 8/2.6 ; BASE2 pele 25/6.0 manga 22/10.1 ; PUX pele 0/0.0 manga 9/2.9 ; PUX2 pele 0/0.0 manga 11/3.7 ; V25 pele 0/0.0 manga 4/0.8 ; NAT5 pele 0/0.0 manga 9/3.1 ; NAT5 pele 0/0.0 manga 13/4.8 | área repouso (np.float64(0.18281571867774324), np.float64(3.262767696542496), 94)
+mexeram 175 vértices (máx 25.8 mm); peso novo em 1031; parâmetros {'FOLGA': 0.003, 'FOLGA_G': 0.0015, 'X1': 0.3, 'ITS': 5.0, 'MU': 0.25, 'PASSO': 0.7, 'FINAL': 0.0, 'PELE_W': 1.0, 'G0': -0.15, 'G1': 0.5, 'RELAX': 0, 'DIV': 0.5, 'SUAVE': 0.0, 'L1': 0.004, 'L2': 0.013, 'GANHO': 1.3, 'K': 1.0, 'OMBRO': 1, 'POS_RELAX': 8, 'DUAS_PELES': 1, 'POT': 2.0}
+## (5) malha: original 2182 vértices / 3698 triângulos -> nova 2754 vértices / 4758 triângulos (+572 v, +1060 tri)
+vértices originais que saíram do lugar: 66 de 2182 (máx 19.2 mm); com peso diferente: 589; vértices novos: 572; triângulos novos/mexidos: 1510 (os outros 3248 são idênticos ao original)
+| quadro | estado | (1) manga×tronco ANTES | (1) DEPOIS (régua P07) | (1) DEPOIS, régua dura | (2) roupa×pele na axila/manga: antes → depois (novos) | (2) peça inteira | (3) área nova/original | (3) fora de 0,6–1,6 | (3) faces viradas | (4) silhueta máx (vista) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| bind | repouso (pose T, forma menino) | 0 v, 0.0 mm | 0 v, 0.0 mm | 0 v, 0.0 mm | 0 → 0 (0) | 4 → 4 | 0.20–4.82 | 141 de 1510 | 14 | nan mm (-) |
+| R_parado | parado (pipa_parado) | 3 v, 13.3 mm | 0 v, 0.0 mm | 12 v, 6.3 mm | 0 → 0 (0) | 5 → 1 | 0.11–2.95 ; pano amassado (<0,3 do repouso): 3.4% → 3.7% | 106 de 1343 | 17 | nan mm (-) |
+| BASE_Manu | empinando | 3 v, 12.9 mm | 0 v, 0.0 mm | 10 v, 6.3 mm | 2 → 0 (0) | 7 → 1 | 0.18–2.92 ; pano amassado (<0,3 do repouso): 4.0% → 3.2% | 114 de 1339 | 21 | nan mm (-) |
+| BASE2_Manu | empinando | 11 v, 34.1 mm | 21 v, 11.5 mm | 27 v, 11.5 mm | 26 → 39 (22) | 30 → 43 | 0.03–2.65 ; pano amassado (<0,3 do repouso): 2.7% → 3.3% | 157 de 1362 | 7 | nan mm (-) |
+| PUX_Manu | puxando a linha | 3 v, 13.3 mm | 0 v, 0.0 mm | 11 v, 6.8 mm | 0 → 0 (0) | 5 → 1 | 0.16–2.94 ; pano amassado (<0,3 do repouso): 3.7% → 3.9% | 111 de 1347 | 18 | nan mm (-) |
+| PUX2_Manu | puxando a linha | 5 v, 17.3 mm | 1 v, 5.7 mm | 12 v, 7.6 mm | 0 → 0 (0) | 2 → 0 | 0.10–3.00 ; pano amassado (<0,3 do repouso): 3.6% → 3.7% | 98 de 1347 | 27 | nan mm (-) |
+| V25 | puxando a linha | 0 v, 0.0 mm | 0 v, 0.0 mm | 4 v, 7.0 mm | 0 → 0 (0) | 3 → 1 | 0.11–3.68 ; pano amassado (<0,3 do repouso): 4.2% → 4.1% | 95 de 1363 | 20 | nan mm (-) |
+| NAT5 | jogo normal | 3 v, 13.8 mm | 0 v, 0.0 mm | 10 v, 6.5 mm | 2 → 0 (0) | 7 → 1 | 0.03–2.95 ; pano amassado (<0,3 do repouso): 3.2% → 3.2% | 114 de 1349 | 18 | nan mm (-) |
+| NAT5_PIOR | PIOR quadro do jogo normal (pele real gravada) | 6 v, 22.6 mm | 8 v, 8.8 mm | 16 v, 8.8 mm | 13 → 4 (1) | 16 → 7 | 0.16–2.85 ; pano amassado (<0,3 do repouso): 3.3% → 3.4% | 146 de 1355 | 12 | nan mm (-) |

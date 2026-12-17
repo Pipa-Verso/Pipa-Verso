@@ -1,0 +1,127 @@
+
+  // ======================================================================== enquadramento (foto do Eduardo: da rua, olhando o fio de baixo)
+  /// Ponto no chão da RUA/calçada a rMin–rMax m (horizontal) de <centro>, de onde se vê <alvo> (e <tambem>) sem nada na frente,
+  /// com o olhar subindo ~50° (como a foto dele). Sem rua livre, o melhor chão livre.
+  static Vector3 PontoDaRua(Vector3 alvo, Vector3? tambem, Vector3 centro, float rMin, float rMax) {
+    Vector3 melhor = jog.Posicao; float nota = -1e9f; string chao = "-";
+    for (int a = 0; a < 24; a++) for (int k = 0; k < 4; k++) {
+      float r = Mathf.Lerp(rMin, rMax, k / 3f), ang = a * 15f * Mathf.Deg2Rad;
+      var c = new Vector3(centro.x + Mathf.Cos(ang) * r, 0, centro.z + Mathf.Sin(ang) * r);
+      if (!Physics.Raycast(c + Vector3.up * 60f, Vector3.down, out var h, 120f, PipaVerse.Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) continue;
+      if (h.normal.y < 0.85f) continue;
+      var olho = h.point + Vector3.up * 1.6f;
+      if (Physics.Linecast(olho, alvo, PipaVerse.Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) continue;
+      if (tambem.HasValue && Physics.Linecast(olho, tambem.Value, PipaVerse.Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) continue;
+      var nm = h.collider.name.ToLowerInvariant();
+      bool rua = nm.Contains("asfalt") || nm.Contains("rua") || nm.Contains("estrada") || nm.Contains("calcad") || nm.Contains("viaria") || nm.Contains("faixa");
+      var dv = alvo - olho; float el = Mathf.Atan2(dv.y, new Vector2(dv.x, dv.z).magnitude) * Mathf.Rad2Deg;
+      float n = (rua ? 100f : 0f) - Mathf.Abs(el - 50f);
+      if (n > nota) { nota = n; melhor = h.point + Vector3.up * 0.05f; chao = h.collider.name + $" olhar {el:F0}°"; }
+    }
+    log.AppendLine($"ponto da rua p/ foto: {melhor:F1} chão={chao} (nota {nota:F0})");
+    return melhor;
+  }
+
+  // ======================================================================== pose de quem puxa (LEI do CLAUDE.md: nada torcido, nada dentro de nada)
+  static readonly Dictionary<string, Vector2> LIM = new Dictionary<string, Vector2> {   // = LIMITES de tools/animacao/biomecanica.py
+    { "ombro_flex", new Vector2(-55, 180) }, { "ombro_abd", new Vector2(-30, 180) }, { "cotovelo_flex", new Vector2(0, 145) },
+    { "punho", new Vector2(-80, 80) }, { "torcao_twist", new Vector2(-36, 36) } };
+  static Transform Osso(Transform raiz, string nome) {
+    foreach (var tr in raiz.GetComponentsInChildren<Transform>()) if (tr.name == nome || tr.name.EndsWith(":" + nome) || tr.name.EndsWith("_" + nome)) return tr;
+    return null;
+  }
+  static void Junta(string lado, string nome, float v, StringBuilder linha, ref bool fora) {
+    var l = LIM[nome]; string k = nome + "_" + lado;
+    if (!piorJunta.TryGetValue(k, out var p) || Mathf.Abs(v) > Mathf.Abs(p)) piorJunta[k] = v;
+    bool f = v < l.x - 0.5f || v > l.y + 0.5f; if (f) fora = true;
+    linha.Append($" {k}={v:F0}{(f ? "(FORA)" : "")}");
+  }
+  static void MedirPose(object e, double t) {
+    var go = (GameObject)G(e, "go"); var ecj = go.GetComponent<PipaVerse.EmpinarComoJogador>();
+    var raiz = ecj != null ? (Transform)typeof(PipaVerse.EmpinarComoJogador).GetMethod("RaizVisivel", F).Invoke(ecj, null) : null;
+    if (raiz == null) { pose.AppendLine($"  {t:F1}s sem corpo visível (Genies não montado): pose não medida"); return; }
+    var ln = new StringBuilder($"  {t:F1}s"); bool fora = false; nPose++;
+    var hips = Osso(raiz, "Hips"); var neck = Osso(raiz, "Neck"); var ra = Osso(raiz, "RightArm"); var la = Osso(raiz, "LeftArm");
+    if (hips == null || neck == null || ra == null || la == null) { pose.AppendLine("  ossos não achados"); return; }
+    var up = (neck.position - hips.position).normalized; var right = ra.position - la.position; right = (right - up * Vector3.Dot(right, up)).normalized;
+    var fwd = Vector3.Cross(right, up).normalized; if (Vector3.Dot(fwd, go.transform.forward) < 0) fwd = -fwd;
+    foreach (var lado in new[] { "Right", "Left" }) {
+      var arm = Osso(raiz, lado + "Arm"); var fa = Osso(raiz, lado + "ForeArm"); var hand = Osso(raiz, lado + "Hand"); var mid = Osso(raiz, lado + "HandMiddle1");
+      if (arm == null || fa == null || hand == null) continue;
+      var sup = (fa.position - arm.position).normalized; var ant = (hand.position - fa.position).normalized;
+      float sideS = lado == "Right" ? 1f : -1f;
+      Junta(lado, "ombro_flex", Mathf.Atan2(Vector3.Dot(sup, fwd), -Vector3.Dot(sup, up)) * Mathf.Rad2Deg, ln, ref fora);
+      Junta(lado, "ombro_abd", Mathf.Atan2(Vector3.Dot(sup, right) * sideS, -Vector3.Dot(sup, up)) * Mathf.Rad2Deg, ln, ref fora);
+      Junta(lado, "cotovelo_flex", Vector3.Angle(sup, ant), ln, ref fora);
+      if (mid != null) Junta(lado, "punho", Vector3.Angle(ant, (mid.position - hand.position).normalized), ln, ref fora);
+    }
+    // torção nos ossos *Twist*: giro em volta do próprio eixo em relação à pose de ligação (bindpose) da malha
+    foreach (var smr in raiz.GetComponentsInChildren<SkinnedMeshRenderer>()) {
+      if (!smr.enabled || smr.sharedMesh == null) continue; var bs = smr.bones; var bp = smr.sharedMesh.bindposes;
+      bool algum = false;
+      for (int i = 0; i < bs.Length && i < bp.Length; i++) {
+        var b = bs[i]; if (b == null || !b.name.Contains("Twist") || b.parent == null) continue;
+        int pi = System.Array.IndexOf(bs, b.parent); if (pi < 0) continue;
+        var restLocal = (bp[pi] * bp[i].inverse).rotation;                         // pai⁻¹ × osso, no repouso
+        var d = Quaternion.Inverse(restLocal) * b.localRotation;
+        var eixo = b.childCount > 0 ? b.GetChild(0).localPosition.normalized : Vector3.right;
+        d.ToAngleAxis(out float ang, out var ax); if (ang > 180f) ang -= 360f;
+        float tw = ang * Vector3.Dot(ax.normalized, eixo);
+        Junta(b.name.Contains("Left") ? "Left" : "Right", "torcao_twist", tw, ln, ref fora); algum = true;
+      }
+      if (algum) break;   // uma malha com os ossos Twist basta: os ossos são os mesmos
+    }
+    // malha: braço × tronco e mão × carretel (vértice mais perto + normal; dentro = do lado de dentro da superfície)
+    float bt = BracoNoTronco(raiz), mc = MaoNoCarretel(go, raiz);
+    if (bt > piorBracoTronco) piorBracoTronco = bt; if (mc > piorMaoCarretel) piorMaoCarretel = mc;
+    ln.Append($" | braço_dentro_tronco={bt * 1000f:F1}mm mão_dentro_carretel={mc * 1000f:F1}mm");
+    if (bt > 0.008f || mc > 0.008f) fora = true;
+    if (fora) nPoseFora++;
+    pose.AppendLine(ln.ToString());
+  }
+
+  static bool Tronco(string n) => n.Contains("Spine") || n.Contains("Hips") || n.Contains("Chest") || n.Contains("Neck");
+  static bool Braco(string n) => (n.Contains("Arm") || n.Contains("Hand")) && !n.Contains("Shoulder");
+  static Mesh tmp;
+  /// Vértices da malha visível no mundo, separados pelo osso de maior peso. BakeMesh(false) já devolve sem a escala (T26, 22/11):
+  /// leva ao mundo com posição e rotação, sem escala.
+  static void Vertices(Transform raiz, System.Func<string, bool> filtro, List<Vector3> pos, List<Vector3> nor) {
+    if (tmp == null) tmp = new Mesh();
+    foreach (var smr in raiz.GetComponentsInChildren<SkinnedMeshRenderer>()) {
+      if (!smr.enabled || !smr.gameObject.activeInHierarchy || smr.sharedMesh == null) continue;
+      smr.BakeMesh(tmp, false); var v = tmp.vertices; var n = tmp.normals; var bw = smr.sharedMesh.boneWeights; var bs = smr.bones;
+      var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+      for (int i = 0; i < v.Length && i < bw.Length; i++) { var b = bs[bw[i].boneIndex0]; if (b == null || !filtro(b.name)) continue; pos.Add(m.MultiplyPoint3x4(v[i])); nor.Add(m.MultiplyVector(n.Length > i ? n[i] : Vector3.up).normalized); }
+    }
+  }
+  /// Maior profundidade (m) de um ponto de <a> do lado de dentro da superfície <b> (vizinho mais perto em grade de 4 cm, a até 4 cm).
+  static float Dentro(List<Vector3> a, List<Vector3> b, List<Vector3> bn) {
+    var grade = new Dictionary<Vector3Int, List<int>>(); const float C = 0.04f;
+    for (int i = 0; i < b.Count; i++) { var k = Vector3Int.FloorToInt(b[i] / C); if (!grade.TryGetValue(k, out var l)) grade[k] = l = new List<int>(); l.Add(i); }
+    float pior = 0f;
+    for (int i = 0; i < a.Count; i += 2) {
+      var k = Vector3Int.FloorToInt(a[i] / C); int bi = -1; float bd = C * C;
+      for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++)
+        if (grade.TryGetValue(k + new Vector3Int(x, y, z), out var l)) foreach (int j in l) { float d = (a[i] - b[j]).sqrMagnitude; if (d < bd) { bd = d; bi = j; } }
+      if (bi < 0) continue;
+      float prof = -Vector3.Dot(a[i] - b[bi], bn[bi]); if (prof > pior) pior = prof;
+    }
+    return pior;
+  }
+  static float BracoNoTronco(Transform raiz) {
+    var ap = new List<Vector3>(); var an = new List<Vector3>(); var tp = new List<Vector3>(); var tn = new List<Vector3>();
+    Vertices(raiz, Braco, ap, an); Vertices(raiz, Tronco, tp, tn);
+    // a costura da axila (pele contínua braço–tronco) não conta: fora os pontos a menos de 8 cm da junta do ombro
+    var ra = Osso(raiz, "RightArm"); var la = Osso(raiz, "LeftArm");
+    for (int i = ap.Count - 1; i >= 0; i--) if ((ra != null && (ap[i] - ra.position).sqrMagnitude < 0.0064f) || (la != null && (ap[i] - la.position).sqrMagnitude < 0.0064f)) { ap.RemoveAt(i); an.RemoveAt(i); }
+    return Dentro(ap, tp, tn);
+  }
+  static float MaoNoCarretel(GameObject go, Transform raiz) {
+    var car = go.GetComponent<PipaVerse.CarretelNaMao>(); if (car == null) return 0f;
+    var piv = (Transform)G(car, "piv"); if (piv == null || !piv.gameObject.activeInHierarchy) return 0f;
+    var cp = new List<Vector3>(); var cn = new List<Vector3>();
+    foreach (var mf in piv.GetComponentsInChildren<MeshFilter>()) { var me = mf.sharedMesh; if (me == null || !me.isReadable) continue; var v = me.vertices; var n = me.normals; var m = mf.transform.localToWorldMatrix;
+      for (int i = 0; i < v.Length; i++) { cp.Add(m.MultiplyPoint3x4(v[i])); cn.Add(m.MultiplyVector(n.Length > i ? n[i] : Vector3.up).normalized); } }
+    var hp = new List<Vector3>(); var hn = new List<Vector3>();
+    Vertices(raiz, n => n.Contains("Hand"), hp, hn); return Dentro(hp, cp, cn);
+  }

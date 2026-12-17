@@ -1,0 +1,14 @@
+
+        // ------------------------------------------------------------------ 24/11/2026 (P04, patch 4): COXA por cima da borda
+        /// <summary>P04: graus que as coxas descem (em volta do quadril, eixo lateral do corpo) sentado; quem calcula é o AssentoNpc.</summary>
+        [System.NonSerialized] public float coxaSentado;
+        void DescerCoxas()
+        {
+            if (coxaSentado <= 0.01f || anim == null) return;
+            var eixo = transform.right;
+            foreach (var hb in new[] { HumanBodyBones.LeftUpperLeg, HumanBodyBones.RightUpperLeg })
+            {
+                var c = anim.GetBoneTransform(hb); if (c == null) continue;
+                c.rotation = Quaternion.AngleAxis(coxaSentado, eixo) * c.rotation;
+            }
+        }

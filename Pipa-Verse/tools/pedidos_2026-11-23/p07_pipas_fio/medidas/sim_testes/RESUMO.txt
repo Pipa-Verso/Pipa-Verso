@@ -1,0 +1,11 @@
+Testes do roteiro vaga_P04_PELE_BRACO_4.sh no simulador (sim_unity.sh, respostas gravadas das vagas B8/B9/B10), 25/11:
+feliz             → conferência ok (4 crianças, 2 corpos, 140 quadros em 10 s); BRACO PASSOU, LACO PASSOU, FORA PASSOU, PEGADA PASSOU → fica tudo
+nome_vazio        → ABORTA na conferência: 0 crianças (lista vazia); nada medido; tudo desfeito
+corpo             → ABORTA na conferência: ninguém com corpo montado
+voando            → ABORTA na conferência: ninguém voando
+zero              → ABORTA na conferência: o medidor devolveu 0 quadros em 10 s
+cr                → ABORTA na conferência: o medidor não compila (nome com CR) → 0 quadros
+laco_sem_crianca  → BRACO PASSOU (fica); LACO NÃO PASSOU ("a criança NÃO foi posta no lugar do laço") → 12+10 desfeitos; PEGADA fica
+braco_zero        → BRACO SEM MEDIDA (desfeito por não estar provado, não reprovado); LACO/FORA/PEGADA passam e ficam
+laco_lento        → LACO NÃO PASSOU (volta em 132 s > 120, o dado real da B10) → 12+10 desfeitos; braço e pegada ficam
+Logs e tabelas de cada caso: <caso>.txt, <caso>_log.txt, <caso>_tabela.txt nesta pasta.

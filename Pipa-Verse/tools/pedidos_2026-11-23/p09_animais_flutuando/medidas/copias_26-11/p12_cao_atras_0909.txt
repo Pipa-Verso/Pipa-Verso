@@ -1,0 +1,26 @@
+P09 censo 'p12_cao_atras' FIM t=14s raio 30 m jogador (-35.5, -0.1, 50.0) câmera (-35.7, 2.0, 55.5) hora 12,1
+FOLGA = ponto da malha mais perto do chão − chão real embaixo dele (m). >0 flutua, <0 enterrado. LEI: |folga| ≤ 0,008.
+tipo | seres | amostras | folga máx | folga mín | seres >2cm | seres >8mm | enterrados >2cm | sem chão
+JUNTAS fora da faixa: 0 (amostras do censo, 0 juntas com IK conferidas) | quadros com junta fora (ApoioNoChao): 0 
+VISUAL morador | 1 | 0,183 | 0,173 | Vendedor da Reelo Bikes Vila 0,183/0,173
+SOBRE PEDRA (amostras com o contato numa Pedras_lago): 
+cao_atras | 1 | 6 | 0,000 | 0,000 | 0 | 0 | 0 | 0
+cao_rua | 1 | 6 | 0,000 | 0,000 | 0 | 0 | 0 | 0
+empinador | 1 | 12 | 0,001 | 0,001 | 0 | 0 | 0 | 0
+gato_missao | 1 | 12 | 0,003 | 0,003 | 0 | 0 | 0 | 0
+morador | 4 | 48 | 0,007 | -0,239 | 0 | 0 | 2 | 0
+TOTAL seres 8; >2cm 0; >8mm 0; folga máx 0,007 m
+PIORES (folga máx): tipo nome fase dist | folga máx/últ | raiz−chão | raiz−NavMesh | chão | pos
+  morador Morador da cidade 06 [andar ag:Passear Fazendo res:0,000] 28m | 0,007/0,000 | 0,000 | 0,000 | R2_SUL_04_L0_Rua_Calcada_colisor | -8,7 0,16 57,1 || no máx: [andar ag:Passear Fazendo res:0,000] vert(-9,85,0,167,57,23) chão 0,160 R2_SUL_04_L0_Rua_Calcada_colisor ajustePatas -
+  morador Morador da cidade 39 [andar ag:Passear Fazendo res:0,000] 23m | 0,004/0,003 | 0,000 | 0,000 | Chao_grama_cidade | -58,2 -0,08 44,4 || no máx: [andar ag:Passear Fazendo res:0,000] vert(-50,91,-0,076,44,70) chão -0,080 Chao_grama_cidade ajustePatas -
+  gato_missao Gato_DonaCida_teste_P09  7m | 0,003/0,003 | 0,000 | 0,000 | Chao_grama_cidade | -35,6 -0,08 43,5 || no máx:  vert(-35,69,-0,077,43,39) chão -0,080 Chao_grama_cidade ajustePatas -
+  empinador Empinador_Lívia 2 [pipa_parado res:0,000] 24m | 0,001/0,001 | 0,000 | 0,000 | Calcadas | -31,1 0,16 73,6 || no máx: [pipa_parado res:0,000] vert(-30,07,0,161,73,68) chão 0,160 Calcadas ajustePatas -
+  cao_rua Cao_germanshepherd_1 Parado 8m | 0,000/0,000 | 0,000 | 0,000 | Chao_grama_cidade | -27,8 -0,08 46,5 || no máx: Parado vert(-10,04,-0,080,46,22) chão -0,080 Chao_grama_cidade ajustePatas -0,029
+  cao_atras Cao_germanshepherd_1  8m | 0,000/0,000 | 0,000 | 0,000 | Chao_grama_cidade | -27,8 -0,08 46,5 || no máx:  vert(-10,04,-0,080,46,22) chão -0,080 Chao_grama_cidade ajustePatas -0,029
+  morador Vendedor da Reelo Bikes Vila [conversar res:0,000] 17m | -0,137/-0,144 | 0,000 | NaN | Collider_Loja_Balcao_Caixa_Object_6 | -52,8 0,16 51,9 || no máx: [espera_forte res:0,000] vert(-52,93,0,183,52,24) chão 0,320 Collider_Loja_Balcao_Caixa_Object_6 ajustePatas -
+  morador Dono da oficina (ao telefone) [idle_peso res:0,000] 28m | -0,239/-0,239 | -0,160 | -0,160 | R2_SUL_04_L0_Rua_Calcada_colisor | -8,0 0,00 56,8 || no máx: [idle_peso res:0,000] vert(-7,96,-0,079,56,56) chão 0,160 R2_SUL_04_L0_Rua_Calcada_colisor ajustePatas -
+DENTRO DE OBJETO (colisor fechado): 1 seres
+  morador Vendedor da Reelo Bikes Vila 6 amostras || Collider_Loja_Balcao_Caixa [conversar res:0,000]
+MAIS ENTERRADOS (folga mín):
+  morador Dono da oficina (ao telefone) -0,239 || no mín: [idle_peso res:0,000] vert(-7,96,-0,079,56,54) chão 0,160 R2_SUL_04_L0_Rua_Calcada_colisor ajustePatas -
+  morador Vendedor da Reelo Bikes Vila -0,146 || no mín: [conversar res:0,000] vert(-52,95,0,173,52,23) chão 0,320 Collider_Loja_Balcao_Caixa_Object_6 ajustePatas -
