@@ -1,0 +1,21 @@
+<body><canvas width=256 height=256></canvas><script>let shapes={
+    kite: 'M12 2.8 20.1 10.9 12 18 3.9 10.9 12 2.8Z M4 11h16 M12 3v15c0 2.5 1.6 3.8 4.9 3.2',
+    fullscreen: 'M9 4H4v5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5',
+    coin: 'M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z M12 8v8',
+    gem: 'm12 3 8 8-8 10-8-10 8-8Z M4 11h16',
+    tension: 'M2.5 12h3l3-5 4 10 3-7 2 2h4',
+    height: 'M7 20V5m-4 4 4-4 4 4 M15 6h5 M15 12h3 M15 18h5',
+    shield: 'M12 21c-4-1.8-7-5.1-7-9.2V6l7-3 7 3v5.8c0 4.1-3 7.4-7 9.2Z M9 12h6',
+    bag: 'M3.8 10.7c0-2 1.6-3.7 3.7-3.7h9a3.7 3.7 0 0 1 3.7 3.7v6.6c0 2-1.6 3.7-3.7 3.7h-9a3.7 3.7 0 0 1-3.7-3.7v-6.6Z M9 7V6a3 3 0 0 1 6 0v1 M8 15h8v3H8z',
+    camera: 'M4 8h3l2-2h6l2 2h3v11H4Z M15.2 13.5a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0Z',
+    menu: 'M5 6.5h14 M5 12h14 M5 17.5h14',
+    pin: 'M12 21s6-5.4 6-10a6 6 0 1 0-12 0c0 4.6 6 10 6 10Z M14 11a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+    wind: 'M3 8h13a2 2 0 1 0-2-2 M3 12h17 M3 16h11a2 2 0 1 1-2 2',
+    jump: 'M12 17V4 M7 9l5-5 5 5 M5 20h14',
+    interact: 'M20 13a5 5 0 0 1-5 5h-4l-5 3v-4a5 5 0 0 1-2-4v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2Z M8 12h8',
+    stow: 'M5 10h14l-1 10H6L5 10Z M4 10h16 M12 3v10 M9 6l3 3 3-3',
+    pull: 'M19 5 7 17 M7 10v7h7 M18 17h2',
+    feed: 'M5 19 17 7 M10 7h7v7 M5 5h3'
+  };const c=document.querySelector('canvas'),ctx=c.getContext('2d');
+let icons='bag camera menu jump kite pull feed stow interact wind coin gem tension height shield pin'.split(' ');
+icons.forEach((k,i)=>{ctx.save();ctx.translate((i%4)*64+2,Math.floor(i/4)*64+2);ctx.scale(2.5,2.5);ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.lineCap=ctx.lineJoin='round';ctx.stroke(new Path2D(shapes[k]));ctx.restore()});document.body.innerText=c.toDataURL()</script>
