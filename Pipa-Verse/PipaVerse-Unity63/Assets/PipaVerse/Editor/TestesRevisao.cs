@@ -31,7 +31,7 @@ namespace PipaVerse.Editor
 
         public static void Inicio()
         {
-            var j = J; var est = Campo(j, "estado"); est.GetType().GetField("introConcluida").SetValue(est, true);
+            var j = J;
             Chamar(j, "ContinuarExplorando");
             File.WriteAllText(Result, "INICIO_OK");
         }

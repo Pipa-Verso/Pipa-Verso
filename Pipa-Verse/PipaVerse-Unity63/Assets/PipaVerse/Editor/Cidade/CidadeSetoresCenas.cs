@@ -121,14 +121,12 @@ namespace PipaVerse.EditorTools.Cidade
                 if (vai.Contains(r.gameObject)) continue;
                 if (!GeradorCidade.NaArea(r.bounds.center)) { fica++; porqueFica["fora da área de teste"] = porqueFica.TryGetValue("fora da área de teste", out int qa) ? qa + 1 : 1; continue; }
                 string porque = null; GameObject escolhida = null;
-                // 07/11 (b9): peça sob um script do vento (AlinharAoVento/FolhasNoVento) desce só junto com o dono do script, inteira
-                var dono = DonoDoVento(r.transform);
-                foreach (var cand in dono != null ? new[] { dono } : Candidatas(r.gameObject))
+                foreach (var cand in Candidatas(r.gameObject))
                 {
                     if (vai.Contains(cand)) { escolhida = cand; porque = null; break; }
                     // 06/11 (build 1): uma pasta grande (ex.: 40 mil peças do Centro) caía inteira na célula do centro dela — a cena perto
                     // dela só carregava perto daquele ponto. Subárvore com mais de 1,5 célula de lado desce para as menores.
-                    if (cand != r.gameObject && cand != dono && !LodDono.Contains(cand)) { var bx = Caixa(cand); if (Mathf.Max(bx.size.x, bx.size.z) > 1.5f * SETOR) continue; }
+                    if (cand != r.gameObject && !LodDono.Contains(cand)) { var bx = Caixa(cand); if (Mathf.Max(bx.size.x, bx.size.z) > 1.5f * SETOR) continue; }
                     porque = Veredito(cand);
                     if (porque == null) { escolhida = cand; break; }
                 }
@@ -240,7 +238,6 @@ namespace PipaVerse.EditorTools.Cidade
                 // ---- médio (montado antes de mover, com as posições no mundo)
                 var topoM = new GameObject($"medio_{k.x}_{k.y}"); SceneManager.MoveGameObjectToScene(topoM, cena);
                 var rendsM = new List<Renderer>(); Bounds cxM = default; bool temM = false;
-                var ventoMedio = new Dictionary<PipaVerse.Historia.AlinharAoVento, Transform>();
                 foreach (var g in kv.Value)
                 {
                     DesfazerPrefab(g);
@@ -260,9 +257,8 @@ namespace PipaVerse.EditorTools.Cidade
                             var mr = r0 as MeshRenderer; var mf = r0 != null ? r0.GetComponent<MeshFilter>() : null;
                             if (mr == null || mf == null || mf.sharedMesh == null) continue;
                             if (!r0.gameObject.activeInHierarchy || !mr.enabled) continue;   // desligado (inativo que desceu): sem cópia no médio
-                            if (r0.GetComponentInParent<PipaVerse.Historia.FolhasNoVento>(true) != null) continue;   // 07/11: as folhas andam — sem cópia parada no médio
                             var go = new GameObject(r0.name + "_medio") { layer = r0.gameObject.layer };
-                            go.transform.SetParent(PaiMedio(r0.transform, topoM.transform, ventoMedio), false);
+                            go.transform.SetParent(topoM.transform, false);
                             go.transform.SetPositionAndRotation(r0.transform.position, r0.transform.rotation);
                             go.transform.localScale = r0.transform.lossyScale;
                             go.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
@@ -469,7 +465,7 @@ namespace PipaVerse.EditorTools.Cidade
                         if (Mathf.Max(col.bounds.size.x, col.bounds.size.z) > GRANDE) return "maior que 160 m";
                         continue;
                     }
-                    if (!SoVisual.Contains(c.GetType()) && !(c is MonoBehaviour mv && VentoDesce(mv))) return "componente extra";
+                    if (!SoVisual.Contains(c.GetType())) return "componente extra";
                     if (referidos.Contains(c)) return "referência de script";
                 }
                 var r = t.GetComponent<MeshRenderer>();
@@ -627,33 +623,6 @@ namespace PipaVerse.EditorTools.Cidade
         static readonly Dictionary<Bounds, int> pedacoPiso = new Dictionary<Bounds, int>();
         /// <summary>Piso recortado: caixa do original e se ele contava como piso dos cães (AnimaisCidade.PisoNome).</summary>
         static readonly List<(Bounds b, bool contava)> pisosOrig = new List<(Bounds, bool)>();
-
-        /// <summary>Scripts do vento que moram na própria célula (só leem o vento do Jogo no Start/Update; nada os referencia).</summary>
-        static bool VentoDesce(MonoBehaviour b) => b is PipaVerse.Historia.AlinharAoVento || b is PipaVerse.Historia.FolhasNoVento;
-
-        /// <summary>O objeto com AlinharAoVento/FolhasNoVento acima da peça (ela mesma inclusive): a subárvore desce inteira com ele.</summary>
-        static GameObject DonoDoVento(Transform t)
-        {
-            for (var p = t; p != null; p = p.parent)
-                if (p.GetComponent<PipaVerse.Historia.AlinharAoVento>() != null || p.GetComponent<PipaVerse.Historia.FolhasNoVento>() != null) return p.gameObject;
-            return null;
-        }
-
-        /// <summary>Pai da cópia do médio: sob um AlinharAoVento, um objeto na mesma pose do dono com o mesmo script (gira igual ao perto).</summary>
-        static Transform PaiMedio(Transform r0, Transform topo, Dictionary<PipaVerse.Historia.AlinharAoVento, Transform> d)
-        {
-            var a = r0.GetComponentInParent<PipaVerse.Historia.AlinharAoVento>(true);
-            if (a == null) return topo;
-            if (!d.TryGetValue(a, out var w))
-            {
-                var go = new GameObject(a.name + "_medio_vento") { layer = a.gameObject.layer };
-                go.transform.SetParent(topo, false);
-                go.transform.SetPositionAndRotation(a.transform.position, a.transform.rotation);
-                go.AddComponent<PipaVerse.Historia.AlinharAoVento>();
-                w = go.transform; d[a] = w;
-            }
-            return w;
-        }
 
         /// <summary>
         /// 07/11/2026 (b9): o ElevadorTorre fica no núcleo só com as peças que ele MOVE (folhas da porta da cabine nas duas paradas e
@@ -1222,10 +1191,38 @@ namespace PipaVerse.EditorTools.Cidade
             if (pre != null) PrefabUtility.UnpackPrefabInstance(pre, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
         }
 
+        /// <summary>
+        /// 01/12/2026 (bug 3, "obstáculo invisível" no skate na orla): começo de nome (do colisor ou do pai, minúsculo) cujo colisor
+        /// NUNCA fica no núcleo — vegetação e postes vão com o visual para a cena do setor. "Arvore_rua", "Palmeira_rua", "Poste_rua",
+        /// "Arvore_Rua_Lateral_Oeste" ficavam pelo "rua" do <see cref="ColisorFica"/> e viravam tronco/poste invisível quando o visual
+        /// não carregava ou mudava (o núcleo tinha 80 Arvore_rua, 33 Palmeira_rua, 28 Arvore_Rua_Lateral_Oeste e 91 Poste_rua "_colisor").
+        /// </summary>
+        public static readonly string[] ColisorNuncaFica = { "arvore", "árvore", "palmeira", "coqueiro", "poste" };
+
         static bool Fica(Collider col)
         {
-            var n = col.name.ToLowerInvariant() + "/" + (col.transform.parent != null ? col.transform.parent.name.ToLowerInvariant() : "");
-            foreach (var s in ColisorFica) if (n.Contains(s)) return true;
+            // 01/12/2026: antes bastava o nome CONTER a palavra ("Arvore_rua" ficava pelo "rua"). Agora a palavra de chão tem que começar um
+            // pedaço do nome ("Rua_SO_h", "Calcada_quadra", "Garagem_Piso", "Campo_grama", "R_SUL_L_Rua_Asfalto" ficam) e vegetação/poste
+            // nunca fica (ColisorNuncaFica). Vale na próxima geração dos setores.
+            string o0 = col.name, o1 = col.transform.parent != null ? col.transform.parent.name : "";
+            string n0 = o0.ToLowerInvariant(), n1 = o1.ToLowerInvariant();
+            if (ComecaCom(n0, ColisorNuncaFica) || ComecaCom(n1, ColisorNuncaFica)) return false;
+            return TemPalavraFica(n0, o0) || TemPalavraFica(n1, o1);
+        }
+
+        static bool ComecaCom(string n, string[] lista)
+        {
+            foreach (var s in lista) if (n.StartsWith(s, System.StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        /// <summary>Alguma palavra do <see cref="ColisorFica"/> começa um pedaço do nome (início, depois de algo que não é letra ou numa
+        /// maiúscula do nome original, "PracaPiso")? n = nome minúsculo, orig = o mesmo nome como está na cena.</summary>
+        static bool TemPalavraFica(string n, string orig)
+        {
+            foreach (var s in ColisorFica)
+                for (int i = n.IndexOf(s, System.StringComparison.Ordinal); i >= 0; i = n.IndexOf(s, i + 1, System.StringComparison.Ordinal))
+                    if (i == 0 || !char.IsLetter(n[i - 1]) || (i < orig.Length && n.Length == orig.Length && char.IsUpper(orig[i]))) return true;
             return false;
         }
 
@@ -1346,9 +1343,11 @@ namespace PipaVerse.EditorTools.Cidade
                 // 06/11 (build 3, TT): arquivo de modelo explícito é pré-carregado INTEIRO com qualquer cena que use uma peça dele (todas
                 // as malhas e as texturas embutidas: ~2,5 GB a mais na carga da cidade, soltos só no UnloadUnusedAssets). Modelo fica
                 // implícito (por objeto); explícitos só texturas, materiais e .asset.
-                if (Modelo(kv.Key)) { modelos++; continue; }
                 var guid = AssetDatabase.AssetPathToGUID(kv.Key);
                 long tam = 0; try { tam = new FileInfo(kv.Key).Length; } catch { }
+                // 17/12/2026 (APK Android): .glb pequeno usado por várias cenas (plantas da praça, ~10 MB cada) implícito saía copiado em
+                // 100+ bundles de setor (817 MB repetidos no APK). Até 16 MB fica explícito: uma cópia só, carregada inteira (é pequeno).
+                if (Modelo(kv.Key) && !(kv.Key.EndsWith(".glb", System.StringComparison.OrdinalIgnoreCase) && tam > 0 && tam <= 16L << 20)) { modelos++; continue; }
                 if (kv.Value.Contains(0)) { aa.CreateOrMoveEntry(guid, gC, false, false); comNucleo++; bytesCom += tam; continue; }
                 var sig = "sset_" + Hash(string.Join(",", kv.Value));
                 if (assinaturas.Add(sig)) aa.AddLabel(sig, false);

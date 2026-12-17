@@ -92,12 +92,12 @@ namespace PipaVerse.Editor
             Set("m_CascadeBorder", p => p.floatValue = 0.15f);
             Set("m_ShadowDepthBias", p => p.floatValue = 0.25f);
             Set("m_ShadowNormalBias", p => p.floatValue = 0.3f);
-            Set("m_SoftShadowsSupported", p => p.boolValue = true);
+            Set("m_SoftShadowsSupported", p => p.boolValue = false);   // i06 (29/11/2026): sem sombra no jogo
             Set("m_SoftShadowQuality", p => p.intValue = 3); // alta
             Set("m_MSAA", p => p.intValue = 4);
             Set("m_SupportsHDR", p => p.boolValue = true);
             Set("m_RenderScale", p => p.floatValue = 1f);
-            Set("m_MainLightShadowsSupported", p => p.boolValue = true);
+            Set("m_MainLightShadowsSupported", p => p.boolValue = false);   // i06 (29/11/2026): sem sombra no jogo
             so.ApplyModifiedProperties();
             EditorUtility.SetDirty(urp);
 
@@ -117,7 +117,7 @@ namespace PipaVerse.Editor
             // (o bias do sol vem do pipeline: sem UniversalAdditionalLightData próprio, o URP
             // ignora shadowBias/shadowNormalBias/shadowResolution da luz)
             var sol = RenderSettings.sun;
-            if (sol != null) sol.shadows = LightShadows.Soft;
+            if (sol != null) sol.shadows = LightShadows.None;   // i06 (29/11/2026)
             OclusaoAmbiente();
 
             // texturas: sem crunch; fotos do cenário e personagens principais em 2048

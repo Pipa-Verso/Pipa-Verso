@@ -7,7 +7,7 @@ public static string Run(string command){
 var j=UnityEngine.Object.FindFirstObjectByType<Jogo>();if(j==null)throw new Exception("Jogo nao carregado");
 var player=(Jogador)Field(j,"jogador");var avatar=(AvatarJogador)Field(j,"avatarJogador");
 if(command=="runtime_genies") return ValidarRigGenies.Executar(player,avatar);
-else if(command=="runtime_inicio") {((EstadoDemo)Field(j,"estado")).introConcluida=true;Call(j,"ContinuarExplorando");}
+else if(command=="runtime_inicio") {Call(j,"ContinuarExplorando");}
 else if(command=="runtime_barbearia")Call(j,"EntrarInterior","barbearia");
 else if(command=="runtime_sentado")Call(j,"AbrirLoja","barbearia");
 else if(command=="runtime_sair_cena"){Call(j,"EncerrarCenaLoja");var preview=Field(j,"criacaoGenies");Call(preview,"Mostrar",false,"",false);Call(j,"EntrarNoJogo");}

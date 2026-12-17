@@ -27,10 +27,8 @@ namespace PipaVerse.Editor
             Copiar(Q, "Sitting_Idle_Loop", "sentado", true);
             Copiar(Q, "Sitting_Exit", "levantar", false);
             Copiar(Q, "Idle_Torch_Loop", "segurar_alto", true);
-            // Os braços da pipa recebem alvos no rig Genies depois desta base de repouso.
-            // ("recolher" vem do Blender: ImportarClipesGenies, recolher_pipa_APROVADA)
-            foreach (var nome in new[] { "pipa_parado", "puxar_linha" })
-                Copiar(Q, "Idle_Loop", nome, true);
+            // 02/12/2026 (item 14): "pipa_parado", "puxar_linha" e "recolher" vêm das animações das mãos da pipa aprovadas
+            // (ImportarClipesGenies.ImportarMaosPipa, genies_maos_pipa_i14.fbx) — não mais do Idle_Loop
             Copiar("Assets/PipaVerse/Animacoes/Genies/genies_pegar_chao_genies.fbx", null, "pegar_chao", false);
             // 29/10/2026 (T33): o build chama este Gerar; ele NAO mexe mais no Jogador da cena (antes limpava
             // Personagem.clipes e apagava filhos com Animator, PesNoChao e SemPenetracao, e salvava a cena).
