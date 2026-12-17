@@ -1,0 +1,145 @@
+i10 — lote 29/11/2026 — bike nas rampas da Praça do Vento (vídeo "Bugs nas rampas andando de bike", 48 s).
+Só código e conta. Nada medido no Unity, sem Play. Unity não foi aberto. Nada gravado em Assets/ProjectSettings.
+
+======================================================================== 0. O QUE O VÍDEO MOSTRA (quadros conferidos um a um)
+(a)  6,5–8,5 s (q14–q18): sai de um bunny hop/empinada (q13) no pé do quarter leste, cai na curva e vira em cima dela.
+     "quando eu tento virar... umas travadas".
+(b)  9–15 s (q19–q31): bike na quina/coping do quarter leste, de lado, andando ao longo da borda (q19 e q29). No q30 está
+     deitada na quina. "ele não sai".
+     24,5–25,5 s (q50–q52), quarter sul: sobe até o lábio e o personagem fica DEITADO na quina.
+(c)  36–45 s (q74–q91), bowl: dá voltas na borda; de 43 a 44,5 s (q87–q90) fica parado na borda com a frente virada para dentro
+     e não desce. "também faz ali na rampinha... ele não deixa ir, se eu viro ele não vai".
+(d)  45,5–46,5 s (q92–q94): a bike sai do deck para o caminho e a câmera entra na copa de uma árvore. Aos 47 s ele pausa.
+     Os tempos que o coordenador passou batem. Ajuste: a quina do (b) também acontece aos 14 s, não só aos 9 s.
+
+Geometria (tools/praca_vento/gerar_praca.py:628-722; os colisores da cena são MeshCollider dessas mesmas malhas:
+ReeloCityBairros/Bairro_Praca/Pista_skate/Skate_quarter_leste, _quarter_sul, Skate_bowl, Skate_deck, Skate_funbox):
+ - quarter: R 2,4 m, H 1,6 m, 10 facetas de 7,05°, topo a 70,5°. A última faceta tem 67° (normal.y 0,39). Deck 1,5 m.
+   Coping: caixa 7×7 cm centrada na quina. Ela sai 3,5 cm para fora da face, e a face em pé do coping tem normal.y 0.
+ - bowl: transição de raio 2 m. Em cima tem 10 cm de parede em pé e o coping (7×6 cm, rente ao deck, 3,5 cm para dentro).
+   Até 0,6 m abaixo da borda a normal tem normal.y < 0,25.
+
+======================================================================== 1. CAUSAS (arquivo:linha = versão de partida)
+(b) QUINA TRATADA COMO RAMPA — RampaSuperficie.cs:236 (Passo).
+    A próxima superfície é aceita se a normal dela vira até NORMAL_MAX = 50° em relação à atual.
+    No topo do quarter a face tem 67° (n.y 0,39). A face em pé do coping (n.y 0) fica a só 23° dela, então era ACEITA como
+    "continuação da rampa".
+    Andando de lado, a bike passava para a faixa de 7 cm do coping. Ali a normal é horizontal e a bike fica de lado (deitada).
+    A gravidade lateral (g/v rad/s) puxava o rumo para baixo; no passo seguinte a bike voltava à face de 67° e depois ao coping
+    de novo. É o "andando ao longo da quina".
+    Subindo de frente, o lábio (Pedalar.cs:978, lipN = rN) pegava a normal do coping. O vert sobe reto com o "cima" = lipN
+    (RotVert com rH≈0, horizontal), o que dá o personagem DEITADO na quina (25 s).
+    Além disso, o vert (Pedalar.cs:965) sobe SÓ na vertical: a parte horizontal da velocidade era jogada fora (rVh só servia
+    para o Espaço). Num quarter de 70° (não é vert de 90°) a bike nunca passava por cima da borda para o deck. Sempre voltava.
+(c) BORDA DO BOWL = BIKE PARADA — RampaSuperficie.cs:242 + Pedalar.cs:498/939-944.
+    Do deck para dentro do bowl, o Passo falha e cai no "drop-in" (raio vertical). Ele exige uma rampa com n.y ≥ 0,25 a até
+    0,35 m + v·dt abaixo.
+    No bowl, logo depois da borda, há a parede de 10 cm, o coping e facetas de 81–90°. A primeira face com n.y ≥ 0,25 está a
+    ~0,6 m de fundura. Por isso o Passo devolvia 2 ("perdeu a superfície").
+    O ramo r == 2 do Pedalar NÃO move a bike nesse quadro. No quadro seguinte, cc.isGrounded ainda é true e a borda ainda está
+    à frente, então o EntrarRampa põe a bike de volta na rampa e o Passo devolve 2 de novo. A bike fica PARADA na borda
+    enquanto aponta para dentro e anda quando vira para fora. É o vídeo de 43–44,5 s.
+    O mesmo laço "2 → entra → 2" prende a bike na quina do quarter quando ela vai de lado (b).
+    A "rampinha" que ele cita aos 37–41 s: pelos quadros não dá para dizer qual é. O laço vale para qualquer borda onde o
+    Passo devolve 2.
+(a) TRAVADINHAS VIRANDO NA CURVA — Pedalar.cs:498.
+    Só entra no modo rampa com !pulando && empina ≤ 0,001. No q13 ele está no bunny hop/empinada bem no pé do quarter.
+    Pousando na curva, a bike fica na física de sempre até o fim do amortecer do pulo.
+    Nessa física, o CharacterController toca as facetas de mais de 45°. Pedalar.cs:175 trata normal.y ≤ 0,7 como "parede", e
+    a Batida (:697) faz duas coisas a cada quadro: corta a velocidade contra a "parede" (:728) e vira o rumo para o rumo da
+    parede (alinharParede, :735). Virando na curva, isso aparece como trancos.
+    Empinado (C/Ctrl) o efeito é o mesmo enquanto ele segura a tecla.
+(d) CÂMERA NA ÁRVORE — CameraRig.cs:170 (SphereCast com ColisaoCamera).
+    As árvores e palmeiras da praça têm colisor SÓ no tronco: Perto_13_1.unity, Arvore_193, CapsuleCollider r 0,26 × 3,04 m,
+    com o MeshRenderer no mesmo objeto. A copa não tem colisor.
+    Além disso, o tronco é "atravessável pela câmera" (MarcadorCameraAtravessa: nome com "arvore"/"palm", regra do GTA IV).
+    Nada segurava a câmera na copa.
+
+======================================================================== 2. CORREÇÃO (a conta)
+(b1) RampaSuperficie.Passo(…, quinaBike = true só na bike). Saindo de uma face que não está em pé (n.y > 0,2), uma face em pé
+     (n.y < 0,05) NÃO é continuação: é a quina.
+     Quarter: 0,39 → 0, rejeitada.
+     Bowl subindo: 0,23 → 0,078 → 0 continua aceito (a faceta de partida já tem ≤ 0,2), então o vert do bowl fica igual.
+     Resultado: o lábio passa a ser a face de 67°. A bike nunca anda na faixa do coping nem fica deitada.
+(b2) Pedalar.DeckAoAlcance(), no lábio (r == 1). É o voo balístico com a mesma g do vert (j.gravidade).
+       vy = v·t.y, vh = v·√(1−t.y²) (+1,5 m/s de pop com o Espaço, como antes)
+       t = (vy + √(vy² − 2gΔ))/g, com Δ = altura do deck − origem
+       d = vh·t
+     Se d ≥ −ZTras + R + 0,05 = 0,408 + 0,254 + 0,05 = 0,712 m, a roda de trás passa da quina.
+     Se, além disso, a origem e a roda de trás pousam no deck (plano, n.y ≥ 0,95, ±5 cm da altura) e a cápsula está livre, a
+     bike VOA para o deck: sobe E avança, endireita na 1ª metade do voo, não dá a meia-volta do vert e pousa no deck na física
+     de sempre com v = vh.
+     Senão é o vert aprovado do P01 (sobe reto e volta), agora com a normal da face.
+     Quarter (faceta 67°, g 22): d = 0,0327·v². Pousa no deck com 4,67 ≤ v ≤ 6,77 m/s no lábio. Com Espaço, a partir de ~3,9 m/s.
+     Mais devagar: volta para a rampa (vert). Mais rápido: o voo passa do deck de 1,5 m (o muro do fundo cai 1,6 m), então
+     fica o vert.
+     Do deck para a rampa (a outra direção) já funcionava pelo drop-in do P01 (face de 67° a ≤ 0,35 m). Não mudou.
+(c1) RampaSuperficie.QuinaParaDentro() (só a bike), quando o drop-in do P01 falha. Condições: saindo de chão quase plano
+     (n.y ≥ 0,9) e com transição de verdade até 1 m à frente (0,25 ≤ n.y < 0,9, descendo no rumo).
+     Isso deixa de fora o muro do fundo do deck e os degraus.
+     Raios horizontais voltam para a borda, de 2 a 62 cm abaixo dela, a cada 4 cm, e acham a parede logo abaixo da quina.
+     Se houver face de rampa (n.y ≥ 0,25) até 0,3 m abaixo, é ela (o caso do quarter). Senão é a primeira face em pé (coping e
+     parede de 10 cm do bowl).
+     O rumo vira para baixo pelo tanto que ia contra a face; a parte de lado fica. A bike desce colada, ganhando velocidade
+     pela gravidade ao longo da superfície (como o resto do P01).
+     Durante 0,6 s o Assentar apoia a roda de trás no deck atrás da quina (ApoioNoDeck: deck na vertical, um raio de roda atrás
+     da face), em vez de deixá-la solta no ar.
+(c2) Pedalar, ramo r == 2: a bike sai no ar JÁ no quadro (cc.Move com v e vy) e o EntrarRampa fica fora por 0,25 s
+     (SAIU_RAMPA_ESPERA). O laço "2 → entra → 2" acabou: em nenhuma borda a bike fica parada.
+(a)  Pedalar.Update: pousado do bunny hop (decolou && !noAr) ou empinado, com o chão embaixo já sendo rampa de verdade
+     (n.y < ENTRA_NY 0,9, ~26°), a bike entra no modo rampa.
+     O pulo termina com a mesma mistura de saída de sempre (saiPulo = 1). O manual desce em EMPINA_TEMPO dentro da rampa.
+     Assim a curva não passa mais pela física de "parede" da Batida.
+     No plano nada muda: o pulo e o empinar só cedem para a rampa quando já estão EM CIMA dela.
+(d)  CameraRig.ForaDasCopas(): busca os troncos perto do caminho pivô→câmera (OverlapCapsule de 6 m) e lê o MeshRenderer da
+     própria árvore/palmeira (guardado por colisor).
+     A copa é uma elipsoide dentro dessa caixa, de 40 % da altura até o topo, com raios = 0,9 × meia-largura.
+     A câmera para 0,3 m antes de entrar nela (mínimo 0,5 m da cabeça). Como nas paredes, aproximar é na hora e afastar é
+     suave. Com a cabeça já dentro da copa (debaixo da árvore) não mexe.
+
+Ajustes: SAIU_RAMPA_ESPERA 0,25 s, DECK_FOLGA 0,05 m, BORDA_APOIO_TEMPO 0,6 s (Pedalar);
+         QUINA_NY_RAMPA 0,2, QUINA_NY_FACE 0,05 (RampaSuperficie);
+         COPA_BUSCA 6, COPA_BASE 0,4, COPA_RAIO 0,9, COPA_FOLGA 0,3, COPA_MIN 0,5 (CameraRig).
+Não desfaz nada aprovado:
+ - T08c (máscaras ChaoMundo) e P01 (drop-in de 67°, vert, Espaço no lábio, rodas fora da malha) continuam iguais.
+ - O SKATE não muda: os parâmetros novos do Passo e do Assentar são opcionais e o Skate.cs não os passa.
+
+======================================================================== 3. O QUE O APLICADOR MUDA
+3 arquivos .cs, sem cena/prefab/ProjectSettings. NÃO precisa regerar os setores.
+  Scripts/Pedalar.cs          md5 de partida 65e7c6f8bd963c075c244e2f65374317 -> 5d723b7be189b716c7fe308980fe4726
+  Scripts/RampaSuperficie.cs  md5 de partida 12971214e0225af8f2c348e73e20bfa5 -> 6eec86f3787d9acbe39a708ed1700554
+  Scripts/CameraRig.cs        md5 de partida 202c91ed58a0f89f253b564fc436c5a7 -> eb4ef076c4f0c87a92f2d56f717f91c1
+                              (partida = já com o i01/i02, commit 867799270)
+base/ = cópias de partida e novo/ = versões novas. Com md5 de partida grava o novo/. Se outra tarefa gravou depois num dos 3,
+--sobre-outra aplica por trechos ancorados (cada trecho tem de aparecer 1 vez); sem a opção, RECUSA.
+  python tools/pedidos_2026-11-29/i10_rampas_bike/aplicar.py --conferir
+  python tools/pedidos_2026-11-29/i10_rampas_bike/aplicar.py --aplicar     (Unity FECHADO; tools/.trava_unity/dono.txt com "i10")
+  python tools/pedidos_2026-11-29/i10_rampas_bike/aplicar.py --desfazer    (volta pelo md5 guardado em antes/)
+
+======================================================================== 4. COMPILAÇÃO (compilacao.txt)
+compilar.py: cópia temporária, csc do editor 6000.3.25f1, lista do Library/Bee, sem .PARAR_MEMORIA, trava tools/.trava_compilar.
+Antes de compilar esperei o .PARAR_MEMORIA sumir.
+  Assembly-CSharp (532 .cs) com os 3 arquivos novos: 0 erros.
+  Recusas: sem modo/--help/digitação errada/dois modos -> 2; dono de outro -> 3 com os arquivos intactos; 2º --aplicar -> 3.
+  --desfazer devolve os 3 md5.
+  --sobre-outra: os trechos aplicados sobre base/ dão exatamente novo/ (conferido nos 3 arquivos).
+
+======================================================================== 5. SÓ SE VÊ NO JOGO
+ - Quarter leste/sul: subindo de lado, a bike não anda mais na faixa do coping nem fica deitada.
+   Subindo de frente a 4,7–6,8 m/s (ou ~3,9+ com Espaço) passa por cima da quina e pousa no deck. Mais devagar volta.
+   Do deck desce pela quina como antes.
+ - Bowl: andando do deck para dentro (de frente ou virando), desce pela borda colado na parede. Não fica parado na borda.
+ - Bunny hop/empinada pousando na curva: vira sem trancos.
+ - Câmera: passando perto de árvore/palmeira, chega mais perto do jogador em vez de entrar na copa.
+
+======================================================================== 6. RISCOS E FORA DO ESCOPO (só citado)
+ - Risco: na entrada do bowl a bike vai em 1 quadro do deck para a face em pé (coping/parede).
+   A roda de trás fica no deck por até 0,6 s e o Assentar põe a da frente na parede. A inclinação sai da posição das duas
+   rodas, não é girada à mão. Pode parecer brusco a 6–7 m/s.
+ - Risco: a câmera chega mais perto do jogador em praças com muitas árvores. Antes ela entrava na copa: é o comportamento
+   pedido.
+ - Fora: as 97 árvores de rua separadas do visual (núcleo Gerado/Cidade/ReeloCity, "Arvore_rua_*_colisor", sem Renderer)
+   não têm copa para a câmera. O visual delas está nas cenas de setor.
+ - Fora: o Skate usa o mesmo Passo e tem a mesma quina de coping de 23°. Não mexi (só o que foi pedido): basta passar
+   quinaBike = true no Skate.cs:777 se o Eduardo quiser no skate.
+ - Fora: no vert a gravidade é j.gravidade (22) e rolando na rampa é 9,81 (gravidadeRolar). É assim desde o P01.

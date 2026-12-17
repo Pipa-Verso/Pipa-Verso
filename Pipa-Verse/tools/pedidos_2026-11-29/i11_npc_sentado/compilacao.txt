@@ -1,0 +1,25 @@
+i11 — prova do aplicador e compilação a seco em 30/11/2026 08:45:43
+projeto: Morador.cs md5 4e0fa84c07060877c152117dc43365f4
+projeto: Mundo/AssentoNpc.cs md5 68bba678bc13c630230f73689d96de5e
+projeto: Mundo/VidaNpc.cs md5 c75e22810fa0e91f606317b41adc8da7
+projeto: GTA4/Populacao/OcupanteCenario.cs md5 a9d4b6e0d040ce9cc09391a2b80f3011
+
+1. aplicar.py
+  OK    aplicar.py (sem argumento) -> código 2 (só o uso)
+  OK    aplicar.py --help -> código 2 (só o uso)
+  OK    aplicar.py --aplcar -> código 2 (só o uso)
+  OK    aplicar.py --aplicar --conferir -> código 2 (só o uso)
+  OK    --conferir na cópia: código 0, nada gravado
+  OK    dono.txt de outra tarefa: --aplicar RECUSADO (código 3)
+  OK    dono.txt i11: --aplicar código 0, arquivos = novo/
+  OK    2º --aplicar RECUSADO (código 1)
+
+2. compilação (Assembly-CSharp com os 4 arquivos do i11)
+  Assembly-CSharp: 532 arquivos .cs
+  OK    os 4 arquivos do i11 entraram no lugar dos do projeto (4)
+  OK     Assembly-CSharp [i11]: 0 erros (código de saída 0) às 08:45:49
+
+3. desfazer
+  OK    --desfazer código 0, md5 de volta ao original
+
+RESULTADO: TUDO OK

@@ -1,0 +1,144 @@
+i11 — NPC sentado errado e se movimentando pelo mapa sentado (lote 29/11/2026)
+==============================================================================
+Pedido (Eduardo): "npc sentado errado e se movimentando pelo mapa sentado".
+Fotos: imagens/item11_npc_sentado_banco.png (Praça do Vento: menina sentada no banco virada para fora do assento, pés no ar; a
+"Clara" conversando sentada no chão perto do poste) e item11_npc_sentado_andando.png (a mesma menina de blusa roxa, coxas na
+horizontal = pose cadeira_sentado, andando pelo gramado).
+Entendimento aprovado: a pose de sentar só existe parado e encaixado no banco (quadril no assento, pés no chão, nada atravessa);
+para andar levanta antes e usa o andar; ninguém desliza sentado.
+
+Método: SÓ leitura de código (lei de 26/11). Nada de Unity, Play, medição ou foto de prova.
+
+md5 de PARTIDA (projeto, 30/11 08:36; nenhum dos 4 tinha mudança não commitada — git status limpo neles):
+  Scripts/Morador.cs                          4e0fa84c07060877c152117dc43365f4
+  Scripts/Mundo/AssentoNpc.cs                 68bba678bc13c630230f73689d96de5e
+  Scripts/Mundo/VidaNpc.cs                    c75e22810fa0e91f606317b41adc8da7
+  Scripts/GTA4/Populacao/OcupanteCenario.cs   a9d4b6e0d040ce9cc09391a2b80f3011
+NÃO mexidos (mudanças não commitadas de outra sessão, lidas e preservadas): GTA4/Populacao/PopCiclo.cs, ReguladorPedestres.cs,
+SorteioCalcada.cs, Mundo/LugaresCidade.cs, Avatar/EspelhoHumanoide.cs. O i11 não depende de nenhum deles.
+
+------------------------------------------------------------------------------
+CAUSAS (lidas no código)
+------------------------------------------------------------------------------
+Quem senta no banco: AgendaNpc (Atividade.Sentar) e OcupanteCenario (cenário SentarBanco do GerenteCenarios). Os dois põem a raiz
+no referencial do assento e chamam AssentoNpc.Sentar(go, lugar, peso); o AssentoNpc aplica por cima da animação, a cada quadro,
+a pose de sentado: PesNoChaoNpc.suspenso (pés soltos), elevacao/frente (sobe e avança o quadril), coxaAlto, e pede ao Morador
+os pés ao chão do banco (Morador.PesNoBanco → PesAoChao no LateUpdate).
+
+C1 — o sentado no BANCO não conta como sentado para o resto do jogo (Morador.cs:83).
+   Morador.NoBanco = info.espera == "sentado" || seatPhase … — só o morador PARADO da cadeira de plástico (piquenique).
+   Quem senta no banco pela AgendaNpc/OcupanteCenario tem NoBanco = false. Todos os sistemas que "pegam o corpo" perguntam
+   NoBanco antes: ReacaoNpc.PodeReagir (ReacaoNpc.cs:45), CorpoAtivo.OcupadoEmOutraCoisa (CorpoAtivo.Quedas.cs:503 — queda/
+   atropelamento, inclusive pela bike do jogador), CorredorPipa.PodeCorrer (CorredorPipa.cs:99), TarefasNpc.Sentado
+   (TarefasNpc.cs:68 — no cenário a agenda está desligada e agenda.Sentado também dá false), DesvioNpc (c.Sentado),
+   PartidaBasquete/PeladaPES. Resultado: o golpe/esbarrão/queda/revide pega o corpo de quem está no banco (Personagem.Pausar,
+   grafo próprio, raiz andando por cc/Reposicionar) enquanto a agenda/cenário continua "Sentar Fazendo" e o AssentoNpc
+   continua com lugar e peso 1.
+C2 — o AssentoNpc aplica a pose de sentado sem conferir se o corpo ainda é dele (AssentoNpc.cs:98, Update).
+   Só olha lugar != null && peso > 0. Com o corpo tomado por outro sistema (Personagem pausado = Animacao parada no rótulo
+   "cadeira_sentado"; ReacaoNpc/RevideNpc/CorpoAtivo/CorredorPipa ativos) ele segue ligando suspenso, subida, ida à frente,
+   coxa alta e os pés ao chão do banco (Morador.LateUpdate, PesAoChao) por cima de um corpo que está ANDANDO/CORRENDO em outro
+   lugar = a menina "sentada" deslizando pelo gramado (foto 2); com o pé solto do chão e o quadril pela pose sentada, parado
+   longe do banco = "sentado no chão" (Clara, foto 1).
+C3 — a conversa gira a raiz de quem está sentado (VidaNpc.cs:194, Virar).
+   Conversando com o jogador o VidaNpc faz m.Reposicionar(pos, guinada para o jogador) todo quadro. Sentado, a raiz é a do
+   referencial do assento (0,272 × humanScale ATRÁS do quadril, AssentoNpc.CLIPE_SENTADO_Z): girar em volta dela tira o quadril
+   do assento e joga as pernas para o tampo/encosto — a menina da foto 1, sentada torta, "fora do lugar", virada para a câmera.
+   (A AgendaNpc reaplica a guinada do banco no mesmo quadro; quem roda por último ganha — ordem não definida, as duas são 0.)
+C4 — pés do sentado no banco miram o chão do NavMesh, não o chão real (AssentoNpc.cs:114).
+   m.PesNoBanco(…, chao = transform.position.y, …): a raiz do sentado está em lugar.chegada.y, que vem do NavMesh.SamplePosition
+   (LugaresCidade.Banco: chegada = cqm) — o próprio LugaresCidade registra que "o NavMesh fica 10–18 cm acima do chão real" e
+   aceita até 0,20 m (BANCO_CHEGADA_CHAO). A conta fechada dos pés (Morador.CalcularPernas: falta = (tampo + hp − S) − (chao + hF))
+   e o IK (PesAoChao: yA = chao + …) põem a sola nesse chão falso: pés pendurados 10–18 cm no ar (foto 1).
+C5 — o cenário SentarBanco chega no ponto errado e arrasta o corpo sentando (OcupanteCenario.cs:39 e :42).
+   A AgendaNpc vai EXATAMENTE onde o clipe cadeira_sentar começa em pé (nav.IrParaExato(AssentoNpc.Chegada(lugar,p), 0,02 m)).
+   O OcupanteCenario ia para pos = lugar.chegada (0,45 m à frente da borda) com parada de 0,25 m + folga 0,20: parava a até
+   0,45 m de lá, e o ponto de início do clipe fica em borda − 0,187 + 0,539 × humanScale (EmPe(Raiz)), outro lugar. No Chegar a
+   raiz0 = RaizDe(onde parou) e o Fazer leva a raiz até Raiz(assento) em MISTURA_RAIZ = 0,25 s já tocando cadeira_sentar: o corpo
+   desliza sentando, e com a medida do assento feita nessa transição fica fora do lugar.
+
+------------------------------------------------------------------------------
+CORREÇÃO (conta/lógica) — o que o aplicador muda
+------------------------------------------------------------------------------
+1) Morador.cs (C1): NoBanco ganha "|| (assento != null && assento.Ocupado)"; campo [NonSerialized] public AssentoNpc assento
+   (o AssentoNpc se registra no Awake). Fonte única: quem está sentado/sentando/levantando num banco = NoBanco. Reação ao golpe,
+   queda do corpo ativo, corrida atrás da pipa, desvio, basquete e pelada não pegam mais o corpo do banco — o mesmo tratamento
+   que o morador da cadeira já tinha. O sentado só sai do banco pelo levantar (AgendaNpc.Levantar / OcupanteCenario Saindo,
+   cadeira_levantar) e só então a navegação anda com o andar.
+2) AssentoNpc.cs (C2): Ocupado => lugar != null && peso > 0; CorpoComOutroSistema() = Personagem desligado (pausado por quem
+   anima o esqueleto) ou ReacaoNpc/RevideNpc/CorredorPipa ativos ou CorpoAtivo.Ocupado. Nesse caso o Update entra no MESMO ramo
+   de "não sentado" que já existia (zera suspenso, elevação, frente, coxa alta, mãos, PesNoBanco(false)) — a pose de sentado
+   nunca é aplicada num corpo que não está no assento. Quando o corpo volta, mede de novo (alturaPassos/alturaResolvida zerados,
+   o caminho de sempre).
+3) AssentoNpc.cs (C4): ChaoDoLugar() — raio vertical (Tri.MascaraCenario, sem gatilhos) de chegada + 0,6 m para baixo, 3,6 m,
+   uma vez por lugar; vale se ficar a ≤ CHAO_TOL = 0,25 m do y da chegada (o LugaresCidade aceita 0,20); senão volta ao
+   transform.position.y de antes. Esse y vai para Morador.PesNoBanco no lugar do transform.position.y: a conta fechada dos pés
+   (coxa cai até 25°, ponta do pé até 33°, avanço até a beira — tudo já na LEI) passa a mirar o chão de verdade.
+4) VidaNpc.cs (C3): Virar() sai cedo se m.NoBanco: sentado, só a cabeça olha o jogador (Olhar → alvoOlhar), o corpo fica no assento.
+5) OcupanteCenario.cs (C5): no banco com os clipes de cadeira, vai para AssentoNpc.Chegada(lugar, p) com IrParaExato(…, 0,02 m)
+   (andando) ou nasce nele (fora da vista), igual à AgendaNpc: raiz0 = Raiz do assento, nada é arrastado na mistura.
+   Sem os clipes ou fora de banco, nada muda.
+
+Biomecânica / objetos sólidos: nenhuma junta nova é girada; o IK dos pés continua o mesmo (limites da conta fechada já na LEI:
+joelho ≤ 140, tornozelo ≤ 33, coxa cai ≤ 25); só o alvo do pé passa a ser o chão real (contato na malha do chão, não no ar).
+
+Arquivos gravados pelo aplicador (só estes 4 .cs; nada de cena, prefab, .meta, json):
+  Assets/PipaVerse/Scripts/Morador.cs                         -> novo md5 98e35613ec7ef71c26bb25715b2992b8
+  Assets/PipaVerse/Scripts/Mundo/AssentoNpc.cs                -> novo md5 ba964415cf443521519146bb101289d1
+  Assets/PipaVerse/Scripts/Mundo/VidaNpc.cs                   -> novo md5 f27afa8bf842c8e02e3399ca02e4647f
+  Assets/PipaVerse/Scripts/GTA4/Populacao/OcupanteCenario.cs  -> novo md5 b0f99104caeb995e2bd83ac3e7a61b80
+Não exige regerar os setores (só código). Não exige editor aberto.
+
+------------------------------------------------------------------------------
+COMPILAÇÃO a seco (csc do editor 6000.3.25f1 sobre o Assembly-CSharp numa cópia) — compilacao.txt:
+i11 — prova do aplicador e compilação a seco em 30/11/2026 08:45:43
+projeto: Morador.cs md5 4e0fa84c07060877c152117dc43365f4
+projeto: Mundo/AssentoNpc.cs md5 68bba678bc13c630230f73689d96de5e
+projeto: Mundo/VidaNpc.cs md5 c75e22810fa0e91f606317b41adc8da7
+projeto: GTA4/Populacao/OcupanteCenario.cs md5 a9d4b6e0d040ce9cc09391a2b80f3011
+
+1. aplicar.py
+  OK    aplicar.py (sem argumento) -> código 2 (só o uso)
+  OK    aplicar.py --help -> código 2 (só o uso)
+  OK    aplicar.py --aplcar -> código 2 (só o uso)
+  OK    aplicar.py --aplicar --conferir -> código 2 (só o uso)
+  OK    --conferir na cópia: código 0, nada gravado
+  OK    dono.txt de outra tarefa: --aplicar RECUSADO (código 3)
+  OK    dono.txt i11: --aplicar código 0, arquivos = novo/
+  OK    2º --aplicar RECUSADO (código 1)
+
+2. compilação (Assembly-CSharp com os 4 arquivos do i11)
+  Assembly-CSharp: 532 arquivos .cs
+  OK    os 4 arquivos do i11 entraram no lugar dos do projeto (4)
+  OK     Assembly-CSharp [i11]: 0 erros (código de saída 0) às 08:45:49
+
+3. desfazer
+  OK    --desfazer código 0, md5 de volta ao original
+
+RESULTADO: TUDO OK
+
+------------------------------------------------------------------------------
+
+O que só se vê no jogo (o coordenador confere no Play dele, sem medição):
+  • ninguém anda/corre/desliza na pose de sentado; quem estava no banco e leva esbarrão de bike/golpe fica sentado (como o
+    morador da cadeira), e só sai do banco levantando;
+  • conversando, o sentado vira só a cabeça;
+  • pés de quem senta no banco no chão (antes 10–18 cm no ar), sem atravessar o banco;
+  • o cenário SentarBanco começa o cadeira_sentar no ponto certo, sem deslizar.
+Efeito colateral aceito pela regra do pedido: quem está sentado no banco não cai/cambaleia com golpe nem é atropelado pelo
+corpo ativo (era o que já valia para quem senta na cadeira).
+
+A "Clara" sentada no chão perto do poste (foto 1) — conferido no código:
+  • Hipótese pedidoPausado DESCARTADA. Personagem.Tocar com o Personagem pausado guarda o pedido (Personagem.cs:480) e o Preparar
+    toca esse pedido ao religar (Personagem.cs:292). Mas TODOS os que religam chamam, no mesmo quadro, Preparar() e LOGO DEPOIS
+    TocarAgora(info.espera ou idle_peso), que troca o clipe com mistura 0:
+      ReacaoNpc.cs:160-162, RevideNpc.cs:352, CorredorPipa.cs:164, CorpoAtivo.Levantar.cs:257-258 e :285.
+    E se o Personagem for religado sem Preparar, o próximo Tocar(x) chama Preparar (toca o guardado) e na MESMA chamada segue e
+    troca para x (Personagem.cs:478-512). Um "cadeira_sentado" guardado nunca fica tocando.
+  • Sentado longe do banco exige a raiz fora do assento com a pose/pernas de sentado por cima. A AgendaNpc/OcupanteCenario põem a
+    raiz no assento todo quadro (AgendaNpc.cs:234, OcupanteCenario.cs:124); só tira o corpo dali quem o "pega" depois (RevideNpc
+    ordem 10002, CorredorPipa 10003, CorpoAtivo, ReacaoNpc.Deslocar) — exatamente os sistemas que agora recusam quem está no banco
+    pela C1 (Morador.NoBanco com o AssentoNpc: ReacaoNpc.cs:45 PodeReagir, CorpoAtivo.Quedas.cs:503, CorredorPipa.cs:99) e, se
+    ainda assim o corpo estiver com outro, a C2 (AssentoNpc.CorpoComOutroSistema) desliga suspenso/subida/coxa alta/pés do banco:
+    com o pé de novo plantado pelo PesNoChaoNpc, nenhum corpo fica "sentado no chão". A Clara conversando ("Oi.") ainda tinha a C3:
+    o Virar girava a raiz do sentado (VidaNpc.cs:194) e tirava o quadril do assento — corrigido.

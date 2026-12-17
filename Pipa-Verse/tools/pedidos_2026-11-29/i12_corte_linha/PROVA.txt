@@ -1,0 +1,82 @@
+i12 — CORTE DA LINHA (lote 29/11/2026)
+Pedido: "Não tá dando pra cortar as linhas das outras pipas ... enroscou, mas não está cortando nenhuma linha."
+Entendimento aprovado: linha dele cruzando/enroscando DE VERDADE em 3D com a de outra pipa = uma das linhas corta (som + avoada);
+controle/jogabilidade da pipa NÃO mexe.
+
+1. O QUE O VÍDEO MOSTRA (videos/linha_nao_corta/quadros)
+   q_0030 (14,5 s) e q_0036 (17,5 s): HUD "Linhas cruzadas!" em vermelho, "Linha (desgaste) 0%", e o cruzamento fica > 4 s sem
+   corte. Pipa do jogador BAIXA: "Altura" 3,0 m / 4,8 m acima da mão (Pipa.AlturaAcimaDaMao), 33 m de linha. As pipas dos
+   empinadores com 67–76 m de linha (rótulos), dezenas de metros mais altas. A linha dele cruza a deles perto da mão dos meninos.
+   "Linhas cruzadas!" = CombateLinha.EmContato (HudUI.cs:419): o contato em 3D FOI detectado; o que não acontece é o corte.
+
+2. CAUSA (lida no código, sem Unity)
+   CombateLinha.cs:161  MesmaAltura(a, b) = |pipaA.y − pipaB.y| <= AjustesCorteLinha.difAlturaCorte (5 m, json e padrão).
+   Regra T25 (22/11) compara a altura das duas PIPAS, não a das linhas onde elas se tocam. Ela trava TODOS os caminhos do corte:
+     - CombateLinha.cs:155 Cruzavel() exige MesmaAltura -> o par cruzado nunca entra no registro de cruzados (o corte garantido
+       em tempoMaxCruzado = 4 s da lei de 11/11 nunca dispara);
+     - CombateLinha.cs:359 Contato(): !MesmaAltura -> topPode = baixoPode = false -> desgaste 0, evento sem corte (o "0%" do HUD);
+     - CombateLinha.cs:402 Forcar() e :447 PassoCruzados(): solta sem corte (SoltarPorAltura).
+   Com a pipa dele a ~5 m e as dos meninos a 40–50 m, a diferença é ~40 m > 5 m: o par só engata no caminho "sem corte"
+   (CombateLinha.cs:261 Engatar + janelaEngate 3 s solta), exatamente "enroscou mas não corta". Vale para os empinadores
+   (Missao.PassoLivre), o rival (Jogo.cs:616) e o desafio do Cap. 2 (todos usam o mesmo CombateLinha).
+
+   Hipóteses conferidas e descartadas (não eram a causa):
+     - teste só na tela (2D): não — MinDistancia é 3D, trecho × trecho, sobre os pontos desenhados da linha (Pipa.PontosLinha = linePts);
+     - passagem rápida entre passos: já coberta — CombateLinha.cs:244 "atravessou" = o lado (sinal da altura nos pontos mais perto)
+       trocou entre dois passos com a distância < distAtravessou (1,2 m): a 60 Hz cobre até 72 m/s de velocidade relativa. O sinal
+       só não troca se as projeções horizontais das duas linhas forem exatamente paralelas (caso degenerado). Não mexido;
+     - linhas dos NPCs com outra representação: não — são Pipa com linePts como a do jogador; entram no combate
+       (Missao.PipasEmCombate: na tela e a < 150 m, ou engatadas/cruzadas);
+     - canCutLines/canBeCut: jogador true/true (Missao.cs:227-228), meninos canCutLines = criancasCortam (true), canBeCut true;
+     - requiresActivePull do jogador: só pesa no desgaste; o corte do cruzamento (Forcar) não exige puxar.
+     - quem ganha: inalterado (cerol × serrando + vantagem de quem está por cima; as crianças também cortam o jogador, lei 11/11).
+
+3. CORREÇÃO (conta/lógica)
+   AjustesCorteLinha.cs: novo campo  public bool exigirMesmaAlturaPipas = false;  (fora do json = falso).
+   CombateLinha.cs:161: MesmaAltura(a, b) devolve true se exigirMesmaAlturaPipas for falso; ligado, volta a regra T25 como era.
+   Efeito: linha que encosta (raioContato 0,3 m) ou atravessa entre dois passos em 3D entra no cruzamento preso -> corte em até
+   tempoMaxCruzado (4 s), ou antes pelo desgaste / recolher / separar / nó na ponta — com o "tec" (SomLinhaCortando, mesmo passo)
+   e a cortada avoando (Pipa.Cortar), tudo como já era para pipas na mesma altura.
+   NÃO muda: controle da pipa, Rival (a caça continua usando difAlturaCorte = 5 m para quanto desce abaixo da pipa alvo,
+   Rival.cs:186-190), rótulos de metros (T25), json, cenas, prefabs. Missao.cs:542 (corte roteirizado) passa a não ser barrado
+   pela altura (MesmaAltura = true).
+   Conflito declarado: a regra de 22/11 (T25, "só corta na mesma altura, uns 5 m") fica DESLIGADA, porque contradiz o pedido de
+   29/11 (e a lei de 11/11 "linha cruzada sempre corta"). Para voltar: "exigirMesmaAlturaPipas": true no
+   Resources/ajustes_corte_linha.json (sem compilar).
+
+   md5 de partida (projeto, 29–30/11): CombateLinha.cs e236e9aae44dd14e2c629217ed68cc1d (CRLF), AjustesCorteLinha.cs
+   e537c779a69bf5ebc0b2bde514c2c96e. O aplicador recusa se mudarem. Depois: CombateLinha.cs d61f9b334be17b311ba85a624befa0f8,
+   AjustesCorteLinha.cs d73babae9bae7ca7c10f914cf5787e18. novo/CombateLinha.cs é gerado por gerar_novo.py a partir de antes/.
+   (Uma versão intermediária desta tarefa, com um 2º teste de "lado" pela normal comum, foi descartada por ser desnecessária.)
+
+4. APLICADOR  tools/pedidos_2026-11-29/i12_corte_linha/aplicar.py
+   --conferir (não grava) | --aplicar (exige tools/.trava_unity/dono.txt com "i12" e Unity FECHADO; md5 de partida igual) |
+   --desfazer (só se o arquivo for o que o i12 gravou) | --copia PASTA.  Grava só os 2 .cs em Assets/PipaVerse/Scripts.
+   Não precisa de editor aberto, nem regerar setores (é código, não cenário).
+   Testado: --conferir no projeto (nada gravado, os 2 "original"); em cópia: uso (código 2), outra trava (3), aplicar (0),
+   2º aplicar recusado (1), desfazer (0, md5 de volta) — compilacao.txt.
+
+5. COMPILAÇÃO a seco (compilar.py, csc do editor 6000.3.25f1, lista Library/Bee, com a trava tools/.trava_compilar):
+   Assembly-CSharp [i12] 530 .cs: 0 erros; i12_teste.cs contra ele: 0 erros. RESULTADO: TUDO OK (compilacao.txt, 30/11 08:30).
+
+6. TESTE DE LÓGICA  i12_teste.cs (modo de edição, recusa em Play; pipas sintéticas como o t25_logica.cs; passo 1/60 s)
+   Opcional, com o editor aberto e fora do Play: bash tools/rs.sh ".../i12_corte_linha/i12_teste.cs". Casos (geometria do vídeo:
+   jogador mão (0;1,5;0) -> pipa (0;6,5;33); menino mão (-1;1,5;15,5) -> pipa (18,4;50;34,9), linha 55,7 m, 43,5 m mais alta):
+     A cruzamento real em 3D (distância 0,000 m)                        -> espera 1 corte + som (antes: nunca)
+     B as mesmas linhas 2 m afastadas em profundidade (cruzam só na tela) -> espera 0 cortes
+     C passagem rápida: 0,5 m de um lado -> 0,5 m do outro em 1 passo (nunca a <= 0,3 m; sinal troca 1 -> -1) -> espera 1 corte
+     D controle com exigirMesmaAlturaPipas = true (a regra antiga)      -> espera 0 cortes (reproduz o defeito)
+   A geometria (distâncias e troca do sinal) foi conferida com Python (numpy) acima; o teste não foi rodado no editor (regra:
+   não abrir o Unity).
+
+7. O QUE SÓ SE VÊ NO JOGO
+   Na praça, cruzando a linha da pipa baixa na linha de um menino com pipa alta: em até 4 s uma das duas corta, com o "tec" e a
+   cortada avoando; o HUD deixa de ficar parado em "Linhas cruzadas!" com 0%. Quem perde segue a regra de força (às vezes é a
+   do jogador). Linhas que só se sobrepõem na tela (longe em profundidade) não cortam.
+
+8. RISCOS
+   - Mais cortes do que antes entre pipas de alturas muito diferentes (é o pedido); inclusive entre os próprios meninos da praça
+     cujas linhas se cruzam perto das mãos -> mais pipas avoadas/corridas atrás de pipa entre NPCs.
+   - Rodadas de missão com o corte desligado (canCutLines/canBeCut falsos) seguem iguais (Cruzavel continua exigindo um corte possível).
+
+Defeito visto no caminho (não corrigido): nenhum.

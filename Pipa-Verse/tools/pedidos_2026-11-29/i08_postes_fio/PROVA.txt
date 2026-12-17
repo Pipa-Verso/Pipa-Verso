@@ -1,0 +1,203 @@
+I08 + I08b — postes sem fio na avenida da praia e no mapa inteiro (29–30/11/2026) — PROVA
+(refeito 30/11 após reprovação do CQ: causa corrigida também no gerador; vãos novos pela regra do T12 nos postes que o T12/T12b
+deixou sem fio, RE e Laje Nova)
+Pedido: "Ainda aqui tem um monte de postes sem fio nessa região." (imagens/item08_postes_sem_fio.png: avenida da praia,
+postes de concreto com cruzeta e luminária, sem fio entre eles). Ligar a fiação igual às outras ruas e cobrir o mapa inteiro.
+Nada lido no Unity nem no Blender: tudo dos arquivos (cena YAML, .glb, .asset, planta da rede, scripts).
+
+== 1. Onde fica a foto ==
+Lago/praia = ReeloCityBairros/Fundo_lago (z -180…-300, x -180…-30). A avenida ao longo dele é a do sul do mapa:
+ Av_Anel_Vila, postes RE 0362–0370 (x -94…148, z -124) e Avenida Perimetral, postes RE 0093–0099 (x 209…383, z -130).
+Postes da rede nova (instância RE_Postes.glb em ReeloCityBairros/RedeEletrica), marcados "canteiro" na planta (rede_nova.json).
+
+== 2. Causa ==
+Não é filtro de distância nem poste de outro tipo: os vãos EXISTEM na planta e no .glb, mas como objetos VAZIOS (sem malha).
+ - RE_Fiacao.glb (md5 ab6803ad…): 50 nós Fios_RE_a_b sem "mesh" (ex.: nó 115 Fios_RE_0094_0095, nó 432 Fios_RE_0362_0363, tipo BT).
+   Na cena existem só como Transform vazio (P05 setores_rede.pkl: malha None; em nenhuma cena Perto/Medio).
+ - Gerador tools/energia/cidade/gerar_rede_blender.py, etapa_fios (linhas 275-282 de antes):
+       so_mt = P[a]["canteiro"] and P[b]["canteiro"]
+       if tipo == "MT": ... 3 cabos MT
+       if not so_mt:   ... BT + 2 telecom
+   Vão BT entre DOIS postes de canteiro: não é MT e é so_mt -> nenhum cabo -> nó vazio.
+ - Conferido: os vãos BT com os dois postes de canteiro na planta são exatamente 50 = exatamente os 50 nós vazios do .glb.
+ Estão em todas as avenidas com canteiro (Av_Anel_Vila, Perimetral, Av. Central Reelo, Av. Oeste, Av. Leste, Centro_Av_Central).
+ 4 já saíram pelo T12 (0000_0001, 0357_0358, 0361_0362 diagonal; 0359_0360 por dentro da rua). ALVO = 46 vãos (i08_alvo.json).
+
+== 3. Correção na cena (i08_aplicar.cs) ==
+Cada um dos 46 objetos vazios recebe o MESMO cabo que o gerador faz para um vão BT: BT r 0,018 m / 8 lados, flecha 0,025·L;
+telecom r 0,011 e 0,009 m / 6 lados, flecha 0,02·L; catenária 4f·t(1-t), 16 segmentos (gerar_rede_blender.py:120-133, 241-250, 280-282).
+Pontos = ponto() do gerador (armação BT z 7,3+0,1; telecom 6,2 e 5,9; afastamento larg(z)+0,07 na face -X) nos Poste_RE_NNNN de HOJE
+(com o P05). Eixo local Blender (lx, ly, lz) -> nó glTF no Unity (-lx, lz, -ly): BT = (0,159; 7,4; 0) = P05 fixacoes_unity_local.json.
+Estrutura igual à dos vãos BT da cena: pai = BT (Cabo_BT_*), filho novo _1 = 2 telecom (Cabo_telecom_*); flags/camada/sombra copiados.
+Normal radial (FiosLod engrossa pela normal; faixas de longe e corte a 200 m valem para eles).
+CONTA (simular.py -> simular.txt (1)/(2)): fórmula x 1.718 pontas BT do RE_Fiacao.glb: mediana 0,0180 m, máx 0,0180 m (= raio do tubo).
+ 46 vãos: L 6–34 m, flecha BT 0,15–0,85 m, telecom mais baixo 5,22–5,78 m (R4 do T12: ≥ 4,5 m); regra do T12: 46/46 ok.
+
+== 3b. CAUSA CORRIGIDA NO GERADOR ==
+tools/energia/cidade/gerar_rede_blender.py, etapa_fios, linha 279 (cópia: antes/gerar_rede_blender_antes_I08_2026-11-30.py;
+md5 45860c357c187322ebb94a9f63e5e9de -> aa3861a33b107fbbd05c7b82e6514ae1):
+   antes:  if not so_mt:
+   depois: if tipo == "BT" or not so_mt:   # I08 (30/11/2026): vão BT entre 2 postes de canteiro saía VAZIO
+=> todo vão BT desenha BT + 2 telecom, mesmo entre dois postes de canteiro; vão MT entre postes de canteiro continua só MT.
+Numa nova geração do RE_Fiacao.glb os 50 nós saem com malha. (O arquivo estava fora do git; entra no commit.) Blender não rodado (lei).
+
+== 3c. I08b: postes que o T12/T12b deixou SEM NENHUM fio — vãos NOVOS pela regra aprovada do T12 ==
+RE: candidatos.py -> candidatos.txt / i08b_novos.json.  LN: candidatos_ln.py -> candidatos_ln.txt / i08b_ln.json.
+Regra de cada vão novo: t12_regra.motivo_vao (sem asfalto por dentro/diagonal/esquina, mesmo nível ou rampa ≤ 12 %, telecom ≥ 4,5 m;
+RE passo "linha" na mesma rua, senão "esquina"; LN sempre "esquina" = nunca pisa no asfalto) + não passa por prédio (predios.py:
+pegadas/alturas de cena_objs.json, cabo ≥ 0,3 m acima do topo) + não passa a < 0,6 m de outro poste + nunca um par que o T12/T12b
+apagou + ≤ 40 m. Cada poste sem fio liga no vizinho legal MAIS PERTO; parte que ficar isolada tenta 1 vão legal até a rede.
+Diferença para a lista do CQ (as 2 checagens extras): 0401–0402 e 0422–0423 cruzam o Predio_B1; 0426–0427 a CasaNova_0637;
+0587–0588 o Predio_Q15_102; 0809–0811 passaria por dentro do poste 0810. Entraram 0401–0403 e 0439–0809 no lugar.
+ RE novos (8): 0402–0403, 0401–0403, 0420–0421, 0421–0422, 0793–0794, 0796–0797, 0808–0809, 0439–0809.
+   0420–0421–0422 e 0793–0794 ficam como linha só deles (nenhum vão legal até a rede); o poste deixa de ficar sem fio.
+ LN novos (3): Fios_LN_004_005 (11,1 m), Fios_LN_015_017 (39,9 m), Fios_LN_022_043 (29,7 m), no padrão do gerador da LN
+   (tools/energia/gerar_energia_ln.py:274-280: 3 MT 1,5 %, BT 2,5 %, telecom 2,5 % e 3 %, tubo 6 lados, 1 objeto com 3 materiais).
+Pontos no poste: RE = nó glTF local (-lx, lz, -ly); LN = malha do poste local (lx, lz, ly) — armação BT na face -x lida da malha
+LajeNova_v2_LN_Energia.asset (x -0,19…-0,10 em y 7,0–7,4; cruzeta em y 9 ao longo de z). Conferido nos Fios_LN de hoje: os que estão
+no poste batem em 0,01–0,02 m (006_012, 014_020, 033_034, 036_038…).
+CONTA (simular.txt (3)/(4)): RE novos L 7,6–32,2 m, telecom ≥ 5,26 m, regra ok, prédio livre; LN novos L 11,1–39,9 m, telecom
+(flecha 3 %) ≥ 4,70 m, regra ok, prédio livre.
+
+== 4. Postes sem fio por região — ANTES e DEPOIS (censo.py -> censo.txt) ==
+Poste "sem fio" = nenhum vão nem ramal com malha chegando nele (vãos/ramais do .glb com malha, menos os apagados pelo T12/T12b).
+Rede nova RE (857 postes)      ANTES  depois I08  depois I08+I08b
+ Av_Anel_Vila (praia)            12       0          0
+ Avenida Perimetral               9       3          3   (0001, 0053, 0074)
+ Avenida Central Reelo            8       0          0
+ Av. Oeste                        6       1          1   (0296)
+ Av. Leste                        4       0          0
+ Centro_Av_Central                1       0          0
+ LN_Rampa_S                       5       5          2   (0423, 0424)
+ Rua_local_3                      3       3          0
+ Rua_local_4                      3       3          1   (0807)
+ LN_Rua_Media                     2       2          0
+ Rampa_Direita                    2       2          2   (0428, 0429)
+ Rua_do_Patio                     1       1          1   (0427)
+ Centro_SO_h4                     1       1          1   (0587)
+ Ligacao_Centro_39                1       1          1   (0770)
+ Rua_local_5                      1       1          1   (0815)
+ Rua_local_6                      1       1          1   (0820)
+ TOTAL RE                        60      24         14
+Laje Nova (PosteEnergia_LN, 46 postes; vãos pelo nome dos 27 Fios_LN da cena + pontas de ramal):
+ ANTES 10 (LN_005, 041, 042, 043, 044 nunca tiveram cabo; LN_013, 015, 016, 019, 023 perderam no T12b) -> DEPOIS 7
+ (ligados LN_005, LN_015, LN_043).
+Vila (Vila_Rua/Poste*): 51 com cabo; os 8 "Poste_NN_Liso" têm a posição na malha (transform 0,0,0), não dá para julgar.
+
+== 4b. BLOQUEADOS (nenhum vão possível pela regra a ≤ 40 m) — motivo medido nos vizinhos mais perto ==
+RE (14):
+ 0001, 0053, 0074 (Perimetral, postes de canteiro nos cantos): todo vizinho cruza a rua em diagonal ou anda por dentro dela
+   (0001: 0780 8,8 m de asfalto em diagonal, 0101 8,9 m por dentro; 0053: 0150 11,1 m diagonal; 0074: 0169 9,2 m por dentro).
+ 0296 (Av. Oeste): os 4 vizinhos andam por dentro da rua (11,6–27,3 m sobre o asfalto).
+ 0423 (LN_Rampa_S): 0422 passa pelo Predio_B1 (topo 19,8 m, cabo 18,1 m); 0395 esquina atravessando (10,7 m de asfalto).
+ 0424 (LN_Rampa_S): esquina/diagonal (10,8–15,8 m de asfalto); 0423 por dentro da rua.
+ 0427 (Rua_do_Patio): 0428 esquina atravessando; 0432 nível (Δz 6,0 m/14,7 m); 0426 passa pela CasaNova_0637 (topo 13,8, cabo 12,2).
+ 0428, 0429 (Rampa_Direita): esquina atravessando / diagonal em todos os vizinhos.
+ 0587 (Centro_SO_h4): diagonal em todos; 0588 passa pelo Predio_Q15_102 (topo 19,6 m, cabo 5,5 m).
+ 0770 (Ligacao_Centro_39): diagonal em todos (8,2–24,7 m de asfalto).
+ 0807 (Rua_local_4, paredão): nível (Δz 2,9 m/21,6 m; 4,1 m/34 m); 0808 passa no poste 0794.
+ 0815 (Rua_local_5): diagonal com 0796/0797/0798; 0816 = par apagado pelo T12b (Δz 12,2 m no viaduto).
+ 0820 (Rua_local_6): nível (Δz 7,0 m/7,7 m; 3,5 m/26 m; 4,5 m/34 m); 0800 esquina atravessando.
+LN (7): LN_013 (019 esquina 7,0 m de asfalto; 039 passa pelo Predio_B5; 014 apagado T12b), LN_016 (022 esquina; 015/017 apagados
+ T12b; 021 diagonal), LN_019 (013 esquina; 008 apagado T12b; 001/007 esquina), LN_023 (017 esquina; 043 nível Δz 4,2 m/26,9 m),
+ LN_041 (011 nível Δz 6,2 m; 004 esquina; 005/003 diagonal), LN_042 (040 nível Δz 5,9 m; 037/033/041 diagonal),
+ LN_044 (015/014 nível Δz 6,1–6,2 m; 045 passa pela CasaNova_0611; 021 esquina). Detalhe: candidatos.txt / candidatos_ln.txt.
+Alternativa (não aplicada: peça nova fora da regra de vão aéreo, muda o que se vê além do pedido): alimentação SUBTERRÂNEA, a mesma
+ do gerador (gerar_rede_blender.py etapa_ramais "Descida_RE": eletroduto no poste + caixa de passagem), ou tirar o poste.
+ Ramal não resolve (ramal é poste -> casa e sai da mesma regra). Decisão do Eduardo.
+
+== 5. Aplicadores (tools/rs.sh, editor ABERTO, fora do Play; trava tools/.trava_unity/dono.txt com "I08") ==
+ i08_aplicar.cs  (i08_modo.txt: medir padrão / aplicar): os 46 vãos vazios ganham malha; pasta Assets/PipaVerse/Cenario/RedeEletrica/I08
+   (92 malhas); cópia antes/ReeloCity_antes_I08_<md5>.unity; volta: i08_desfazer.cs.
+ i08b_aplicar.cs (i08b_modo.txt: medir padrão / aplicar): 8 vãos RE novos (filhos da instância RE_Fiacao) + 3 Fios_LN novos (filhos de
+   Bairro_LajeNova); pasta .../RedeEletrica/I08b (19 malhas); cópia antes/ReeloCity_antes_I08b_<md5>.unity; volta: i08b_desfazer.cs.
+ Os dois recusam: trava sem I08, cena suja, nome já existente, poste não achado/repetido, L fora da faixa, nível > 1,5 m e > 12 %,
+   telecom < 4,5 m, e se a fórmula não casar com os cabos de hoje (RE mediana ≤ 10 cm; LN 1º quartil ≤ 10 cm, porque metade dos
+   Fios_LN de hoje tem a ponta fora do poste — defeito antigo, só cito: 000_001, 001_002, 003_004, 021_022, 024_025… a 0,2–2,6 m).
+ Ordem: i08 (aplicar) e depois i08b (aplicar); desfazer na ordem inversa.
+ Muda: Assets/PipaVerse/Cenas/ReeloCity.unity (md5 de partida a8bbebab6a1f08804b7263859a264544) e as pastas novas I08 e I08b.
+ Nenhum .cs do jogo muda (FiosLod.cs f2c35cc6… intacto). .glb intactos.
+ COMPILAÇÃO A SECO (compilar_i08.py -> compilacao_i08.txt, csc 6000.3.25f1, trava .trava_compilar):
+   i08_aplicar.cs, i08_desfazer.cs, i08b_aplicar.cs, i08b_desfazer.cs: 0 error CS cada.
+ Não rodei nada no Unity nem no Blender (lei).
+
+== 6. Depois de aplicar (precisa) ==
+ - REGERAR OS SETORES do editor (Gerado/Cidade/Setores sai da ReeloCity; a build regera — lei de 26/11).
+ - Resources/obstaculos_pipa.bytes (tools/ue/rs/pipa_obstaculos_gerar.cs lê os filhos de RE_Fiacao e os Fios_LN* da Bairro_LajeNova).
+ - Numa futura regeração do RE no Blender, os 8 vãos novos do I08b não estão no rede_nova.json (estão em i08b_novos.json).
+Só se vê no jogo: avenida da praia e demais avenidas de canteiro com BT + 2 telecom de poste a poste; os postes do 3c com cabo.
+Achado fora do pedido (só cito): Fios_RE_0521_0522 (vão planejado, agora com malha) passa 0,1 m acima do Terraco_01/Corpo.120 pela
+ pegada de 19/10 (cena_objs.json); a conferência 3D do gerador original aprovou esse vão.
+
+==================================================================================================================================
+== I08c (30/11/2026) — NENHUM poste de energia sem fio + recuo dos 8 postes de luz da pista ==
+Ordem: decisão do Eduardo repassada pelo coordenador (texto integral em ORDEM_COORDENADOR_I08c.txt, nesta pasta): "colocar mais postes
+onde dá pra colocar e fazer a fiação ... poste de energia elétrica e não poste de luz"; a MESMA mensagem manda incluir no aplicador
+(dono "I08") o recuo dos 8 postes de luz que estão dentro da pista (achados pelo i05) — por isso o recuo está no i08c.
+Causa dos 21 que sobraram depois do I08 + I08b: o T12/T12b apagou todos os vãos deles (diagonal, por dentro da rua, nível) e nenhum
+vizinho existente a ≤ 40 m passava na regra (4b acima). Três deles estavam ENTERRADOS (base abaixo da calçada: Poste_RE_0427 4,52 m
+x calçada 6,43; Poste_RE_0428 4,10 x 6,43; PosteEnergia_LN_016 6,00 x 6,00+) — com a base baixa até o telecom deles ficava baixo e todo
+vão saía "nível diferente".
+PLANO (i08c_plano.py -> i08c_plano.json / i08c_plano.txt / i08c_plano_unity.txt; pico de memória 567 MB; posições de hoje dos postes
+RE pelas cenas Perto de 26/11 (setores_rede.pkl, com o P05), LN pela cena fonte):
+ Ponto de poste novo: em cima de calçada/canteiro de malha.json, ≥ 0,5 m da guia, fora da pista de toda via da rede do trânsito
+ (trafego_rede.json, larg/2 + 0,5 m; canteiro central vale), ≥ 1,2 m de toda faixa/conversão (rede_trafego.json), fora de prédio
+ (+0,8 m), ≥ 1,0 m de árvore/sinal/semáforo/poste/objeto; base = topo da calçada naquele ponto.
+ Vão novo: 3–40 m, t12_regra.motivo_vao passo "ilha" (atravessa rua só em ângulo reto ≥ 60°, nunca por dentro/diagonal; nível ≤ 1,5 m
+ ou rampa ≤ 12 %; telecom ≥ 4,5 m), não passa por prédio, não passa a < 0,6 m de outro poste, nunca um par que o T12/T12b apagou.
+ Busca A* em grade de 3 m (2ª tentativa 2 m, 230 m de raio) do poste sem fio até qualquer poste com fio (RE ou LN, as duas redes já se
+ ligam); custo = comprimento + 15 por poste novo + 40 por travessia de rua (prefere contornar pela calçada).
+ MODO 2 (só nos 5 que o modo 1 não ligou: 0427, 0428, 0429, LN_041, LN_044 — morro da Laje Nova/Rampa_Direita/Rua_do_Patio):
+ rampa até 25 % SEGUINDO a rua (≤ 30° do eixo) e o cabo mais baixo ≥ 4,5 m de TODO piso que passa embaixo (calçada, asfalto, tabuleiro
+ de malha.json e terreno) — nunca atravessa tabuleiro. Vãos do modo 2: 0427–0426 (Δz 0,34/15,0 m), 0428–0912 (0/4,0), 0912–0421
+ (5,98/35,1 = 17 %), 0429–0913 (1,19/8,5), 0913–0430 (1,84/9,8), LN_041–0912 (0,18/34,9), LN_044–LN_045 (0,39/27,7).
+ RESULTADO: 15 postes de ENERGIA novos (14 RE Poste_RE_0900–0913 cópia do Poste_RE da rede — variante de calçada ou de canteiro —
+ e 1 LN PosteEnergia_LN_100 cópia do PosteEnergia_LN simples; nunca poste de luz), 36 vãos novos (11 atravessam rua em ângulo reto,
+ como rede real), 3 postes enterrados sobem ao chão (A|…). Vão mais curto 3,03 m; mais longo 38,6 m.
+CENSO FINAL (censo_final.py -> censo_final.txt): sem fio ANTES do I08c 21 -> DEPOIS 0; postes novos com fio 15/15.
+
+TABELA POR REGIÃO — postes de ENERGIA sem nenhum fio
+ Região                         ANTES (hoje)  depois I08  depois I08b  depois I08c
+ Av_Anel_Vila (avenida da praia)     12            0           0            0
+ Avenida Perimetral                   9            3           3            0
+ Avenida Central Reelo                8            0           0            0
+ Av. Oeste                            6            1           1            0
+ Av. Leste                            4            0           0            0
+ Centro_Av_Central / Centro_SO_h4     2            1           1            0
+ Ligacao_Centro_39                    1            1           1            0
+ Laje Nova rede nova (LN_Rampa_S, LN_Rua_Media, Rampa_Direita, Rua_do_Patio)
+                                     10           10           5            0
+ Rua_local_3/4/5/6 (paredão LN)       8            8           3            0
+ Laje Nova rede antiga (PosteEnergia_LN)
+                                     10           10           7            0
+ Vila (Vila_Rua/Poste*)               0            0           0            0   (8 "Poste_NN_Liso" sem posição própria: malha em 0,0,0)
+ TOTAL                               70           34          21            0
+
+POSTES DE LUZ DENTRO DA PISTA (i05) -> destino atrás da guia (L|…; o objeto só muda de posição; nenhum cabo chega neles — conferido
+nas pontas de todos os cabos, pontas.pkl: nenhuma a < 3 m de 7 deles; no Poste_rua_008 os cabos a 1,4 m são do Poste_RE_0649):
+ O destino do i05 (postes_destino.txt) foi conferido e TROCADO quando ficava a < 0,6 m de um cabo (o poste de luz bateria no fio),
+ encostado em outro poste ou na guia; procura em volta, a 0,45–0,8 m da guia, fora de pista, ≥ 1,2 m do trânsito:
+  Poste_Rua_Lateral_Oeste_007 (172,60; 260,00) -> (169,77; 262,83)  guia 0,70 trânsito 2,86 cabo 0,66
+  Poste_Rua_Lateral_Oeste_009 (172,60; 330,00) -> (178,60; 330,00)  guia 0,60 trânsito 2,35 cabo 1,61
+  Poste_Rua_Lateral_Oeste_011 (172,60; 400,00) -> (178,61; 393,99)  guia 0,61 trânsito 2,36 cabo 0,94
+  Poste_Rua_Lateral_Oeste_013 (172,60; 470,00) -> (169,92; 472,25)  guia 0,54 trânsito 2,70 cabo 0,60
+  Poste_rua_006 (776,70; 134,64) -> (767,77; 137,89)  guia 0,70 trânsito 3,72 cabo 1,63
+  Poste_rua_008 (836,70; 134,64) -> (836,70; 127,89)  guia 0,51 trânsito 2,26 (o destino do i05 encostava no Poste_RE_0649)
+  Poste_rua_009 (866,70; 134,64) -> (866,70; 127,89)  guia 0,51 trânsito 2,26
+  Poste_050 (264,36; 483,12) -> (260,15; 486,66)  guia 0,52 trânsito 2,76 cabo 0,82 (o do i05 ficava a 1,18 m de uma faixa)
+ Atenção: os 8 estão DESLIGADOS na cena fonte e nas cenas de setor (m_IsActive 0); o recuo vale para quando forem ligados.
+
+APLICADOR i08c_aplicar.cs (tools/rs.sh, editor ABERTO, fora do Play, trava tools/.trava_unity/dono.txt com "I08"; modo em
+ i08c_modo.txt: "medir" padrão / "aplicar"). Ordem: i08 -> i08b -> i08c. Lê i08c_plano_unity.txt (gerado por i08c_unity.py).
+ Recusa: trava, cena suja, poste/vão já existente, poste não achado, fórmula sem casar com os cabos de hoje (RE mediana ≤ 10 cm,
+ LN 1º quartil ≤ 10 cm). Grava: cópia antes/ReeloCity_antes_I08c_<md5>.unity; 15 postes novos (filhos de RE_Postes / Bairro_LajeNova,
+ Instantiate do poste de referência, girados com o braço para a rua / cruzeta na perpendicular da linha); 3 postes sobem ao chão;
+ 36 vãos (RE: BT + 2 telecom como o i08, filhos de RE_Fiacao — ligação RE x LN como Fios_RE_I08c_<a>_<b>; LN x LN: Fios_LN no padrão do
+ gerador da LN); 8 postes de luz mudam de posição; malhas em Assets/PipaVerse/Cenario/RedeEletrica/I08c.
+ Desfazer: i08c_desfazer.cs (devolve a cena da cópia, md5 conferido, e apaga a pasta I08c). Desfazer na ordem inversa: c -> b -> i08.
+ md5 de partida da ReeloCity.unity: a8bbebab6a1f08804b7263859a264544.
+ COMPILAÇÃO A SECO (compilacao_i08.txt, 30/11 10:05): i08_aplicar, i08_desfazer, i08b_aplicar, i08b_desfazer, i08c_aplicar,
+ i08c_desfazer: 0 error CS cada (TUDO OK).
+ DEPOIS: regerar os setores do editor e Resources/obstaculos_pipa.bytes (pipa enrosca nos fios novos). Não rodei Unity nem Blender.
+ Limites (só cito): pegadas de prédio são as de 19/10 (cena_objs.json); se a fonte ainda não recebeu o P05_FONTE (PENDENTE_FONTE.md do
+ P05), a posição dos postes RE na fonte pode diferir da dos setores — os cabos usam a posição REAL do Transform na hora de aplicar.

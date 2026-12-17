@@ -1,0 +1,95 @@
+i09 — HORIZONTE: prédios distantes sempre visíveis, bem de leve (lote 29/11/2026)
+=====================================================================================
+Pedido (Eduardo): "ali do gramado sem nada, andei um pouco aí apareceram os prédios ali, acho que deveria mostrar um pouco mesmo
+longe, tipo bem de leve, só pra não parecer que não tem nada e dá aquela sensação de vazio."  Foto: imagens/item09_gramado_vazio_predios.png
+Entendimento aprovado: silhueta leve e barata dos prédios distantes, sempre no horizonte, desbotada na névoa; sem vazio e sem "pop".
+
+1. CAUSA (lida nos arquivos, sem Play)
+--------------------------------------
+- PipaVerse-Unity63/Assets/PipaVerse/Gerado/Cidade/geracao.json (geração de 26/11 18:38, a que a build usa):
+    "longe": false ... "anéis: 863 cenas perto (1 célula), 222 médio (blocos de 2x2 células ...), 0 longe".
+  Ou seja, o anel LONGE (versão distante por célula) NÃO existe na build. A pasta Gerado/Cidade/Setores só tem Perto_* (1726 arq.)
+  e Medio_* (444 arq.).
+- Scripts/Mundo/StreamingSetores.cs:47-61 e :491-523 (Cenas): o anel MÉDIO (o LOD mais simples dos prédios) só carrega
+  até Medio = 110/150/170 m (Baixa/Média/Alta) NO CAMPO DE VISÃO (folga 35°) e MEDIO_VOLTA = 80 m em volta (na Baixa nem isso).
+  Além disso NÃO HÁ NADA da cidade na memória (SetorCidade.cs:79 "Nenhum anel carregado: nada da célula aparece").
+- Scripts/Mundo/Horizonte.cs:39-52: o corte da câmera é 115/420/550 m e a névoa termina em 0,94 do corte (108/395/517 m),
+  começando em 0,4 do fim. Na Média/Alta, entre ~150 m e ~395 m o céu está "limpo" de névoa e vazio de cidade: no gramado o
+  horizonte fica vazio e o prédio aparece de uma vez quando a cena Medio_* do bloco entra na regra (150 m no campo de visão,
+  ainda com névoa fraca) — exatamente a foto. Na Baixa a cidade termina em ~108 m e tudo além é cor da névoa.
+- Não havia nada de horizonte: Scripts/Panorama.cs (anel de foto) não está na ReeloCity (0 usos do guid 49c31c69... na cena).
+- Ninguém dos lotes 19–29/11 mexeu nisso (procurei "silhueta/skyline/impostor/horizonte" em tools/pedidos_2026-11-* e agentes_2026-11-*).
+
+2. CORREÇÃO (a mais barata) — "horizonte de silhuetas"
+------------------------------------------------------
+UMA malha sempre carregada, gerada uma vez a partir da ReeloCity (cena fonte, só leitura): um prisma de 8 vértices / 10 triângulos
+por prédio/casa (caixa orientada pelo giro do prédio, do pé ao topo; sem base). Desenhada por um shader URP próprio
+(PipaVerse/HorizonteSilhueta), em 1 desenho, sem luz, sem textura, sem sombra:
+  - cada vértice é puxado ao longo do raio câmera->vértice até uma esfera em 0,98 do corte distante (_ProjectionParams.z):
+    na tela o prisma ocupa exatamente o lugar e o tamanho angular do prédio de verdade (mesma direção), mas fica ATRÁS de todo o
+    cenário carregado (o fim da névoa é 0,94 do corte) e nunca é cortado pelo corte de 115/420/550 m nem pelo streaming;
+    a profundidade deixa o prédio de verdade sempre na frente quando ele está carregado (o prisma some atrás dele);
+    a projeção radial mantém o sentido dos triângulos na tela, então o Cull Back continua certo (inclusive com a câmera dentro);
+  - cor = cor da névoa (unity_FogColor, a mesma do horizonte do céu: ClimaHorario põe _CorHorizonte = cor da névoa) multiplicada
+    por lerp(1, _Tinta, força); _Tinta (0,62; 0,70; 0,84) => logo depois do anel carregado ~10-13% mais escuro/azulado
+    (_ForcaPerto 0,35), no fundo (1 200 m) ~5-6% (_ForcaLonge 0,18): "bem de leve"; de noite acompanha a névoa escura sozinho;
+  - SEM POP: prédio com centro a menos de _HzPerto da câmera (onde o streaming garante o modelo: 80 m na Média/Alta =
+    MEDIO_VOLTA; 50 m na Baixa = anel do jogador) não é desenhado (os 8 vértices vão para fora do recorte); de _HzPerto até o fim
+    do anel médio + 20 m (_HzCheio = Horizonte.NaAltura(Medio) + 20) a força sobe de 0 até a cheia. Quando o prédio de verdade
+    entra, a forma dele já estava lá, só mais apagada;
+  - desliga sozinho (renderer.enabled = false) com fundo de cor sólida (CameraInterior, dentro de casa), névoa desligada
+    (FotoAerea) ou não linear (VisualSubmerso, embaixo d'água) e câmera ortográfica; camada 11 Panorama (fora da física e das
+    máscaras de cenário; a FotoAerea já tira esta camada).
+O que vira prisma (i09_gerar.cs): renderizadores ativos sob ReeloCityBairros e ModelosCenario (Interiores não), sem nome de
+árvore/palmeira/poste/fio/cerca/placa/chão/rua/calçada/água/pedra/veículo/colisor etc. (lista EXCLUI), agrupados pelo prédio
+(ancestral mais alto com caixa <= 35 m de lado: uma casa de 20 peças = 1 prisma); fica se altura >= 4,5 m, lado menor >= 2,5 m e
+as peças cobrem >= 30% da planta; prisma dentro de outro maior sai; teto de 30 000. Ordem determinística (caminho na hierarquia).
+
+3. CUSTO (conta; o número exato sai no gerar_relatorio.txt do i09_gerar_conferir.cs)
+-------------------------------------------------------------------------------------
+Na ReeloCity há ~110 casas Casa_G*, ~600 CasaNova_*, 193 casas da Vila, 63 Predio_*, os prédios do Centro (56) e as 12 torres,
+mais lojas/galpões: estimativa 1 500-4 000 prismas.
+  - triângulos: 15 000-40 000 (10 por prisma)   | pior caso (teto 30 000 prismas): 300 000
+  - vértices: 12 000-32 000 (8 por prisma, 28 B cada: posição 12 + centro 16)
+  - memória: ~0,4-1,1 MB de malha na GPU (índices 16/32 bits), malha NÃO legível (sem cópia na CPU), 0 textura;
+    pior caso ~8,4 MB. Alvo da lei (4 GB RAM / 512 MB GPU): desprezível.
+  - desenho: 1 draw call (+1 no pré-passe de profundidade, se a câmera fizer), sem sombra; vértice com ~20 instruções,
+    fragmento com 2 (cor constante); a sobreposição fica perto do horizonte (prismas finos na tela).
+  - CPU: 1 LateUpdate com 4 Shader.SetGlobalFloat a cada 0,25 s.
+  - NÃO exige regerar os setores: o objeto nasce em tempo de execução com a cena "ReeloCity" (editor e build: o núcleo gerado
+    tem o mesmo nome) e a malha/material ficam em Resources (vão na build sozinhos). A ReeloCity.unity não é alterada.
+  - Exige: compilar (1 .cs novo) e uma build normal para chegar ao .exe. Se a cidade mudar muito, rodar o i09_gerar.cs de novo.
+
+4. O QUE O APLICADOR MUDA
+-------------------------
+aplicar.py (só ACRESCENTA, nenhum arquivo existente é alterado; não há md5 de partida porque nada existente é tocado —
+recusa se já existir arquivo com estes nomes ou se os guids estiverem em uso):
+  Assets/PipaVerse/Scripts/Mundo/HorizonteSilhuetas.cs       (+ .meta guid ca4cfb65cfc547839f7bebc18aedc1b5)
+  Assets/PipaVerse/Shaders/HorizonteSilhueta.shader          (+ .meta guid 6285019788204874870dbf97365ff484)
+i09_gerar.cs (rs.sh, editor ABERTO, fora do Play, trava "i09"): lê a ReeloCity (abre aditiva e fecha SEM salvar se não estiver
+aberta) e grava só:
+  Assets/PipaVerse/Resources/Horizonte/HorizonteSilhuetas.asset   (Mesh)
+  Assets/PipaVerse/Resources/Horizonte/HorizonteSilhueta.mat      (Material do shader)
+aplicar.py --desfazer apaga os 4 arquivos (se o md5 ainda for o gravado) e os 2 assets gerados com .meta e a pasta Horizonte.
+
+5. COMPILAÇÃO E PROVA DO APLICADOR (compilacao.txt, 30/11/2026 08:35)
+----------------------------------------------------------------------
+compilar.py, tudo em cópia temporária: aplicar.py sem modo/--help/erro/dois modos -> código 2; dono de outra tarefa -> recusado;
+--conferir, --aplicar, 2º --aplicar recusado; Assembly-CSharp (lista do Unity em Library/Bee + HorizonteSilhuetas.cs): 0 erros,
+0 avisos; Assembly-CSharp-Editor + i09_gerar.cs: 0 erros, 0 avisos; --desfazer limpa tudo (incl. Resources/Horizonte);
+projeto intacto. RESULTADO: TUDO OK.
+O shader não compila fora do Unity: ele segue o padrão dos shaders do projeto (GotaChuva.shader) e do URP 17 (DepthOnly com
+ColorMask R e retorno de positionCS.z, como o Unlit.shader do pacote); unity_FogColor vem do UnityInput.hlsl do URP. O
+renderer está em Forward+ sem depth priming (PipaVerse_Renderer.asset m_RenderingMode 2, m_DepthPrimingMode 0).
+Conferir no Console depois do import: sem erro de shader em PipaVerse/HorizonteSilhueta.
+
+6. O QUE SÓ SE VÊ NO JOGO
+-------------------------
+- o tom: se ficar forte/fraco demais, ajustar no material Resources/Horizonte/HorizonteSilhueta.mat (_ForcaPerto, _ForcaLonge,
+  _Tinta) — sem recompilar nada.
+- prisma é caixa: prédio em L ou com telhado inclinado vira um bloco; a 100+ m e a ~10% de contraste isso não se distingue.
+- o modelo de verdade, quando entra no anel médio a 150 m, continua mais nítido que a silhueta (a névoa da Média ainda é fraca
+  ali); o "pop" vira troca de silhueta apagada por prédio — sumir/aparecer do nada deixa de existir. Mudar a névoa/anéis não
+  foi pedido (lei "só o que ele mandou").
+
+Defeito visto no caminho (NÃO corrigido): nenhum.

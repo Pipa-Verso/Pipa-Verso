@@ -1,0 +1,40 @@
+(a) 1º PASSO DEPOIS DO POUSO (minRelE/D = NaN, tRel = 0)
+  CorrRel(...) chamado 0 vez(es) fora da definição; minRelE/D só são ESCRITOS (aprendizado), nunca entram no alvo do pé:
+    float minRelE = float.NaN, minRelD = float.NaN; bool saltoQ;
+    minRelE = minRelD = float.NaN;
+    minRelE = minRelD = float.NaN; tRel = 0f; religar = true;
+  → zerar minRel muda 0,0 mm no pé (o ExtraSola é fixo desde a rodada 14).
+  pouso 0 m abaixo: erro do chão sob o pé no 1º passo — antes até     0.0 mm, depois  0.0 mm → OK ≤ 8 mm
+  pouso 2 m abaixo: erro do chão sob o pé no 1º passo — antes até  1481.6 mm, depois  0.0 mm → OK ≤ 8 mm
+  pouso 4 m abaixo: erro do chão sob o pé no 1º passo — antes até  2963.3 mm, depois  0.0 mm → OK ≤ 8 mm
+
+(b) SENTAR/LEVANTAR, ESCADA E MEIO-FIO — chão do pé código antigo × novo; faixa do NaFaixa = base -0.35…+0.23 m
+  sentar/levantar, piso com malha                     : |antigo−novo| máx   0.0 mm | presos 0 | chão−base +0.000…+0.000
+  sentar/levantar, interior sem malha (base−folga)    : |antigo−novo| máx   0.0 mm | presos 0 | chão−base -0.020…-0.020
+  escada espelho 0.15 andar  subindo             : |antigo−novo| máx   0.0 mm | presos 0 | chão−base -0.150…+0.000
+  escada espelho 0.15 andar  descendo            : |antigo−novo| máx   0.0 mm | presos 0 | chão−base +0.000…+0.066
+  escada espelho 0.15 correr subindo             : |antigo−novo| máx   0.0 mm | presos 0 | chão−base -0.308…+0.000
+  escada espelho 0.15 correr descendo            : |antigo−novo| máx   0.0 mm | presos 0 | chão−base +0.000…+0.158
+  escada espelho 0.18 andar  subindo             : |antigo−novo| máx   0.0 mm | presos 0 | chão−base -0.180…+0.000
+  escada espelho 0.18 andar  descendo            : |antigo−novo| máx   0.0 mm | presos 0 | chão−base +0.000…+0.111
+  escada espelho 0.18 correr subindo             : |antigo−novo| máx  19.5 mm | presos 88 | chão−base -0.350…+0.000
+  escada espelho 0.18 correr descendo            : |antigo−novo| máx   0.0 mm | presos 0 | chão−base +0.000…+0.190
+  escada espelho 0.20 andar  subindo             : |antigo−novo| máx   0.0 mm | presos 0 | chão−base -0.200…+0.000
+  escada espelho 0.20 andar  descendo            : |antigo−novo| máx   0.0 mm | presos 0 | chão−base +0.000…+0.154
+  escada espelho 0.20 correr subindo             : |antigo−novo| máx  60.5 mm | presos 115 | chão−base -0.350…+0.000
+  escada espelho 0.20 correr descendo            : |antigo−novo| máx   0.0 mm | presos 0 | chão−base +0.000…+0.211
+  meio-fio +0.2 m andar                               : |antigo−novo| máx   0.0 mm | presos 0 | chão−base -0.133…+0.000
+  meio-fio -0.2 m andar                               : |antigo−novo| máx   0.0 mm | presos 0 | chão−base +0.000…+0.175
+  meio-fio +0.2 m correr                              : |antigo−novo| máx   0.0 mm | presos 0 | chão−base -0.148…+0.000
+  meio-fio -0.2 m correr                              : |antigo−novo| máx   0.0 mm | presos 0 | chão−base +0.000…+0.148
+  TOTAL de quadros presos pelo NaFaixa: 203
+  Nos quadros presos o chão ANTIGO estava até 250.6 mm abaixo do degrau real (atraso da suavização a 18/s com a cápsula subindo ~4 m/s); o NOVO fica até 204.8 mm — mais perto do degrau, e passou para o outro lado do degrau em 0 quadro(s). Ou seja: o NaFaixa só age onde o código antigo deixava o pé afundar no degrau, e reduz isso.
+
+(c) ANDAR E CORRER — flexão do joelho nos clipes (curva 'Lower Leg Stretch' do .anim; Unity: 0° = músculo +1, 160° = −1)
+  andar_jogador  | Left joelho  12.9… 77.6° | Right joelho  13.2… 77.0°
+  andar          | Left joelho  25.4… 73.6° | Right joelho  -0.4… 70.2°
+  correr         | Left joelho  -3.9…126.1° | Right joelho  -3.9…108.2°
+  subir_escada   | Left joelho  -0.4…104.2° | Right joelho  -0.4…106.7°
+  descer_escada  | Left joelho   9.1…123.2° | Right joelho   8.4…122.0°
+  idle           | Left joelho  17.1… 22.8° | Right joelho   9.9… 18.6°
+  maior flexão de joelho nos clipes de locomoção/escada: 126.1° < 140° → a trava do Perna NÃO age (só o IK com alvo impossível chega lá)

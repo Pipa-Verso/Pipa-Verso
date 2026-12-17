@@ -1,0 +1,15 @@
+Ordem escrita do coordenador ao agente i08 (30/11/2026, mensagem na sessão do i08), copiada aqui como prova do escopo do I08c:
+
+"Decisão do Eduardo sobre os 21 postes bloqueados (palavras dele): "Tu vai colocar mais postes onde dá pra colocar e fazer a fiação,
+não tem sentido algum fiação subterrânea num jogo como esse... os fios são justamente pra simular o cenário brasileiro, situações em
+que o jogador vai enroscar a pipa nos fios... e eu tô falando de poste de energia elétrica e não poste de luz que só tem lâmpada."
+Tarefa nova (i08c): para cada um dos 21 postes de energia sem fio (14 rede nova + 7 Laje Nova), acrescente postes de ENERGIA novos
+(o mesmo prefab/modelo dos postes de energia da rede, nunca o poste de luz) em pontos válidos — na calçada atrás da guia (lei "nada
+em cima da rua"), sem cruzar prédio, sem ficar dentro de outro objeto, mesmo nível do chão — formando vãos legais (regra do T12,
+≤ 40 m) até a rede existente, e passe a fiação neles com a mesma conta do i08. Pode cruzar rua no alto como as redes reais fazem se a
+regra aprovada permitir; se não permitir, contorne pelos lados com mais postes. Nenhum poste fica sem fio no fim. ALÉM DISSO, inclua
+no mesmo aplicador (dono "I08") o recuo dos 8 postes que estão dentro da pista, achados pelo i05: Poste_Rua_Lateral_Oeste_007/009/
+011/013, Poste_rua_006/008/009 e Poste_050 — destinos em tools/pedidos_2026-11-29/i05_carros_calcada/postes_destino.txt (Poste_050
+precisa de outro ponto: a 0,5 m atrás da guia sem ficar a <1,2 m de outra faixa) — e reajuste os fios que chegam neles. Entregue
+i08c_aplicar.cs / i08c_desfazer.cs (editor aberto, fora do Play), PROVA atualizado com a lista antes/depois (0 postes de energia sem
+fio) e compilação a seco 0 erros. Respeite a memória: nada acima de 1,5 GB, confira tools/.PARAR_MEMORIA."

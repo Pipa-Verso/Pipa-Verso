@@ -1,0 +1,26 @@
+== 1. malhas de fio com Read/Write (lido do YAML do disco)
+  [unity63] glb com material de fio embutido: 7 Assets/PipaVerse/Cenario/Casa/Fachada_G131.glb; Assets/PipaVerse/Cenario/CasasFavelaLN/CasaFavela_A.glb; Assets/PipaVerse/Cenario/CasasFavelaLN/CasaFavela_B.glb; Assets/PipaVerse/Cenario/CasasFavelaLN/CasaFavela_C.glb; Assets/PipaVerse/Cenario/CasasFavelaLN/CasaFavela_D.glb; Assets/PipaVerse/Cenario/RedeEletrica/RE_Fiacao.glb; Assets/PipaVerse/Cenario/RedeEletrica/RE_Ramais.glb
+  [unity63] materiais de fio: 7 nomes / 15 arquivos .mat; cenas+prefabs varridos: 1267
+  OK    [unity63] varredura achou malhas de fio (3102 malhas, 5227 renderizadores)
+  OK    [unity63] malhas de fio usadas nas cenas/prefabs sem Read/Write: 0
+  OK    [unity63] cópias geradas de malha de fio (MalhaGlb/Lod) fora das cenas: 0; sem Read/Write: 0
+  [web] glb com material de fio embutido: 7 Assets/PipaVerse/Cenario/Casa/Fachada_G131.glb; Assets/PipaVerse/Cenario/CasasFavelaLN/CasaFavela_A.glb; Assets/PipaVerse/Cenario/CasasFavelaLN/CasaFavela_B.glb; Assets/PipaVerse/Cenario/CasasFavelaLN/CasaFavela_C.glb; Assets/PipaVerse/Cenario/CasasFavelaLN/CasaFavela_D.glb; Assets/PipaVerse/Cenario/RedeEletrica/RE_Fiacao.glb; Assets/PipaVerse/Cenario/RedeEletrica/RE_Ramais.glb
+  [web] materiais de fio: 7 nomes / 15 arquivos .mat; cenas+prefabs varridos: 1481
+  OK    [web] varredura achou malhas de fio (4063 malhas, 5435 renderizadores)
+  OK    [web] malhas de fio usadas nas cenas/prefabs sem Read/Write: 0
+  OK    [web] cópias geradas de malha de fio (MalhaGlb/Lod) fora das cenas: 751; sem Read/Write: 0
+== 2. exceção dos fios no pipeline web (PipaVerse-Web/Assets/WebOtimizar/Editor)
+  OK    WebMalhasLegiveis.PrefixosFio = { "Cabo_", "CF_Fio" }
+  OK    WebMalhasLegiveis.EhRendererDeFio existe
+  OK    WebMalhasLegiveis.Rodar guarda (exceção) a malha de todo renderizador de fio das cenas
+  OK    WebSetoresCenas.RecortarPisos: pedaço de fio fica legível
+  OK    WebSetoresCenas.ExtrairMalhasDeModelo: cópia .asset de malha de fio fica legível
+  OK    WebGlbNaoLegivel.cs: não troca a malha de fio por cópia sem Read/Write
+  OK    WebGlbNaoLegivelCenas.cs: não troca a malha de fio por cópia sem Read/Write
+  info  PipaVerse-Unity63/Assets/WebOtimizar existe? False (o pipeline web só existe na cópia PipaVerse-Web)
+== 3. regra do FiosLod.EhFio igual à da exceção
+  OK    [unity63] FiosLod.EhFio = Cabo_/CF_Fio e engrossa só malha legível
+  OK    [web] FiosLod.EhFio = Cabo_/CF_Fio e engrossa só malha legível
+
+APROVADO: toda malha de fio com Read/Write nos dois projetos e a exceção no pipeline web
+CODIGO=0

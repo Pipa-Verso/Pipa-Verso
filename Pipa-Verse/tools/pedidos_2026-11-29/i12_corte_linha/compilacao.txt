@@ -1,0 +1,23 @@
+i12 — prova do aplicador e compilação a seco em 30/11/2026 08:29:52
+projeto: CombateLinha.cs md5 e236e9aae44dd14e2c629217ed68cc1d
+projeto: AjustesCorteLinha.cs md5 e537c779a69bf5ebc0b2bde514c2c96e
+
+1. aplicar.py
+  OK    aplicar.py (sem argumento) -> código 2 (só o uso)
+  OK    aplicar.py --help -> código 2 (só o uso)
+  OK    aplicar.py --aplcar -> código 2 (só o uso)
+  OK    aplicar.py --aplicar --conferir -> código 2 (só o uso)
+  OK    --conferir na cópia: código 0, nada gravado
+  OK    dono.txt de outra tarefa: --aplicar RECUSADO (código 3)
+  OK    dono.txt i12: --aplicar código 0, arquivos = novo/
+  OK    2º --aplicar RECUSADO (código 1)
+
+2. compilação (Assembly-CSharp com os 2 arquivos do i12 + i12_teste.cs contra ele)
+  Assembly-CSharp: 530 arquivos .cs
+  OK     Assembly-CSharp [i12]: 0 erros (código de saída 0) às 08:30:14
+  OK     i12_teste.cs: 0 erros (código de saída 0) às 08:30:17
+
+3. desfazer
+  OK    --desfazer código 0, md5 de volta ao original
+
+RESULTADO: TUDO OK

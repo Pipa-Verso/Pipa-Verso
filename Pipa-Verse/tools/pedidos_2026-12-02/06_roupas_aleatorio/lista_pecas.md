@@ -1,0 +1,200 @@
+# Peças que o Aleatório sorteia (catálogo do espelho) x loja Reelo Wear
+
+Fonte: `PipaVerse-Unity63/Assets/PipaVerse/Resources/AvatarProprio/Catalogo.asset` — noCatalogo=1 = grade do espelho/guarda-roupa; precoLoja>0 = vendida na Reelo Wear (EstadoDemo.AdicionarPecasAvatar).
+Sorteáveis (camisa/moletom/jaqueta, calça/bermuda/saia, sapato): **94**.
+
+## No espelho E na loja: 94
+
+- Moletons · retro windbreaker · Unissex · 90 RC · `AvatarProprio/Pecas/WardrobeGear_rec5Q0ZtOVUa7gI3x`
+- Moletons · chill hoodie · Unissex · 90 RC · `AvatarProprio/Pecas/WardrobeGear_rec7sgn6TKR4EGZHs`
+- Moletons · vibe sweater · Feminino · 90 RC · `AvatarProprio/Pecas/WardrobeGear_recElMOonjp0aVk2G`
+- Moletons · lavender zigzag sweater · Feminino · 90 RC · `AvatarProprio/Pecas/WardrobeGear_recLziQU2EzJQLRU9`
+- Moletons · retro track jacket · Unissex · 90 RC · `AvatarProprio/Pecas/WardrobeGear_reciCL9gnBg7fACgu`
+- Moletons · neon vest · Unissex · 90 RC · `AvatarProprio/Pecas/WardrobeGear_recmiXuAmDrgBZeKv`
+- Camisetas · light gray polo · Masculino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_96b2681cca0feff2`
+- Camisetas · white crew tee · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_9e0747efefb53aac`
+- Camisetas · retro vest · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_receQLqnyiYgtxoUu`
+- Camisetas · chill vibe shirt · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_rechwMnxZQqcvXKNz`
+- Camisetas · chill crop top · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_reciS6ILMbmoZGoyi`
+- Camisetas · edgy corset · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_recjEgunEXgfkGmMu`
+- Camisetas · kawaii shirt · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_reclJ1R02WwjYOz42`
+- Calças · chic flare pants · Feminino · 80 RC · `AvatarProprio/Pecas/WardrobeGear_rec6HAzHgVHTFpR6C`
+- Calças · striped lounge pants · Feminino · 80 RC · `AvatarProprio/Pecas/WardrobeGear_recDfPvVAxJzAe28v`
+- Calças · electric pants · Unissex · 80 RC · `AvatarProprio/Pecas/WardrobeGear_recP0IAf80UANhM0K`
+- Calças · comfy pants · Unissex · 80 RC · `AvatarProprio/Pecas/WardrobeGear_recPwvOAOclyrya5L`
+- Calças · urban cargo pants · Unissex · 80 RC · `AvatarProprio/Pecas/WardrobeGear_recTBNc1f5GCqzswv`
+- Calças · chill joggers · Unissex · 80 RC · `AvatarProprio/Pecas/WardrobeGear_recTFNZjO1P9kq278`
+- Calças · psycho pants · Unissex · 80 RC · `AvatarProprio/Pecas/WardrobeGear_receiRy5Xnk3cGoDV`
+- Calças · ripped denim pants · Unissex · 80 RC · `AvatarProprio/Pecas/WardrobeGear_reciE0p6CkF0igCdh`
+- Calças · chill cargo pants · Unissex · 80 RC · `AvatarProprio/Pecas/WardrobeGear_recqmEyKPwQ58KLNF`
+- Calças · laced pants · Unissex · 80 RC · `AvatarProprio/Pecas/WardrobeGear_recvpO7bKsCMOLbli`
+- Bermudas · yellow tech shorts · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_6538f0dabe74eb15`
+- Bermudas · chill vibes shorts · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_rec1BQvEWIPIilSev`
+- Bermudas · striped shorts · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_rec69xgdAewpezcPl`
+- Bermudas · retro picnic shorts · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_rec8jpz6pTAwDpEUr`
+- Bermudas · apricot shorts · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_recNZFf6ZbsFVzHla`
+- Bermudas · edgy shorts · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_recSU3m2XlPygZmIC`
+- Bermudas · barbed swim shorts · Masculino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_recUclPLJB9VWrgN2`
+- Bermudas · lace trim shorts · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_receVoHecKcWxn2Kv`
+- Bermudas · chill shorts · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_rechNVVg1AlcDHHcX`
+- Bermudas · vibe shorts · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_recvhfBXj6yQoYKjM`
+- Saias · starry skirt · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_rec50PzYwYIeGL7Kp`
+- Saias · chill skirt · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_rec68DpNqmKsek8P5`
+- Saias · chill puffer skirt · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_recCGqy9bEoYYnpqc`
+- Saias · denim mini skirt · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_recoB36MiLVqIG2v4`
+- Saias · vibe skirt · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_rect1En6M7oeaooPc`
+- Saias · vibrant skirt · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_recyfpWpNnD8ByEoh`
+- Sapatos · vibe kicks · Unissex · 120 RC · `AvatarProprio/Pecas/WardrobeGear_recUs2xpMS5y5s3u2`
+- Sapatos · fresh kicks · Unissex · 120 RC · `AvatarProprio/Pecas/WardrobeGear_recUwZQ0XC2WjLGmQ`
+- Sapatos · chill slides · Unissex · 40 RC · `AvatarProprio/Pecas/WardrobeGear_reclI93yVNY1Giqf3`
+- Sapatos · Black Hiking Boots · Unissex · 120 RC · `AvatarProprio/Pecas/WardrobeGear_recp9M59doG6DSaar`
+- Sapatos · sunny boots · Feminino · 120 RC · `AvatarProprio/Pecas/WardrobeGear_recsqj0lJcIIaka6F`
+- Sapatos · fuzzy slippers · Unissex · 40 RC · `AvatarProprio/Pecas/WardrobeGear_recxTXUjiC0yOWJyy`
+- Jaquetas · electric blazer · Unissex · 90 RC · `AvatarProprio/Pecas/WardrobeGear_recEIwmGQ8JO643jc`
+- Jaquetas · chill jacket · Unissex · 90 RC · `AvatarProprio/Pecas/WardrobeGear_recRxMgOzKdZ04kB9`
+- Camisetas · white buttoned polo · Masculino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_38bf15e57b41d8d9`
+- Camisetas · olive plaid shirt · Masculino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_4cd0ce42c15098c7`
+- Camisetas · beige buttoned polo · Masculino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_60c32e9dd0b61b93`
+- Camisetas · green tie top · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_9e51286dac9dedaf`
+- Camisetas · lilac crop top · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_b0b7ace895beac01`
+- Camisetas · white button down · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_b7a46051fd012ecf`
+- Camisetas · vibrant top · Feminino · 60 RC · `AvatarProprio/Pecas/WardrobeGear_recdKfl1anPOkAgar`
+- Calças · brown dress pants · Masculino · 80 RC · `AvatarProprio/Pecas/WardrobeGear_0afd6330787bf2a2`
+- Calças · blue flare jeans · Feminino · 80 RC · `AvatarProprio/Pecas/WardrobeGear_b6a9fd87ac35514b`
+- Calças · black dress pants · Masculino · 80 RC · `AvatarProprio/Pecas/WardrobeGear_ba7383afc44bfe0d`
+- Calças · dark blue jeans · Unissex · 80 RC · `AvatarProprio/Pecas/WardrobeGear_d506d6266ee70d95`
+- Bermudas · white cargo shorts · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_14e98fd6ddf3e80b`
+- Bermudas · blue denim shorts · Unissex · 60 RC · `AvatarProprio/Pecas/WardrobeGear_d53ee32e98169d58`
+- Sapatos · chunky shoes · Unissex · 120 RC · `AvatarProprio/Pecas/WardrobeGear_307654511fdd70db`
+- Sapatos · black canvas sneakers · Unissex · 120 RC · `AvatarProprio/Pecas/WardrobeGear_330cc0fb7c7c5752`
+- Sapatos · white red high-tops · Unissex · 120 RC · `AvatarProprio/Pecas/WardrobeGear_757f184bf1601ab4`
+- Sapatos · black white high-tops · Unissex · 120 RC · `AvatarProprio/Pecas/WardrobeGear_76f55c01a236f7ec`
+- Sapatos · white blue high-tops · Unissex · 120 RC · `AvatarProprio/Pecas/WardrobeGear_9677fa88aa645dfc`
+- Sapatos · brown suede boots · Unissex · 120 RC · `AvatarProprio/Pecas/WardrobeGear_9d4d773c4e5c16ea`
+- Sapatos · white stripe sneakers · Unissex · 120 RC · `AvatarProprio/Pecas/WardrobeGear_c3a89bc45f9a9ad9`
+- Sapatos · black platform boots · Feminino · 120 RC · `AvatarProprio/Pecas/WardrobeGear_fbc5b87f575091a0`
+- Moletons · charcoal knit sweater · Unissex · 90 RC · `AvatarProprio/Pecas/WardrobeGear_32120a4df3eee4eb`
+- Moletons · charcoal long puffer · Unissex · 90 RC · `AvatarProprio/Pecas/WardrobeGear_8b61fdb494684e9e`
+- Moletons · white knit sweater · Unissex · 90 RC · `AvatarProprio/Pecas/WardrobeGear_91562e80731c78cc`
+- Moletons · black pullover hoodie · Unissex · 90 RC · `AvatarProprio/Pecas/WardrobeGear_9347d7d122a19568`
+- Moletons · black zipper jacket · Unissex · 90 RC · `AvatarProprio/Pecas/WardrobeGear_976d13497f65ae04`
+- Moletons · white crop hoodie · Feminino · 90 RC · `AvatarProprio/Pecas/WardrobeGear_c8dfc5e20df2ba53`
+- Moletons · navy knit sweater · Unissex · 90 RC · `AvatarProprio/Pecas/WardrobeGear_e1f7753e0a98d17f`
+- Camisetas · Camiseta slim listrada branca e azul bebê · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Camiseta_Q1`
+- Camisetas · Camiseta slim listrada preta e branca · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Camiseta_Q2`
+- Moletons · Moletom meio zíper preto · Masculino · 90 RC · `AvatarProprio/Pecas/ReeloWear_Moletom_M1`
+- Moletons · Blusa gola alta preta · Masculino · 90 RC · `AvatarProprio/Pecas/ReeloWear_Moletom_M2`
+- Calças · Calça jeans slim preta · Masculino · 80 RC · `AvatarProprio/Pecas/ReeloWear_Calca_C1`
+- Calças · Calça jeans slim azul claro destroyed · Masculino · 80 RC · `AvatarProprio/Pecas/ReeloWear_Calca_C3`
+- Bermudas · Bermuda jeans azul destroyed · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Bermuda_B1`
+- Bermudas · Bermuda de linho azul marinho · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Bermuda_B6`
+- Sapatos · Tênis Reelo Wear panda preto e branco · Masculino · 120 RC · `AvatarProprio/Pecas/ReeloWear_Tenis_T2`
+- Jaquetas · Jaqueta corta-vento retrô rosa com azul · Feminino · 90 RC · `AvatarProprio/Pecas/ReeloWear_A1_Jaqueta`
+- Calças · Calça jogger retrô rosa com azul · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A1_Calca`
+- Camisetas · Cropped frente-única de paetê rosa · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A3_Top_rosa`
+- Camisetas · Top xadrez frente-única "Voa alto na laje" · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A5_Top_Xadrez`
+- Calças · Calça jogger com fita REELO WEAR lilás · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A6_Calca_Lilas`
+- Camisetas · Top cropped branco elástico REELO WEAR · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A6_Top`
+- Saias · Saia plissada de tricô vermelha · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A10_Saia_plissada_vermelho`
+- Moletons · Moletom LOVE com laço xadrez rosa · Feminino · 90 RC · `AvatarProprio/Pecas/ReeloWear_A11_Moletom`
+- Bermudas · Shortinho de ciclista branco · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A12_Ciclista_branco`
+- Bermudas · Short jeans com margaridas azul · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A14_Short_azul`
+
+## No espelho e FORA da loja: 0
+
+## Só na loja (não estão no espelho, o Aleatório não usa): 94
+
+- Camisetas · Camisa de time Chora agora Ri depois · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Camiseta_J1`
+- Camisetas · Camisa de time Carro Baixo · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Camiseta_J5`
+- Camisetas · Camisa de time Chora agora (fogo) · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Camiseta_J6`
+- Camisetas · Camisa de time Pipeiros · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Camiseta_J7`
+- Camisetas · Camisa de time Pipeiro na laje · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Camiseta_J8`
+- Camisetas · Camisa de time Sonho da Quebrada · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Camiseta_J9`
+- Camisetas · Camiseta Reelo Wear Sportswear preta · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Camiseta_Q3`
+- Camisetas · Camiseta Reelo Wear coroa azul bebê · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Camiseta_Q4`
+- Camisetas · Camiseta Reelo Wear Motorsport azul royal · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Camiseta_Q5`
+- Camisetas · Polo Reelo Wear branca · Masculino · 70 RC · `AvatarProprio/Pecas/ReeloWear_Camiseta_Q6`
+- Moletons · Jaqueta bomber cinza claro · Masculino · 90 RC · `AvatarProprio/Pecas/ReeloWear_Moletom_M3`
+- Moletons · Moletom careca Reelo Wear cinza mescla · Masculino · 90 RC · `AvatarProprio/Pecas/ReeloWear_Moletom_M4`
+- Moletons · Moletom de zíper com capuz Reelo Wear marinho · Masculino · 90 RC · `AvatarProprio/Pecas/ReeloWear_Moletom_M5`
+- Moletons · Moletom com capuz Reelo Wear vermelho · Masculino · 90 RC · `AvatarProprio/Pecas/ReeloWear_Moletom_M6`
+- Calças · Calça jeans slim cinza claro destroyed · Masculino · 80 RC · `AvatarProprio/Pecas/ReeloWear_Calca_C2`
+- Calças · Calça jeans slim preta destroyed com respingos · Masculino · 80 RC · `AvatarProprio/Pecas/ReeloWear_Calca_C4`
+- Calças · Calça jeans slim cinza amassada destroyed · Masculino · 80 RC · `AvatarProprio/Pecas/ReeloWear_Calca_C5`
+- Calças · Calça jeans slim snow cinza claro · Masculino · 80 RC · `AvatarProprio/Pecas/ReeloWear_Calca_C6`
+- Bermudas · Bermuda woven preta Reelo Wear · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Bermuda_B2`
+- Bermudas · Bermuda moletom cinza mescla Reelo Wear · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Bermuda_B3`
+- Bermudas · Bermuda dry fit marinho com faixa Reelo Wear · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Bermuda_B4`
+- Bermudas · Bermuda letreiro Reelo Wear preta · Masculino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Bermuda_B5`
+- Sapatos · Tênis Reelo Wear cinza e branco · Masculino · 120 RC · `AvatarProprio/Pecas/ReeloWear_Tenis_T1`
+- Sapatos · Tênis Reelo Wear preto com calcanhar branco · Masculino · 120 RC · `AvatarProprio/Pecas/ReeloWear_Tenis_T3`
+- Sapatos · Tênis Reelo Wear preto, branco e vermelho · Masculino · 120 RC · `AvatarProprio/Pecas/ReeloWear_Tenis_T4`
+- Sapatos · Chinelo slide off white Reelo Wear · Masculino · 40 RC · `AvatarProprio/Pecas/ReeloWear_Tenis_T5`
+- Sapatos · Chinelo slide preto Reelo · Masculino · 40 RC · `AvatarProprio/Pecas/ReeloWear_Tenis_T6`
+- Camisetas · Baby look gola V Favela Venceu · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Blusa_C1`
+- Bermudas · Short dolphin Favela Venceu · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Short_C1`
+- Camisetas · Baby look gola V Entre Becos e Vielas · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Blusa_C2`
+- Bermudas · Short dolphin Entre Becos e Vielas · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Short_C2`
+- Camisetas · Baby look gola V Cola com nós · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Blusa_C3`
+- Bermudas · Short dolphin Cola com nós · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Short_C3`
+- Camisetas · Baby look gola V Baile de Favela · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Blusa_C4`
+- Bermudas · Short dolphin Baile de Favela · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Short_C4`
+- Camisetas · Baby look gola V Chora agora, Ri depois · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Blusa_C5`
+- Bermudas · Short dolphin Chora agora, Ri depois · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_Short_C5`
+- Jaquetas · Jaqueta corta-vento retrô roxo com amarelo · Feminino · 90 RC · `AvatarProprio/Pecas/ReeloWear_A1_Jaqueta_Roxo`
+- Calças · Calça jogger retrô roxo com amarelo · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A1_Calca_Roxo`
+- Jaquetas · Jaqueta corta-vento retrô azul com amarelo · Feminino · 90 RC · `AvatarProprio/Pecas/ReeloWear_A1_Jaqueta_Azul`
+- Calças · Calça jogger retrô azul com amarelo · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A1_Calca_Azul`
+- Bermudas · Short de paetê roxo · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A2_Short_roxo`
+- Bermudas · Short de paetê azul · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A2_Short_azul`
+- Bermudas · Short de paetê dourado · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A2_Short_dourado`
+- Bermudas · Short de paetê rosa · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A2_Short_rosa`
+- Bermudas · Short de paetê verde · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A2_Short_verde`
+- Bermudas · Short de paetê prata · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A2_Short_prata`
+- Saias · Saia de babados de paetê prata · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A3_Saia_prata`
+- Camisetas · Cropped frente-única de paetê prata · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A3_Top_prata`
+- Saias · Saia de babados de paetê rosa · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A3_Saia_rosa`
+- Camisetas · Regata cropped dupla REELO preta · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A4_Regata_Preta`
+- Camisetas · Regata cropped dupla REELO branca · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A4_Regata_Branca`
+- Calças · Calça cargo metalizada pink · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A4_Calca_Pink`
+- Calças · Calça cargo metalizada azul · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A4_Calca_Azul`
+- Saias · Saia jeans de babados · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A5_Saia_Jeans`
+- Jaquetas · Jaqueta corta-vento cropped pink · Feminino · 90 RC · `AvatarProprio/Pecas/ReeloWear_A6_Jaqueta`
+- Calças · Calça jogger com fita REELO WEAR pink · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A6_Calca`
+- Jaquetas · Jaqueta corta-vento cropped lilás · Feminino · 90 RC · `AvatarProprio/Pecas/ReeloWear_A6_Jaqueta_Lilas`
+- Jaquetas · Jaqueta corta-vento cropped verde-neon · Feminino · 90 RC · `AvatarProprio/Pecas/ReeloWear_A6_Jaqueta_Verde`
+- Calças · Calça jogger com fita REELO WEAR verde-neon · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A6_Calca_Verde`
+- Jaquetas · Jaqueta corta-vento cropped azul · Feminino · 90 RC · `AvatarProprio/Pecas/ReeloWear_A6_Jaqueta_Azul`
+- Calças · Calça jogger com fita REELO WEAR azul · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A6_Calca_Azul`
+- Calças · Calça cargo paraquedas vermelha · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A7_Calca_Vermelha`
+- Calças · Calça cargo paraquedas preta · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A7_Calca_Preta`
+- Calças · Calça cargo paraquedas cinza · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A7_Calca_Cinza`
+- Calças · Legging flare rosa · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A8_Legging_flare_rosa`
+- Calças · Legging flare preta · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A8_Legging_flare_preto`
+- Calças · Legging flare lilás · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A8_Legging_flare_lilas`
+- Calças · Calça jeans flare com renda e pérolas azul · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A9_Calca_azul`
+- Calças · Calça jeans flare com renda e pérolas cinza · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A9_Calca_cinza`
+- Saias · Saia plissada de tricô preta · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A10_Saia_plissada_preto`
+- Saias · Saia plissada de tricô branca · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A10_Saia_plissada_branco`
+- Saias · Saia plissada de tricô rosa · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A10_Saia_plissada_rosa`
+- Saias · Saia plissada de tricô marinho · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A10_Saia_plissada_marinho`
+- Saias · Saia plissada de tricô cinza · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A10_Saia_plissada_cinza`
+- Saias · Saia plissada de tricô vinho · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A10_Saia_plissada_vinho`
+- Saias · Saia plissada de tricô caramelo · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A10_Saia_plissada_caramelo`
+- Calças · Calça jeans com barra xadrez (cós rosa) · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A11_Calca`
+- Moletons · Moletom LOVE com laço xadrez verde-água · Feminino · 90 RC · `AvatarProprio/Pecas/ReeloWear_A11_Moletom_Verde`
+- Calças · Calça jeans com barra xadrez (cós verde-água) · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A11_Calca_Verde`
+- Moletons · Moletom LOVE com laço xadrez amarelo · Feminino · 90 RC · `AvatarProprio/Pecas/ReeloWear_A11_Moletom_Amarelo`
+- Calças · Calça jeans com barra xadrez (cós amarelo) · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A11_Calca_Amarelo`
+- Bermudas · Shortinho de ciclista preto · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A12_Ciclista_preto`
+- Bermudas · Shortinho de ciclista rosa · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A12_Ciclista_rosa`
+- Bermudas · Shortinho de ciclista cinza · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A12_Ciclista_cinza`
+- Bermudas · Shortinho de ciclista rosa-claro · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A12_Ciclista_rosaclaro`
+- Calças · Legging com saia de babado preta · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A13_Legging_preto`
+- Calças · Legging com saia de babado cinza · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A13_Legging_cinza`
+- Calças · Legging com saia de babado rosa · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A13_Legging_rosa`
+- Calças · Legging com saia de babado marinho · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A13_Legging_marinho`
+- Calças · Legging com saia de babado marrom · Feminino · 80 RC · `AvatarProprio/Pecas/ReeloWear_A13_Legging_marrom`
+- Bermudas · Short jeans com margaridas preto · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A14_Short_preto`
+- Bermudas · Short jeans clochard com laços · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A15_Short_lacos`
+- Bermudas · Short jeans clochard com flores · Feminino · 60 RC · `AvatarProprio/Pecas/ReeloWear_A15_Short_flores`

@@ -1,0 +1,61 @@
+i13 — carretel novo na Reelo Pipas com variações de cor (lote 29/11/2026, item 13)
+Pedido do Eduardo: "O carretel que criamos precisa estar na loja e precisa ter variações de cores dele."
+Entendimento aprovado: cada cor é um item para comprar e equipar; a equipada é a que aparece na mão.
+
+1. O QUE FOI ACHADO (leitura de código e assets, sem Unity)
+- "O carretel que criamos" = Resources/Pipa/Carretel_Novo.fbx (feito no Blender e aprovado em 26/11, lote 26b t04/t06). É ele que vai
+  na mão do JOGADOR em todos os níveis: CarretelNaMao.cs CarregarCarretelNovo() (linhas 99-124) carrega sempre esse modelo. O
+  Carretel_v3 é outra peça: o carretel do quarto do Prólogo (JogoPrologoCarretel.cs:49, PecaDaSala("Carretel_v3")), não foi mexido.
+- Materiais do Carretel_Novo.fbx (lidos do binário, embutidos no modelo): carretel_plastico_branco (corpo, cor lisa, sem textura),
+  carretel_borda_preta, carretel_rotulo_roxo (textura carretel_rotulo.png), carretel_furo, linha_branca_enrolada.
+  => a cor entra só na submalha "carretel_plastico*" por MaterialPropertyBlock (_BaseColor/baseColorFactor), o mesmo método já usado
+  em RolinhosLinha.TingirLinhaCarretelNovo e Jogo.AcabarCarretel. Nenhuma malha nem material duplicado.
+- Loja: a Reelo Pipas já vende carretéis (Inventario.cs OfertasPipas, aba "carreteis": Vendas + Novos níveis 1-4). As cores entram
+  nessa aba, depois dos carretéis por nível.
+- Cartões/ícones: a vitrine monta e fotografa o ícone EM JOGO (VitrinePrevia.Criar -> GerarIcones, chave por aparência/cor). Não há
+  imagem para fazer no editor: o cartão é o carretel novo vazio (o mesmo da carretilha à venda) pintado na cor; a chave do ícone
+  inclui it.cor, então cada cor tem o seu. Na cena da loja o avatar segura a peça pela pose aprovada "carretel_novo" (nível 4,
+  JogoCenasLoja.PrepararSegurar), também pintada. => NENHUM script de editor é necessário.
+- Economia (de onde vem o preço): saldo inicial 2000 RC (EstadoDemo.COINS_INICIAIS); Bike.PRECO_COR_QUADRO = 50 (paga a CADA troca);
+  SkateLoja.PRECO_ESTAMPA = 100; mochilas 90-100 e bonés 50-80 (Catalogo.Itens); carretel nível 1 = 50, nível 2 = 100
+  (Equip.precoCoins); skin de pipa mínimo 1000. Cor do carretel é cosmético comprado UMA vez e trocado de graça => 100 RC cada
+  (2x a troca de cor da bike, igual à estampa do skate/mochila). As 7 cores = 700 RC (35% do saldo inicial).
+
+2. PROPOSTA IMPLEMENTADA
+- 8 cores (paleta do jogo: nomes das cores da bike/skate e o laranja Pipaverso): Branco (de fábrica, grátis, todos têm), Preto,
+  Vermelho, Azul, Amarelo, Verde, Laranja, Rosa — 100 RC cada (Demo/CoresCarretel.cs, lista Todas; sRGB).
+- Reelo Pipas, aba Carretéis: 8 cartões "Carretel <cor>" (etiqueta: "100 RC" / "sua" / "equipado"). Comprar = desconta, guarda na
+  coleção e já equipa. Cor que é sua: botão "Equipar". Botão "Equipado" travado na atual.
+- Bag (aba Itens): depois da 1ª compra aparecem as cores que o jogador tem (inclusive o branco) para equipar sem ir à loja.
+  Cores não ocupam espaço na bag (como as skins de pipa).
+- Save: EstadoEquipamento.coresCarretel (lista) e corCarretel (equipada, "" = branco). Save antigo sem os campos = branco.
+- Na mão: AplicarPipaEquipada (JogoEquipamento) e a recriação do carretel do avatar (JogoDemo) chamam CarretelNaMao.UsarCor(...);
+  o carretel novo é pintado ao carregar e a cada troca (inventario.aoMudarEquipamento -> AplicarEquipamento). NPCs nunca recebem a
+  cor (só o carretel do jogador chama UsarCor).
+
+3. O QUE O APLICADOR MUDA (md5 de partida lidos em 29/11, todos sem mudança local no git)
+  Assets/PipaVerse/Scripts/Historia/Equipamento.cs  891e1ca99d17c1927e7bed6e656e0230  +2 campos em EstadoEquipamento
+  Assets/PipaVerse/Scripts/Demo/EstadoDemo.cs        8e5f79715923eb762cc629bc49a58797  +Catalogo.Item.corCarretel
+  Assets/PipaVerse/Scripts/Demo/Inventario.cs        e92a599b62188db424e9f48986d8c699  cartões, comprar/equipar, etiqueta, bag
+  Assets/PipaVerse/Scripts/Demo/VitrinePrevia.cs     112b711345b4f1343db5e35038156379  pinta o cartão/prévia
+  Assets/PipaVerse/Scripts/JogoCenasLoja.cs          0a2d6a313260fd9eb57b85eedcab29ab  pinta a peça na mão do avatar na loja
+  Assets/PipaVerse/Scripts/CarretelNaMao.cs          97d47b8c4d6c0f2ddb32e169f0b3eaa8  UsarCor + pintar ao carregar
+  Assets/PipaVerse/Scripts/JogoEquipamento.cs        9624c5015b948108b7606ab803fdff5b  chama UsarCor
+  Assets/PipaVerse/Scripts/JogoDemo.cs               2effed2e0ff458e1ac12965c390b3d48  chama UsarCor ao recriar o carretel
+  NOVO Assets/PipaVerse/Scripts/Demo/CoresCarretel.cs (+ .meta, guid fc39feb2d11b4b53b3ea83cd923c19df) — classe estática, sem
+  MonoBehaviour. Cópias de partida em antes/ (md5 em antes/md5.txt); versões novas em novo/.
+  Nenhuma cena, prefab, material ou modelo é alterado => NÃO precisa regerar os setores.
+
+4. COMPILAÇÃO (compilar.py, csc do editor 6000.3.25f1 sobre o Assembly-CSharp numa cópia; saída em compilacao.txt)
+  0 erros. Os 3 avisos listados são antigos do JogoDemo.cs (linhas 63 e 479, fora das mudanças; o filtro pegou "i13" do nome da pasta
+  temporária). Ida e volta: --conferir, --aplicar, 2º --aplicar recusado, dono.txt de outra tarefa recusado, md5 mudado recusado
+  sem gravar nada, --desfazer devolve os 8 md5 e apaga os 2 novos. Projeto intacto.
+
+5. O QUE SÓ SE VÊ NO JOGO
+  Os cartões das 8 cores na aba Carretéis da Reelo Pipas, o avatar segurando o carretel na cor escolhida dentro da loja, e o
+  carretel novo na mão (3ª e 1ª pessoa) na cor equipada ao empinar.
+
+6. VISTO NO CAMINHO (não corrigido)
+  - A loja vende carretéis níveis 1-3 como latinha/PET/lata de leite, mas na mão do jogador aparece sempre o carretel novo (desde 26/11).
+  - O carretel novo na mão não tinge a linha enrolada pelo nível da linha (CarregarCarretelNovo não chama TingirLinhaCarretelNovo).
+  - RolinhosLinha.cs.meta está como DefaultImporter (os outros .cs usam MonoImporter).
