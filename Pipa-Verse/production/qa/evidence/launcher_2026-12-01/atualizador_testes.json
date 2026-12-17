@@ -1,0 +1,52 @@
+[
+ {
+  "caso": "T1 conexão cortada aos 60 MB",
+  "ok": true,
+  "detalhe": "RESULTADO pronto 0.1.0 baixados=5; servidor viu Range no grande.bin: True; 5 arquivos conferidos por SHA-256, versão 0.1.0; 2.0 s"
+ },
+ {
+  "caso": "T2 launcher morto no meio e reaberto",
+  "ok": true,
+  "detalhe": "morto com 61,153,280 B no .parte; reaberto pediu range=bytes=61153280-; RESULTADO pronto 0.1.0 baixados=5; 5 arquivos conferidos por SHA-256, versão 0.1.0"
+ },
+ {
+  "caso": "T3 pausar e continuar",
+  "ok": true,
+  "detalhe": "RESULTADO pausado com 88,534,644 B guardados; continuar usou Range: True; RESULTADO pronto 0.1.0 baixados=5; 5 arquivos conferidos por SHA-256, versão 0.1.0"
+ },
+ {
+  "caso": "T4 arquivo corrompido no caminho",
+  "ok": true,
+  "detalhe": "hash errado em PipaVerse_Data/level0: baixando de novo (1); RESULTADO pronto 0.1.0 baixados=5; 5 arquivos conferidos por SHA-256, versão 0.1.0"
+ },
+ {
+  "caso": "T5 manifesto assinado por outra chave",
+  "ok": true,
+  "detalhe": "RESULTADO erro assinatura O manifesto do jogo não tem a assinatura do Pipa Verso. Nada foi instalado.; baixou algum arquivo do jogo: False"
+ },
+ {
+  "caso": "T6 manifesto adulterado (assinatura original)",
+  "ok": true,
+  "detalhe": "RESULTADO erro assinatura O manifesto do jogo não tem a assinatura do Pipa Verso. Nada foi instalado."
+ },
+ {
+  "caso": "T7 reparar (1 apagado + 1 estragado)",
+  "ok": true,
+  "detalhe": "2 de 5 arquivos para baixar; pedidos ao servidor: 2; 5 arquivos conferidos por SHA-256, versão 0.1.0"
+ },
+ {
+  "caso": "T8 atualização 0.1.0 → 0.2.0",
+  "ok": true,
+  "detalhe": "2 de 5 arquivos para baixar; dados.json removido: True; 5 arquivos conferidos por SHA-256, versão 0.2.0"
+ },
+ {
+  "caso": "T9 falha no meio da atualização",
+  "ok": true,
+  "detalhe": "RESULTADO erro rede Um arquivo do jogo não está no servidor de downloads (HTTP 404 Not Found). O jogo instalado continua igual.; o jogo instalado continua: 5 arquivos conferidos por SHA-256, versão 0.2.0"
+ },
+ {
+  "caso": "T10 python -m http.server (sem Range)",
+  "ok": true,
+  "detalhe": "RESULTADO pronto 0.3.0 baixados=5; 5 arquivos conferidos por SHA-256, versão 0.3.0"
+ }
+]

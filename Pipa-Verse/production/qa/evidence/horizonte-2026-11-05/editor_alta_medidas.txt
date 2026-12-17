@@ -1,0 +1,40 @@
+medição em Play, editor PRINCIPAL, 05/11 17:35; tela 1475x715; qualidade Ultra (nível Unity 5); lodBias 2; hora do jogo 14,5; GRD InstancedDrawing; corte distante original 1200 m; névoa 113–282 m; oclusão GPU True; smallMesh 0,4%; layerCull14 60; Horizonte nível 2 corte 550 tela mínima 0,4%
+vista | config | batches | draw calls | setpass | triângulos mil | render ms | quadro ms | corte m | névoa m
+rua_vila_para_centro | ANTES | 15861 | 15863 | 1790 | 22507 | 179,36 | 186,59 | 1200 | 200–650
+rua_vila_para_centro | HORIZONTE | 19477 | 19479 | 1947 | 2562 | 196,50 | 204,31 | 550 | 200–517
+rua_vila_para_centro | HORIZONTE_sem_oclusao_GPU | 11304 | 11306 | 1395 | 13126 | 143,79 | 149,50 | 550 | 200–517
+praca_para_centro | ANTES | 18160 | 18181 | 2345 | 25026 | 215,28 | 228,32 | 1200 | 200–650
+praca_para_centro | HORIZONTE | 17947 | 17947 | 1375 | 4526 | 184,51 | 191,17 | 550 | 200–517
+praca_para_centro | HORIZONTE_sem_oclusao_GPU | 10350 | 10350 | 1019 | 14464 | 159,52 | 165,63 | 550 | 200–517
+alto_centro_para_vila | ANTES | 16263 | 16283 | 2048 | 18271 | 179,65 | 196,40 | 2337 | 389–1266
+alto_centro_para_vila | HORIZONTE | 24256 | 24256 | 2197 | 2762 | 207,94 | 215,91 | 1071 | 389–1007
+alto_centro_para_vila | HORIZONTE_sem_oclusao_GPU | 14095 | 14115 | 1657 | 12600 | 162,76 | 168,85 | 1071 | 389–1007
+laje_nova_para_vila | ANTES | 8561 | 8581 | 1129 | 15940 | 156,24 | 172,70 | 1200 | 200–650
+laje_nova_para_vila | HORIZONTE | 10140 | 10140 | 1000 | 7343 | 124,34 | 147,36 | 550 | 200–517
+laje_nova_para_vila | HORIZONTE_sem_oclusao_GPU | 6330 | 6350 | 723 | 12683 | 99,81 | 105,79 | 550 | 200–517
+
+custo por faixa (config ANTES, corte distante variado; mesmo enquadramento): vista | corte m | batches | setpass | triângulos mil | render ms
+rua_vila_para_centro: faixas <50/<100/<200/<300/<450/<650/além — luzes pontuais/spot no frustum 8 / 3 / 0 / 0 / 15 / 51 / 11 (com sombra 0 / 0 / 0 / 0 / 0 / 0 / 0); renderizadores no frustum (sem LOD/oclusão) 1269 / 1764 / 4245 / 5868 / 12386 / 18993 / 17674; deles na camada Moradores 41 / 15 / 100 / 60 / 55 / 51 / 30
+rua_vila_para_centro | 100 | 1926 | 280 | 3425 | 87,72
+rua_vila_para_centro | 200 | 3137 | 525 | 5480 | 80,90
+rua_vila_para_centro | 300 | 4560 | 790 | 7753 | 111,24
+rua_vila_para_centro | 450 | 8048 | 1075 | 11522 | 137,13
+rua_vila_para_centro | 650 | 13581 | 1684 | 18275 | 166,46
+praca_para_centro: faixas <50/<100/<200/<300/<450/<650/além — luzes pontuais/spot no frustum 10 / 0 / 0 / 0 / 20 / 46 / 20 (com sombra 0 / 0 / 0 / 0 / 0 / 0 / 0); renderizadores no frustum (sem LOD/oclusão) 468 / 601 / 1738 / 1846 / 13884 / 12282 / 52855; deles na camada Moradores 1 / 13 / 53 / 1 / 47 / 64 / 1348
+praca_para_centro | 100 | 968 | 129 | 4980 | 117,81
+praca_para_centro | 200 | 1855 | 274 | 6805 | 115,56
+praca_para_centro | 300 | 3251 | 413 | 8360 | 97,68
+praca_para_centro | 450 | 8362 | 797 | 12319 | 153,23
+praca_para_centro | 650 | 14274 | 1509 | 19267 | 179,25
+alto_centro_para_vila: faixas <50/<100/<200/<300/<450/<650/além — luzes pontuais/spot no frustum 1 / 1 / 28 / 17 / 0 / 17 / 3 (com sombra 0 / 0 / 0 / 0 / 0 / 0 / 0); renderizadores no frustum (sem LOD/oclusão) 29 / 8 / 3628 / 12711 / 12381 / 28953 / 15234; deles na camada Moradores 0 / 0 / 32 / 23 / 83 / 847 / 432
+alto_centro_para_vila | 100 | 5919 | 370 | 4651 | 114,04
+alto_centro_para_vila | 200 | 9832 | 989 | 9272 | 142,96
+alto_centro_para_vila | 300 | 13126 | 1652 | 13810 | 183,14
+alto_centro_para_vila | 450 | 16012 | 1994 | 18008 | 193,96
+alto_centro_para_vila | 650 | 16122 | 1983 | 18088 | 197,19
+laje_nova_para_vila: faixas <50/<100/<200/<300/<450/<650/além — luzes pontuais/spot no frustum 6 / 0 / 0 / 14 / 0 / 0 / 0 (com sombra 0 / 0 / 0 / 0 / 0 / 0 / 0); renderizadores no frustum (sem LOD/oclusão) 770 / 841 / 5318 / 10516 / 12341 / 2620 / 3510; deles na camada Moradores 27 / 380 / 44 / 206 / 433 / 5 / 2
+laje_nova_para_vila | 100 | 2071 | 323 | 7026 | 109,20
+laje_nova_para_vila | 200 | 2701 | 430 | 7611 | 111,14
+laje_nova_para_vila | 300 | 4787 | 725 | 10452 | 120,13
+laje_nova_para_vila | 450 | 6814 | 915 | 14079 | 130,13
+laje_nova_para_vila | 650 | 7549 | 913 | 16312 | 126,09

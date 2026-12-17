@@ -1,0 +1,45 @@
+Pipa Verse — percurso de teste, 04/11/2026 13:48, versão 1.0
+Placa: NVIDIA GeForce RTX 3060 Ti (Vulkan), vídeo 8238 MB | CPU AMD Ryzen 5 5500  (12 núcleos, 3593 MHz) | RAM 32561 MB | Windows 11  (10.0.26200)
+Tela 1600x900 | qualidade Ultra | máquina fraca True | args -percurso -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -pc-fraco -force-vulkan
+trecho | s | fps | quadro p50/p95/p99/máx ms | picos >50/>100 ms | CPU ms | GPU ms | RAM usada MB (fim/pico) | GC MB | texturas MB | desenhos | info
+abertura (até o menu) | 2,8 | 0 | 5,9/5,9/5,9/6 | 0/0 | 1,1 | 0,2 | 4907/0 | 91 | 250 | 0 | desde o início do app 2,8 s
+menu parado | 4,9 | 12 | 58,4/343,7/5233,0/5233 | 37/11 | 173,3 | 30,3 | 5440/5512 | 138 | 423 | 6844
+ativação da cidade (Continuar → controle) | 7,2 | 16 | 52,2/90,1/109,3/129 | 59/3 | 51,8 | 17,2 | 5603/5667 | 141 | 513 | 7507 | 7,2 s até o controle
+parado no início | 18,8 | 18 | 56,7/79,3/114,8/1283 | 207/5 | 58,1 | 19,5 | 5971/6046 | 189 | 827 | 6725
+v1 ida Vila do Alto → Centro Reelo | 51,9 | 40 | 23,6/36,8/63,8/174 | 57/1 | 25,0 | 6,7 | 5591/6186 | 177 | 899 | 14775 | 518 m em 7 trechos (PathPartial)
+v1 parado em Centro Reelo | 8,0 | 54 | 18,0/22,5/24,7/27 | 0/0 | 18,4 | 4,5 | 5460/5591 | 183 | 899 | 6529
+v1 ida Centro Reelo → Praça do Vento | 54,3 | 51 | 18,2/26,4/54,6/84 | 36/0 | 19,6 | 5,1 | 5411/5511 | 180 | 949 | 6111 | 542 m em 12 trechos (PathPartial)
+v1 parado em Praça do Vento | 8,0 | 58 | 16,9/20,4/23,4/27 | 0/0 | 17,2 | 4,0 | 5390/5411 | 185 | 949 | 1959
+v1 ida Praça do Vento → Laje Nova | 85,8 | 36 | 26,4/39,9/45,3/85 | 15/0 | 27,5 | 6,9 | 5597/5795 | 180 | 959 | 11920 | 857 m em 9 trechos (PathPartial)
+v1 parado em Laje Nova | 8,0 | 50 | 19,4/24,2/29,6/43 | 0/0 | 19,8 | 4,9 | 5548/5597 | 175 | 959 | 3836
+v1 ida Laje Nova → Parque do Salto | 81,1 | 40 | 23,1/37,5/44,0/65 | 11/0 | 24,7 | 6,2 | 5608/5915 | 229 | 970 | 9799 | 809 m em 15 trechos (PathPartial)
+v1 parado em Parque do Salto | 8,0 | 59 | 16,4/20,1/23,7/28 | 0/0 | 16,9 | 3,7 | 5592/5608 | 240 | 970 | 2148
+v1 ida Parque do Salto → Arena Reelo | 52,2 | 34 | 28,2/39,9/46,3/67 | 4/0 | 29,3 | 7,4 | 5777/6058 | 256 | 970 | 10636 | 519 m em 14 trechos (PathPartial)
+v1 parado em Arena Reelo | 8,0 | 39 | 25,0/31,4/35,9/43 | 0/0 | 25,5 | 6,2 | 5777/5785 | 197 | 970 | 5743
+v1 mapa aberto/fechado 3× | 15,1 | 38 | 26,1/32,4/36,8/44 | 0/0 | 26,6 | 6,8 | 5780/5780 | 206 | 970 | 5844
+v1 volta → Parque do Salto | 56,9 | 37 | 25,9/34,8/40,0/54 | 2/0 | 26,6 | 6,3 | 5719/5892 | 210 | 971 | 7689 | 567 m em 12 trechos (PathPartial)
+v1 volta → Laje Nova | 80,0 | 32 | 30,3/47,4/53,5/76 | 71/0 | 31,4 | 7,9 | 5954/6144 | 205 | 971 | 12002 | 796 m em 18 trechos (PathPartial)
+v1 volta → Praça do Vento | 87,8 | 41 | 23,1/35,3/41,1/52 | 3/0 | 24,2 | 6,1 | 5819/6088 | 213 | 971 | 7949 | 876 m em 16 trechos (PathPartial)
+v1 volta → Centro Reelo | 55,1 | 34 | 28,5/39,8/44,2/53 | 1/0 | 29,1 | 7,4 | 5962/5994 | 204 | 971 | 16126 | 549 m em 13 trechos (PathPartial)
+v1 volta → Vila do Alto | 59,4 | 37 | 25,9/35,1/39,5/46 | 0/0 | 26,8 | 6,5 | 5880/6174 | 204 | 971 | 7323 | 592 m em 13 trechos (PathPartial)
+v1 menu de pausa | 5,0 | 46 | 21,2/26,0/28,0/30 | 0/0 | 21,4 | 4,9 | 5844/5880 | 203 | 971 | 3028
+v1 parado depois do menu | 10,0 | 47 | 21,1/25,7/27,9/30 | 0/0 | 21,4 | 5,0 | 5837/5854 | 205 | 971 | 3158
+v2 ida Vila do Alto → Centro Reelo | 56,2 | 34 | 27,8/42,9/48,7/58 | 14/0 | 29,1 | 7,4 | 5936/6137 | 209 | 971 | 15907 | 562 m em 3 trechos (PathPartial)
+v2 parado em Centro Reelo | 8,0 | 48 | 20,2/24,6/27,2/31 | 0/0 | 20,5 | 5,0 | 5881/5936 | 210 | 971 | 6573
+v2 ida Centro Reelo → Praça do Vento | 54,3 | 44 | 21,8/30,6/34,7/51 | 1/0 | 22,9 | 5,8 | 5832/6017 | 201 | 971 | 6540 | 542 m em 12 trechos (PathPartial)
+v2 parado em Praça do Vento | 8,0 | 55 | 17,8/21,6/27,7/29 | 0/0 | 18,2 | 4,2 | 5809/5832 | 205 | 971 | 1796
+v2 ida Praça do Vento → Laje Nova | 85,9 | 33 | 28,6/42,7/48,3/56 | 20/0 | 29,8 | 7,4 | 5980/6210 | 228 | 971 | 12144 | 857 m em 9 trechos (PathPartial)
+v2 parado em Laje Nova | 8,0 | 47 | 20,7/25,6/30,3/37 | 0/0 | 21,1 | 5,2 | 5916/5980 | 218 | 971 | 3884
+v2 ida Laje Nova → Parque do Salto | 81,2 | 38 | 24,8/40,2/46,0/54 | 10/0 | 26,4 | 6,7 | 5839/6194 | 211 | 971 | 9747 | 809 m em 15 trechos (PathPartial)
+v2 parado em Parque do Salto | 8,0 | 56 | 17,4/21,8/24,7/27 | 0/0 | 17,8 | 4,1 | 5815/5839 | 211 | 971 | 2125
+v2 ida Parque do Salto → Arena Reelo | 52,2 | 32 | 30,0/43,2/48,4/76 | 11/0 | 31,4 | 7,9 | 6004/6339 | 217 | 971 | 11001 | 519 m em 14 trechos (PathPartial)
+v2 parado em Arena Reelo | 8,0 | 39 | 25,0/30,7/34,6/35 | 0/0 | 25,4 | 6,4 | 5989/6004 | 220 | 971 | 5695
+v2 mapa aberto/fechado 3× | 15,1 | 38 | 25,9/31,4/35,7/39 | 0/0 | 26,1 | 6,7 | 5985/5990 | 240 | 971 | 5768
+v2 volta → Parque do Salto | 56,9 | 41 | 22,9/33,7/40,3/51 | 1/0 | 24,1 | 5,8 | 5882/6057 | 215 | 971 | 7260 | 567 m em 12 trechos (PathPartial)
+v2 volta → Laje Nova | 80,1 | 28 | 35,0/53,8/61,7/80 | 198/0 | 36,2 | 9,1 | 6092/6389 | 229 | 971 | 13598 | 796 m em 18 trechos (PathPartial)
+v2 volta → Praça do Vento | 88,0 | 39 | 23,4/40,9/47,0/185 | 16/1 | 25,8 | 6,6 | 5924/6228 | 208 | 971 | 8269 | 876 m em 16 trechos (PathPartial)
+v2 volta → Centro Reelo | 55,1 | 35 | 28,7/40,4/44,7/52 | 1/0 | 28,9 | 7,3 | 6025/6080 | 210 | 971 | 15046 | 549 m em 13 trechos (PathPartial)
+v2 volta → Vila do Alto | 59,4 | 42 | 23,2/30,9/35,4/43 | 0/0 | 24,0 | 6,0 | 5991/6051 | 211 | 971 | 6805 | 592 m em 13 trechos (PathPartial)
+v2 menu de pausa | 5,0 | 47 | 20,6/25,3/26,6/33 | 0/0 | 21,0 | 5,0 | 5969/5991 | 204 | 971 | 2929
+v2 parado depois do menu | 10,0 | 46 | 21,2/26,7/29,4/32 | 0/0 | 21,7 | 5,3 | 5998/6043 | 208 | 971 | 2982
+total 1508 s

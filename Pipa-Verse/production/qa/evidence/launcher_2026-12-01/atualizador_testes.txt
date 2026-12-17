@@ -1,0 +1,13 @@
+build falsa: 5 arquivos, grande.bin = 200 MB; dados.json comprimido → b120b1d663c5a86075987e8b6f2f9a4a250f1fbb1c08527d6068e96a24ee9315.gz
+PASSOU  T1 conexão cortada aos 60 MB: RESULTADO pronto 0.1.0 baixados=5; servidor viu Range no grande.bin: True; 5 arquivos conferidos por SHA-256, versão 0.1.0; 2.0 s
+PASSOU  T2 launcher morto no meio e reaberto: morto com 61,153,280 B no .parte; reaberto pediu range=bytes=61153280-; RESULTADO pronto 0.1.0 baixados=5; 5 arquivos conferidos por SHA-256, versão 0.1.0
+PASSOU  T3 pausar e continuar: RESULTADO pausado com 88,534,644 B guardados; continuar usou Range: True; RESULTADO pronto 0.1.0 baixados=5; 5 arquivos conferidos por SHA-256, versão 0.1.0
+PASSOU  T4 arquivo corrompido no caminho: hash errado em PipaVerse_Data/level0: baixando de novo (1); RESULTADO pronto 0.1.0 baixados=5; 5 arquivos conferidos por SHA-256, versão 0.1.0
+PASSOU  T5 manifesto assinado por outra chave: RESULTADO erro assinatura O manifesto do jogo não tem a assinatura do Pipa Verso. Nada foi instalado.; baixou algum arquivo do jogo: False
+PASSOU  T6 manifesto adulterado (assinatura original): RESULTADO erro assinatura O manifesto do jogo não tem a assinatura do Pipa Verso. Nada foi instalado.
+PASSOU  T7 reparar (1 apagado + 1 estragado): 2 de 5 arquivos para baixar; pedidos ao servidor: 2; 5 arquivos conferidos por SHA-256, versão 0.1.0
+PASSOU  T8 atualização 0.1.0 → 0.2.0: 2 de 5 arquivos para baixar; dados.json removido: True; 5 arquivos conferidos por SHA-256, versão 0.2.0
+PASSOU  T9 falha no meio da atualização: RESULTADO erro rede Um arquivo do jogo não está no servidor de downloads (HTTP 404 Not Found). O jogo instalado continua igual.; o jogo instalado continua: 5 arquivos conferidos por SHA-256, versão 0.2.0
+PASSOU  T10 python -m http.server (sem Range): RESULTADO pronto 0.3.0 baixados=5; 5 arquivos conferidos por SHA-256, versão 0.3.0
+
+10/10 casos passaram

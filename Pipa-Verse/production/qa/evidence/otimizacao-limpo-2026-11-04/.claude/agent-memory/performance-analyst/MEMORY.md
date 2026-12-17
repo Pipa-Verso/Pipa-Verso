@@ -1,0 +1,1 @@
+- [CPU da Alta = vsync + desenhos](project_cpu_alta_vsync_draws.md) — 04/11: CPU ms inclui espera; ~1 ms/1000 desenhos na render thread
