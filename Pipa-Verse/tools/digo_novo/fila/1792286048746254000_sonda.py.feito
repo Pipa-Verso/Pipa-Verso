@@ -1,0 +1,15 @@
+import bpy
+from mathutils import Vector
+sc = bpy.context.scene
+R = bpy.data.objects["Digo_novo_rig"]; M = bpy.data.objects["Digo_novo_malha"]
+print("fps", sc.render.fps, sc.render.fps_base, "frames", sc.frame_start, sc.frame_end)
+print("acoes", sorted(a.name for a in bpy.data.actions if a.name.startswith("digo")))
+print("rig loc", tuple(round(x,3) for x in R.matrix_world.translation), "malha", tuple(round(x,3) for x in M.matrix_world.translation))
+mw = R.matrix_world
+for n in ("Hips","LeftUpLeg","LeftLeg","LeftFoot","LeftToeBase","LeftShoulder","LeftArm","LeftForeArm","LeftHand","LeftHandMiddle1","Neck","Head"):
+    b = R.data.bones[n]; print(n, tuple(round(x,3) for x in mw @ b.head_local), "tail", tuple(round(x,3) for x in mw @ b.tail_local))
+print("ossos", len(R.data.bones), [b.name for b in R.data.bones if "Twist" in b.name])
+import numpy as np
+co = np.array([mw @ v.co for v in M.data.vertices[::50]]) if False else None
+zs = [ (M.matrix_world @ v.co).z for v in M.data.vertices]
+print("malha z min/max", round(min(zs),3), round(max(zs),3))

@@ -1,0 +1,25 @@
+import bpy, sys, importlib
+import numpy as np
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_novo")
+import digo_lib as L_; importlib.reload(L_)
+from digo_lib import *
+R.animation_data.action = None; zera(); bpy.context.view_layer.update(); co0, _ = malha_atual()
+nomes = [g.name for g in M.vertex_groups]
+gi = {n: i for i, n in enumerate(nomes)}
+W = {}
+for L in ("Left", "Right"):
+    for b in (f"{L}Leg", f"{L}Foot"):
+        idx = gi[b]; w = np.zeros(len(M.data.vertices))
+        for v in M.data.vertices:
+            for g in v.groups:
+                if g.group == idx: w[v.index] = g.weight
+        W[b] = w
+    kn = cab_rest(f"{L}Leg").z
+    w = W[f"{L}Leg"]
+    for faixa in ((0.45, 0.55), (0.55, 0.65), (0.65, 0.9)):
+        m = (co0[:, 2] > faixa[0]) & (co0[:, 2] <= faixa[1])
+        sel = m & (w > 0.01)
+        print(f"{L}Leg: z {faixa}: {sel.sum()} vértices com peso >1% (máx {w[m].max():.2f}); dominante {((w > 0.5) & m).sum()}")
+    sel = (co0[:, 2] > 0.5) & (w > 0.3)
+    if sel.any():
+        pts = co0[sel]; print("   caixa", np.round(pts.min(0), 3), np.round(pts.max(0), 3))

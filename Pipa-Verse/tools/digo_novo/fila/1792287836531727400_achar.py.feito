@@ -1,0 +1,14 @@
+import bpy, sys, importlib
+import numpy as np
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_novo")
+import digo_lib as L_; importlib.reload(L_)
+from digo_lib import *
+R.animation_data.action = bpy.data.actions["digo_tropecar"]
+dom = L_._grupos()["dom"]
+for q in range(40, 136):
+    sc.frame_set(q); co, no = malha_atual()
+    abaixo = np.nonzero(co[:, 2] < -0.001)[0]
+    if len(abaixo):
+        grupos = {}
+        for i in abaixo: grupos[dom[i]] = min(grupos.get(dom[i], 0), co[i, 2])
+        print(q, {k: round(v * 1000, 1) for k, v in grupos.items()})

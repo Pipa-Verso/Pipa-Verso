@@ -1,0 +1,51 @@
+# Passo C3: o olho do Digo é mais alto que o do Genies -> a forma EYES_CLOSED não fechava.
+# Corrige: no olho fechado, cada ponto do anel de cima desce até a linha do anel de baixo (1 mm de sobreposição);
+# a correção se espalha pela pálpebra de cima com queda suave (até 1,8 cm). Globo ocular 8% maior (cobre o canto).
+import bpy, numpy as np
+D = r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_avatar/dados/"
+z = np.load(D + "ajuste_fino.npz"); inv, nv = z['inv'], z['nv']
+ro = bpy.data.objects['D_rosto']; me = ro.data; kb = me.shape_keys.key_blocks
+idx = inv[nv[0]:]  # nó de cada vértice do rosto
+def co(k):
+    a = np.empty(len(me.vertices) * 3, np.float32); k.data.foreach_get('co', a); return a.reshape(-1, 3).astype(np.float64)
+B = co(kb[0])
+for lado, an, chave in [(1, z['aneisE'], 'EYES_CLOSED_L'), (-1, z['aneisD'], 'EYES_CLOSED_R')]:
+    vs = np.nonzero(np.isin(idx, an))[0]
+    cen = B[vs].mean(0)
+    cima = vs[B[vs, 2] > cen[2]]; baixo = vs[B[vs, 2] <= cen[2]]
+    # Basis do anel: separa por altura relativa à linha entre os cantos
+    xs = B[vs, 0]; ci, co_ = vs[np.argmin(np.abs(xs))], vs[np.argmax(np.abs(xs))]
+    a0, a1 = B[ci], B[co_]
+    def acima(p):
+        t = np.clip(((p - a0) @ (a1 - a0)) / ((a1 - a0) @ (a1 - a0)), 0, 1); return p[2] - (a0 + t * (a1 - a0))[2]
+    cima = np.array([v for v in vs if acima(B[v]) > 0.0005]); baixo = np.array([v for v in vs if acima(B[v]) <= 0.0005])
+    F = co(kb[chave])
+    # polilinha do anel de baixo (ordenada pelos cantos)
+    ordem = baixo[np.argsort(np.abs(B[baixo, 0]))]
+    L_ = F[ordem]
+    def ponto_linha(p):
+        melhor = None
+        for a_, b_ in zip(L_[:-1], L_[1:]):
+            t = np.clip((p - a_) @ (b_ - a_) / max((b_ - a_) @ (b_ - a_), 1e-12), 0, 1); q = a_ + t * (b_ - a_)
+            if melhor is None or np.linalg.norm(p - q) < np.linalg.norm(p - melhor): melhor = q
+        return melhor
+    cor = np.zeros((len(cima), 3))
+    for i, v in enumerate(cima):
+        p = F[v]; cor[i] = ponto_linha(p) + np.array([0, -0.0004, -0.0015]) - p
+    gap = np.linalg.norm(cor, axis=1)
+    print(chave, 'anel cima', len(cima), 'baixo', len(baixo), 'folga antes mm média', round(gap.mean() * 1000, 1), 'máx', round(gap.max() * 1000, 1))
+    # espalha a correção pela pálpebra de cima (vértices acima da linha dos cantos, perto do anel)
+    regiao = np.array([v for v in range(len(B)) if np.linalg.norm(B[v] - cen) < 0.035 and acima(B[v]) > -0.0005])
+    d = np.linalg.norm(B[regiao][:, None] - B[cima][None], axis=2)
+    w = np.exp(-(d / 0.006) ** 2); w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
+    queda = np.clip(1 - d.min(1) / 0.018, 0, 1) ** 2
+    desl = (w @ cor) * queda[:, None]
+    # nós iguais (costuras) recebem o mesmo deslocamento
+    F2 = F.copy(); F2[regiao] += desl
+    for n_ in np.unique(idx[regiao]):
+        m = idx == n_; F2[m] = F2[m].mean(0)
+    kb[chave].data.foreach_set('co', F2.astype(np.float32).ravel())
+    g2 = np.array([np.linalg.norm(ponto_linha(F2[v]) - F2[v]) for v in cima])
+    print(chave, 'folga depois mm média', round(g2.mean() * 1000, 2), 'máx', round(g2.max() * 1000, 2))
+me.update()
+print('ok')

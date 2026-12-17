@@ -1,0 +1,242 @@
+# Entrada + recepção + elevador da TORRE T3 (09/10/2026, Eduardo: tirar as escadas de escalar das torres do Centro; "em vez de
+# escada vamos ter uma entrada igual temos nas lojas mas para o jogador entrar no prédio e entrar em um elevador que levará até o
+# topo" — cabine fechada, só térreo e topo).
+# Coordenadas = Unity (Blender X = Unity x, Blender Y = Unity z, Z = altura). Entrada na face NORTE (+Y, rua a 15 m).
+# As peças originais da torre que mudam ficam escondidas e ganham cópias "<nome>_elev" (corpo com o vão aberto, montantes,
+# vitrines do térreo sem os 2 vãos do meio, marquise sem a faixa da escada, casa de máquinas oca com porta).
+import bpy, bmesh, math, sys
+from mathutils import Vector
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/fachadas")
+import importlib, fachadas_lib as L; importlib.reload(L)
+
+T = "T3"
+# ---- medidas da torre (medidas no arquivo)
+X0, X1, YN = 408.55, 419.25, 478.1          # vão da entrada (os 2 vãos do meio + pilar entre eles), face norte
+CHAO = 0.15                                   # piso da calçada/torre
+H_LOBBY = 3.9                                 # forro da recepção (marquise começa em 4,1)
+Y_FUNDO = 466.1                               # parede do fundo da recepção (face da recepção)
+XC = (X0 + X1) / 2                            # eixo da entrada e do elevador
+CAB_L, CAB_P, CAB_H, VAO = 2.0, 1.6, 2.5, 1.1  # cabine: largura, profundidade, altura; vão da porta
+# casa de máquinas no telhado (vira a saída do elevador; porta para o oeste, para o meio do telhado)
+CM_X0, CM_X1, CM_Y0, CM_Y1, CM_Z0, CM_Z1 = 418.1, 424.1, 471.6, 476.6, 100.05, 103.05
+
+col = L.colecao(f"Elevador_{T}")
+L.limpar_colecao(col)
+raiz = L.vazio(f"Elevador_{T}", col)
+
+# ---- materiais
+m_piso = L.mat("Elev_Piso_Porcelanato", "#d9d4cb", 0.18)
+m_parede = L.mat("Elev_Parede", "#f3efe7", 0.6, 0.0)          # parede/forro da recepção: pintura fosca
+m_madeira = L.mat("Elev_Madeira", "#8a5a3b", 0.45)
+m_tinta = L.mat("Elev_ACM_Tinta", "#26253a", 0.16, 0.25)
+m_laranja = L.mat("Elev_ACM_Laranja", "#ff9d45", 0.16, 0.25)
+m_inox = L.mat("Elev_Inox", "#dfe2e6", 0.32, 0.8)
+m_espelho = L.mat("Elev_Espelho", "#e8eef2", 0.02, 1.0)
+m_granito = L.mat("Elev_Granito", "#2c2c31", 0.2)
+m_tela = L.mat("Elev_Tela", "#111114", 0.1)
+m_aro = L.mat("MAT_Loja_Aluminio", "#b9bec4", 0.3, 0.9)
+m_vidro = L.mat_vidro()
+m_luz = L.mat_luz("Elev_Luz", "#fff3dc", 8.0)
+m_digito = L.mat_luz("Elev_Digito", "#ff9d45", 6.0)
+m_concreto = bpy.data.materials.get("Concreto_claro")
+m_cinza = bpy.data.materials.get("Parede_torre_cinza")
+
+def cx(n, a0, a1, b0, b1, c0, c1, m, pai=raiz, bev=0.0):
+    return L.caixa_bevel(f"{T}_{n}", col, pai, (a1 - a0, b1 - b0, c1 - c0), ((a0 + a1) / 2, (b0 + b1) / 2, (c0 + c1) / 2), m, bevel=bev, seg=1)
+
+def area(n, loc, sx, sy, energia, pai=raiz):
+    ld = bpy.data.lights.get(f"{T}_{n}") or bpy.data.lights.new(f"{T}_{n}", 'AREA')
+    ld.shape = 'RECTANGLE'; ld.size = sx; ld.size_y = sy; ld.energy = energia; ld.color = (1.0, 0.95, 0.86)
+    lo = bpy.data.objects.new(f"{T}_{n}", ld); col.objects.link(lo); lo.parent = pai; lo.location = loc
+    return lo
+
+def marco(n, x, y, z, pai=raiz):
+    """Ponto de referência para o jogo (vazio): vira âncora no Unity."""
+    o = L.vazio(f"{T}_{n}", col, pai, (x, y, z)); o.empty_display_type = 'ARROWS'; o.empty_display_size = 0.5
+    return o
+
+# ================================================================ peças originais: cópias alteradas
+def copia(nome):
+    o = bpy.data.objects[nome]
+    for v in [x for x in bpy.data.objects if x.name == nome + "_elev"]: bpy.data.objects.remove(v, do_unlink=True)
+    c = o.copy(); c.data = o.data.copy(); c.name = nome + "_elev"
+    for cl in o.users_collection: cl.objects.link(c)
+    o.hide_set(True); o.hide_render = True
+    return c
+
+def furar(o, a, b):
+    """Tira de 'o' o volume da caixa a–b (booleano exato) e apaga as faces novas que ficaram por dentro do vão."""
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts: v.co = Vector(((a[0] + b[0]) / 2 + v.co.x * (b[0] - a[0]), (a[1] + b[1]) / 2 + v.co.y * (b[1] - a[1]), (a[2] + b[2]) / 2 + v.co.z * (b[2] - a[2])))
+    me = bpy.data.meshes.new("_corte"); bm.to_mesh(me); bm.free()
+    corte = bpy.data.objects.new("_corte", me); bpy.context.scene.collection.objects.link(corte)
+    corte.matrix_world = corte.matrix_world  # identidade (coordenadas já no mundo)
+    mod = o.modifiers.new("furo", 'BOOLEAN'); mod.operation = 'DIFFERENCE'; mod.object = corte; mod.solver = 'EXACT'
+    dg = bpy.context.evaluated_depsgraph_get(); novo = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    o.modifiers.remove(mod); old = o.data; o.data = novo; bpy.data.meshes.remove(old) if old.users == 0 else None
+    bpy.data.objects.remove(corte, do_unlink=True); bpy.data.meshes.remove(me)
+    # faces criadas pelo corte (dentro do vão): fora
+    M = o.matrix_world; Mi = M.inverted(); e = 0.03
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    tirar = [f for f in bm.faces if all(a[i] - e <= (M @ f.calc_center_median())[i] <= b[i] + e for i in range(3))
+             and (a[1] + e < (M @ f.calc_center_median())[1] < b[1] - e or (M @ f.calc_center_median())[2] > a[2] + e)]
+    bmesh.ops.delete(bm, geom=tirar, context='FACES'); bm.to_mesh(o.data); bm.free()
+
+def apagar_faces(o, teste):
+    M = o.matrix_world; bm = bmesh.new(); bm.from_mesh(o.data)
+    tirar = [f for f in bm.faces if teste(M @ f.calc_center_median(), [M @ v.co for v in f.verts])]
+    bmesh.ops.delete(bm, geom=tirar, context='FACES'); bm.to_mesh(o.data); bm.free()
+    return len(tirar)
+
+for n in ("Corpo.002", "Montantes", "Terreo_lojas", "Marquise.002", "CasaMaquinas.002"):
+    if bpy.data.objects.get(n) is None: raise SystemExit("falta " + n)
+corpo = copia("Corpo.002")
+furar(corpo, (X0, Y_FUNDO - 0.05, CHAO - 0.05), (X1, YN + 0.3, CHAO + H_LOBBY + 0.1))
+mont = copia("Montantes")
+furar(mont, (X0, YN - 0.2, CHAO - 0.1), (X1, YN + 0.3, CHAO + H_LOBBY + 0.1))
+terreo = copia("Terreo_lojas")
+n_t = apagar_faces(terreo, lambda c, vs: X0 - 0.02 <= c.x <= X1 + 0.02 and c.y > YN - 0.3 and c.z < 4.0)
+marq = copia("Marquise.002")
+# faixa lisa atrás da antiga escada de escalar (sobe a torre inteira) — sem escada, fica sem sentido
+n_m = apagar_faces(marq, lambda c, vs: (max(v.z for v in vs) - min(v.z for v in vs)) > 20)
+# a marquise tinha um recorte para a escada passar (x 404,21–405,81, face sul): fecha com a mesma laje
+rem = cx("Marquise_Remendo", 404.21, 405.81, 449.3, 450.8, 4.1, 4.35, m_concreto)
+# mesmo mapeamento do concreto da torre: UV em metros a partir da origem da torre, ladrilho 3 m (sem isso a textura esticava)
+ORIG = bpy.data.objects["Torre_T3_NE_torre_vidro_escura"].matrix_world.translation
+def uv_caixa(o, tile=3.0):
+    me = o.data; uv = me.uv_layers.active or me.uv_layers.new(); M = o.matrix_world
+    for f in me.polygons:
+        n = (M.to_3x3() @ f.normal); a = [abs(n.x), abs(n.y), abs(n.z)]
+        for li in f.loop_indices:
+            v = M @ me.vertices[me.loops[li].vertex_index].co - ORIG
+            uv.data[li].uv = ((v.x, v.y) if a[2] >= max(a[0], a[1]) else (v.x, v.z) if a[1] >= a[0] else (v.y, v.z))
+            uv.data[li].uv = (uv.data[li].uv[0] / tile, uv.data[li].uv[1] / tile)
+uv_caixa(rem)
+esc = bpy.data.objects.get("EscadaMao.002")
+if esc: esc.hide_set(True); esc.hide_render = True
+cm_orig = bpy.data.objects["CasaMaquinas.002"]; cm_orig.hide_set(True); cm_orig.hide_render = True
+for o in bpy.data.objects:
+    if o.name.startswith("CasaMaquinas.002_elev"): bpy.data.objects.remove(o, do_unlink=True)
+print("vitrines tiradas:", n_t, "faces da faixa tiradas:", n_m)
+
+# ================================================================ entrada: vitrine de vidro com porta dupla (igual às lojas)
+base = L.vazio(f"{T}_Entrada", col, raiz, (0, 0, CHAO))
+L.vitrine(f"{T}_Vitrine", col, base, X0, X1, YN - 0.16, 0.2, 3.6, m_aro, m_vidro, m_piso, m_parede, m_parede, m_luz, porta=2.0, modulo=1.35, lados=False, interior=False)
+# letreiro em cima da marquise: "TORRE T3" em ACM branco com contorno escuro, sobre uma base laranja fina
+cx("Letreiro_Base", XC - 2.6, XC + 2.6, 479.0, 479.5, 4.35, 4.45, m_laranja)
+let = L.vazio(f"{T}_Letreiro_Giro", col, raiz, (XC, 479.32, 4.82)); let.rotation_euler = (0, 0, math.pi)   # a lib faz a frente para −Y; a rua aqui é +Y
+L.palavra(f"{T}_Letreiro", col, let, "TORRE " + T, "LilitaOne-Regular", 0.62, 0.1, (0, 0, 0), m_parede, m_tinta, contorno=0.035)
+
+# ================================================================ recepção
+YF = Y_FUNDO
+cx("Piso", X0, X1, YF, YN - 0.05, CHAO, CHAO + 0.02, m_piso)
+cx("Forro", X0, X1, YF, YN - 0.05, CHAO + H_LOBBY, CHAO + H_LOBBY + 0.12, m_parede)
+cx("Parede_Oeste", X0, X0 + 0.12, YF, YN - 0.05, CHAO, CHAO + H_LOBBY, m_parede)
+cx("Parede_Leste", X1 - 0.12, X1, YF, YN - 0.05, CHAO, CHAO + H_LOBBY, m_parede)
+# fundo: parede com o vão do elevador; painel de madeira em volta da porta
+d0, d1 = XC - VAO / 2, XC + VAO / 2; HP = CHAO + 2.2
+cx("Fundo_Esq", X0, d0 - 0.1, YF - 0.2, YF, CHAO, CHAO + H_LOBBY, m_parede)
+cx("Fundo_Dir", d1 + 0.1, X1, YF - 0.2, YF, CHAO, CHAO + H_LOBBY, m_parede)
+cx("Fundo_Cima", d0 - 0.1, d1 + 0.1, YF - 0.2, YF, HP + 0.1, CHAO + H_LOBBY, m_parede)
+cx("Painel_Madeira_Esq", XC - 2.4, d0 - 0.1, YF, YF + 0.04, CHAO + 0.02, CHAO + 3.3, m_madeira)
+cx("Painel_Madeira_Dir", d1 + 0.1, XC + 2.4, YF, YF + 0.04, CHAO + 0.02, CHAO + 3.3, m_madeira)
+cx("Painel_Madeira_Cima", d0 - 0.1, d1 + 0.1, YF, YF + 0.04, HP + 0.1, CHAO + 3.3, m_madeira)
+# batente de inox do vão
+cx("Batente_Esq", d0 - 0.1, d0, YF - 0.2, YF + 0.06, CHAO, HP + 0.1, m_inox)
+cx("Batente_Dir", d1, d1 + 0.1, YF - 0.2, YF + 0.06, CHAO, HP + 0.1, m_inox)
+cx("Batente_Topo", d0 - 0.1, d1 + 0.1, YF - 0.2, YF + 0.06, HP, HP + 0.1, m_inox)
+# mostrador do andar em cima da porta e botoeira de chamar ao lado
+cx("Mostrador", XC - 0.25, XC + 0.25, YF + 0.04, YF + 0.07, HP + 0.25, HP + 0.5, m_tela)
+L.texto(f"{T}_Mostrador_Digito", col, raiz, "T", "LilitaOne-Regular", 0.2, 0.01, (XC, YF + 0.075, HP + 0.375), m_digito, bevel=0.0, rot=(0, 0, math.pi))
+cx("Botoeira", d1 + 0.25, d1 + 0.4, YF + 0.04, YF + 0.065, CHAO + 1.0, CHAO + 1.35, m_inox)
+L.cilindro(f"{T}_Botao_Chamar", col, raiz, 0.035, 0.02, (d1 + 0.325, YF + 0.075, CHAO + 1.2), m_digito, rot=(math.radians(90), 0, 0), seg=16)
+# portas de correr da parada (2 folhas de inox) — no Unity abrem para os lados
+for k, (a, b) in enumerate(((d0, XC), (XC, d1))):
+    cx(f"Porta_Terreo_{k}", a + 0.003, b - 0.003, YF - 0.12, YF - 0.08, CHAO + 0.01, HP, m_inox)
+# balcão da recepção (esquerda de quem entra) e banco (direita)
+cx("Balcao_Frente", X1 - 3.4, X1 - 1.0, 471.0, 471.12, CHAO, CHAO + 1.1, m_madeira)
+cx("Balcao_Tampo", X1 - 3.45, X1 - 0.95, 470.4, 471.2, CHAO + 1.1, CHAO + 1.15, m_parede)
+cx("Balcao_Corpo", X1 - 3.4, X1 - 1.0, 470.45, 471.0, CHAO, CHAO + 1.1, m_parede)
+cx("Balcao_Faixa", X1 - 3.4, X1 - 1.0, 471.12, 471.14, CHAO + 0.75, CHAO + 0.85, m_laranja)
+cx("Banco_Base", X0 + 0.4, X0 + 1.2, 470.0, 473.0, CHAO, CHAO + 0.4, m_tinta)
+cx("Banco_Assento", X0 + 0.35, X0 + 1.25, 469.95, 473.05, CHAO + 0.4, CHAO + 0.48, m_laranja, bev=0.03)
+cx("Banco_Encosto", X0 + 0.35, X0 + 0.5, 469.95, 473.05, CHAO + 0.48, CHAO + 1.0, m_laranja, bev=0.03)
+cx("Tapete", XC - 1.6, XC + 1.6, YN - 3.2, YN - 0.6, CHAO + 0.02, CHAO + 0.03, m_tinta)
+# placa do prédio na parede do fundo, ao lado do elevador
+cx("Placa_Fundo", XC - 2.3, XC - 1.0, YF + 0.04, YF + 0.06, CHAO + 1.6, CHAO + 2.1, m_tinta)
+L.texto(f"{T}_Placa_Texto", col, raiz, "TORRE " + T, "LilitaOne-Regular", 0.2, 0.01, (XC - 1.65, YF + 0.065, CHAO + 1.85), m_parede, bevel=0.0, rot=(0, 0, math.pi))
+# luzes da recepção (faixas no forro + luz de área)
+for k, y in enumerate((469.0, 472.5, 476.0)):
+    cx(f"Luz_Forro_{k}", X0 + 1.0, X1 - 1.0, y - 0.1, y + 0.1, CHAO + H_LOBBY - 0.02, CHAO + H_LOBBY, m_luz)
+area("Luz_Recepcao", (XC, 472.0, CHAO + H_LOBBY - 0.05), X1 - X0 - 1.0, 10.0, 900.0)
+
+# ================================================================ cabine (mesma peça no térreo e no topo)
+def cabine(nome, centro, giro):
+    """Cabine fechada: origem no piso, no centro; frente (porta) para +Y local. giro em graus (0 = porta para +Y)."""
+    g = L.vazio(f"{T}_{nome}", col, raiz, centro); g.rotation_euler = (0, 0, math.radians(giro))
+    w, p, h = CAB_L / 2, CAB_P / 2, CAB_H
+    def c(n, a0, a1, b0, b1, c0, c1, m, bev=0.0): return cx(f"{nome}_{n}", a0, a1, b0, b1, c0, c1, m, pai=g, bev=bev)
+    c("Piso", -w, w, -p, p, 0.0, 0.03, m_granito)
+    c("Teto", -w, w, -p, p, h, h + 0.05, m_parede)
+    c("Luz", -w + 0.3, w - 0.3, -p + 0.3, p - 0.3, h - 0.01, h, m_luz)
+    c("Parede_Esq", -w - 0.04, -w, -p, p, 0.0, h, m_inox)
+    c("Parede_Dir", w, w + 0.04, -p, p, 0.0, h, m_inox)
+    c("Parede_Fundo", -w, w, -p - 0.04, -p, 0.0, h, m_inox)
+    c("Espelho", -w + 0.25, w - 0.25, -p, -p + 0.01, 0.9, 2.2, m_espelho)
+    c("Frente_Esq", -w, -VAO / 2, p, p + 0.04, 0.0, h, m_inox)
+    c("Frente_Dir", VAO / 2, w, p, p + 0.04, 0.0, h, m_inox)
+    c("Frente_Cima", -VAO / 2, VAO / 2, p, p + 0.04, 2.2, h, m_inox)
+    # corrimão (fundo e lados)
+    for n, a, b in (("Corrimao_Fundo", (-w + 0.15, -p + 0.06), (w - 0.15, -p + 0.06)), ("Corrimao_Esq", (-w + 0.06, -p + 0.15), (-w + 0.06, p - 0.25)), ("Corrimao_Dir", (w - 0.06, -p + 0.15), (w - 0.06, p - 0.25))):
+        L.curva_tubo(f"{T}_{nome}_{n}", col, g, [Vector((a[0], a[1], 0.95)), Vector((b[0], b[1], 0.95))], 0.02, m_inox)
+    # botoeira: placa com T (térreo) e C (cobertura) e o mostrador
+    c("Painel", w - 0.02, w, p - 0.45, p - 0.15, 0.95, 1.55, m_tinta)
+    for k, (letra, z) in enumerate((("C", 1.35), ("T", 1.15))):
+        L.cilindro(f"{T}_{nome}_Botao_{letra}", col, g, 0.04, 0.02, (w - 0.03, p - 0.3, z), m_digito, rot=(0, math.radians(90), 0), seg=16)
+        t = L.texto(f"{T}_{nome}_Botao_{letra}_Letra", col, g, letra, "LilitaOne-Regular", 0.06, 0.005, (w - 0.045, p - 0.3, z), m_tinta, bevel=0.0)
+        t.rotation_euler = (math.radians(90), 0, math.radians(-90))
+    c("Tela", w - 0.025, w - 0.02, p - 0.42, p - 0.18, 1.6, 1.75, m_tela)
+    area(f"{nome}_Luz_Area", (0, 0, h - 0.03), CAB_L - 0.4, CAB_P - 0.4, 60.0, pai=g)
+    return g
+
+cab_t = cabine("Cabine_Terreo", (XC, YF - 0.2 - 0.04 - CAB_P / 2, CHAO), 0)
+# poço em volta da cabine do térreo (fecha a vista para dentro do prédio)
+cx("Poco_Esq", XC - CAB_L / 2 - 0.25, XC - CAB_L / 2 - 0.05, YF - 0.2 - CAB_P - 0.3, YF - 0.2, CHAO, CHAO + 3.0, m_cinza)
+cx("Poco_Dir", XC + CAB_L / 2 + 0.05, XC + CAB_L / 2 + 0.25, YF - 0.2 - CAB_P - 0.3, YF - 0.2, CHAO, CHAO + 3.0, m_cinza)
+
+# ================================================================ topo: casa de máquinas oca com a porta do elevador (oeste)
+yc_top = (CM_Y0 + CM_Y1) / 2
+e = 0.2
+cx("CM_Parede_Norte", CM_X0, CM_X1, CM_Y1 - e, CM_Y1, CM_Z0, CM_Z1, m_cinza)
+cx("CM_Parede_Sul", CM_X0, CM_X1, CM_Y0, CM_Y0 + e, CM_Z0, CM_Z1, m_cinza)
+cx("CM_Parede_Leste", CM_X1 - e, CM_X1, CM_Y0, CM_Y1, CM_Z0, CM_Z1, m_cinza)
+cx("CM_Laje", CM_X0, CM_X1, CM_Y0, CM_Y1, CM_Z1, CM_Z1 + 0.15, m_concreto)
+# parede oeste com o vão da porta
+q0, q1 = yc_top - VAO / 2, yc_top + VAO / 2; HT = CM_Z0 + 2.2
+cx("CM_Oeste_Sul", CM_X0, CM_X0 + e, CM_Y0, q0 - 0.1, CM_Z0, CM_Z1, m_cinza)
+cx("CM_Oeste_Norte", CM_X0, CM_X0 + e, q1 + 0.1, CM_Y1, CM_Z0, CM_Z1, m_cinza)
+cx("CM_Oeste_Cima", CM_X0, CM_X0 + e, q0 - 0.1, q1 + 0.1, HT + 0.1, CM_Z1, m_cinza)
+cx("CM_Batente_Sul", CM_X0 - 0.06, CM_X0 + e, q0 - 0.1, q0, CM_Z0, HT + 0.1, m_inox)
+cx("CM_Batente_Norte", CM_X0 - 0.06, CM_X0 + e, q1, q1 + 0.1, CM_Z0, HT + 0.1, m_inox)
+cx("CM_Batente_Topo", CM_X0 - 0.06, CM_X0 + e, q0 - 0.1, q1 + 0.1, HT, HT + 0.1, m_inox)
+for k, (a, b) in enumerate(((q0, yc_top), (yc_top, q1))):
+    cx(f"Porta_Topo_{k}", CM_X0 + 0.02, CM_X0 + 0.06, a + 0.003, b - 0.003, CM_Z0 + 0.01, HT, m_inox)
+cx("CM_Mostrador", CM_X0 - 0.03, CM_X0, yc_top - 0.25, yc_top + 0.25, HT + 0.25, HT + 0.5, m_tela)
+tx = L.texto(f"{T}_CM_Mostrador_Digito", col, raiz, "C", "LilitaOne-Regular", 0.2, 0.01, (CM_X0 - 0.035, yc_top, HT + 0.375), m_digito, bevel=0.0)
+tx.rotation_euler = (math.radians(90), 0, math.radians(-90))
+cx("CM_Botoeira", CM_X0 - 0.025, CM_X0, q1 + 0.25, q1 + 0.4, CM_Z0 + 1.0, CM_Z0 + 1.35, m_inox)
+L.cilindro(f"{T}_CM_Botao_Chamar", col, raiz, 0.035, 0.02, (CM_X0 - 0.035, q1 + 0.325, CM_Z0 + 1.2), m_digito, rot=(0, math.radians(90), 0), seg=16)
+# cabine do topo logo atrás da porta (porta para −X = giro +90°)
+cab_c = cabine("Cabine_Topo", (CM_X0 + e + 0.04 + CAB_P / 2, yc_top, CM_Z0), 90)
+cx("CM_Parede_Interna", CM_X0 + e + 0.04 + CAB_P + 0.08, CM_X0 + e + 0.04 + CAB_P + 0.28, CM_Y0, CM_Y1, CM_Z0, CM_Z1, m_cinza)
+cx("CM_Luz_Porta", CM_X0 - 0.12, CM_X0, q0, q1, HT + 0.62, HT + 0.66, m_luz)
+
+# ================================================================ âncoras do jogo
+marco("Chamar_Terreo", XC, YF + 1.2, CHAO)            # onde o jogador para para chamar o elevador
+marco("Cabine_Terreo_Centro", XC, YF - 0.2 - 0.04 - CAB_P / 2, CHAO)
+marco("Chamar_Topo", CM_X0 - 1.2, yc_top, CM_Z0)
+marco("Cabine_Topo_Centro", CM_X0 + e + 0.04 + CAB_P / 2, yc_top, CM_Z0)
+marco("Entrada_Rua", XC, YN + 2.5, CHAO)
+
+bpy.context.view_layer.update()
+print("ok", T, "peças", len(col.all_objects), "triângulos", L.triangulos(col))

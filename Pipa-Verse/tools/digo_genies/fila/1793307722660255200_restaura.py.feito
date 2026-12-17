@@ -1,0 +1,22 @@
+import bpy, sys, importlib, numpy as np
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import importar_pecas as ip; importlib.reload(ip)
+ip.MUNDO.clear()
+objs = ip.importar("AvatarBase/recmdZ4c4ENEO817", "tmp_base", True)
+novo = [o for o in objs if o.name.endswith('_3_pele')][0]
+alvo = bpy.data.objects['Digo_genies_3_pele']
+velho = alvo.data; mats = list(velho.materials)
+alvo.data = novo.data; alvo.data.name = 'Digo_genies_3_pele'
+alvo.data.materials.clear()
+for m in mats: alvo.data.materials.append(m)
+alvo.vertex_groups.clear()
+for g in novo.vertex_groups: alvo.vertex_groups.new(name=g.name)
+for v in alvo.data.vertices: pass
+# pesos: copiar do objeto novo (mesma ordem de grupos)
+for v in novo.data.vertices:
+    for e in v.groups: alvo.vertex_groups[e.group].add([v.index], e.weight, 'REPLACE')
+alvo.shape_key_add(name='Base', from_mix=False); k = alvo.shape_key_add(name='Digo', from_mix=False); k.value = 1.0
+alvo.data.shade_smooth()
+for o in objs: bpy.data.objects.remove(o, do_unlink=True)
+bpy.data.collections.remove(bpy.data.collections['tmp_base'])
+print('restaurado', len(alvo.data.vertices), [m.name for m in alvo.modifiers])

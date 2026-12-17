@@ -1,0 +1,15 @@
+import bpy, sys, importlib
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_novo")
+import digo_lib as L_; importlib.reload(L_)
+from digo_lib import *
+R.animation_data_create(); R.animation_data.action = bpy.data.actions["digo_parado_APROVADA"]
+sc.frame_set(1); bpy.context.view_layer.update()
+for n in ("Hips","LeftFoot","RightFoot","LeftToeBase","RightToeBase","LeftHand","RightHand","Spine2","Head"):
+    print(n, tuple(round(x,3) for x in cab(n)))
+print("hips loc", tuple(round(x,4) for x in PB["Hips"].location), "fr", bpy.data.actions["digo_parado_APROVADA"].frame_range[:])
+for L,_ in LADOS: print(L, "tornozelo", round(tornozelo_graus(L),1))
+R.animation_data.action = bpy.data.actions["digo_correr_APROVADA"]; sc.frame_set(1)
+print("correr hips", tuple(round(x,3) for x in cab("Hips")), "fr", bpy.data.actions["digo_correr_APROVADA"].frame_range[:])
+R.animation_data.action = None; zera(); bpy.context.view_layer.update()
+print("Spine", tuple(round(x,3) for x in cab_rest("Spine")), "Spine1", tuple(round(x,3) for x in cab_rest("Spine1")), "Spine2", tuple(round(x,3) for x in cab_rest("Spine2")), "Neck", tuple(round(x,3) for x in cab_rest("Neck")))
+print("REST_CP", {k: round(v,1) for k,v in REST_CP.items()}, "LEN", {k:(round(a,3),round(b,3)) for k,(a,b) in LEN.items()})

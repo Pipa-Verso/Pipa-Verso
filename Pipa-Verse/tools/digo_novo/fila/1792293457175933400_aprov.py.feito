@@ -1,0 +1,8 @@
+import bpy
+a = bpy.data.actions["digo_tropecar"]
+b = bpy.data.actions.get("digo_tropecar_APROVADA")
+if b: bpy.data.actions.remove(b)
+b = a.copy(); b.name = "digo_tropecar_APROVADA"; b.use_fake_user = True
+print(b.name, b.frame_range[:], [x.name for x in bpy.data.actions if "APROVADA" in x.name])
+bpy.ops.wm.save_mainfile()
+print("salvo", bpy.data.filepath)

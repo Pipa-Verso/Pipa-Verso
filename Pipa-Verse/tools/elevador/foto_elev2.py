@@ -1,0 +1,7 @@
+import sys; sys.path.insert(0, r"D:/Pipa Verse/Pipa-Verse/tools/elevador")
+import importlib, foto_lib; importlib.reload(foto_lib)
+foto_lib.foto("f1_fachada", (413.9, 478, 3), 22, 180, 6)
+foto_lib.foto("f2_recepcao", (413.9, 467, 1.7), 10, 180, 2, lente=20)
+foto_lib.foto("f3_recepcao_lado", (413.9, 471.5, 1.2), 4.5, 135, 18, lente=18)
+foto_lib.foto("f4_cabine", (413.9, 464.2, 1.5), 1.1, 180, 0, lente=14)
+foto_lib.foto("f5_topo", (418.1, 474.1, 101.6), 9, -90, 12, lente=24)

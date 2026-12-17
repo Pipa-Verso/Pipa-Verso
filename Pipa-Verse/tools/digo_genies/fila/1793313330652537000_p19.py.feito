@@ -1,0 +1,5 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies")
+import cabeca_meshy, pescoco, unir, tubo, foto
+for m in (cabeca_meshy, pescoco, unir, tubo, foto): importlib.reload(m)
+print(tubo.fazer())
+exec(open(r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies/p18.py", encoding='utf-8').read())

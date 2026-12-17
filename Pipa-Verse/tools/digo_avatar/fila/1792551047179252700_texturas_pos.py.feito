@@ -1,0 +1,106 @@
+# Passo D2: limpa as texturas assadas e monta os materiais.
+# Pele: onde o rótulo é roupa/tênis/meia/olho -> pele (cor espalhada da pele vizinha); cabelo fica (couro sob o cabelo).
+# Normal: fora da pele -> plano. Olho: só a íris do Digo; o resto do globo vira branco do olho.
+import bpy, numpy as np
+TEX = r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_avatar/texturas/"
+CORES = np.array([[1, .75, .6], [.25, .12, .05], [.9, .05, .05], [.2, .2, .7], [1, 1, 1], [.1, .8, 1], [1, 1, 0], [0, 0, 0]])
+
+
+def ler(nome):
+    im = bpy.data.images[nome]; w, h = im.size
+    a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); return im, a.reshape(h, w, 4)
+
+
+def gravar(im, a):
+    im.pixels.foreach_set(a.astype(np.float32).ravel()); im.update()
+    im.filepath_raw = TEX + im.name + '.png'; im.file_format = 'PNG'; im.save()
+
+
+def lin(c): return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def preencher(cor, conhecido, valido, it=40):
+    """Desconhecidos recebem a mediana da pele e depois se misturam à pele vizinha (médias sucessivas só neles)."""
+    out = cor.copy(); m = valido & ~conhecido
+    out[m] = np.median(cor[conhecido], axis=0)
+    for _ in range(it):
+        s = np.zeros_like(out)
+        for dy, dx in ((0, 2), (0, -2), (2, 0), (-2, 0)): s += np.roll(out, (dy, dx), (0, 1))
+        out[m] = s[m] / 4
+    return out
+
+
+for base in ['pele_rosto', 'pele_corpo']:
+    imc, c = ler(base + '_cor'); _, r = ler(base + '_rotulo'); imn, n = ler(base + '_normal')
+    # imagens no Blender guardam pixels lineares para PNG sRGB não-dado; rótulo veio de emissão linear
+    rl = r[..., :3]
+    CS = np.where(CORES <= 0.0031308, CORES * 12.92, 1.055 * CORES ** (1 / 2.4) - 0.055)
+    d = ((rl[..., None, :] - CS[None, None]) ** 2).sum(-1); L = d.argmin(-1)
+    assado = (c[..., :3].sum(-1) > 0.003) | (rl.sum(-1) > 0.003)
+    manter = assado & np.isin(L, [0, 1, 7])
+    trocar = assado & ~manter
+    # pixels trocados recebem só a cor de pele vizinha (não cabelo): refaz o preenchimento a partir da pele
+    pele_viz = preencher(c[..., :3], manter & (L == 0), assado)
+    c[..., :3] = np.where(trocar[..., None], pele_viz, c[..., :3])
+    plano = np.array([0.5, 0.5, 1.0])
+    n[..., :3] = np.where(trocar[..., None], plano, n[..., :3])
+    gravar(imc, c); gravar(imn, n)
+    print(base, 'pixels trocados por pele', int(trocar.sum()), 'de', int(assado.sum()))
+
+for base in ['olhoE', 'olhoD']:
+    imc, c = ler(base + '_cor'); h, w = c.shape[:2]
+    rgb = c[..., :3]; V = rgb.max(-1); S = (rgb.max(-1) - rgb.min(-1)) / np.maximum(V, 1e-4)
+    yy, xx = np.mgrid[0:h, 0:w]
+    mask = ((rgb[..., 0] > rgb[..., 1] * 1.3) & (V < 0.6)) | (V < 0.1)
+    # componente ligada que contém o pixel da máscara mais perto do centro do globo
+    pts = np.argwhere(mask); i0 = tuple(pts[((pts - [h / 2, w / 2]) ** 2).sum(1).argmin()])
+    comp = np.zeros_like(mask); comp[i0] = True
+    while True:
+        cresce = comp | np.roll(comp, 1, 0) | np.roll(comp, -1, 0) | np.roll(comp, 1, 1) | np.roll(comp, -1, 1)
+        cresce &= mask
+        if cresce.sum() == comp.sum(): break
+        comp = cresce
+    ys, xs = np.nonzero(comp); cy, cx = (ys.min() + ys.max()) / 2, (xs.min() + xs.max()) / 2
+    dist = np.hypot(yy - cy, xx - cx)
+    raio = max(ys.max() - ys.min(), xs.max() - xs.min()) / 2 + 3
+    esclera = np.array([0.80, 0.78, 0.76])
+    borda = np.clip((dist - raio) / 6.0, 0, 1)[..., None]
+    c[..., :3] = rgb * (1 - borda) + esclera * borda
+    gravar(imc, c)
+    print(base, 'íris centro', int(cx), int(cy), 'raio px', round(float(raio), 1))
+
+
+def material(ob, base, rug=0.55, normal=True, sss=0.0):
+    m = bpy.data.materials.get('M_' + base); nt = m.node_tree; nt.nodes.clear()
+    o = nt.nodes.new('ShaderNodeOutputMaterial'); b = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    nt.links.new(b.outputs[0], o.inputs[0])
+    tc = nt.nodes.new('ShaderNodeTexImage'); tc.image = bpy.data.images[base + '_cor']
+    nt.links.new(tc.outputs[0], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = rug
+    if sss: b.inputs['Subsurface Weight'].default_value = sss; b.inputs['Subsurface Radius'].default_value = (0.01, 0.004, 0.002)
+    if normal:
+        tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = bpy.data.images[base + '_normal']
+        tn.image.colorspace_settings.name = 'Non-Color'
+        nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(tn.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], b.inputs['Normal'])
+    alvo = nt.nodes.new('ShaderNodeTexImage'); alvo.name = 'ALVO'
+
+
+material(bpy.data.objects['D_rosto'], 'pele_rosto', 0.5, True, 0.15)
+material(bpy.data.objects['D_corpo'], 'pele_corpo', 0.5, True, 0.15)
+material(bpy.data.objects['D_olhoE'], 'olhoE', 0.08, False)
+material(bpy.data.objects['D_olhoD'], 'olhoD', 0.08, False)
+
+
+def simples(nome, cor, rug):
+    ob = bpy.data.objects[nome]; m = bpy.data.materials.get('M_' + nome) or bpy.data.materials.new('M_' + nome)
+    m.use_nodes = True; b = m.node_tree.nodes.get('Principled BSDF')
+    b.inputs['Base Color'].default_value = cor; b.inputs['Roughness'].default_value = rug
+    ob.data.materials.clear(); ob.data.materials.append(m)
+
+
+simples('D_dentes', (0.85, 0.82, 0.74, 1), 0.3)
+simples('D_gengiva', (0.55, 0.18, 0.18, 1), 0.4)
+simples('D_lingua', (0.6, 0.22, 0.22, 1), 0.45)
+simples('D_cilios', (0.03, 0.02, 0.015, 1), 0.6)
+bpy.data.objects['D_sobrancelha'].hide_set(True)
+print('materiais prontos')

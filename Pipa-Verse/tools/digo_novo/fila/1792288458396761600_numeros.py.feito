@@ -1,0 +1,32 @@
+import bpy, math
+from mathutils import Vector
+R = bpy.data.objects["Digo_novo_rig"]; M = bpy.data.objects["Digo_novo_malha"]; sc = bpy.context.scene
+act = bpy.data.actions["digo_tropecar"]; R.animation_data.action = act
+def c(n): bpy.context.view_layer.update(); return R.matrix_world @ R.pose.bones[n].head
+sc.frame_set(1); h1 = c("Hips")
+sc.frame_set(135); h2 = c("Hips")
+print("frames", act.frame_range[:], "fps", sc.render.fps)
+print("quadril q1", tuple(round(x,3) for x in h1), "q135", tuple(round(x,3) for x in h2), "delta", tuple(round(x,3) for x in (h2-h1)))
+for f in (1, 14, 28):
+    sc.frame_set(f); l = c("LeftHand"); r = c("RightHand"); h = c("Hips")
+    print(f"q{f}: mãos E {tuple(round(x,3) for x in l)} D {tuple(round(x,3) for x in r)} distância {(l-r).length:.3f} meio-quadril {tuple(round(x,3) for x in ((l+r)/2-h))}")
+sc.frame_set(1); a = c("Hips"); sc.frame_set(21); b = c("Hips"); print("velocidade corrida", round((a-b).length/20*30, 3), "m/s")
+# prévia: ação tocando em laço
+sc.frame_start, sc.frame_end = 1, 135; sc.frame_set(1)
+for o in bpy.context.view_layer.objects: o.hide_set(o.name not in (R.name, M.name))
+for w in bpy.context.window_manager.windows:
+    for ar in w.screen.areas:
+        if ar.type == 'VIEW_3D':
+            sp = ar.spaces[0]; sp.shading.type = 'MATERIAL'; sp.overlay.show_overlays = True; sp.overlay.show_bones = False
+            r3 = sp.region_3d; r3.view_location = Vector((0, -1.6, 0.5)); r3.view_distance = 5.2; r3.view_perspective = 'PERSP'
+            from mathutils import Euler
+            r3.view_rotation = Euler((math.radians(80), 0, math.radians(70))).to_quaternion()
+bpy.ops.wm.save_mainfile(); print("salvo", bpy.data.filepath)
+def tocar():
+    if not bpy.context.screen.is_animation_playing:
+        for w in bpy.context.window_manager.windows:
+            for ar in w.screen.areas:
+                if ar.type == 'VIEW_3D':
+                    with bpy.context.temp_override(window=w, area=ar): bpy.ops.screen.animation_play()
+                    return None
+bpy.app.timers.register(tocar, first_interval=1.0)

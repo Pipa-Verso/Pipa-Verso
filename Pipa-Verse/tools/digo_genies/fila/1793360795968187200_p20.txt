@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\fila\1793360795968187200_p20.py", line 3, in <module>
+    print(olhos_digo.fazer())
+          ~~~~~~~~~~~~~~~~^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies\olhos_digo.py", line 120, in fazer
+    W0 = [[(ob.vertex_groups[g.group].name, g.weight) for g in v.groups] for v in me.vertices]
+            ~~~~~~~~~~~~~~~~^^^^^^^^^
+IndexError: bpy_prop_collection[index]: index 33 out of range, size 7

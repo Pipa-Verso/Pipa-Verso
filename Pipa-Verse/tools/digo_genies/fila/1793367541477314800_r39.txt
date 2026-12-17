@@ -1,0 +1,14 @@
+{'eixo': (np.float32(-0.002), np.float32(0.056)), 'antes_mm': 20.1, 'dentro_antes': 165, 'depois_mm': 3.1, 'dentro_depois': 2, 'mexidos': 390, 'maior_desloc_mm': 21.3}
+pecas soltas 2 vertices 448
+manga: sementes 62 pontos 760 z 0.95 1.153 |x| min 0.171
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\fila\1793367541477314800_r39.py", line 5, in <module>
+    print(V.simular_camiseta(bpy.data.objects['Camiseta_Digo_M']))
+          ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies\vestir_digo.py", line 403, in simular_camiseta
+    bvb = BVHTree.FromPolygons([Vector(p) for p in Bq], [tuple(t.vertices) for t in mbo.loop_triangles])
+          ^^^^^^^
+UnboundLocalError: cannot access local variable 'BVHTree' where it is not associated with a value

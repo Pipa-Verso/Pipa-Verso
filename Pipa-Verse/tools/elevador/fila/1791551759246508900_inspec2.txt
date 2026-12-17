@@ -1,0 +1,11 @@
+sofa tamanho [3.744, 2.324, 0.907]
+balcao tamanho [1.951, 0.44, 0.82]
+elevador tamanho [3.147, 2.005, 2.571]
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\elevador\fila_elevador.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\elevador\fila\1791551759246508900_inspec2.py", line 32, in <module>
+    mn, mx = caixa([o]); print("  elev", o.name, [round(mx[i] - mn[i], 3) for i in range(3)], "centro", [round((mn[i] + mx[i]) / 2 - (460, 500, 0)[i], 3) for i in range(3)], [m.name for m in o.data.materials])
+                                                                                                                                                                               ^^^^^^
+AttributeError: 'NoneType' object has no attribute 'name'

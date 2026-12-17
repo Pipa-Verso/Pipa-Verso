@@ -1,0 +1,12 @@
+import bpy, sys, importlib
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies")
+import vestir_digo as V, foto; importlib.reload(V); importlib.reload(foto)
+V.deformar(V.trazer()); print(V.folga_pescoco(bpy.data.objects['Camiseta_Digo_M']))
+print(V.simular_camiseta(bpy.data.objects['Camiseta_Digo_M']))
+print(V.cordoes())
+G = ['Digo_genies', 'Digo_cabeca', 'Digo_roupas']
+for v in ('frente', '34', 'costas'): foto.ver('v29_' + v, G, v)
+foto.ver('v29_axila', G, 'frente', perto=((0.24, 0.0, 0.98), 0.3)); foto.ver('v29_axila2', G, 'costas', perto=((0.24, 0.05, 0.98), 0.3)); foto.ver('v29_axila3', G, 'frente', perto=((-0.24, 0.0, 0.98), 0.3))
+foto.ver('v29_barra', G, 'frente', perto=((0, 0.0, 0.68), 0.5)); foto.ver('v29_barra_34', G, '34', perto=((0.0, -0.05, 0.68), 0.5)); foto.ver('v29_barra_perto', G, 'frente', perto=((0.0, -0.05, 0.66), 0.35)); foto.ver('v29_barra_costas', G, 'costas', perto=((0.0, 0.05, 0.66), 0.4)); foto.ver('v29_barra_lado', G, 'lado', perto=((0.0, 0.0, 0.66), 0.4))
+foto.ver('v29_barra_frente', G, 'frente', perto=((0.0, 0.0, 0.70), 0.9)); foto.ver('v29_barra_costas', G, 'costas', perto=((0.0, 0.0, 0.70), 0.9))
+foto.ver('v29_barra_34c', G, '34c', perto=((0.0, 0.0, 0.70), 0.9)); foto.ver('v29_lado', G, 'lado2')

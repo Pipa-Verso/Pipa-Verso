@@ -1,0 +1,13 @@
+eixo -0.0002 0.0667
+1.12 tubo r 0.077 0.101 larg x -0.1 0.096 y -0.034 0.147
+1.13 tubo r 0.074 0.1 larg x -0.1 0.096 y -0.03 0.143
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\fila\1793365185311137200_r14.py", line 6, in <module>
+    print(round(z, 2), 'tubo r', round(r.min(), 3), round(r.max(), 3), 'larg x', round(s[:, 0].min(), 3), round(s[:, 0].max(), 3), 'y', round(s[:, 1].min(), 3), round(s[:, 1].max(), 3))
+                                       ~~~~~^^
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\python\Lib\site-packages\numpy\_core\_methods.py", line 47, in _amin
+    return umr_minimum(a, axis, None, out, keepdims, initial, where)
+ValueError: zero-size array to reduction operation minimum which has no identity

@@ -1,0 +1,17 @@
+import bpy, sys
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_novo")
+g = {"__name__": "__fila__", "bpy": bpy, "SO_CALIBRAR": False, "NAO_GRAVAR": True}
+src = open(r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_novo/digo_tropecar.py", encoding="utf-8").read().split("preparar_constantes()\nprint(")[0] + "preparar_constantes()\n"
+exec(compile(src, "trop", "exec"), g)
+exec(open(r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/animacao/biomecanica.py", encoding="utf-8").read(), g)
+from mathutils import Vector
+R = g["R"]; R.animation_data.action = None; g["zera"](); bpy.context.view_layer.update()
+bio = g["Biomecanica"](R)
+for md_nome, md in (("frente", lambda sx: Vector((0, -1, 0))), ("fora25", lambda sx: Vector((sx * 0.25, -1, 0))), ("dentro25", lambda sx: Vector((-sx * 0.25, -1, 0))), ("fora50", lambda sx: Vector((sx * 0.5, -1, 0)))):
+    for po_nome, po in (("tras_fora", lambda sx: Vector((sx * 0.75, 0.55, 0.1))), ("fora", lambda sx: Vector((sx, 0.1, 0.0))), ("tras", lambda sx: Vector((sx * 0.3, 1.0, 0.1))), ("cima_fora", lambda sx: Vector((sx * 0.6, 0.3, 0.7)))):
+        g["zera"](); g["corpo"](62); g["perna_direita"](62); g["perna_esquerda"](62)
+        prons = []
+        for L, sx in g["LADOS"]:
+            prons.append(round(g["braco_torcao"](L, g["MAOS_Y"][L], po(sx).normalized(), md(sx).normalized(), Vector((0, 0, -1)), mao_k=1.0), 0))
+        bpy.context.view_layer.update(); m = bio.medir()
+        print(f"{md_nome:9s} {po_nome:9s} pron {prons} punho E {m['Left_punho']:+.0f} lat {m['Left_punho_lat']:+.0f} | D {m['Right_punho']:+.0f} lat {m['Right_punho_lat']:+.0f}  cotovelo {m['Left_cotovelo_flex']:.0f}")

@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\fila\1793306609019669300_p3.py", line 3, in <module>
+    print(cabelo.fazer())
+          ~~~~~~~~~~~~^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies\cabelo.py", line 115, in fazer
+    base = casca(o, bm, cor); cach, n1, n2 = cachos(bm)
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies\cabelo.py", line 41, in casca
+    vs = [list(Vector(bm.verts[i].co) + bm.verts[i].normal * (0.0018 + 0.002 * w[i])) for i in usados]
+                      ~~~~~~~~^^^
+IndexError: BMElemSeq[index]: outdated internal index table, run ensure_lookup_table() first

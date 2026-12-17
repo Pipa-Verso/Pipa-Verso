@@ -1,0 +1,17 @@
+import bpy, sys, importlib
+bpy.ops.wm.save_mainfile()
+bpy.ops.wm.open_mainfile(filepath=r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/Roupas/Digo/Roupas_Digo.blend")
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies"); sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import roupas_digo as R; importlib.reload(R)
+o = bpy.data.objects['Bermuda_Digo']; print('tri', sum(len(p.vertices) - 2 for p in o.data.polygons), [m.type for m in o.modifiers])
+mods = [(m.name, m.show_viewport) for m in o.modifiers]
+for m in o.modifiers: m.show_viewport = m.show_render = False      # assar na pose de ligação, sem esqueleto
+R.fazer('Bermuda_Digo', R.BERMUDA)
+for m in o.modifiers: m.show_viewport = m.show_render = True
+bpy.ops.wm.save_mainfile()
+bpy.ops.wm.open_mainfile(filepath=r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/Avatar/Digo_Genies.blend")
+for im in bpy.data.images:
+    if im.filepath and 'Bermuda_Digo' in im.filepath: im.reload(); print('recarregada', im.name)
+import foto; importlib.reload(foto)
+G = ['Digo_genies', 'Digo_cabeca', 'Digo_roupas']
+foto.ver('v5_bermuda_costas', G, 'costas', perto=((0, 0.0, 0.6), 0.7)); foto.ver('v5_bermuda_frente', G, 'frente', perto=((0, 0.0, 0.6), 0.7))

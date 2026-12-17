@@ -1,0 +1,14 @@
+import bpy, sys, importlib, numpy as np
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies")
+Q = r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/Roupas/Quebrada/"
+for arq, n in (('Camisetas_QuebradaStore.blend', 'Camiseta_Q1'), ('Camisetas_QuebradaStore.blend', 'Camiseta_Q3'), ('Moletons_QuebradaStore.blend', 'Moletom_M5'),
+               ('Calcas_QuebradaStore.blend', 'Calca_C1'), ('Calcas_QuebradaStore.blend', 'Calca_C4'), ('Bermudas_QuebradaStore.blend', 'Bermuda_B2'), ('Bones_QuebradaStore.blend', 'Bone_N1'), ('Bones_QuebradaStore.blend', 'Bone_N3')):
+    with bpy.data.libraries.load(Q + arq) as (a, b): b.meshes = [m for m in a.meshes if m in (n, n + '_M')]
+    ms = {m.name.split('.')[0]: m for m in b.meshes}
+    f, m = ms.get(n), ms.get(n + '_M')
+    if f is None or m is None: print(n, 'faltou', list(ms)); [bpy.data.meshes.remove(x) for x in b.meshes]; continue
+    if len(f.loops) != len(m.loops): print(n, 'topologia diferente', len(f.loops), len(m.loops))
+    else:
+        U = np.zeros(len(f.loops) * 2); f.uv_layers['map1'].data.foreach_get('uv', U); W = np.zeros(len(m.loops) * 2); m.uv_layers['map1'].data.foreach_get('uv', W)
+        print(n, 'UV F x M diferença máx', round(float(np.abs(U - W).max()), 4))
+    for x in b.meshes: bpy.data.meshes.remove(x)

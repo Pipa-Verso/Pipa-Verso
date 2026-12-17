@@ -1,0 +1,14 @@
+import bpy, numpy as np
+def malha(o):
+    dg = bpy.context.evaluated_depsgraph_get(); m = o.evaluated_get(dg).to_mesh()
+    P = np.array([(o.matrix_world @ v.co)[:] for v in m.vertices]); o.evaluated_get(dg).to_mesh_clear(); return P
+def raio(P, a, b):
+    e = b - a; L = np.linalg.norm(e); e /= L
+    k = (P - a) @ e; s = (k > L * 0.35) & (k < L * 0.65)
+    d = np.linalg.norm((P - a) - np.outer(k, e), axis=1)[s]
+    d = d[d < 0.15]
+    return (float(np.median(d)), float(np.percentile(d, 90))) if len(d) else (0, 0)
+arms = [o for o in bpy.data.objects if o.type == 'ARMATURE']
+print([a.name for a in arms])
+ref = [a for a in arms if a.name.startswith('Esq_') is False][0]
+print('ref bones', [b.name for b in ref.data.bones][:60])

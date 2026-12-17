@@ -1,0 +1,6 @@
+import bpy, numpy as np
+o = bpy.data.objects['Bermuda_Digo']; P = np.array([v.co[:] for v in o.data.vertices])
+for z in (0.32, 0.40, 0.50, 0.60, 0.70):
+    s = P[(abs(P[:, 2] - z) < 0.01) & (P[:, 0] > 0)]
+    print(z, 'x', s[:, 0].min().round(3), s[:, 0].max().round(3), 'y', s[:, 1].min().round(3), s[:, 1].max().round(3))
+print('zmin', P[:, 2].min(), 'zmax', P[:, 2].max())

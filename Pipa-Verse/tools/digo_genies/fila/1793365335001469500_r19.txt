@@ -1,0 +1,15 @@
+Info: Saved "Digo_Genies.blend"
+tri 7488 ['ARMATURE']
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\fila\1793365335001469500_r19.py", line 9, in <module>
+    R.fazer('Bermuda_Digo', R.BERMUDA)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies\roupas_digo.py", line 73, in fazer
+    s = tx.assar(o, m, final, rug, met, cfg)
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas\texturas.py", line 513, in assar
+    bpy.ops.object.bake(type='NORMAL', normal_space='TANGENT', normal_r='POS_X', normal_g='POS_Y', normal_b='POS_Z', use_clear=True); saida['nor'] = im
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Operator bpy.ops.object.bake.poll() failed, context is incorrect

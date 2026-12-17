@@ -1,0 +1,7 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies")
+import cabeca_meshy as CM, foto; importlib.reload(CM); importlib.reload(foto)
+print(CM.fazer())
+C = ['Digo_genies', 'Esqueleto_Esq_Digo_genies', 'Digo_cabeca']
+for v in ('frente', '34', 'lado2', 'costas'): foto.ver('k5_' + v, C, v, perto=((0, 0, 0.80), 3.4))
+for v in ('frente', '34', 'lado2', 'costas'): foto.ver('k5_pesc_' + v, C, v, perto=((0, 0.02, 1.2), 0.45))
+bpy.ops.wm.save_mainfile()

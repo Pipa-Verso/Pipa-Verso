@@ -1,0 +1,6 @@
+import bpy, sys, importlib
+bpy.ops.wm.save_mainfile()
+bpy.ops.wm.open_mainfile(filepath=r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/Avatar/Digo_Genies.blend")
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies")
+import vestir_digo as V; importlib.reload(V)
+objs = V.trazer(); print(V.deformar(objs))

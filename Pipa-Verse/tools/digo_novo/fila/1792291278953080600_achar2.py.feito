@@ -1,0 +1,19 @@
+import bpy, sys, importlib
+import numpy as np
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_novo")
+import digo_lib as L_; importlib.reload(L_)
+from digo_lib import *
+from mathutils.kdtree import KDTree
+dom = L_._grupos()["dom"].astype(str)
+R.animation_data.action = None; zera(); bpy.context.view_layer.update(); co0, _ = malha_atual()
+L = "Left"; kn = np.array(cab_rest("LeftLeg")); dj = np.linalg.norm(co0 - kn, axis=1)
+pe = np.nonzero(np.isin(dom, ["LeftLeg", "LeftFoot", "LeftToeBase"]) & (dj > 0.18))[0]
+cx = np.nonzero(np.isin(dom, ["LeftUpLeg"]) & (co0[:, 2] > 0.40))[0]
+kd = KDTree(len(cx))
+for i, t in enumerate(cx): kd.insert(co0[t], i)
+kd.balance()
+ds = [(kd.find(co0[i])[2], i) for i in pe]; ds.sort()
+for d, i in ds[:8]:
+    j = cx[kd.find(co0[i])[1]]
+    print(f"pé/canela v{i} {dom[i]} {tuple(np.round(co0[i],3))}  ↔ coxa v{j} {tuple(np.round(co0[j],3))}  {d*1000:.1f} mm")
+print("pé/canela z máx:", round(co0[pe,2].max(),3), " coxa z mín:", round(co0[cx,2].min(),3), "n", len(pe), len(cx))

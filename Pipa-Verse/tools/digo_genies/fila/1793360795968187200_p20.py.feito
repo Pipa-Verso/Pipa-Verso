@@ -1,0 +1,20 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies")
+import olhos_digo, foto; importlib.reload(olhos_digo); importlib.reload(foto)
+print(olhos_digo.fazer())
+from mathutils import Vector
+ob = bpy.data.objects['Digo_cabeca']
+C = ['Digo_genies', 'Esqueleto_Esq_Digo_genies', 'Digo_cabeca']
+for c in bpy.context.view_layer.layer_collection.children: c.hide_viewport = c.name not in C
+for o in bpy.context.scene.collection.objects: o.hide_set(True)
+alvo = Vector((0, -0.05, 1.35))
+def pose(nomes):
+    for k in ob.data.shape_keys.key_blocks: k.value = 0.0
+    for n in nomes: ob.data.shape_keys.key_blocks[n].value = 1.0
+    bpy.context.view_layer.update()
+for nome, ks in (('aberto', []), ('esq', ['EYES_LOOK_LEFT_L', 'EYES_LOOK_LEFT_R']), ('dir', ['EYES_LOOK_RIGHT_L', 'EYES_LOOK_RIGHT_R']), ('cima', ['EYES_LOOK_UP_L', 'EYES_LOOK_UP_R']), ('baixo', ['EYES_LOOK_DOWN_L', 'EYES_LOOK_DOWN_R']), ('fechado', ['EYES_CLOSED_L', 'EYES_CLOSED_R'])):
+    pose(ks)
+    foto.foto('o_' + nome, None, alvo + Vector((0, -1, 0.05)).normalized() * 0.30, alvo, 50)
+pose(['EYES_CLOSED_L', 'EYES_CLOSED_R']); foto.foto('o_fechado34', None, alvo + Vector((0.7, -0.7, 0.05)).normalized() * 0.30, alvo, 50)
+pose(['EYES_LOOK_LEFT_L', 'EYES_LOOK_LEFT_R']); foto.foto('o_esq34', None, alvo + Vector((0.7, -0.7, 0.05)).normalized() * 0.30, alvo, 50)
+pose([])
+bpy.ops.wm.save_mainfile()

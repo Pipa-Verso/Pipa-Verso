@@ -1,0 +1,5 @@
+import sys, bpy; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/elevador")
+import importlib, foto_lib; importlib.reload(foto_lib)
+foto_lib.foto("e0_vista_final", (413.9, 474, 3), 24, 200, 10, lente=28)
+bpy.ops.wm.save_mainfile()
+print("salvo", bpy.data.filepath)

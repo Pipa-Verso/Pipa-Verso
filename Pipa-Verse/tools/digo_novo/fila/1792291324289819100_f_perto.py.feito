@@ -1,0 +1,10 @@
+import bpy, sys, importlib, os
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_novo")
+import foto_lib; importlib.reload(foto_lib)
+foto_lib.PASTA = r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_novo/fotos/tropecar/nadega/"
+R = bpy.data.objects["Digo_novo_rig"]; sc = bpy.context.scene
+R.animation_data.action = bpy.data.actions["digo_tropecar"]
+for q in (66, 84, 88):
+    sc.frame_set(q); bpy.context.view_layer.update(); h = R.matrix_world @ R.pose.bones["Hips"].head
+    for nome, yaw, pit in (("perto_lado_esq", 90, 5), ("perto_lado_dir", -90, 5), ("perto_tras", 180, 25), ("perto_tras_baixo", 160, -5)):
+        foto_lib.render(f"q{q:03d}_{nome}", (h.x, h.y + 0.08, h.z - 0.08), 0.65, yaw, pit, res=(800, 700))

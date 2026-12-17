@@ -1,0 +1,532 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace PipaVerse.AvatarProprio
+{
+    /// <summary>
+    /// Avatar montado pelo catálogo próprio (13/10/2026, substitui o ManagedAvatar do Genies). Guarda a ficha (peças, cores,
+    /// tipo de corpo, traços) e remonta as peças no MESMO esqueleto quando algo muda — o Animator e as animações do jogo
+    /// continuam presos aos mesmos ossos. Tudo local: nada de SDK nem internet.
+    /// </summary>
+    public class AvatarMontado : MonoBehaviour
+    {
+        public readonly List<string> pecas = new List<string>();
+        /// <summary>Usa a qualidade baixa (moradores/motoristas, como no Genies); o jogador usa a alta.</summary>
+        public bool baixo;
+        /// <summary>Catálogo das peças (alta ou baixa). Corpo, traços e paletas vêm sempre do catálogo principal.</summary>
+        CatalogoAvatar CatPecas => baixo && CatalogoAvatar.Baixo != null ? CatalogoAvatar.Baixo : CatalogoAvatar.Instancia;
+        /// <summary>Catálogo das peças deste avatar (alta ou baixa) — o esqueleto da forma do corpo vem dele.</summary>
+        public CatalogoAvatar CatalogoPecas => CatPecas;
+        /// <summary>Forma física do gênero (29/10/2026, menino/menina aprovados pelo Eduardo, ver <see cref="FormaCorpo"/>).</summary>
+        public FormaCorpo.Tipo Forma => FormaCorpo.De(this);
+        public string genero = "Female";
+        /// <summary>Skinny/Medium/Heavy; vazio = corpo padrão do Genies (as fichas salvas nunca guardaram o tamanho).</summary>
+        public string tamanho = "";
+        public readonly Dictionary<string, float> atributos = new Dictionary<string, float>();
+        public readonly Dictionary<string, Color> cores = new Dictionary<string, Color>();
+        /// <summary>Rosto próprio (16/10/2026, personagens da história, aprovado pelo Eduardo): traços do rosto ×realce,
+        /// inclinação do olho (graus) e cara de repouso lida pela <see cref="Avatares.ExpressaoFacial"/>.</summary>
+        public float realceRosto = 1f, olhoInclina;
+        public readonly Dictionary<string, float> jeito = new Dictionary<string, float>();
+        static readonly string[] OssosRosto = { "BrowBind", "EyeSocketBind", "JawBind", "MouthBind", "MouthInnerBind", "NoseBind" };
+        // rotação de repouso e eixo de inclinação (no espaço do pai) das órbitas dos olhos
+        readonly Dictionary<Transform, (Quaternion r, Vector3 eixo)> orbitas = new Dictionary<Transform, (Quaternion, Vector3)>();
+        /// <summary>Papel de cada renderer: pele, olhoE, olhoD, boca, cabelo, barba, sobrancelha, cilios, roupa.</summary>
+        public readonly Dictionary<Renderer, string> papeis = new Dictionary<Renderer, string>();
+
+        /// <summary>Corpo masculino (peça de forma masculina na ficha).</summary>
+        public bool Masculino => pecas.Contains(MontadorAvatar.IdMasculino);
+
+        readonly Dictionary<Transform, (Vector3 p, Vector3 s)> repouso = new Dictionary<Transform, (Vector3, Vector3)>();
+        readonly Dictionary<string, Transform> ossos = new Dictionary<string, Transform>();
+        readonly List<GameObject> criados = new List<GameObject>();   // renderers e ossos extras desta montagem
+        Transform modelo;
+
+        /// <summary>Cabelo que o Genies põe no lugar quando o chapéu pede (hair-0026-buzz).</summary>
+        public const string IdCabeloBuzz = "WardrobeGear/recAYdVfFO04gdDyR";
+        /// <summary>Blendshape que achata o cabelo debaixo do chapéu (medido no Genies, catalogo_chapeus.cs).</summary>
+        public const string ChaveCabeloSobChapeu = "hair_geo_blendShape";
+
+        // malhas do corpo base com triângulos retirados, reaproveitadas entre avatares com as mesmas roupas
+        static readonly Dictionary<string, Mesh> recortadas = new Dictionary<string, Mesh>();
+
+        /// <summary>Guarda a pose de repouso do esqueleto padrão (chamado uma vez, logo depois de instanciar).</summary>
+        public void Iniciar()
+        {
+            ossos.Clear(); repouso.Clear();
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+            {
+                if (!ossos.ContainsKey(t.name)) ossos[t.name] = t;
+                repouso[t] = (t.localPosition, t.localScale);
+            }
+            orbitas.Clear();
+            if (ossos.TryGetValue("Head", out var cab))
+                foreach (var nome in new[] { "LeftEyeSocketBind", "RightEyeSocketBind" })
+                    if (ossos.TryGetValue(nome, out var t) && t.parent)
+                    {
+                        var fora = Vector3.Project(t.position - cab.position, transform.right).normalized;
+                        orbitas[t] = (t.localRotation, Quaternion.Inverse(t.parent.rotation) * Vector3.Cross(fora, transform.up));
+                    }
+            modelo = transform.Find("Model");
+            if (modelo == null) { modelo = new GameObject("Model").transform; modelo.SetParent(transform, false); }
+        }
+
+        /// <summary>Ficha atual no formato das fichas Genies (para salvar o jogador).</summary>
+        public string Ficha() => MontadorAvatar.Escrever(pecas, cores, atributos, genero, tamanho, realceRosto, olhoInclina, jeito);
+
+        /// <summary>A peça está vestida.</summary>
+        public bool Vestida(string id) => pecas.Contains(id) || pecas.Any(p => p.EndsWith("/" + id));
+
+        /// <summary>Veste uma peça do catálogo (tira a da mesma categoria; cabelo/barba: uma de cada).</summary>
+        public bool Vestir(string id)
+        {
+            var cat = CatalogoAvatar.Instancia; var e = cat.Entrada(id);
+            if (e == null) return false;
+            pecas.RemoveAll(p =>
+            {
+                var o = cat.Entrada(p);
+                // 20/10/2026: roupa sai pela VAGA, não só pela categoria (camisa x moletom x jaqueta ocupam o tronco; calça x
+                // bermuda x saia as pernas; vestido os dois) — antes um moletom entrava por cima da camisa
+                return o != null && o.tipo == e.tipo && o.tipo != TipoPeca.Base && (o.tipo != TipoPeca.Roupa || Conflitam(o.categoria, e.categoria));
+            });
+            pecas.Add(e.id);
+            Remontar();
+            return true;
+        }
+
+        /// <summary>Vaga do corpo de uma categoria de roupa (20/10/2026): "cima", "baixo", "inteira" (vestido) ou a própria categoria.</summary>
+        public static string Vaga(string categoria) =>
+            categoria is "Shirt" or "Hoodie" or "Jacket" ? "cima" :
+            categoria is "Pants" or "Shorts" or "Skirt" ? "baixo" :
+            categoria == "Dress" ? "inteira" : categoria ?? "";
+
+        /// <summary>Duas categorias de roupa disputam o mesmo lugar do corpo (o vestido disputa com cima e com baixo).</summary>
+        public static bool Conflitam(string a, string b)
+        {
+            string va = Vaga(a), vb = Vaga(b);
+            if (va == vb) return true;
+            return (va == "inteira" && (vb == "cima" || vb == "baixo")) || (vb == "inteira" && (va == "cima" || va == "baixo"));
+        }
+
+        // 20/10/2026: vagas tomadas por roupa de FORA do catálogo (roupas da loja, RoupasGenies). As peças do catálogo
+        // dessas vagas ficam na ficha, mas não são montadas (nem recortam a pele).
+        bool ocultaCima, ocultaBaixo;
+
+        /// <summary>
+        /// Esconde (ou mostra de volta) as roupas do catálogo de cima/baixo porque outra roupa ocupa a vaga (20/10/2026).
+        /// Só remonta se mudou; a máscara de pele é refeita do zero para a combinação nova.
+        /// </summary>
+        public void OcultarVagas(bool cima, bool baixo)
+        {
+            if (cima == ocultaCima && baixo == ocultaBaixo) return;
+            ocultaCima = cima; ocultaBaixo = baixo;
+            Remontar();
+        }
+
+        // 20/10/2026 (T4, "roupas uma por cima da outra" na Reelo Wear, medido no Play): a peça da loja escondia a do catálogo,
+        // mas o CORPO BASE continuava inteiro debaixo dela — a regata e a cueca pretas do corpo base (partes "roupa" 7 e 8)
+        // e a pele atravessavam a blusa/calça da loja (a mancha preta no peito e nas coxas, pintas de pele no tecido).
+        // As peças do catálogo trazem o recorte pronto (escondeBase); as da loja não. Agora o recorte é medido na malha:
+        // triângulo do corpo base (pele/roupa de baixo) que fica DEBAIXO do tecido da peça da loja sai, como no catálogo.
+        static readonly HashSet<int> Vazio = new HashSet<int>();
+        HashSet<int> sobCima = Vazio, sobBaixo = Vazio;
+        // recorte por (peça da loja, corpo base, tamanho) — medido uma vez, reaproveitado
+        static readonly Dictionary<string, HashSet<int>> mascarasLoja = new Dictionary<string, HashSet<int>>();
+
+        /// <summary>
+        /// Roupas de FORA do catálogo (loja, RoupasGenies) ocupando as vagas (20/10/2026, T4): esconde as peças do catálogo
+        /// dessas vagas E recorta o corpo base debaixo do tecido delas. <paramref name="cima"/>/<paramref name="baixo"/> são
+        /// os objetos já vestidos (null = vaga livre); <paramref name="inteira"/> = a de cima é vestido. Uma remontagem só.
+        /// </summary>
+        public void VagasDeFora(GameObject cima, GameObject baixo, bool inteira)
+        {
+            bool oc = cima != null, ob = baixo != null || (inteira && cima != null);
+            var mc = Mascara(cima); var mb = Mascara(baixo);
+            if (oc == ocultaCima && ob == ocultaBaixo && mc.SetEquals(sobCima) && mb.SetEquals(sobBaixo)) return;
+            ocultaCima = oc; ocultaBaixo = ob; sobCima = mc; sobBaixo = mb;
+            Remontar();
+        }
+
+        /// <summary>
+        /// Triângulos do corpo base (chave parte*1000000+triângulo, como escondeBase) que ficam sob o tecido da roupa:
+        /// o raio que sai dele para fora (normal) acerta o tecido virado para o mesmo lado entre 2,5 cm atrás e 6 mm à frente (corpo atravessando o tecido). Mede corpo e roupa na mesma pose (mesmos ossos), então vale para qualquer tipo de corpo.
+        /// </summary>
+        HashSet<int> Mascara(GameObject roupa)
+        {
+            if (roupa == null) return Vazio;
+            if (modelo == null) Iniciar();
+            bool masc = Masculino;
+            var cat = CatPecas;
+            var basePeca = cat.Peca(masc ? MontadorAvatar.IdMasculino : MontadorAvatar.IdBaseFeminina);
+            if (basePeca == null) return Vazio;
+            var chave = roupa.name + "|" + basePeca.id + "|" + masc + "|" + tamanho + "|" + baixo;
+            if (mascarasLoja.TryGetValue(chave, out var pronta)) return pronta;
+            var relogio = System.Diagnostics.Stopwatch.StartNew();
+
+            // tecido da roupa no mundo: triângulos numa grade de 4 cm (pelo centro de cada triângulo)
+            const float C = 0.04f;
+            var grade = new Dictionary<Vector3Int, List<int>>();
+            var tv = new List<Vector3>();   // 3 vértices por triângulo
+            var tn = new List<Vector3>();   // normal de cada triângulo pelas normais dos vértices (o FBX pode vir com a ordem invertida)
+            var tmp = new Mesh();
+            foreach (var smr in roupa.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (smr.sharedMesh == null) continue;
+                smr.BakeMesh(tmp, true);
+                var m = smr.transform.localToWorldMatrix;
+                var v0 = tmp.vertices; var t0 = tmp.triangles; var n0 = tmp.normals;
+                if (n0.Length != v0.Length) continue;
+                for (int i = 0; i < t0.Length; i += 3)
+                {
+                    Vector3 a = m.MultiplyPoint3x4(v0[t0[i]]), b = m.MultiplyPoint3x4(v0[t0[i + 1]]), c = m.MultiplyPoint3x4(v0[t0[i + 2]]);
+                    var k = Vector3Int.FloorToInt((a + b + c) / 3f / C);
+                    if (!grade.TryGetValue(k, out var l)) grade[k] = l = new List<int>();
+                    l.Add(tv.Count); tv.Add(a); tv.Add(b); tv.Add(c);
+                    tn.Add(m.MultiplyVector(n0[t0[i]] + n0[t0[i + 1]] + n0[t0[i + 2]]).normalized);
+                }
+            }
+            var res = new HashSet<int>();
+            if (tv.Count == 0) { DestroyImmediate(tmp); return res; }
+
+            // corpo base ORIGINAL (sem recorte) na pose atual, num renderer temporário com os mesmos ossos
+            var partes = masc && basePeca.partesMasculino.Count > 0 ? basePeca.partesMasculino : basePeca.partes;
+            var go = new GameObject("medir_corpo_base") { hideFlags = HideFlags.HideAndDontSave };
+            go.transform.SetParent(modelo, false);
+            var r = go.AddComponent<SkinnedMeshRenderer>(); r.enabled = false;
+            for (int ip = 0; ip < partes.Count; ip++)
+            {
+                var parte = partes[ip];
+                if (parte.malha == null || (parte.papel != "pele" && parte.papel != "roupa")) continue;
+                r.bones = parte.ossos.Select(n => n != null && ossos.TryGetValue(n, out var b) ? b : null).ToArray();
+                r.sharedMesh = FormaCorpo.Malha(parte.malha, r.bones, Forma, cat);
+                r.rootBone = parte.ossoRaiz != null && ossos.TryGetValue(parte.ossoRaiz, out var rb) ? rb : null;
+                r.BakeMesh(tmp, true);
+                var m = go.transform.localToWorldMatrix;
+                var v = tmp.vertices; var tri = parte.malha.triangles;
+                bool roupaDeBaixo = parte.papel == "roupa";
+                int nt = tri.Length / 3, cobertos = 0;
+                var atravessa = new List<int>();
+                for (int t = 0; t < nt; t++)
+                {
+                    Vector3 a = m.MultiplyPoint3x4(v[tri[t * 3]]), b = m.MultiplyPoint3x4(v[tri[t * 3 + 1]]), c = m.MultiplyPoint3x4(v[tri[t * 3 + 2]]);
+                    var n = Vector3.Cross(b - a, c - a); if (n.sqrMagnitude < 1e-14f) continue; n.Normalize();
+                    var centro = (a + b + c) / 3f;
+                    if (Debaixo(centro, n, grade, tv, tn, C, 0.006f, 0.004f)) atravessa.Add(ip * 1000000 + t);
+                    if (roupaDeBaixo && Debaixo(centro, n, grade, tv, tn, C, 0.025f, 0.05f)) cobertos++;
+                }
+                // regata/cueca do corpo base (camada própria, com pele inteira por baixo — medido 20/10): se a peça da loja
+                // cobre ao menos 1/4 dela, ela sai INTEIRA (como as peças do catálogo fazem); senão só o que atravessa o tecido
+                if (roupaDeBaixo && cobertos * 4 >= nt) { for (int t = 0; t < nt; t++) res.Add(ip * 1000000 + t); }
+                else res.UnionWith(atravessa);
+            }
+            DestroyImmediate(go);
+            DestroyImmediate(tmp);
+            mascarasLoja[chave] = res;
+            Debug.Log($"AvatarMontado: recorte do corpo base sob {roupa.name}: {res.Count} triângulos em {relogio.ElapsedMilliseconds} ms");
+            return res;
+        }
+
+        /// <summary>
+        /// O raio que sai do triângulo do corpo para fora (pela normal), de DENTRO (2,5 cm) para dentro até FORA para fora, bate no tecido: o corpo/regata ATRAVESSA (ou encosta n)o tecido e sai.
+        /// O que fica bem por baixo do tecido não sai (não aparece mesmo): sem buracos na barra da saia, punho e gola, e a
+        /// regata que sobra debaixo de uma blusa curta continua inteira (nada serrilhado).
+        /// </summary>
+        static bool Debaixo(Vector3 c, Vector3 n, Dictionary<Vector3Int, List<int>> grade, List<Vector3> tv, List<Vector3> tn, float C, float DENTRO, float FORA)
+        {
+            var o = c - n * DENTRO; float len = DENTRO + FORA;
+            var fim = c + n * FORA;
+            var lo = Vector3Int.FloorToInt((Vector3.Min(o, fim) - Vector3.one * 0.03f) / C);
+            var hi = Vector3Int.FloorToInt((Vector3.Max(o, fim) + Vector3.one * 0.03f) / C);
+            for (int x = lo.x; x <= hi.x; x++) for (int y = lo.y; y <= hi.y; y++) for (int z = lo.z; z <= hi.z; z++)
+                        if (grade.TryGetValue(new Vector3Int(x, y, z), out var l))
+                            foreach (var i in l)
+                            {
+                                // Möller–Trumbore, dos dois lados do tecido
+                                Vector3 e1 = tv[i + 1] - tv[i], e2 = tv[i + 2] - tv[i];
+                                var p = Vector3.Cross(n, e2); float det = Vector3.Dot(e1, p);
+                                if (det > -1e-10f && det < 1e-10f) continue;
+                                // só tecido virado para o mesmo lado do corpo (o lado do tronco não cobre a parte de dentro do braço)
+                                if (Vector3.Dot(tn[i / 3], n) < 0.3f) continue;
+                                float inv = 1f / det; var s = o - tv[i];
+                                float u = Vector3.Dot(s, p) * inv; if (u < 0f || u > 1f) continue;
+                                var q = Vector3.Cross(s, e1);
+                                float w = Vector3.Dot(n, q) * inv; if (w < 0f || u + w > 1f) continue;
+                                float d = Vector3.Dot(e2, q) * inv;
+                                if (d >= 0f && d <= len) return true;
+                            }
+            return false;
+        }
+
+        // 20/10/2026 (Eduardo: "quando o avatar colocar a toalha ele tira a camiseta ou blusa"): na barbearia a peça de cima
+        // sai enquanto a capa está vestida (a capa gravada no Blender não atravessa mais moletom/jaqueta). A ficha não muda.
+        bool semCima;
+
+        /// <summary>Tira (ou veste de volta) a camiseta/moletom/jaqueta do catálogo sem mexer na ficha (capa da barbearia).</summary>
+        public void TirarCima(bool tirar)
+        {
+            if (tirar == semCima) return;
+            semCima = tirar;
+            Remontar();
+        }
+
+        bool Oculta(string id)
+        {
+            if (!ocultaCima && !ocultaBaixo && !semCima) return false;
+            var e = CatalogoAvatar.Instancia?.Entrada(id);
+            if (e == null || e.tipo != TipoPeca.Roupa) return false;
+            var v = Vaga(e.categoria);
+            return (v == "cima" && (ocultaCima || semCima)) || (v == "baixo" && ocultaBaixo) || (v == "inteira" && (ocultaCima || ocultaBaixo));
+        }
+
+        /// <summary>Tira uma peça.</summary>
+        public bool Tirar(string id)
+        {
+            var e = CatalogoAvatar.Instancia.Entrada(id);
+            int n = pecas.RemoveAll(p => p == id || (e != null && p == e.id));
+            if (n > 0) Remontar();
+            return n > 0;
+        }
+
+        /// <summary>Tira todas as peças de um tipo (ex.: barba).</summary>
+        public void TirarTipo(TipoPeca tipo)
+        {
+            var cat = CatalogoAvatar.Instancia;
+            if (pecas.RemoveAll(p => cat.Entrada(p)?.tipo == tipo) > 0) Remontar();
+        }
+
+        /// <summary>Gênero e tamanho do corpo (Male/Female/Androgynous x Skinny/Medium/Heavy).</summary>
+        public void DefinirCorpo(string novoGenero, string novoTamanho)
+        {
+            bool masc = novoGenero == "Male";
+            bool trocaForma = masc != Masculino;
+            genero = novoGenero; tamanho = novoTamanho ?? "";
+            if (trocaForma)
+            {
+                pecas.Remove(MontadorAvatar.IdMasculino);
+                if (masc) pecas.Add(MontadorAvatar.IdMasculino);
+                Remontar();
+            }
+            else AplicarCorpo();
+        }
+
+        /// <summary>Um traço do rosto/corpo (-1 a 1).</summary>
+        public void DefinirAtributo(string id, float valor) { atributos[id] = Mathf.Clamp(valor, -1f, 1f); AplicarCorpo(); }
+
+        /// <summary>Uma cor da ficha (ex.: "unified-skin", "gear-hairBase").</summary>
+        public void DefinirCor(string chave, Color cor) { cores[chave] = cor; AplicarCores(); }
+
+        /// <summary>Refaz as peças sobre o esqueleto (mesmo Animator), depois corpo e cores.</summary>
+        public void Remontar(List<string> faltando = null)
+        {
+            if (modelo == null) Iniciar();
+            // 20/10/2026 (Eduardo: "os cabelos estão bugando quando trocamos de cabelo ou de roupa"): os ossos extras desta
+            // montagem (mechas CenterHead0Dyn0/RightHair0Dyn1..., capuz, saia) só eram destruídos no FIM do quadro e
+            // continuavam no dicionário "ossos" — a limpeza de nulos logo abaixo não os via. A peça nova (cabelo com os
+            // mesmos nomes de osso, mas outra pose de repouso) não ganhava ossos novos e era presa aos velhos, que morriam
+            // no fim do quadro: mechas sem osso, cabelo quebrado até a remontagem seguinte (por isso "em alguns momentos",
+            // uma troca sim, outra não). Agora os ossos que saem são tirados do dicionário e da hierarquia na hora.
+            foreach (var g in criados)
+            {
+                if (!g) continue;
+                var t = g.transform;
+                if (ossos.TryGetValue(g.name, out var o) && o == t) ossos.Remove(g.name);
+                repouso.Remove(t);
+            }
+            foreach (var g in criados)
+                if (g)
+                {
+                    g.SetActive(false);
+                    g.transform.SetParent(null, false);   // some já das buscas por nome (RoupasGenies, Vestuario...)
+                    if (Application.isPlaying) Destroy(g); else DestroyImmediate(g);
+                }
+            criados.Clear(); papeis.Clear();
+            foreach (var k in ossos.Keys.Where(k => ossos[k] == null).ToList()) ossos.Remove(k);
+
+            var cat = CatPecas;
+            bool masc = Masculino;
+            var lista = new List<PecaAvatar>();
+            foreach (var id in pecas)
+            {
+                if (masc && id == MontadorAvatar.IdBaseFeminina) continue;   // a base masculina já é o corpo inteiro
+                if (id.StartsWith("AvatarEyes/")) continue;                  // olhos vêm com o corpo base
+                if (Oculta(id)) continue;                                     // 20/10/2026: vaga ocupada pela roupa da loja
+                var p = cat.Peca(id);
+                if (p == null && cat != CatalogoAvatar.Instancia && CatalogoAvatar.Instancia.Peca(id) != null) faltando?.Add(id + " (só na qualidade alta)");
+                if (p != null) { if (!lista.Contains(p)) lista.Add(p); } else faltando?.Add(id);
+            }
+            if (!lista.Any(p => p.tipo == TipoPeca.Base)) { var b = cat.Peca(masc ? MontadorAvatar.IdMasculino : MontadorAvatar.IdBaseFeminina); if (b != null) lista.Insert(0, b); }
+            // regra cabelo x chapéu do Genies: chapéu "Fallback" troca o cabelo pelo buzz; "Blendshape" achata o cabelo (mais abaixo)
+            int modoChapeu = lista.Count == 0 ? 0 : lista.Max(p => p.modoCabeloChapeu);
+            if (modoChapeu == 2)
+            {
+                var buzz = cat.Peca(IdCabeloBuzz);
+                int i = lista.FindIndex(p => p.tipo == TipoPeca.Cabelo);
+                if (i >= 0 && buzz != null) lista[i] = buzz;
+            }
+
+            // ossos extras (saia, capuz, mechas...), em ordem de dependência
+            var extras = lista.SelectMany(p => p.ossosExtras).Where(o => !ossos.ContainsKey(o.nome)).ToList();
+            for (int volta = 0; volta < 10 && extras.Count > 0; volta++)
+                for (int i = extras.Count - 1; i >= 0; i--)
+                {
+                    var o = extras[i];
+                    if (ossos.ContainsKey(o.nome)) { extras.RemoveAt(i); continue; }
+                    if (!ossos.TryGetValue(o.pai ?? "", out var pai)) continue;
+                    var t = new GameObject(o.nome).transform;
+                    t.SetParent(pai, false);
+                    t.localPosition = o.posicao; t.localRotation = o.rotacao; t.localScale = o.escala;
+                    ossos[o.nome] = t; repouso[t] = (o.posicao, o.escala); criados.Add(t.gameObject); extras.RemoveAt(i);
+                }
+
+            var escondidos = new HashSet<int>();
+            foreach (var p in lista)
+                if (p.tipo != TipoPeca.Base)
+                    foreach (var k in masc && p.partesMasculino.Count > 0 ? p.escondeBaseMasculino : p.escondeBase) escondidos.Add(k);
+            // 20/10/2026 (T4): corpo base debaixo das roupas da loja (a de cima sai junto na capa da barbearia: o recorte também)
+            if (ocultaCima && !semCima) escondidos.UnionWith(sobCima);
+            if (ocultaBaixo) escondidos.UnionWith(sobBaixo);
+
+            int camada = gameObject.layer;
+            var forma = Forma;
+            foreach (var p in lista)
+            {
+                var partes = masc && p.partesMasculino.Count > 0 ? p.partesMasculino : p.partes;
+                for (int ip = 0; ip < partes.Count; ip++)
+                {
+                    var parte = partes[ip];
+                    if (parte.malha == null) continue;
+                    var bones = parte.ossos.Select(n => n != null && ossos.TryGetValue(n, out var b) ? b : null).ToArray();
+                    // 29/10/2026: forma do menino/menina antes do recorte (a mesma conta no corpo e em toda roupa)
+                    var formada = FormaCorpo.Malha(parte.malha, bones, forma, cat);
+                    var malha = p.tipo == TipoPeca.Base ? Recortar(formada, ip, escondidos) : formada;
+                    if (malha == null) continue; // a parte inteira ficou escondida (ex.: regata debaixo da camisa)
+                    var go = new GameObject(p.name + "_" + ip) { layer = camada };
+                    go.transform.SetParent(modelo, false);
+                    var r = go.AddComponent<SkinnedMeshRenderer>();
+                    r.sharedMesh = malha;
+                    r.sharedMaterial = parte.material;
+                    r.bones = bones;
+                    r.rootBone = parte.ossoRaiz != null && ossos.TryGetValue(parte.ossoRaiz, out var rb) ? rb : null;
+                    r.updateWhenOffscreen = false;
+                    var papel = parte.papel;
+                    if (p.tipo == TipoPeca.Barba && papel == "cabelo") papel = "barba";
+                    papeis[r] = papel;
+                    if (modoChapeu == 1 && p.tipo == TipoPeca.Cabelo)
+                    {
+                        int bs = malha.GetBlendShapeIndex(ChaveCabeloSobChapeu);
+                        if (bs >= 0) r.SetBlendShapeWeight(bs, 100f);
+                    }
+                    criados.Add(go);
+                }
+            }
+            AplicarCorpo();
+            AplicarCores();
+            Remontado?.Invoke();
+        }
+
+        /// <summary>Chamado depois de cada remontagem (scripts que guardam renderers devem reler).</summary>
+        public event System.Action Remontado;
+
+        static Mesh Recortar(Mesh origem, int ip, HashSet<int> escondidos)
+        {
+            int baseK = ip * 1000000;
+            var tri = origem.triangles;
+            int n = tri.Length / 3, fora = 0;
+            for (int t = 0; t < n; t++) if (escondidos.Contains(baseK + t)) fora++;
+            if (fora == 0) return origem;
+            if (fora == n) return null;
+            var chave = origem.GetInstanceID() + "#" + string.Join(",", escondidos.Where(k => k >= baseK && k < baseK + 1000000).OrderBy(k => k));
+            if (recortadas.TryGetValue(chave, out var pronta) && pronta != null) return pronta;
+            var nova = Instantiate(origem);
+            nova.name = origem.name + "_recorte";
+            var resto = new List<int>((n - fora) * 3);
+            for (int t = 0; t < n; t++)
+                if (!escondidos.Contains(baseK + t)) { resto.Add(tri[t * 3]); resto.Add(tri[t * 3 + 1]); resto.Add(tri[t * 3 + 2]); }
+            nova.SetTriangles(resto, 0, false);
+            recortadas[chave] = nova;
+            return nova;
+        }
+
+        /// <summary>Tipo de corpo + traços, sobre a pose de repouso (como o SkeletonModifier do Genies).</summary>
+        public void AplicarCorpo()
+        {
+            foreach (var kv in repouso) if (kv.Key) { kv.Key.localPosition = kv.Value.p; kv.Key.localScale = kv.Value.s; }
+            var cat = CatalogoAvatar.Instancia;
+            var preset = string.IsNullOrEmpty(tamanho) ? null : cat.corpos.FirstOrDefault(c => c.genero == genero && c.tamanho == tamanho);
+            if (preset != null)
+                foreach (var a in preset.ossos)
+                    if (ossos.TryGetValue(a.osso, out var t) && t && repouso.ContainsKey(t)) { t.localPosition = repouso[t].p + a.posicao; t.localScale = a.escala; }
+            // 29/10/2026: juntas na forma do menino/menina (ombro largo/estreito, dedos da mão maior/menor, pé) — ver FormaCorpo
+            var deltas = FormaCorpo.DeltasLocais(Forma, CatPecas);
+            if (deltas != null)
+                foreach (var kv in deltas)
+                    if (ossos.TryGetValue(kv.Key, out var t) && t && repouso.ContainsKey(t)) t.localPosition += kv.Value;
+            foreach (var kv in atributos)
+            {
+                var at = cat.atributos.FirstOrDefault(x => x.id == kv.Key);
+                if (at == null || Mathf.Approximately(kv.Value, 0f)) continue;
+                var lista = kv.Value < 0 ? at.menos : at.mais; float peso = Mathf.Abs(Mathf.Clamp(kv.Value, -1f, 1f));
+                foreach (var a in lista)
+                    if (ossos.TryGetValue(a.osso, out var t) && t)
+                    {
+                        float w = peso * (OssosRosto.Any(k => a.osso.EndsWith(k)) ? realceRosto : 1f);
+                        t.localPosition += a.posicao * w; t.localScale += a.escala * w;
+                    }
+            }
+            foreach (var kv in orbitas)
+                if (kv.Key) kv.Key.localRotation = Quaternion.AngleAxis(olhoInclina, kv.Value.eixo) * kv.Value.r;
+            // o Animator humanoide devolve os ossos à posição do Avatar: as juntas da forma são repostas depois dele
+            var fixos = GetComponent<FormaCorpoOssos>();
+            if (deltas != null || fixos != null)
+            {
+                var lt = new List<Transform>(); var lp = new List<Vector3>();
+                if (deltas != null)
+                    foreach (var kv in deltas)
+                        if (kv.Key != "Hips" && kv.Value.sqrMagnitude > 1e-8f && ossos.TryGetValue(kv.Key, out var t) && t) { lt.Add(t); lp.Add(t.localPosition); }
+                if (fixos == null && lt.Count > 0) fixos = gameObject.AddComponent<FormaCorpoOssos>();
+                if (fixos != null) fixos.Definir(lt, lp);
+            }
+        }
+
+        // chave da ficha -> (papel da parte, propriedades do shader) — medido em 13/10/2026 (catalogo_cores.cs)
+        static readonly Dictionary<string, (string papel, string[] props)> MapaCores = new Dictionary<string, (string, string[])>
+        {
+            ["unified-skin"] = ("pele", new[] { "_SkinColor" }),
+            ["unified-freckles"] = ("pele", new[] { "_FrecklesColor" }),
+            ["unified-blushAll"] = ("pele", new[] { "_BlushColor1", "_BlushColor2", "_BlushColor3" }),
+            ["unified-lipstickAll"] = ("pele", new[] { "_LipstickColor1", "_LipstickColor2", "_LipstickColor3" }),
+            ["unified-eyeshadowAll"] = ("pele", new[] { "_EyeshadowColor1", "_EyeshadowColor2", "_EyeshadowColor3" }),
+            ["unified-faceGemsAll"] = ("pele", new[] { "_FaceGemsColor1", "_FaceGemsColor2", "_FaceGemsColor3" }),
+            ["unified-leftEyeSclera"] = ("olhoE", new[] { "_ScleraColor" }), ["unified-rightEyeSclera"] = ("olhoD", new[] { "_ScleraColor" }),
+            ["unified-leftEyeRing"] = ("olhoE", new[] { "_RingColor" }), ["unified-rightEyeRing"] = ("olhoD", new[] { "_RingColor" }),
+            ["unified-leftEyeIrisMain"] = ("olhoE", new[] { "_IrisMainColor" }), ["unified-rightEyeIrisMain"] = ("olhoD", new[] { "_IrisMainColor" }),
+            ["unified-leftEyeIrisCenter"] = ("olhoE", new[] { "_IrisCenterColor" }), ["unified-rightEyeIrisCenter"] = ("olhoD", new[] { "_IrisCenterColor" }),
+            ["unified-leftEyePupil"] = ("olhoE", new[] { "_PupilColor" }), ["unified-rightEyePupil"] = ("olhoD", new[] { "_PupilColor" }),
+            ["gear-hairBase"] = ("cabelo", new[] { "_ColorBase" }), ["gear-hairR"] = ("cabelo", new[] { "_ColorR" }),
+            ["gear-hairG"] = ("cabelo", new[] { "_ColorG" }), ["gear-hairB"] = ("cabelo", new[] { "_ColorB" }),
+            ["gear-facialHairBase"] = ("barba", new[] { "_ColorBase" }), ["gear-facialHairR"] = ("barba", new[] { "_ColorR" }),
+            ["gear-facialHairG"] = ("barba", new[] { "_ColorG" }), ["gear-facialHairB"] = ("barba", new[] { "_ColorB" }),
+            ["gear-eyebrowsBase"] = ("sobrancelha", new[] { "_ColorBase" }), ["gear-eyebrowsR"] = ("sobrancelha", new[] { "_Color_R" }),
+            ["gear-eyebrowsG"] = ("sobrancelha", new[] { "_Color_G" }), ["gear-eyebrowsB"] = ("sobrancelha", new[] { "_Color_B" }),
+            ["gear-eyelashesBase"] = ("cilios", new[] { "_ColorBase" }), ["gear-eyelashesR"] = ("cilios", new[] { "_Color_R" }),
+            ["gear-eyelashesG"] = ("cilios", new[] { "_Color_G" }), ["gear-eyelashesB"] = ("cilios", new[] { "_Color_B" }),
+        };
+
+        /// <summary>Aplica as cores guardadas (valores iguais aos da ficha Genies; o shader recebe a cor como está).</summary>
+        public void AplicarCores()
+        {
+            foreach (var kv in papeis)
+            {
+                var r = kv.Key; if (r == null) continue;
+                Material inst = null;
+                foreach (var c in cores)
+                {
+                    if (!MapaCores.TryGetValue(c.Key, out var alvo) || alvo.papel != kv.Value) continue;
+                    if (inst == null) inst = r.material;   // cópia própria deste avatar
+                    foreach (var p in alvo.props) if (inst.HasProperty(p)) inst.SetColor(p, c.Value);
+                }
+            }
+        }
+    }
+}

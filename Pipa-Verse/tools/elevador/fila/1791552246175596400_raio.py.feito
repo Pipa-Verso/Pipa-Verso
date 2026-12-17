@@ -1,0 +1,10 @@
+import bpy
+from mathutils import Vector
+g = bpy.data.objects["T3_Elevador_Terreo"]; c = g.matrix_world.translation
+dg = bpy.context.evaluated_depsgraph_get()
+o = Vector((c.x, c.y, c.z + 2.0))
+for i in range(4):
+    ok, loc, n, idx, ob, M = bpy.context.scene.ray_cast(dg, o, Vector((0, 0, -1)))
+    if not ok: break
+    print("bateu", ob.name, round(loc.z, 3), "material", ob.material_slots[ob.data.polygons[idx].material_index].material.name if ob.type == 'MESH' and ob.material_slots else "")
+    o = loc + Vector((0, 0, -0.001))

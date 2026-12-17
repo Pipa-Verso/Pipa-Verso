@@ -1,0 +1,148 @@
+# Passa o pedalar_sentado_bmx_APROVADA do jogador (Genies) para o Digo (digo2, esqueleto Mixamo/Meshy).
+# Escreve SÓ a ação nova "digo_pedalar_sentado_bmx" no Digo_rig; não grava nada nas ações do Genies/BMX.
+#  1) rotação de cada osso = giro do osso do Genies desde o repouso, com a pose T do Digo levada à pose A do Genies;
+#  2) pernas/braços: ajuste de 2 ossos (dobra + giro na raiz) para a SOLA cair no mesmo ponto do pedal e a PALMA na manopla;
+#  3) quadril: a raiz das pernas do Digo no mesmo ponto da do Genies (+ SELIM, ajuste medido na malha).
+import bpy, math
+from mathutils import Vector, Matrix, Quaternion
+
+FONTE = "pedalar_sentado_bmx_APROVADA"
+ACAO = globals().get("ACAO", "digo_pedalar_sentado_bmx")
+Q0, Q1 = 0, 36
+SELIM = Vector(globals().get("SELIM", (0.0, 0.0, 0.0)))  # deslocamento do quadril (m, mundo)
+
+G = bpy.data.objects["Genies"]; D = bpy.data.objects["Digo_rig"]
+cena = bpy.context.scene
+
+def por_acao(obj, nome):
+    obj.animation_data_create()
+    a = bpy.data.actions[nome]; obj.animation_data.action = a
+    if obj.animation_data.action_slot is None and len(a.slots): obj.animation_data.action_slot = a.slots[0]
+
+# ------------------------------------------------ cena: Genies e BMX azul pedalando
+por_acao(G, FONTE)
+bmx = bpy.data.objects["BMX_Azul"]
+if bmx.animation_data: bmx.animation_data.action = None
+bmx.rotation_mode = 'XYZ'; bmx.rotation_euler = (0, 0, 0)
+for o in bmx.children:
+    n = o.get("acao_pedalar")
+    if n and n in bpy.data.actions: por_acao(o, n)
+D.location = G.location; D.rotation_euler = G.rotation_euler; D.scale = G.scale
+bpy.context.view_layer.update()
+
+# ------------------------------------------------ repouso
+def rest_w(arm, n): return arm.matrix_world @ arm.data.bones[n].matrix_local
+def head_rest(arm, n): return arm.matrix_world @ arm.data.bones[n].head_local
+def tail_rest(arm, n): return arm.matrix_world @ arm.data.bones[n].tail_local
+
+LADOS = ("Left", "Right")
+# segmento anatômico de cada osso: (osso, ponto final no Genies, ponto final no Digo); None = usar a cauda do osso
+SEG = [("Hips", "Spine", "Spine"), ("Spine", "Spine1", "Spine1"), ("Spine1", "Spine2", "Spine2"), ("Spine2", "Neck", "Neck"),
+       ("Neck", "Head", "Head"), ("Head", None, None)]
+for L in LADOS:
+    SEG += [(f"{L}Shoulder", f"{L}Arm", f"{L}Arm"), (f"{L}Arm", f"{L}ForeArm", f"{L}ForeArm"), (f"{L}ForeArm", f"{L}Hand", f"{L}Hand"),
+            (f"{L}Hand", f"{L}HandMiddle1", None), (f"{L}UpLeg", f"{L}Leg", f"{L}Leg"), (f"{L}Leg", f"{L}Foot", f"{L}Foot"),
+            (f"{L}Foot", f"{L}ToeBase", f"{L}ToeBase"), (f"{L}ToeBase", None, None)]
+
+def dir_rest(arm, osso, fim):
+    h = head_rest(arm, osso)
+    if fim is None:
+        if osso == "Head": return Vector((0, 0, 1))
+        if osso.endswith("ToeBase"): return Vector((0, -1, 0))   # os dois olham para −Y
+        return (tail_rest(arm, osso) - h).normalized()
+    return (head_rest(arm, fim) - h).normalized()
+
+ALINHA = {}
+for osso, fg, fd in SEG:
+    dg = dir_rest(G, osso, fg); dd = dir_rest(D, osso, fd)
+    ALINHA[osso] = dd.rotation_difference(dg).to_matrix()
+
+def m3(m): return m.to_3x3().normalized()
+
+# sola embaixo da bola do pé (repouso, pés no chão) no referencial do osso do pé — medido na malha
+def sola_local(arm, L):
+    malhas = [o for o in bpy.data.objects if o.type == 'MESH' and o.find_armature() == arm]
+    bola = head_rest(arm, f"{L}ToeBase")
+    zmin = min((o.matrix_world @ v.co).z for o in malhas for v in o.data.vertices
+               if ((o.matrix_world @ v.co).xy - bola.xy).length < 0.03)
+    s = Vector((bola.x, bola.y, zmin))
+    R = rest_w(arm, f"{L}Foot")
+    return m3(R).inverted() @ (s - R.translation)
+
+def palma_local(arm, L, genies):
+    h = head_rest(arm, f"{L}Hand")
+    p = (h + head_rest(arm, f"{L}HandMiddle1")) * 0.5 if genies else h + (tail_rest(arm, f"{L}Hand") - h) * 0.40
+    R = rest_w(arm, f"{L}Hand")
+    return m3(R).inverted() @ (p - R.translation)
+
+SOLA_G = {L: sola_local(G, L) for L in LADOS}; SOLA_D = {L: sola_local(D, L) for L in LADOS}
+PALMA_G = {L: palma_local(G, L, True) for L in LADOS}; PALMA_D = {L: palma_local(D, L, False) for L in LADOS}
+# raiz das pernas no referencial do quadril (Digo, repouso)
+RH = rest_w(D, "Hips")
+MEIO_D = m3(RH).inverted() @ ((head_rest(D, "LeftUpLeg") + head_rest(D, "RightUpLeg")) * 0.5 - RH.translation)
+
+# ------------------------------------------------ aplicar em ordem de hierarquia
+ORDEM = ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"]
+for L in LADOS: ORDEM += [f"{L}Shoulder", f"{L}Arm", f"{L}ForeArm", f"{L}Hand", f"{L}UpLeg", f"{L}Leg", f"{L}Foot", f"{L}ToeBase"]
+
+def g_pose_w(n): return G.matrix_world @ G.pose.bones[n].matrix
+def d_head_w(n): return D.matrix_world @ D.pose.bones[n].head
+
+def por_mundo(n, R3, cabeca=None):
+    pb = D.pose.bones[n]
+    if cabeca is None: cabeca = d_head_w(n)
+    M = R3.to_4x4(); M.translation = cabeca
+    pb.matrix = D.matrix_world.inverted() @ M
+    bpy.context.view_layer.update()
+
+def ajuste_2ossos(a, b, c, alvo):
+    """a=osso de cima, b=de baixo, c=extremidade; gira b (dobra) e a (raiz) para a cabeça de c ir ao alvo."""
+    R = d_head_w(a); K = d_head_w(b); T0 = d_head_w(c)
+    u = K - R; w = T0 - K; l1, l2 = u.length, w.length
+    d = min(max((alvo - R).length, abs(l1 - l2) + 1e-4), l1 + l2 - 1e-4)
+    beta_q = math.acos(max(-1.0, min(1.0, (d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2))))
+    beta_a = u.angle(w)
+    n = u.cross(w)
+    Ra = m3(D.matrix_world @ D.pose.bones[a].matrix); Rb = m3(D.matrix_world @ D.pose.bones[b].matrix)
+    Rc = m3(D.matrix_world @ D.pose.bones[c].matrix)
+    if n.length > 1e-6:
+        rb = Matrix.Rotation(beta_q - beta_a, 3, n.normalized())
+        Rb = rb @ Rb; w = rb @ w
+    q = (u + w).rotation_difference(alvo - R).to_matrix()
+    por_mundo(a, q @ Ra, R); por_mundo(b, q @ Rb); por_mundo(c, Rc)
+
+if ACAO in bpy.data.actions: bpy.data.actions.remove(bpy.data.actions[ACAO])
+D.animation_data_create()
+acao = bpy.data.actions.new(ACAO); acao.use_fake_user = True
+D.animation_data.action = acao
+for pb in D.pose.bones: pb.rotation_mode = 'QUATERNION'
+
+medidas = []
+for q in range(Q0, Q1 + 1):
+    cena.frame_set(q)
+    for pb in D.pose.bones: pb.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    rot = {}
+    for osso, fg, fd in SEG:
+        delta = m3(g_pose_w(osso)) @ m3(rest_w(G, osso)).inverted()
+        rot[osso] = delta @ ALINHA[osso] @ m3(rest_w(D, osso))
+    meio_g = (g_pose_w("LeftUpLeg").translation + g_pose_w("RightUpLeg").translation) * 0.5
+    por_mundo("Hips", rot["Hips"], meio_g - rot["Hips"] @ MEIO_D + SELIM)
+    for n in ORDEM[1:]: por_mundo(n, rot[n])
+    for L in LADOS:
+        Gf = g_pose_w(f"{L}Foot"); sola = Gf.translation + m3(Gf) @ SOLA_G[L]
+        ajuste_2ossos(f"{L}UpLeg", f"{L}Leg", f"{L}Foot", sola - rot[f"{L}Foot"] @ SOLA_D[L])
+        por_mundo(f"{L}ToeBase", rot[f"{L}ToeBase"])
+        Gh = g_pose_w(f"{L}Hand"); palma = Gh.translation + m3(Gh) @ PALMA_G[L]
+        ajuste_2ossos(f"{L}Arm", f"{L}ForeArm", f"{L}Hand", palma - rot[f"{L}Hand"] @ PALMA_D[L])
+        # erro final (cm): sola e palma do Digo contra as do Genies
+        Df = D.matrix_world @ D.pose.bones[f"{L}Foot"].matrix; Dh = D.matrix_world @ D.pose.bones[f"{L}Hand"].matrix
+        medidas.append((q, L, ((Df.translation + m3(Df) @ SOLA_D[L]) - sola).length * 100, ((Dh.translation + m3(Dh) @ PALMA_D[L]) - palma).length * 100))
+    for pb in D.pose.bones:
+        pb.keyframe_insert("location", frame=q, group=pb.name)
+        pb.keyframe_insert("rotation_quaternion", frame=q, group=pb.name)
+
+cena.frame_start, cena.frame_end = Q0, Q1 - 1
+cena.frame_set(0)
+print("ação", ACAO, "quadros", Q0, Q1, "SELIM", tuple(SELIM))
+print("erro sola máx (cm):", round(max(m[2] for m in medidas), 2), " palma máx (cm):", round(max(m[3] for m in medidas), 2))

@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\fila\1793365113808494800_r13.py", line 4, in <module>
+    print(V.folga_pescoco(bpy.data.objects['Camiseta_Digo_M']))
+          ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies\vestir_digo.py", line 96, in folga_pescoco
+    return dict(antes_mm=round(antes * 1000, 1), depois_mm=round(float(falta.max()) * 1000, 1), mexidos=int((np.linalg.norm(P - np.array([v.co[:] for v in kb['Base'].data]), axis=1) > 1e-5).sum()))
+                                                                                                                                                           ~~^^^^^^^^
+KeyError: 'bpy_prop_collection[key]: key "Base" not found'

@@ -1,0 +1,5 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies")
+import foto; importlib.reload(foto)
+mo = bpy.data.objects['Molde_Digo']; mo.hide_set(False)
+for v in ('frente', 'lado2', 'costas'): foto.ver('pesc_' + v, ['Molde'], v, perto=((0, 0, 1.18), 0.45))
+mo.hide_set(True)

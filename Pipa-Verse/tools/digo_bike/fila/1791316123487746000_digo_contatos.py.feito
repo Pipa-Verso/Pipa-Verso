@@ -1,0 +1,96 @@
+# Contatos do Digo (esqueleto Genies, corpo maior) numa ação do jogador: mãos onde as mãos do jogador seguram,
+# sola onde a sola do jogador apoia, raiz das pernas onde fica a do jogador (+ SELIM). Grava a ação "digo_<ACAO>"
+# no Digo_genies; a ação do jogador NÃO é alterada.
+import bpy, math
+from mathutils import Vector, Matrix
+
+ACAO = globals().get("ACAO", "pedalar_sentado_bmx_APROVADA")
+SAIDA = "digo_" + ACAO.replace("_APROVADA", "")
+SELIM = Vector(globals().get("SELIM", (0.0, 0.0, 0.0)))
+G = bpy.data.objects["Genies"]; N = bpy.data.objects["Digo_genies"]
+sc = bpy.context.scene
+LADOS = ("Left", "Right")
+
+def por(obj, nome):
+    obj.animation_data_create(); a = bpy.data.actions[nome] if nome else None; obj.animation_data.action = a
+    if a and obj.animation_data.action_slot is None and len(a.slots): obj.animation_data.action_slot = a.slots[0]
+
+G.hide_set(False)                      # o esqueleto do jogador precisa ser avaliado (as malhas dele seguem escondidas)
+por(G, ACAO); N.matrix_world = G.matrix_world.copy()
+a_fonte = bpy.data.actions[ACAO]
+Q0, Q1 = int(a_fonte.frame_range[0]), int(a_fonte.frame_range[1])
+
+def m3(m): return m.to_3x3().normalized()
+def pw(arm, n): return arm.matrix_world @ arm.pose.bones[n].matrix
+def hw(arm, n): return arm.matrix_world @ arm.pose.bones[n].head
+
+# pontos de contato no referencial do osso (repouso), medidos na malha de cada um
+def malhas(arm): return [o for o in bpy.data.objects if o.type == 'MESH' and o.find_armature() == arm]
+def sola_local(arm, L):
+    b = arm.data.bones; bola = arm.matrix_world @ b[f"{L}ToeBase"].head_local
+    zs = [(o.matrix_world @ v.co).z for o in malhas(arm) for v in o.data.vertices if ((o.matrix_world @ v.co).xy - bola.xy).length < 0.03]
+    s = Vector((bola.x, bola.y, min(zs))); R = arm.matrix_world @ b[f"{L}Foot"].matrix_local
+    return m3(R).inverted() @ (s - R.translation)
+def palma_local(arm, L):
+    b = arm.data.bones; p = arm.matrix_world @ ((b[f"{L}Hand"].head_local + b[f"{L}HandMiddle1"].head_local) * 0.5)
+    R = arm.matrix_world @ b[f"{L}Hand"].matrix_local
+    return m3(R).inverted() @ (p - R.translation)
+# repouso medido com as duas armaduras na mesma posição de repouso do objeto
+SOLA = {(a.name, L): sola_local(a, L) for a in (G, N) for L in LADOS}
+PALMA = {(a.name, L): palma_local(a, L) for a in (G, N) for L in LADOS}
+
+def por_mundo(n, R3, cabeca=None):
+    pb = N.pose.bones[n]
+    if cabeca is None: cabeca = hw(N, n)
+    M = R3.to_4x4(); M.translation = cabeca
+    pb.matrix = N.matrix_world.inverted() @ M
+    bpy.context.view_layer.update()
+
+def ajuste_2ossos(a, b, c, alvo):
+    R = hw(N, a); K = hw(N, b); T0 = hw(N, c)
+    u = K - R; w = T0 - K; l1, l2 = u.length, w.length
+    d = min(max((alvo - R).length, abs(l1 - l2) + 1e-4), l1 + l2 - 1e-4)
+    bq = math.acos(max(-1.0, min(1.0, (d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2))))
+    n = u.cross(w)
+    Ra, Rb, Rc = m3(pw(N, a)), m3(pw(N, b)), m3(pw(N, c))
+    if n.length > 1e-6:
+        rb = Matrix.Rotation(bq - u.angle(w), 3, n.normalized()); Rb = rb @ Rb; w = rb @ w
+    q = (u + w).rotation_difference(alvo - R).to_matrix()
+    por_mundo(a, q @ Ra, R); por_mundo(b, q @ Rb); por_mundo(c, Rc)
+
+poses = {}; erros = []
+for q in range(Q0, Q1 + 1):
+    por(N, ACAO); sc.frame_set(q)
+    base = {pb.name: pb.matrix_basis.copy() for pb in N.pose.bones}
+    por(N, None)
+    for pb in N.pose.bones: pb.matrix_basis = base[pb.name]
+    bpy.context.view_layer.update()
+    # quadril: raiz das pernas no lugar da do jogador
+    meio_g = (hw(G, "LeftUpLeg") + hw(G, "RightUpLeg")) * 0.5
+    meio_n = (hw(N, "LeftUpLeg") + hw(N, "RightUpLeg")) * 0.5
+    por_mundo("Hips", m3(pw(N, "Hips")), hw(N, "Hips") + (meio_g - meio_n) + SELIM)
+    for L in LADOS:
+        Gf = pw(G, f"{L}Foot"); sola = Gf.translation + m3(Gf) @ SOLA[(G.name, L)]
+        Rf = m3(pw(N, f"{L}Foot"))
+        ajuste_2ossos(f"{L}UpLeg", f"{L}Leg", f"{L}Foot", sola - Rf @ SOLA[(N.name, L)])
+        Gh = pw(G, f"{L}Hand"); palma = Gh.translation + m3(Gh) @ PALMA[(G.name, L)]
+        Rh = m3(pw(N, f"{L}Hand"))
+        ajuste_2ossos(f"{L}Arm", f"{L}ForeArm", f"{L}Hand", palma - Rh @ PALMA[(N.name, L)])
+        Nf = pw(N, f"{L}Foot"); Nh = pw(N, f"{L}Hand")
+        erros.append((((Nf.translation + m3(Nf) @ SOLA[(N.name, L)]) - sola).length * 100,
+                      ((Nh.translation + m3(Nh) @ PALMA[(N.name, L)]) - palma).length * 100))
+    poses[q] = {pb.name: pb.matrix_basis.copy() for pb in N.pose.bones}
+
+# grava a ação nova (sem avaliar no meio: a pose de cada quadro vai direto para as chaves)
+if SAIDA in bpy.data.actions: bpy.data.actions.remove(bpy.data.actions[SAIDA])
+nova = bpy.data.actions.new(SAIDA); nova.use_fake_user = True
+N.animation_data.action = nova
+for q, ps in poses.items():
+    for pb in N.pose.bones:
+        pb.rotation_mode = 'QUATERNION'; pb.matrix_basis = ps[pb.name]
+        pb.keyframe_insert("location", frame=q, group=pb.name)
+        pb.keyframe_insert("rotation_quaternion", frame=q, group=pb.name)
+G.hide_set(True)
+sc.frame_set(Q0)
+print("ação", SAIDA, "quadros", Q0, Q1, "SELIM", tuple(SELIM))
+print("erro máx sola %.2f cm, palma %.2f cm" % (max(e[0] for e in erros), max(e[1] for e in erros)))

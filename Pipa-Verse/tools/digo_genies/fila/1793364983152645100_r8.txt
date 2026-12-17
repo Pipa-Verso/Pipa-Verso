@@ -1,0 +1,17 @@
+Info: Saved "Roupas_Digo.blend"
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\fila\1793364983152645100_r8.py", line 6, in <module>
+    objs = V.trazer(); print(V.deformar(objs))
+                             ~~~~~~~~~~^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies\vestir_digo.py", line 45, in deformar
+    base = CJ.montar([(m, ossos)] if False else corpo + [(m, ossos)], 'Male', None, None)[-1]   # sem forma: confere
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies\corpo_jogo.py", line 94, in montar
+    pre = preset(genero, tamanho)
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies\corpo_jogo.py", line 48, in preset
+    if bl.startswith(genero) and re.search(r'tamanho: ' + tamanho + r'\b', bl):
+                                           ~~~~~~~~~~~~~^~~~~~~~~
+TypeError: can only concatenate str (not "NoneType") to str

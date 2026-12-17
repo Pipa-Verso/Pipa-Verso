@@ -1,0 +1,15 @@
+1 ['Camiseta_Q1_M_D1', 'Bermuda_B2_M_D1', 'Bone_N1_M_D1'] [3808, 3743, 1086]
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\digo_genies\fila\1793372663609379600_r66.py", line 7, in <module>
+    print(V.deformar(objs))
+          ~~~~~~~~~~^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies\vestir_digo.py", line 46, in deformar
+    base = CJ.montar(corpo + [(m, ossos)], 'Male', '-', None)[-1]   # sem preset nem forma: tem que voltar igual
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies\corpo_jogo.py", line 126, in montar
+    dos += w[:, k:k + 1] * dd[np.clip(idx[:, k], 0, nb - 1)]
+                                      ~~~^^^^^^
+IndexError: index 1 is out of bounds for axis 1 with size 1

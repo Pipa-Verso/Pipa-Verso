@@ -1,0 +1,10 @@
+import bpy, sys, importlib
+sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies")
+import vestir_digo as V, foto; importlib.reload(V); importlib.reload(foto)
+V.deformar(V.trazer()); print(V.folga_pescoco(bpy.data.objects['Camiseta_Digo_M']))
+print(V.simular_camiseta(bpy.data.objects['Camiseta_Digo_M']))
+print(V.cordoes())
+G = ['Digo_genies', 'Digo_cabeca', 'Digo_roupas']
+for v in ('frente', '34', 'costas'): foto.ver('v20_' + v, G, v)
+foto.ver('v20_axila', G, 'frente', perto=((0.24, 0.0, 0.98), 0.3)); foto.ver('v20_axila2', G, 'costas', perto=((0.24, 0.05, 0.98), 0.3)); foto.ver('v20_axila3', G, 'frente', perto=((-0.24, 0.0, 0.98), 0.3))
+foto.ver('v20_barra', G, 'frente', perto=((0, 0.0, 0.68), 0.5)); foto.ver('v20_barra_34', G, '34', perto=((0.0, -0.05, 0.68), 0.5))

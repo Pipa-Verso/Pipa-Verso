@@ -1,0 +1,7 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/digo_genies")
+import cabelo, foto; importlib.reload(cabelo); importlib.reload(foto)
+print(cabelo.fazer())
+C = ['Digo_genies', 'Esqueleto_Esq_Digo_genies', 'Digo_cabelo']
+for v in ('frente', '34', 'lado2', 'costas', '34c'):
+    foto.ver('h3_' + v, C, v, perto=((0, 0.02, 1.36), 0.6))
+bpy.ops.wm.save_mainfile()
