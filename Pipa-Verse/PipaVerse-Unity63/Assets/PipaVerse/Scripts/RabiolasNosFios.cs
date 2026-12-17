@@ -12,9 +12,15 @@ namespace PipaVerse
     /// extrair_rabiolas_fios.py (anéis do tubo da linha, no referencial local do nó no Unity: o glTFast inverte o X) e está em
     /// Resources/Pipa/rabiolas_fios.json. A cada cena carregada (a cidade inteira ou um setor do streaming) os objetos com esses nomes
     /// perdem a malha antiga e ganham as fitas como filhas (saem junto quando o setor descarrega). Paradas: redesenho só quando o LOD muda.
+    /// 01/12/2026 (bug 6, APROVADO: "tira os pontinhos no meio dos fios"): DESLIGADO (<see cref="Ligado"/> = false). As rabiolas e os
+    /// tênis pendurados nos vãos saem de vez (<see cref="Mundo.SemRamais"/> desativa os objetos em toda cena carregada, inclusive as
+    /// cópias "_LOD2_medio" do anel médio que este script não reconhecia). Para voltar às fitas: Ligado = true e SemRamais.Ligar(false).
     /// </summary>
     public static class RabiolasNosFios
     {
+        /// <summary>01/12/2026 (bug 6): false = não cria fitas nos fios (os enfeites dos vãos saíram do jogo).</summary>
+        public static bool Ligado = false;
+
         [System.Serializable] class Cadeia { public float[] p; public bool volta; public float comp; }
         [System.Serializable] class Item { public string nome; public Color cor, cor2; public Cadeia[] cadeias; }
         [System.Serializable] class Lista { public Item[] itens; }
@@ -49,7 +55,7 @@ namespace PipaVerse
         /// <summary>Troca as rabiolas dos fios da cena <paramref name="cena"/> (devolve quantas).</summary>
         public static int Trocar(Scene cena)
         {
-            if (!cena.IsValid() || !cena.isLoaded || !Carregar() || !RabiolaFitas.Disponivel) return 0;
+            if (!Ligado || !cena.IsValid() || !cena.isLoaded || !Carregar() || !RabiolaFitas.Disponivel) return 0;
             int feitas = 0;
             var pilha = new Stack<Transform>();
             var raizes = new List<GameObject>();

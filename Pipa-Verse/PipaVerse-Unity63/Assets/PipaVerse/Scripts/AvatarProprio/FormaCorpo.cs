@@ -214,9 +214,17 @@ namespace PipaVerse.AvatarProprio
         /// <summary>Destrói as cópias guardadas e zera os caches (nenhum avatar vivo as usa: a cidade saiu).</summary>
         public static void Soltar()
         {
+            // 11/12/2026 (item 2): a cópia que o avatar do jogador (vivo no quarto) ainda veste fica — destruída, o corpo sumia
+            var vivas = Application.isPlaying ? EmUsoVivo.Malhas() : new HashSet<Mesh>();
+            var ficam = new List<KeyValuePair<(int, Tipo), Mesh>>();
             foreach (var kv in prontas)
-                if (kv.Value != null && kv.Value.GetInstanceID() != kv.Key.Item1 && Application.isPlaying) Object.Destroy(kv.Value);
+            {
+                if (kv.Value == null) continue;
+                if (vivas.Contains(kv.Value)) { ficam.Add(kv); continue; }
+                if (kv.Value.GetInstanceID() != kv.Key.Item1 && Application.isPlaying) Object.Destroy(kv.Value);
+            }
             prontas.Clear();
+            foreach (var kv in ficam) prontas[kv.Key] = kv.Value;
             esqueletos.Clear();
         }
 

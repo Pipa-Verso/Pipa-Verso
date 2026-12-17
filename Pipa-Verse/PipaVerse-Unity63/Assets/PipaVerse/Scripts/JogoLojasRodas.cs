@@ -60,7 +60,7 @@ namespace PipaVerse
                 var balcao = t.TransformPoint(BALCAO_LOCAL);
                 var comprar = Interativos.Criar($"comprar_{id}", balcao, "comprar na " + nomeLoja, 1.8f, () =>
                 {
-                    if (tela != TelaDemo.Jogo || MotorHistoria.EmCena) return;
+                    if (tela != TelaDemo.Jogo || EmCena) return;
                     AbrirLoja(loja);
                 });
 
@@ -119,7 +119,7 @@ namespace PipaVerse
             for (int i = 0; i < pontos.Count; i++)
                 Interativos.Criar($"bike_exposta_{id}_{i}", pontos[i], "ver esta bike na Reelo Bikes", ALCANCE_BIKE_EXPOSTA, () =>
                 {
-                    if (tela != TelaDemo.Jogo || MotorHistoria.EmCena) return;
+                    if (tela != TelaDemo.Jogo || EmCena) return;
                     AbrirLoja("bicicletaria");
                     if (inventario.Aberto) inventario.IrParaAba("visual");
                 });

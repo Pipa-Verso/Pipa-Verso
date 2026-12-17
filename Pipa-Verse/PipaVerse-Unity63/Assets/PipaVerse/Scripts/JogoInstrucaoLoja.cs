@@ -41,7 +41,7 @@ namespace PipaVerse
                 if (loja == null && instrucaoLoja != null) instrucaoLoja.Esconder();
             }
             if (inventario.Aberto || tela == TelaDemo.Criacao) lojaDicaPendente = null;   // já começou a comprar (ou sentou na barbearia) antes do cartão: não precisa
-            if (lojaDicaPendente != null && Time.time >= lojaDicaQuando && tela == TelaDemo.Jogo && !dialogo.Ativo && !MotorHistoria.EmCena && !EscolhaUI.AlgumaAtiva)
+            if (lojaDicaPendente != null && Time.time >= lojaDicaQuando && tela == TelaDemo.Jogo && !dialogo.Ativo && !EmCena && !EscolhaUI.AlgumaAtiva)
             {
                 estado.Adicionar($"dica_loja_{lojaDicaPendente}_{VezesInstrucao(lojaDicaPendente) + 1}");   // conta a entrada (e salva)
                 CartaoInstrucaoLoja().Mostrar(lojaDicaPendente, true);
@@ -63,7 +63,7 @@ namespace PipaVerse
                 instrucaoLoja = gameObject.AddComponent<InstrucaoLoja>();
                 instrucaoLoja.Configurar(hud.canvas, entrada, cfgInstrucaoLoja,
                     () => !inventario.Aberto && tela != TelaDemo.Criacao && lojaDicaAtual != null && lojaDicaAtual == instrucaoLoja.Loja,   // Criacao = painel da barbearia aberto
-                    () => tela != TelaDemo.Jogo || dialogo.Ativo || MotorHistoria.EmCena || EscolhaUI.AlgumaAtiva);
+                    () => tela != TelaDemo.Jogo || dialogo.Ativo || EmCena || EscolhaUI.AlgumaAtiva);
             }
             return instrucaoLoja;
         }
@@ -79,7 +79,7 @@ namespace PipaVerse
         /// <summary>Id da loja em que o jogador está (sala da porta ou loja de vitrine), ou null.</summary>
         string LojaComInstrucao()
         {
-            if (estado == null || !estado.introConcluida || jogador == null) return null;
+            if (estado == null || jogador == null) return null;
             if (interiorAtual != null) return interiorAtual;   // pipas, roupas, barbearia, casa… (a config diz quais têm cartão)
             if (!LojaVitrineRodas.JogadorDentro) return null;   // barato: só procura as vitrines com o jogador dentro de alguma
             if (vitrinesDica.Count == 0) vitrinesDica.AddRange(FindObjectsByType<LojaVitrineRodas>(FindObjectsSortMode.None));

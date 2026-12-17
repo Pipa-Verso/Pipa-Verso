@@ -100,7 +100,7 @@ namespace PipaVerse.Avatares
             raiz.gameObject.SetActive(false);
             Raiz = null; AnimatorVisivel = null; montado = null;
             quadrilVinculado = null; avatarVinculado = null; npcProprio = null;
-            cabecaOculta.Clear(); sombraAntes.Clear(); cabecaAlheia.Clear(); CabecaEscondida = false; medirEm = 0;
+            cabecaOculta.Clear(); sombraAntes.Clear(); cabecaAlheia.Clear(); CabecaEscondida = false; medirEm = 0; cabecaLocalPose = pescocoLocalPose = quadrilLocalPose = null;   // 04/12
             var mor = GetComponent<Morador>(); if (mor != null) mor.VoltarAoMotor();
             // 12/11/2026 (o12b): criança que empina — o carretel (e a linha da pipa) volta à mão do motor
             if (TryGetComponent<CarretelNaMao>(out var car)) car.VoltarAoMotor();
@@ -235,7 +235,16 @@ namespace PipaVerse.Avatares
                 }
             }
             if (medirEm > 0 && --medirEm == 0) IgualarAltura();
-            if (jogador != null && Raiz != null) MedirOlho();   // 03/11/2026: olho da primeira pessoa (CameraRig)
+            if (jogador != null && Raiz != null)
+            {
+                MedirOlho();   // 03/11/2026: olho da primeira pessoa (CameraRig)
+                // 04/12/2026: com pose calculada (empinar) o olho é medido de novo depois dela (OlhoDepoisDaPose)
+                if (olhoDepois == null || olhoDepois.gameObject != jogador.gameObject)
+                {
+                    if (!jogador.TryGetComponent(out olhoDepois)) olhoDepois = jogador.gameObject.AddComponent<OlhoDepoisDaPose>();
+                    olhoDepois.avatar = this;
+                }
+            }
         }
 
         bool avisouMalha;
@@ -482,17 +491,20 @@ namespace PipaVerse.Avatares
             // BUG2 (28/11/2026): limites para as peças grandes da cabeça (cabelo comprido, chapéu, WardrobeGear_* do catálogo)
             var quadril = AnimatorVisivel.GetBoneTransform(HumanBodyBones.Hips);
             var pescoco = AnimatorVisivel.GetBoneTransform(HumanBodyBones.Neck);
-            float yQuadril = quadril != null ? quadril.position.y : cabeca.position.y - 0.5f;
-            float yPescoco = pescoco != null ? pescoco.position.y : cabeca.position.y - 0.08f;
+            // 04/12/2026: posições da pose final medidas no último quadro (o osso, aqui no Update, pode estar na pose crua do clipe)
+            bool medido = jogador != null && cabecaLocalPose.HasValue;
+            Vector3 pCab = medido ? jogador.transform.TransformPoint(cabecaLocalPose.Value) : cabeca.position;
+            float yQuadril = medido && quadrilLocalPose.HasValue ? jogador.transform.TransformPoint(quadrilLocalPose.Value).y : quadril != null ? quadril.position.y : pCab.y - 0.5f;
+            float yPescoco = medido && pescocoLocalPose.HasValue ? jogador.transform.TransformPoint(pescocoLocalPose.Value).y : pescoco != null ? pescoco.position.y : pCab.y - 0.08f;
             CabecaEscondida = true;
             foreach (var r in Raiz.GetComponentsInChildren<Renderer>(true))
             {
                 if (r == null) continue;
                 var b = r.bounds;
-                bool naCabeca = (b.center - cabeca.position).sqrMagnitude < 0.25f * 0.25f && b.extents.y < 0.25f;
+                bool naCabeca = (b.center - pCab).sqrMagnitude < 0.25f * 0.25f && b.extents.y < 0.25f;
                 // BUG2: cabelo/chapéu com extents.y ≥ 0,25 — a caixa contém o osso da cabeça (5 cm de folga) e não desce abaixo do
                 // quadril (malha de corpo inteiro e roupa do tronco ficam de fora)
-                if (!naCabeca) { var bf = b; bf.Expand(0.10f); naCabeca = bf.Contains(cabeca.position) && b.min.y > yQuadril; }
+                if (!naCabeca) { var bf = b; bf.Expand(0.10f); naCabeca = bf.Contains(pCab) && b.min.y > yQuadril; }
                 // BUG2: peça do catálogo (WardrobeGear_*: cabelo, boné, óculos...) só se o centro está acima do pescoço
                 if (!naCabeca && b.center.y > yPescoco && r.name.StartsWith("WardrobeGear", System.StringComparison.OrdinalIgnoreCase)) naCabeca = true;
                 if (!naCabeca && r is SkinnedMeshRenderer sk && sk.sharedMesh != null && sk.sharedMesh.blendShapeCount > 0
@@ -517,13 +529,25 @@ namespace PipaVerse.Avatares
             if (cabeca == null || jogador == null) { OlhoLocal = null; return; }
             var olho = cabeca.position + Vector3.up * olhoCima + Tri.Frente(jogador.facing) * olhoFrente;
             OlhoLocal = jogador.transform.InverseTransformPoint(olho);
+            // 04/12/2026: cabeça, pescoço e quadril no espaço do jogador, para o EsconderCabeca (chamado no Update, quando os ossos ainda
+            // estão na pose crua do clipe; as caixas dos renderers são as do último desenho, que já tinha a pose final)
+            var pesc = AnimatorVisivel.GetBoneTransform(HumanBodyBones.Neck); var quad = AnimatorVisivel.GetBoneTransform(HumanBodyBones.Hips);
+            cabecaLocalPose = jogador.transform.InverseTransformPoint(cabeca.position);
+            pescocoLocalPose = pesc != null ? jogador.transform.InverseTransformPoint(pesc.position) : (Vector3?)null;
+            quadrilLocalPose = quad != null ? jogador.transform.InverseTransformPoint(quad.position) : (Vector3?)null;
         }
+
+        /// <summary>04/12/2026: mede o olho com os ossos já na pose final (chamado por <see cref="OlhoDepoisDaPose"/>).</summary>
+        public void MedirDepoisDaPose() { if (jogador != null && Raiz != null) MedirOlho(); }
+
+        OlhoDepoisDaPose olhoDepois;
+        Vector3? cabecaLocalPose, pescocoLocalPose, quadrilLocalPose;
 
         /// <summary>Tira o avatar Genies (volta a mostrar o motor).</summary>
         public void Descartar()
         {
             if (jogador != null && jogador.personagem != null) jogador.personagem.Suspender();
-            quadrilVinculado = null; avatarVinculado = null;
+            quadrilVinculado = null; avatarVinculado = null; cabecaLocalPose = pescocoLocalPose = quadrilLocalPose = null;   // 04/12: medidas do avatar que sai
             if (espelho != null) { espelho.Liberar(); espelho = null; }
             montado = null;
             if (Raiz != null) Destroy(Raiz.gameObject);
@@ -614,6 +638,7 @@ namespace PipaVerse.Avatares
             Raiz = novo.transform;
             visivel = true;
             cabecaOculta.Clear(); sombraAntes.Clear(); cabecaAlheia.Clear(); CabecaEscondida = false;   // 03/11/2026: avatar novo, a cabeça é medida de novo
+            cabecaLocalPose = pescocoLocalPose = quadrilLocalPose = null;   // 04/12: medidas do avatar anterior
             AnimatorVisivel = novo.GetComponentInChildren<Animator>();
             if (AnimatorVisivel != null)
             {
@@ -648,6 +673,8 @@ namespace PipaVerse.Avatares
                 if (!visivel) r.enabled = false;
             }
             Raiz.GetComponent<TingirRoupas>()?.Refazer();   // 20/10/2026: cabelo/roupa novos já foscos neste quadro
+            // 01/12/2026 (braço de avião): o perfil do corpo que abre os braços (SemPenetracao) é medido de novo com a roupa nova
+            if (Raiz.TryGetComponent<SemPenetracao>(out var semPen)) semPen.Remedir();
             // 03/11/2026: em primeira pessoa, as peças novas da cabeça (chapéu, cabelo) também saem da câmera
             // BUG2: devolve as peças velhas antes de medir de novo (o T04 limpava sem devolver e elas ficavam escondidas para sempre)
             if (CabecaEscondida) { EsconderCabeca(false); EsconderCabeca(true); }

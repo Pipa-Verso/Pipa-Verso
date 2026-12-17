@@ -19,6 +19,11 @@ namespace PipaVerse
         const string PEGAR = "pose_pegar_pipa", PLANAR = "pose_planar";
         /// <summary>Pegar: a pipa aparece quando as mãos chegam na vareta (Eduardo: "ele vai tirar a pipa do nada").</summary>
         const int Q_APARECE = 6;
+        /// <summary>09/12/2026 (Eduardo: "quando eu fique apertado espaço pra começar a planar demore menos que 1s pra abrir a pipa e
+        /// começar a planar"): quadros por segundo da animação de pegar a pipa (31 quadros). Era 30 (1,0 s: pulando do chão a pessoa
+        /// pousava antes de a pipa abrir); a 62 dura 0,5 s. Medido no Play com tecla real: o planador ativa ~0,32 s depois do aperto
+        /// (PuloDuplo.esperaPlanador 0,25 s + quadros), pipa aberta e planando ~0,85 s depois do aperto.</summary>
+        public float fpsPegar = 62f;
         /// <summary>Velocidade para a frente, descida e curva máxima planando.</summary>
         public float velFrente = 7f, afunda = 2.2f, giroMax = 90f;
         /// <summary>
@@ -55,21 +60,36 @@ namespace PipaVerse
 
         void Awake() { j = GetComponent<Jogador>(); cc = GetComponent<CharacterController>(); }
 
-        /// <summary>Chamado pelo Jogador no ar: começa a planar no salto duplo ou caindo de alto.</summary>
-        public bool TentarComecar(Intencao intent, Vector3 velH, float vSpeed)
+        /// <summary>09/12/2026: regra do Espaço no ar (2º toque = pulo duplo; 2º toque segurado = planador). O Jogador zera no chão.</summary>
+        public readonly PuloDuplo puloDuplo = new PuloDuplo();
+        /// <summary>Impulso para cima do pulo duplo (m/s): o mesmo do 1º pulo.</summary>
+        public float ImpulsoPuloDuplo => IMPULSO_DUPLO;
+
+        /// <summary>
+        /// Chamado pelo Jogador a cada passo no ar. 09/12/2026 (Eduardo): o 2º toque do Espaço no ar devolve
+        /// <paramref name="puloDuploAgora"/> = true (o Jogador dá o impulso; o planador NÃO abre); com o Espaço desse toque segurado
+        /// <see cref="PuloDuplo.esperaPlanador"/> s, começa a planar. Caindo de alto o planador continua abrindo sozinho (como antes).
+        /// </summary>
+        public bool TentarComecar(Intencao intent, Vector3 velH, float vSpeed, float dt, out bool puloDuploAgora)
         {
-            if (Ativo || !podePlanar || j == null || j.Escalando || PoseCalculadaGenies.Quadros(PLANAR) < 2) return false;
+            puloDuploAgora = false;
+            // fora dos lugares do planador (pipa não liberada, loja) não há pulo duplo também: lá o Espaço no ar não fazia nada
+            if (Ativo || !podePlanar || j == null || j.Escalando) { puloDuplo.Cancelar(); return false; }
             // 28/11/2026 (BUG1 b18, "falar com o Digo joga o personagem para fora do mapa planando"): a tecla que abre/avança/fecha a
             // fala também é o pulo; com o jogador fora do chão naquele instante, ela virava o salto duplo do planador (impulso 6,5 m/s).
-            // Durante a fala e 0,6 s depois dela o planador não começa.
-            if (Time.time - PipaVerse.Demo.Dialogo.UltimaFala < 0.6f) return false;
+            // Durante a fala e 0,6 s depois dela nem o pulo duplo nem o planador começam.
+            if (Time.time - PipaVerse.Demo.Dialogo.UltimaFala < 0.6f) { puloDuplo.Cancelar(); return false; }
+            bool podeAbrir = PoseCalculadaGenies.Quadros(PLANAR) >= 2;
             float h = AlturaDoChao();
-            bool duplo = intent.jump && h > ALTURA_DUPLO;
-            bool queda = vSpeed < QUEDA_VY && h > ALTURA_QUEDA;
-            if (!duplo && !queda) return false;
+            var acao = puloDuplo.PassoNoAr(intent.jump, intent.pularSegurando, h > ALTURA_DUPLO, podeAbrir, dt);
+            if (acao == PuloDuplo.Acao.PuloDuplo) { puloDuploAgora = true; return false; }
+            bool segurou = acao == PuloDuplo.Acao.Planador;
+            bool queda = podeAbrir && vSpeed < QUEDA_VY && h > ALTURA_QUEDA;
+            if (!segurou && !queda) return false;
+            puloDuplo.Cancelar();
             yaw = velH.sqrMagnitude > 0.25f ? Tri.YawDe(velH) : j.facing;
             vF = new Vector2(velH.x, velH.z).magnitude;
-            vy = duplo ? Mathf.Max(vSpeed, IMPULSO_DUPLO) : vSpeed;
+            vy = vSpeed;   // 09/12/2026: o impulso já veio do pulo duplo; o planador segue com a subida/descida que o corpo tem
             curva = 0f; incl = 0f; t = 0f; estado = Estado.Pegando;
             maosProntas = false; ajPos = Vector3.zero; ajRot = Quaternion.identity;    // o avatar pode ter trocado de roupa/malha
             j.congelado = true; j.poseFixa = "idle"; j.PesoCena = 0f;
@@ -103,7 +123,7 @@ namespace PipaVerse
             t += dt;
             var gravidade = j.gravidade;
             int nPeg = PoseCalculadaGenies.Quadros(PEGAR);
-            float qPeg = Mathf.Min(t * 30f, nPeg - 1);
+            float qPeg = Mathf.Min(t * fpsPegar, nPeg - 1);
             bool aberta = estado == Estado.Planando || qPeg >= 15f;                 // a pipa já está acima da cabeça
             // inclinação (09/10): W levanta o bico, S abaixa; leva ~0,5 s para inclinar toda e volta sozinha ao soltar
             incl = Mathf.MoveTowards(incl, estado == Estado.Planando ? Mathf.Clamp(frente, -1f, 1f) : 0f, 2f * dt);

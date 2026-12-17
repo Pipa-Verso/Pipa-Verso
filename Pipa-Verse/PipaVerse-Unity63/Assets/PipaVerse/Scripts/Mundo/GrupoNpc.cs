@@ -47,7 +47,7 @@ namespace PipaVerse
         public void Desfazer()
         {
             if (chefe != null) { chefe.Esperar(false); chefe.DefinirVelocidade(velBaseChefe); }
-            if (nav != null) { nav.IrPara(null); nav.OlharParado = null; }
+            if (nav != null) { nav.Seguindo = false; nav.IrPara(null); nav.OlharParado = null; }
             var ag = GetComponent<AgendaNpc>(); if (ag != null) ag.enabled = true;
             todos.Remove(this); Destroy(this);
         }
@@ -67,6 +67,7 @@ namespace PipaVerse
             {
                 if (!escondido)
                 {
+                    nav.Seguindo = false;
                     nav.IrPara(agChefe.PosicaoLugar ?? pc);
                     if ((eu - (agChefe.PosicaoLugar ?? pc)).sqrMagnitude < 0.8f * 0.8f) { escondido = true; Mostrar(false); nav.Suspender(true); }
                 }
@@ -83,7 +84,7 @@ namespace PipaVerse
             bool euOcupado = Ocupado(vida, this), chefeOcupado = Ocupado(vidaChefe, chefe);
             float dist = Vector3.Distance(new Vector3(eu.x, 0, eu.z), new Vector3(pc.x, 0, pc.z));
             chefe.Esperar(euOcupado || dist > 3.5f || (chefe.Esperando && dist > 1.6f));
-            if (euOcupado) { nav.IrPara(null); return; }
+            if (euOcupado) { nav.Seguindo = false; nav.IrPara(null); return; }
             // ---------- posição ao lado do líder (ou atrás, se a calçada não cabe)
             var vL = chefe.Velocidade; vL.y = 0f; float sL = vL.magnitude;
             var fw = sL > 0.2f ? vL / sL : Tri.Frente(mChefe.Yaw); var rt = new Vector3(fw.z, 0f, -fw.x);
@@ -96,6 +97,10 @@ namespace PipaVerse
             float v = Mathf.Clamp(sL + Mathf.Clamp(erro * 0.9f, -0.35f, 0.7f), 0.25f, Mathf.Max(velBase * 1.45f, 1.9f));
             nav.DefinirVelocidade(v);
             nav.IrPara(alvo);
+            // 02/12/2026 (lote 01/12, item 06 — "npc andando sem animaçao so flutuando"): com o líder andando o acompanhante segue o alvo
+            // sem "chegar" (o alvo a ~0,5 m caía no "chegou" a 0,45 m: parava, tocava a espera e voltava a andar a cada 0,2 s). Só com o
+            // líder parado (< 0,15 m/s) ele usa a chegada e o OlharParado, como antes.
+            nav.Seguindo = sL > 0.2f || (nav.Seguindo && sL >= 0.15f);
             // parados (vitrine, barraca, banco): olha para onde o líder olha, ou para o líder se ele sentou
             nav.OlharParado = sL < 0.15f ? (agChefe != null && agChefe.Sentado ? Tri.YawDe(pc - eu) : mChefe.Yaw) : (float?)null;
             Conversa(chefeOcupado);

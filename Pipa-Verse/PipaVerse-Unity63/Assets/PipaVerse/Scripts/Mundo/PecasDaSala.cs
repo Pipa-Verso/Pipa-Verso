@@ -129,7 +129,6 @@ namespace PipaVerse.Mundo
                 {
                     var t = rt.GetChild(i);
                     if (t.gameObject.activeSelf || !NaArea(s, t.position)) continue;
-                    if (t.name.StartsWith("Cap2_", System.StringComparison.Ordinal)) continue;   // desligado de propósito (JogoCapitulo2Resenha)
                     // loja no mapa: a caixa do piso encosta na fachada — porta/sacada do prédio (Casa_G1xx_*) desligada de propósito
                     // (entrada aberta da loja) não é peça da sala (medido em Play: Casa_G122_Porta_02, Casa_G121_Porta_03, Casa_G124_Porta_09)
                     if (s.temCaixa && t.name.StartsWith("Casa_", System.StringComparison.Ordinal)) continue;

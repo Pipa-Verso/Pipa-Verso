@@ -548,6 +548,18 @@ namespace PipaVerse
             Encerrar(false);
         }
 
+        /// <summary>02/12/2026 (lote 02/12, item 07): a pipa do jogador está na mão/boca de alguém (ou largada para a briga) agora.</summary>
+        public bool ComAlguem => fase == Fase.Pegando || fase == Fase.NaMao || fase == Fase.LargadaBriga || fase == Fase.NaBoca;
+
+        /// <summary>02/12/2026 (item 07): o jogador ignorou a pipa (soltou/equipou outra) com ela nas mãos de alguém: quem pegou some com ela
+        /// (a regra de sempre do ladrão, <see cref="Jogo.PipaLevadaPeloLadrao"/>).</summary>
+        public void SumirComPipa()
+        {
+            if (!ComAlguem || jogo == null || jogo.PipaDoJogador == null) return;
+            if (caoComPipa != null && ladrao == null) { var c = caoComPipa; caoComPipa = null; Sumiu++; TamanhoNormal(Malha(jogo.PipaDoJogador)); jogo.PipaLevadaPeloLadrao("O cachorro"); Encerrar(false); c.Voltar(); return; }
+            Sumir(jogo.PipaDoJogador);
+        }
+
         void Encerrar(bool resgatada)
         {
             PararGps();

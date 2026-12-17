@@ -47,7 +47,8 @@ namespace PipaVerse
         internal Vector3 ConferirPor(Vector3 pe)
         {
             float y = float.IsNaN(pe.y) ? AlturaChao(pe.x, pe.z) : pe.y;
-            jogador.Teleportar(new Vector3(pe.x, y + 0.05f, pe.z));
+            saltoSemTela = true;   // 07/12/2026 (teleporte2): foto de conferência não leva a tela escura do salto
+            try { jogador.Teleportar(new Vector3(pe.x, y + 0.05f, pe.z)); } finally { saltoSemTela = false; }
             return jogador.Posicao;
         }
 

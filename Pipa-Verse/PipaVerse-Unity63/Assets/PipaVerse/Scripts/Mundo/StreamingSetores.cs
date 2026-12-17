@@ -69,10 +69,14 @@ namespace PipaVerse.Mundo
         static readonly int idLodK = Shader.PropertyToID("_SetorLodK");
         public static float RaioEntra => ENTRA[Mathf.Clamp(Nivel, 0, 2)];
         public static float RaioSai => SAI[Mathf.Clamp(Nivel, 0, 2)];
-        public static float Visao => VISAO[NivelEf];
+        public static float Visao => OrcamentoVideo.AndroidLeve ? 25f : VISAO[NivelEf];
         public static float Medio => MEDIO[NivelEf];
         /// <summary>Anel do jogador (m da posição à caixa): a célula dele e as 8 vizinhas.</summary>
         public static float Anel => celulaM;
+        // Não alterar a grade de coordenadas. A câmera, a previsão de movimento
+        // e os pinos continuam solicitando cenários além deste raio.
+        public static float RaioDetalhe => OrcamentoVideo.AndroidLeve ? Mathf.Min(Anel, 25f) : Anel;
+        static float Retencao => OrcamentoVideo.AndroidLeve ? 2f : SEGURA_S;
         static float celulaM = 50f;
         /// <summary>Fim do anel LONGE (m): o corte distante da câmera (Horizonte, sobe com a altura) × onde a névoa termina.</summary>
         public static float Alcance
@@ -121,7 +125,7 @@ namespace PipaVerse.Mundo
                 if (!atual.aneis) return $"{atual.perto}/{atual.setores.Length} células com detalhe, {CenasSetores.Carregadas} cenas de setor";
                 int[] n = new int[3]; for (int i = 0; i < atual.idxEnd.Length; i++) if (CenasSetores.Carregada(atual.idxEnd[i])) n[atual.idxNivel[i]]++;
                 return $"cenas perto {n[0]}/{atual.total[0]}, médio {n[1]}/{atual.total[1]}, longe {n[2]}/{atual.total[2]} (cargas {CenasSetores.TotalCargas}, descargas {CenasSetores.TotalDescargas}, " +
-                       $"carga média {CenasSetores.MediaCargaS:F2} s máx {CenasSetores.MaiorCargaS:F2} s em {CenasSetores.MaiorCena}, segurado {VezesSegurado}x) | {atual.MemoriaAneis()}";
+                       $"carga média {CenasSetores.MediaCargaS:F2} s máx {CenasSetores.MaiorCargaS:F2} s em {CenasSetores.MaiorCena}, segurado {VezesSegurado}x) | {atual.MemoriaAneis()}{CenarioAndroid.Estado}";
             }
         }
 
@@ -131,6 +135,12 @@ namespace PipaVerse.Mundo
             // 06/11/2026 (agente SS): quais cenas de setor estão na memória agora, para os sistemas que só valem nelas (luz dos postes)
             if (c != null && !string.IsNullOrEmpty(c.endereco))
             {
+                if (CenasSetores.AtivacaoDescartada(c.gameObject.scene)) return;
+                if (CenarioAndroid.Plano != null && atual != null)
+                {
+                    if (entrou && !CenasSetores.Aceitar(c.endereco, c.gameObject.scene)) return;
+                    if (!entrou && !atual.carregados.Contains(c)) return;
+                }
                 bool mudou = entrou ? ativos.Add(c.endereco) : ativos.Remove(c.endereco);
                 if (mudou) CenaMudou?.Invoke(c.endereco, entrou);
             }
@@ -175,6 +185,7 @@ namespace PipaVerse.Mundo
             if (idx != null && idx.enderecos != null && idx.caixas != null && idx.niveis != null && idx.chaves != null && idx.caixas.Length == idx.enderecos.Length)
             {
                 atual.aneis = true;
+                CenarioAndroid.Iniciar();
                 atual.idxEnd = idx.enderecos; atual.idxCaixa = CaixasSemOrigem(idx.caixas, idx.niveis); atual.idxNivel = idx.niveis; atual.idxChave = idx.chaves;
                 atual.idxCol = idx.colisores != null && idx.colisores.Length == idx.enderecos.Length ? idx.colisores : new int[idx.enderecos.Length];
                 atual.precisouEm = new float[idx.enderecos.Length];
@@ -217,7 +228,17 @@ namespace PipaVerse.Mundo
                 a.perto != b.perto ? (a.perto ? -1 : 1) : a.perto ? a.d.CompareTo(b.d) : b.d.CompareTo(a.d);
         }
 
-        void OnDestroy() { if (atual == this) atual = null; }
+        Vector3 ultimaSegura, direcao;
+        bool temUltimaSegura;
+        float adiante, inicioEspera;
+
+        void OnDestroy()
+        {
+            if (atual != this) return;
+            if (CenarioAndroid.Plano != null) CenasSetores.Zerar();
+            CenarioAndroid.Parar();
+            atual = null;
+        }
 
         readonly List<SetorConteudo> carregados = new List<SetorConteudo>();
 
@@ -246,6 +267,12 @@ namespace PipaVerse.Mundo
             if (cam != null) Shader.SetGlobalFloat(idLodK, QualitySettings.lodBias / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
             var v = (p - antes) / Mathf.Max(dt, 1e-3f); antes = p;
             if (v.sqrMagnitude > 60f * 60f) v = Vector3.zero;   // teleporte: sem antecipar
+            if (CenarioAndroid.Plano != null)
+            {
+                var horizontal = new Vector3(v.x, 0f, v.z);
+                direcao = horizontal.normalized;
+                adiante = CenarioAndroid.Plano.Antecipar(horizontal.magnitude, Anel);
+            }
             frente = p + new Vector3(v.x, 0f, v.z) * ANTECIPA;
             pinos.RemoveAll(x => x.ate < Time.time);
             if (aneis) { Celulas(p); return; }
@@ -358,6 +385,9 @@ namespace PipaVerse.Mundo
         // setores." A pipa pertence à célula (grade de celulaM m, a mesma chave do pipeline: floor(x/célula), floor(z/célula)) do ponto
         // de origem dela (o posto do dono). Ela existe só enquanto essa célula está com o anel PERTO carregado.
         static readonly Plane[] planosPipa = new Plane[6];
+        /// <summary>29/11/2026 (i02): o campo de visão do anel MÉDIO para a regra da pipa (<see cref="SetorVistoCarregado"/>).</summary>
+        static readonly Plane[] planosPipaMedio = new Plane[6];
+        static float medioPipa;
         static int quadroPipa = -1; static bool camPipaOk; static Vector3 camPipa, jogPipa;
 
         /// <summary>Altura (m) da caixa da célula usada para a regra quando não há cena perto dela: do chão até acima das pipas.</summary>
@@ -380,7 +410,7 @@ namespace PipaVerse.Mundo
             var chave = new Vector2Int(Mathf.FloorToInt(origem.x / cel), Mathf.FloorToInt(origem.z / cel));
             SetorCidade s = null;
             if (atual != null && atual.porChave.TryGetValue(chave, out var achada)) s = achada;
-            if (s != null && (!s.PorAneis || !string.IsNullOrEmpty(s.cenas[0]) || s.SoNucleo)) return s.Perto;
+            if (s != null && (!s.PorAneis || !string.IsNullOrEmpty(s.cenas[0]) || s.SoNucleo)) return Segurar(s.Perto, ref precisouEm);   // 04/12: mesma segurada do editor
 
             if (quadroPipa != Time.frameCount)
             {
@@ -390,16 +420,64 @@ namespace PipaVerse.Mundo
                 jogPipa = j != null ? j.transform.position : camPipaOk ? cam.transform.position : Vector3.zero;
                 camPipa = camPipaOk ? cam.transform.position : jogPipa;
                 if (camPipaOk) Frustum(cam, FOLGA_GRAUS, Visao + 20f, planosPipa);
+                medioPipa = Horizonte.NaAltura(Medio, camPipa.y);   // 29/11 (i02): o mesmo alcance do anel médio de Cenas
+                if (camPipaOk) Frustum(cam, FOLGA_MEDIO, medioPipa + 20f, planosPipaMedio);
             }
             var b = new Bounds(new Vector3((chave.x + 0.5f) * cel, origem.y + ALTURA_CELULA_PIPA * 0.5f - 10f, (chave.y + 0.5f) * cel),
                                new Vector3(cel, ALTURA_CELULA_PIPA, cel));
             var fr = atual != null && atual.frente != Vector3.zero ? atual.frente : jogPipa;
-            bool precisa = Mathf.Min(DistCaixa(b, jogPipa), DistCaixa(b, fr)) < Anel;
+            bool precisa = Mathf.Min(DistCaixa(b, jogPipa), DistCaixa(b, fr)) < RaioDetalhe;
             if (!precisa && camPipaOk && Mathf.Sqrt(b.SqrDistance(camPipa)) < Visao && GeometryUtility.TestPlanesAABB(planosPipa, b)) precisa = true;
             if (!precisa) foreach (var pi in pinos) if (DistCaixa(b, pi.p) < pi.raio) { precisa = true; break; }
             float agora = Time.unscaledTime;
             if (precisa) precisouEm = agora;
-            return precisa || agora - precisouEm <= SEGURA_S;
+            return precisa || agora - precisouEm <= Retencao;
+        }
+
+        /// <summary>
+        /// 29/11/2026 (i02, Eduardo: "quando tá em terceira pessoa a pipa dependendo da distância some da câmera"): a célula de
+        /// <paramref name="origem"/> (o posto do dono da pipa) está CARREGADA com o anel PERTO ou o MÉDIO? A pipa continua sendo do setor
+        /// dela (t03_pipas_setor: "as pipas só carregam nos seus setores") — só que o setor conta como carregado também quando está à
+        /// vista pelo anel médio (no campo de visão até <see cref="Medio"/> m, na altura da câmera, e em volta até
+        /// <see cref="MEDIO_VOLTA"/> m), e não só até os 50–75 m do anel perto: com a regra do anel perto a pipa saía do mundo a 50–75 m
+        /// da câmera e o rótulo de metros (até 160 m) ficava sozinho no céu.
+        /// <list type="bullet">
+        /// <item>célula com anéis (cena perto ou média, ou só núcleo): o anel mostrado agora (<see cref="SetorCidade.Mostrado"/> 0 ou 1);</item>
+        /// <item>pipeline antigo: <see cref="SetorCidade.Perto"/> (o raio dele já vai a 110–210 m);</item>
+        /// <item>sem cena perto/média para a célula: a regra do anel perto (<see cref="SetorPertoCarregado"/>) OU a do anel médio de
+        ///   <see cref="Cenas"/> (mesmas distâncias, mesma folga de visão, mesma segurada de <see cref="SEGURA_S"/> s).</item>
+        /// </list>
+        /// </summary>
+        public static bool SetorVistoCarregado(Vector3 origem, ref float precisouEm)
+        {
+            float cel = celulaM > 1f ? celulaM : 50f;
+            var chave = new Vector2Int(Mathf.FloorToInt(origem.x / cel), Mathf.FloorToInt(origem.z / cel));
+            SetorCidade s = null;
+            if (atual != null && atual.porChave.TryGetValue(chave, out var achada)) s = achada;
+            // 04/12/2026 (Eduardo: "dialogs de distância das pipas piscando" só no jogo compilado): com cenas de setor (só na build) a
+            // resposta era o estado da célula NAQUELE quadro, sem a segurada de SEGURA_S que o caminho do editor tem — a célula troca
+            // de anel girando a câmera e a pipa saía e voltava ao mundo (com o rótulo de metros) várias vezes por segundo
+            if (s != null && !s.PorAneis) return Segurar(s.Perto, ref precisouEm);
+            if (s != null && (!string.IsNullOrEmpty(s.cenas[0]) || !string.IsNullOrEmpty(s.cenas[1]) || s.SoNucleo)) return Segurar(s.Mostrado == 0 || s.Mostrado == 1, ref precisouEm);
+
+            float antes = precisouEm;
+            if (SetorPertoCarregado(origem, ref precisouEm) && precisouEm != antes) return true;   // perto valeu agora (o cache do quadro está pronto)
+            var b = new Bounds(new Vector3((chave.x + 0.5f) * cel, origem.y + ALTURA_CELULA_PIPA * 0.5f - 10f, (chave.y + 0.5f) * cel),
+                               new Vector3(cel, ALTURA_CELULA_PIPA, cel));
+            var fr = atual != null && atual.frente != Vector3.zero ? atual.frente : jogPipa;
+            bool precisa = !SemLonge && Mathf.Min(DistCaixa(b, jogPipa), DistCaixa(b, fr)) < MEDIO_VOLTA;
+            if (!precisa && camPipaOk && Mathf.Sqrt(b.SqrDistance(camPipa)) < medioPipa && GeometryUtility.TestPlanesAABB(planosPipaMedio, b)) precisa = true;
+            float agora = Time.unscaledTime;
+            if (precisa) precisouEm = agora;
+            return precisa || agora - precisouEm <= Retencao;
+        }
+
+        /// <summary>04/12/2026: valeu agora = guarda o instante; senão continua valendo por <see cref="SEGURA_S"/> s (não pisca).</summary>
+        static bool Segurar(bool agoraVale, ref float precisouEm)
+        {
+            float agora = Time.unscaledTime;
+            if (agoraVale) precisouEm = agora;
+            return agoraVale || agora - precisouEm <= Retencao;
         }
 
         static float DistCaixa(Bounds b, Vector3 p)
@@ -413,10 +491,24 @@ namespace PipaVerse.Mundo
         {
             for (int i = 0; i < idxEnd.Length; i++)
             {
-                if (idxCol[i] == 0 || idxNivel[i] != 0 || DistCaixa(idxCaixa[i], p) > FOLGA_CHAO) continue;
+                if (idxNivel[i] != 0 || DistCaixa(idxCaixa[i], p) > FOLGA_CHAO) continue;
+                if (CenarioAndroid.Plano != null)
+                {
+                    if (!CenasSetores.Carregada(idxEnd[i]) || !SetorAtivo(idxEnd[i])) return false;
+                    continue;
+                }
+                if (idxCol[i] == 0) continue;
                 if (!CenasSetores.Carregada(idxEnd[i]) && !CenasSetores.Falhou(idxEnd[i])) return false;
             }
             return true;
+        }
+
+        bool DestinoFalhou(Vector3 p)
+        {
+            for (int i = 0; i < idxEnd.Length; i++)
+                if (idxNivel[i] == 0 && DistCaixa(idxCaixa[i], p) <= FOLGA_CHAO && CenasSetores.Falhou(idxEnd[i]))
+                    return true;
+            return false;
         }
 
         /// <summary>
@@ -427,8 +519,22 @@ namespace PipaVerse.Mundo
         {
             var j = Jogador.Atual; if (j == null) { Segurando = false; return; }
             var t = j.transform; var p = t.position;
-            if (ChaoPronto(p)) { if (Segurando) Debug.Log($"[Setores] chão pronto em {p}: jogador solto"); Segurando = false; temSegura = false; return; }
-            if (!temSegura || (p - segura).sqrMagnitude > 25f) { segura = p; temSegura = true; }
+            if (ChaoPronto(p))
+            {
+                if (CenarioAndroid.Plano != null) { ultimaSegura = p; temUltimaSegura = true; }
+                if (Segurando) Debug.Log($"[Setores] chão pronto em {p}: jogador solto");
+                Segurando = false; temSegura = false; return;
+            }
+            if (!temSegura || (p - segura).sqrMagnitude > 25f) { segura = p; temSegura = true; inicioEspera = Time.unscaledTime; }
+            if (CenarioAndroid.Plano != null && temUltimaSegura && Time.unscaledTime - inicioEspera >= 5f &&
+                ChaoPronto(ultimaSegura) && (DestinoFalhou(segura) || CenarioAndroid.BloqueioEssencial))
+            {
+                t.position = ultimaSegura;
+                Physics.SyncTransforms();
+                Segurando = temSegura = false;
+                Debug.LogWarning("[Setores] transição cancelada, área anterior mantida para nova tentativa");
+                return;
+            }
             if (!Segurando) { VezesSegurado++; Debug.Log($"[Setores] esperando o chão em {segura} (cena perto ainda não chegou)"); }
             Segurando = true;
             if ((p - segura).sqrMagnitude > 1e-6f) { t.position = segura; Physics.SyncTransforms(); }
@@ -459,6 +565,7 @@ namespace PipaVerse.Mundo
         void LateUpdate()
         {
             if (idxEnd.Length == 0) return;
+            if (CenarioAndroid.Plano != null) CenarioAndroid.Quadro();
             SegurarJogador();
             var j = Jogador.Atual; var pj = j != null ? j.transform.position : alvo != null ? alvo.position : Vector3.zero;
             if (aneis) Cenas(pj, frente == Vector3.zero ? pj : frente);
@@ -477,21 +584,29 @@ namespace PipaVerse.Mundo
         void Cenas(Vector3 p, Vector3 fr)
         {
             var cam = Camera.main; bool temCam = cam != null; Vector3 pc = temCam ? cam.transform.position : p;
-            float visao = Visao, medio = Horizonte.NaAltura(Medio, pc.y), longe = Alcance, anel = Anel;   // 13/11 nevoa_altura: na Baixa o médio sobe com a câmera (o corte também)
+            float visao = Visao, medio = Horizonte.NaAltura(Medio, pc.y), longe = Alcance, anel = RaioDetalhe;   // 13/11 nevoa_altura: na Baixa o médio sobe com a câmera (o corte também)
             if (temCam) { Frustum(cam, FOLGA_GRAUS, visao + 20f, planosPerto); Frustum(cam, FOLGA_MEDIO, medio + 20f, planosMedio); }
             float agora = Time.unscaledTime;
+            var plano = CenarioAndroid.Plano;
+            bool android = plano != null;
+            bool essencial = false;
+            if (android)
+            {
+                medio *= 1f - .15f * CenarioAndroid.Gpu;
+            }
             string carregar = null, descarregar = null; float dc = float.MaxValue, dd = -1f; int nvCarregar = 2;
             for (int i = 0; i < idxEnd.Length; i++)
             {
                 var b = idxCaixa[i]; int nv = idxNivel[i];
-                float dp = Mathf.Min(DistCaixa(b, p), DistCaixa(b, fr));
+                float dp = DistCaixa(b, p);
+                if (!android) dp = Mathf.Min(dp, DistCaixa(b, fr));
                 float dcam = temCam ? Mathf.Sqrt(b.SqrDistance(pc)) : dp;
                 bool precisa; float urg;
                 if (nv == 0)
                 {
                     precisa = dp < anel; urg = dp;
                     if (!precisa && temCam && dcam < visao && GeometryUtility.TestPlanesAABB(planosPerto, b)) { precisa = true; urg = 20f + dcam; }
-                    if (!precisa) foreach (var pi in pinos) if (DistCaixa(b, pi.p) < pi.raio) { precisa = true; urg = 40f + dcam; break; }
+                    if (!android && !precisa) foreach (var pi in pinos) if (DistCaixa(b, pi.p) < pi.raio) { precisa = true; urg = 40f + dcam; break; }
                 }
                 else if (nv == 1)
                 {
@@ -499,22 +614,79 @@ namespace PipaVerse.Mundo
                     if (!precisa && temCam && dcam < medio && GeometryUtility.TestPlanesAABB(planosMedio, b)) { precisa = true; urg = 60f + dcam; }
                 }
                 else { precisa = !SemLonge && Mathf.Min(dp, dcam) < longe; urg = 200f + dcam; }
+                bool obrigatoria = false;
+                if (android && nv == 0)
+                {
+                    // Piso e visual mínimo, destino dos pinos, corredor e só então a vista.
+                    if (dp <= FOLGA_CHAO)
+                    {
+                        precisa = obrigatoria = true;
+                        urg = (idxCol[i] > 0 ? 0f : 10f) + dp;
+                    }
+                    else
+                    {
+                        urg = 300f + Mathf.Min(dp, dcam);
+                        foreach (var pi in pinos)
+                        {
+                            float d = DistCaixa(b, pi.p);
+                            if (d >= pi.raio) continue;
+                            precisa = obrigatoria = true;
+                            urg = Mathf.Min(urg, 20f + Mathf.Min(d, 50f));
+                        }
+                        if (!obrigatoria && adiante > 0f)
+                        {
+                            var origem = new Vector3(p.x, b.center.y, p.z);
+                            b.Expand(new Vector3(2 * FOLGA_CHAO, 0, 2 * FOLGA_CHAO));
+                            if (b.IntersectRay(new Ray(origem, direcao), out float entrada) && entrada <= adiante)
+                            {
+                                precisa = true;
+                                urg = 80f + entrada;
+                            }
+                        }
+                        if (!obrigatoria && plano.Pressao) precisa = false;
+                    }
+                }
+                else if (android)
+                {
+                    urg += 500f;
+                    if (plano.Pressao) precisa = false;
+                }
                 if (precisa) precisouEm[i] = agora;
                 var e = idxEnd[i];
                 bool tem = CenasSetores.Carregada(e);
-                if (!tem && precisa && urg < dc && !CenasSetores.Ocupada(e) && !CenasSetores.Falhou(e)) { carregar = e; dc = urg; nvCarregar = nv; }
-                else if (tem && !precisa && agora - precisouEm[i] > SEGURA_S && dcam > dd) { descarregar = e; dd = dcam; }
+                if (android)
+                {
+                    if (tem && temUltimaSegura && nv == 0 && DistCaixa(idxCaixa[i], ultimaSegura) <= FOLGA_CHAO)
+                        precisa = true;
+                    CenasSetores.Desejar(e, precisa);
+                }
+                if (!tem && precisa && urg < dc && !CenasSetores.Ocupada(e) && !CenasSetores.Falhou(e)) { carregar = e; dc = urg; nvCarregar = nv; essencial = obrigatoria; }
+                else if (tem && !precisa && (android && plano.Pressao || agora - precisouEm[i] > Retencao) && dcam > dd) { descarregar = e; dd = dcam; }
             }
-            if (carregar != null) CenasSetores.Carregar(carregar, nvCarregar == 0 ? 200 : nvCarregar == 1 ? 100 : 50);
-            if (descarregar != null) CenasSetores.Descarregar(descarregar);
+            int prioridade = nvCarregar == 0 ? 200 : nvCarregar == 1 ? 100 : 50;
+            if (android)
+            {
+                // Serializar também a descarga. Não adiantar crédito de memória.
+                if (CenasSetores.EmAndamento == 0)
+                {
+                    if (carregar != null && (essencial || descarregar == null) && CenarioAndroid.Admitir(carregar, nvCarregar, essencial))
+                        CenasSetores.CarregarAndroid(carregar, prioridade);
+                    else if (descarregar != null) CenasSetores.Descarregar(descarregar);
+                }
+            }
+            else
+            {
+                if (carregar != null) CenasSetores.Carregar(carregar, prioridade);
+                if (descarregar != null) CenasSetores.Descarregar(descarregar);
+            }
             // a memória volta com o bundle; de tempos em tempos, sem carga em andamento, solta o que sobrou sem dono (o que veio de um bundle
             // compartilhado que continua aberto). Medido na b6: ~50 ms cada, 1–6 mil assets soltos — não é ela que segurava a carga de 13 s.
             // 07/11/2026 (b11): no perfil mínimo a limpeza vem mais cedo (a cada 20 s com 6 descargas): o censo da b10 aos 40 s ainda tinha
             // ~15 MB de malhas de cenas que já tinham saído (_LOD1_T30, libertad, kelowna), soltas só na limpeza seguinte
             bool minimo = OrcamentoVideo.Minimo;
-            if (agora > proxLimpeza && (CenasSetores.TotalDescargas - descargasNaLimpeza >= (minimo ? 6 : 20) || limpezaPedida) && CenasSetores.EmAndamento == 0)
+            if (agora > proxLimpeza && (CenasSetores.TotalDescargas - descargasNaLimpeza >= (OrcamentoVideo.AndroidLeve ? 2 : minimo ? 6 : 20) || limpezaPedida) && CenasSetores.EmAndamento == 0)
             {
-                proxLimpeza = agora + (minimo ? 20f : 45f); descargasNaLimpeza = CenasSetores.TotalDescargas; limpezaPedida = false;
+                proxLimpeza = agora + (OrcamentoVideo.AndroidLeve ? 8f : minimo ? 20f : 45f); descargasNaLimpeza = CenasSetores.TotalDescargas; limpezaPedida = false;
                 SoltarAvataresSemUso();
                 Resources.UnloadUnusedAssets();
             }

@@ -97,8 +97,18 @@ namespace PipaVerse.Avatares
             antigos.Clear();
             antigos.AddRange(Motor.GetComponentsInChildren<SkinnedMeshRenderer>(true));
             Esconder();
-            Debug.Log($"DIGO_NOVO: visual montado sobre {Motor.name} (conjunto {go.GetComponent<DigoRoupaDoDia>()?.Atual})");
+            // 01/12/2026 (bug 11, Eduardo: "o Digo parado fica duro, robótico, diferente de todos os outros NPCs"): parado e andando o corpo
+            // visível toca os MESMOS clipes dos moradores — AnimacoesJogadorGenies/idle_peso com o balanço do quadril do próprio clipe e o
+            // andar dos NPCs (Personagem.ANDAR_NOVO_NPC) — por cima da cópia do motor (AndarGenies, ordem 10001, logo depois do espelho). O
+            // motor segue tocando as ações especiais (acenar, falar, comemorar, frustrado, pipa, BMX, tropeço, correr) e o olhar para o jogador
+            // (pescoço e cabeça do motor enquanto ele olha). Sentado fica com o clipe do motor.
+            andarGenies = GetComponent<AndarGenies>();
+            if (andarGenies == null) andarGenies = gameObject.AddComponent<AndarGenies>();
+            andarGenies.andarDosNpcs = true; andarGenies.balancoParado = true; andarGenies.sentadoDoMotor = true; andarGenies.olharDoMotor = true;
+            andarGenies.UsarVisual(Visual);
+            Debug.Log($"DIGO_NOVO: visual montado sobre {Motor.name} (conjunto {go.GetComponent<DigoRoupaDoDia>()?.Atual}; parado/andar dos NPCs: {andarGenies.Pronto})");
         }
+        AndarGenies andarGenies;
 
         // ---- 11/11/2026 (item 3; Eduardo: "mão de macaco" e pés quase colados parado) ----
         // Mão: o motor (Digo Meshy) não tem ossos de dedo, então a pose copiada traz todos os músculos dos dedos em 0 — no esqueleto
@@ -191,11 +201,16 @@ namespace PipaVerse.Avatares
                 if (bracoE == null || bracoD == null || maoE == null || maoD == null) bracoE = null;
             }
             if (maoBindE != null) { var e = Vector3.one * escalaMao; if (maoBindE.localScale != e) { maoBindE.localScale = e; maoBindD.localScale = e; } }
-            bool parado = personagem != null && personagem.Animacao != null && ClipesParado.Contains(personagem.Animacao);
-            pesoPes = Mathf.MoveTowards(pesoPes, parado ? 1f : 0f, Time.deltaTime * 3f);
-            pesoBraco = Mathf.MoveTowards(pesoBraco, parado && !ClipesPipa.Contains(personagem.Animacao) ? 1f : 0f, Time.deltaTime * 3f);
             string anim = personagem != null ? personagem.Animacao : null;
-            pesoAndar = Mathf.MoveTowards(pesoAndar, anim != null && ClipesAndar.Contains(anim) ? 1f : 0f, Time.deltaTime * 3f);
+            // 01/12/2026 (bug 11): parado ("idle"/"idle_peso") e andando ("andar…") quem anima o corpo visível são os clipes dos NPCs
+            // (AndarGenies): sem braço aberto no ombro nem pés afastados nesses — o clipe dos moradores já traz braço, mão e base naturais
+            // (a mão relaxada forçada do MaoRelaxada só vale na parte do motor da mistura de 0,3 s). Os ajustes medidos contra a malha ficam
+            // nos clipes feitos à mão do motor (acenar, falar, frustrado, comemorar, pipa) e de reserva se o AndarGenies não montar.
+            bool dosNpcs = anim != null && andarGenies != null && andarGenies.Pronto && (anim == "idle" || anim == "idle_peso" || anim.StartsWith("andar"));
+            bool parado = !dosNpcs && anim != null && ClipesParado.Contains(anim);
+            pesoPes = Mathf.MoveTowards(pesoPes, parado ? 1f : 0f, Time.deltaTime * 3f);
+            pesoBraco = Mathf.MoveTowards(pesoBraco, parado && !ClipesPipa.Contains(anim) ? 1f : 0f, Time.deltaTime * 3f);
+            pesoAndar = Mathf.MoveTowards(pesoAndar, !dosNpcs && anim != null && ClipesAndar.Contains(anim) ? 1f : 0f, Time.deltaTime * 3f);
             pesoPipa = Mathf.MoveTowards(pesoPipa, anim != null && ClipesPipa.Contains(anim) ? 1f : 0f, Time.deltaTime * 3f);
             if (pesoPes <= 0f && pesoBraco <= 0f && pesoAndar <= 0f && pesoPipa <= 0f) return;
             var cima = transform.up; var frente = transform.forward; var direita = Vector3.Cross(cima, frente);
@@ -259,6 +274,45 @@ namespace PipaVerse.Avatares
             // a linha do carretel sai da mão do modelo novo, não da do motor escondido (o carretel nasce quando o Digo empina)
             var car = GetComponent<CarretelNaMao>();
             if (car != carretelVisto) { carretelVisto = car; if (car != null) car.UsarVisual(Visual); }
+        }
+
+        // ------------------------------------------------------------ 10/12/2026: o Digo empinando no desafio da Praça do Vento
+        // Eduardo: "as animações do avatar dele precisam ser as mesmas dos npcs que empinam pipa". Durante o relô o Personagem do Digo
+        // anima DIRETO o esqueleto do corpo novo com as animações do jogador (AnimacoesJogadorGenies), exatamente como o AvatarJogador
+        // faz nos NPCs (npcGenies + UsarHumanoide); a cópia do motor (espelho) fica desligada. No fim volta ao motor de sempre.
+        Animator motorAntes; AnimationClip[] clipesAntes; TextAsset metaAntes; string inicialAntes; bool animVisivelAntes;
+        /// <summary>O corpo novo está sendo animado direto pelo Personagem (desafio da praça).</summary>
+        public bool AnimandoComoNpc { get; private set; }
+
+        /// <summary>Passa o Personagem do Digo para o corpo novo, com as animações do jogador (igual aos NPCs que empinam).</summary>
+        public bool AnimarComoNpc(Personagem p)
+        {
+            if (AnimandoComoNpc) return true;
+            if (p == null || Visual == null || espelho == null) return false;
+            var an = Visual.GetComponent<Animator>();
+            if (an == null || an.avatar == null || !an.avatar.isValid || !an.avatar.isHuman) return false;
+            var clipes = Resources.LoadAll<AnimationClip>("AnimacoesJogadorGenies");
+            if (clipes.Length == 0) return false;
+            motorAntes = p.Animator; clipesAntes = p.clipes; metaAntes = p.metaJson; inicialAntes = p.animacaoInicial;
+            animVisivelAntes = an.enabled;
+            espelho.enabled = false;
+            an.enabled = true;
+            p.npcGenies = true;
+            p.UsarHumanoide(an, clipes);
+            AnimandoComoNpc = true;
+            return true;
+        }
+
+        /// <summary>Fim do desafio: o Personagem volta ao motor (as animações feitas à mão do Digo) e o espelho volta a copiar a pose.</summary>
+        public void VoltarAoMotor(Personagem p)
+        {
+            if (!AnimandoComoNpc || p == null) return;
+            AnimandoComoNpc = false;
+            p.empinaPipa = false;
+            p.VoltarAoRig(motorAntes, clipesAntes, metaAntes, inicialAntes);
+            var an = Visual != null ? Visual.GetComponent<Animator>() : null;
+            if (an != null) an.enabled = animVisivelAntes;
+            if (espelho != null) espelho.enabled = true;
         }
 
         void OnDestroy()

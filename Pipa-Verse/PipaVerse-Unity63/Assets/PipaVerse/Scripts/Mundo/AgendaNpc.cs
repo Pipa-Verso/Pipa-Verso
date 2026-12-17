@@ -26,6 +26,7 @@ namespace PipaVerse
         bool crianca, idoso; AgendaNpc par;
         GestosNpc gestos; GestosNpc.Gesto gestoLugar; float proximoGole;
         Vector3 levDe, levPara, raiz0; float levYaw;   // 22/11/2026 (T29): levantar do banco — do assento até a chegada, à frente do banco
+        Vector3 trocaDe, levEmPe; float tSaidaMist = -1f;   // 04/12/2026 (ep. 6): troca com mistura (sentar: trocaDe→raiz0; levantar: levDe→levEmPe)
         readonly System.Random rnd = new System.Random();
 
         public bool Ocupada => fase == Fase.Fazendo;
@@ -65,12 +66,14 @@ namespace PipaVerse
             // 22/11/2026 (T29, Eduardo: "ficaram dentro do banco quando se levantaram"): levantando do banco a navegação está
             // suspensa (Suspender) e a fase é Saindo — esta linha saía antes de contar o tempo e o morador ficava PARA SEMPRE de pé
             // no lugar do assento, com as pernas atravessando o banco. Saindo também passa.
-            if (nav == null || !nav.Ativa && fase != Fase.Fazendo && fase != Fase.Saindo) return;
+            if (nav == null || !nav.Ativa && fase != Fase.Fazendo && fase != Fase.Saindo && !aproximando) return;   // 04/12/2026 (ep. 6): na aproximação a navegação está suspensa
             if (LugaresCidade.Instancia == null || !LugaresCidade.Instancia.Pronto) return;
             if (Interrompido)
             {
+                if (aproximando && EmBriga) { Desistir(); return; }   // 04/12/2026 (ep. 6): briga na aproximação a pé larga o banco (Liberar religa a navegação)
                 // sentado/escondido não interrompe (ninguém conversa com quem está dentro de casa); andando, a VidaNpc manda
-                if (fase == Fase.Fazendo && (atv == Atividade.Sentar || atv == Atividade.Casa)) { }
+                if (aproximando) { }                                  // 04/12/2026 (ep. 6): conversa/irritação a ≤ 0,6 m do banco: segue andando e senta
+                else if (fase == Fase.Fazendo && (atv == Atividade.Sentar || atv == Atividade.Casa)) { }
                 else if (fase == Fase.Saindo && !EmBriga) { }                // T29: conversa/irritação não deixa ninguém de pé dentro do banco
                 else if (fase == Fase.Saindo) { Terminar(); return; }       // briga: a reação assume o corpo; a navegação volta depois dela
                 else return;
@@ -87,7 +90,8 @@ namespace PipaVerse
             {
                 case Fase.Escolher: if (Time.time >= tFim) Escolher(); break;
                 case Fase.Indo:
-                    if (nav.Chegou) Chegar();
+                    if (aproximando) Aproximar();                                   // 04/12/2026 (ep. 6): o resto até o banco a pé
+                    else if (nav.Chegou) { if (!ComecarAproximar()) Chegar(); }
                     else if (nav.SemCaminho || tFase > 90f) Desistir();
                     break;
                 case Fase.Fazendo: Fazer(); break;
@@ -182,7 +186,11 @@ namespace PipaVerse
             }
         }
 
-        void Liberar() { AssentoNpc.Sentar(gameObject, null, 0f); if (lugar != null) { lugar.ocupado = Mathf.Max(0, lugar.ocupado - 1); lugar = null; } if (par != null) { par.par = null; par = null; } }
+        void Liberar()
+        {
+            if (aproximando) { aproximando = false; nav.AgendaAnima = false; nav.Suspender(false); }   // 04/12/2026 (ep. 6): religa a navegação
+            AssentoNpc.Sentar(gameObject, null, 0f); if (lugar != null) { lugar.ocupado = Mathf.Max(0, lugar.ocupado - 1); lugar = null; } if (par != null) { par.par = null; par = null; }
+        }
 
         // ---------------------------------------------------------------- chegar e fazer
         void Chegar()
@@ -196,7 +204,9 @@ namespace PipaVerse
                     nav.AgendaAnima = true; nav.Suspender(true);
                     // 26/11/2026 (P04 SENTAR v3): com os clipes de cadeira a raiz vai de uma vez para o referencial do banco e o passo é do clipe
                     // (sem teleporte: a raiz começa onde o clipe começa em pé = onde o NPC está; o que faltar até o referencial do banco entra em MISTURA_RAIZ s)
-                    if (AssentoNpc.Clipes(p)) { raiz0 = AssentoNpc.RaizDe(transform.position, Tri.YawDe(lugar.olhar), p); m.Reposicionar(raiz0, Tri.YawDe(lugar.olhar)); p.Tocar("cadeira_sentar", 0f); }
+                    // 04/12/2026 (ep. 6, Morador 94: pé 61 cm num quadro): cadeira_sentar com mistura MISTURA_TROCA; a raiz vai daqui até a do clipe (pelos pés)
+                    // com o peso do mixer (Fazer) e depois ao assento no MISTURA_RAIZ
+                    if (AssentoNpc.Clipes(p)) { float yo = Tri.YawDe(lugar.olhar); trocaDe = transform.position; raiz0 = AssentoNpc.RaizPelosPes(p, "cadeira_sentar", yo, transform.position.y, AssentoNpc.RaizDe(transform.position, yo, p)); m.Reposicionar(trocaDe, yo); p.Tocar("cadeira_sentar", AssentoNpc.MISTURA_TROCA); }
                     else p?.Tocar("sentar", 0.25f);
                     break;
                 case Atividade.Casa:
@@ -230,7 +240,12 @@ namespace PipaVerse
                         // quase em pé e as canelas passavam por dentro do banco
                         float u = Tri.Smooth(Mathf.Clamp01(tFase / (DurSentar * 0.8f)));
                         var alvo = new Vector3(lugar.pos.x, lugar.chegada.y, lugar.pos.z);
-                        var pos = AssentoNpc.Clipes(p) ? Vector3.Lerp(raiz0, AssentoNpc.Raiz(lugar, p), Mathf.Clamp01(tFase / AssentoNpc.MISTURA_RAIZ)) : Vector3.Lerp(lugar.chegada, alvo, u);   // v3: sem deslize até o assento
+                        // 04/12/2026 (ep. 6): nos primeiros MISTURA_TROCA s (pelo tempo da fase, nunca por PesoMistura < 1: o Tocar(sentado, 0,3) adiante é outra troca)
+                        // a raiz vai de trocaDe a raiz0 com o peso do mixer; depois raiz0 → assento no MISTURA_RAIZ, como antes
+                        bool naTroca = AssentoNpc.Clipes(p) && tFase < AssentoNpc.MISTURA_TROCA; if (naTroca) p.RaizNaMistura();
+                        var pos = !AssentoNpc.Clipes(p) ? Vector3.Lerp(lugar.chegada, alvo, u)
+                                : naTroca ? Vector3.Lerp(trocaDe, raiz0, p.PesoMistura)
+                                : Vector3.Lerp(raiz0, AssentoNpc.Raiz(lugar, p), Mathf.Clamp01((tFase - AssentoNpc.MISTURA_TROCA) / AssentoNpc.MISTURA_RAIZ));
                         m.Reposicionar(pos, Tri.YawDe(lugar.olhar));
                         AssentoNpc.Sentar(gameObject, lugar, u);   // 23/11/2026 (P04): corpo no assento medido na malha, pés no chão
                         // 25/11/2026 (P04 patch 12): lugar sem solução na malha nem com a coxa alta: RECUSADO — levanta e o lugar sai da lista
@@ -301,12 +316,46 @@ namespace PipaVerse
         float DurSentar => p != null ? Mathf.Max(0.5f, p.Duracao(AssentoNpc.Nome(p, "sentar"))) : 1.5f;
         float DurLevantar => p != null ? Mathf.Max(0.5f, p.Duracao(AssentoNpc.Nome(p, "levantar"))) : 1.4f;
 
+        /// <summary>04/12/2026 (ep. 6, ninguém desliza — Morador 96): o ponto em pé ideal do banco é puxado para o NavMesh (até 0,4 m; o banco recorta a
+        /// malha) e o resto ia no MISTURA_RAIZ (0,25 s) com os dois pés no chão. Agora o que falta (APROX_MIN…APROX_MAX m) é ANDADO fora do NavMesh,
+        /// com o andar no ritmo da velocidade, freado por cos² Δ (sem andar de lado) e girando parado no máximo NavegacaoNpc.GIRO_PARADO_GRAUS/s.</summary>
+        public static float APROX_VEL = 0.6f, APROX_MIN = 0.03f, APROX_MAX = 0.6f;
+        bool aproximando; Vector3 aproxAlvo;
+        bool ComecarAproximar()
+        {
+            if (atv != Atividade.Sentar || lugar == null || !AssentoNpc.Clipes(p)) return false;
+            var e = AssentoNpc.EmPe(AssentoNpc.Raiz(lugar, p), Tri.YawDe(lugar.olhar), p); e.y = transform.position.y;
+            var d = e - transform.position; d.y = 0f;
+            if (d.magnitude <= APROX_MIN || d.magnitude > APROX_MAX) return false;
+            // nada no caminho (perna de banco, lixeira, outra pessoa): esfera de 0,15 m a 0,3 m do chão, parando 0,15 m antes do ponto
+            var o = transform.position + Vector3.up * 0.3f;
+            if (Physics.SphereCast(o, 0.15f, d.normalized, out _, Mathf.Max(0f, d.magnitude - 0.15f), Tri.MascaraCenario | (1 << Tri.CamadaMoradores), QueryTriggerInteraction.Ignore)) return false;
+            nav.AgendaAnima = true; nav.Suspender(true);
+            aproximando = true; aproxAlvo = e; return true;
+        }
+        void Aproximar()
+        {
+            float dt = Time.deltaTime; var pos = transform.position; var d = aproxAlvo - pos; d.y = 0f;
+            float yawGraus = m.Yaw * Mathf.Rad2Deg;
+            float dYaw = Mathf.DeltaAngle(yawGraus, Tri.YawDe(d) * Mathf.Rad2Deg);
+            float c = Mathf.Max(0f, Mathf.Cos(dYaw * Mathf.Deg2Rad)), vAprox = APROX_VEL * c * c;   // cos² (mesmo freio do NavegacaoNpc)
+            float passo = vAprox * dt;
+            float giro = Mathf.DeltaAngle(yawGraus, Mathf.LerpAngle(yawGraus, yawGraus + dYaw, 1f - Mathf.Exp(-dt * 8f)));
+            if (vAprox < 0.15f) giro = Mathf.Clamp(giro, -NavegacaoNpc.GIRO_PARADO_GRAUS * dt, NavegacaoNpc.GIRO_PARADO_GRAUS * dt);   // parado: pé ≤ 0,25 m/s
+            if (d.magnitude <= passo) { pos = new Vector3(aproxAlvo.x, pos.y, aproxAlvo.z); aproximando = false; }
+            else pos += d * (passo / Mathf.Max(1e-4f, d.magnitude));
+            m.Reposicionar(pos, (yawGraus + giro) * Mathf.Deg2Rad);
+            if (!aproximando) { Chegar(); return; }
+            string a = m.info != null && !string.IsNullOrEmpty(m.info.andar) ? m.info.andar : "andar";
+            if (vAprox < 0.08f) p.Tocar("idle_peso", 0.2f); else p.TocarLocomocao(vAprox, 0f, a, "correr", 99f, 0.2f, 0.2f);
+        }
+
         /// <summary>22/11/2026 (T29): começa a levantar — o corpo vai do assento até a chegada (à frente do banco, no NavMesh).</summary>
         void ComecarLevantar()
         {
             levDe = transform.position; levYaw = m.Yaw;
             levPara = lugar != null ? lugar.chegada : levDe + Tri.Frente(levYaw) * 0.7f;
-            fase = Fase.Saindo; tFase = 0f;
+            fase = Fase.Saindo; tFase = 0f; tSaidaMist = -1f;   // 04/12/2026 (ep. 6)
         }
 
         /// <summary>
@@ -319,13 +368,23 @@ namespace PipaVerse
         {
             float d = DurLevantar;
             float kLev = Tri.Smooth(Mathf.Clamp01(tFase / (d * 0.8f)));
+            // 04/12/2026 (ep. 6, Morador 36: pé 83 cm num quadro, depois 15–25 cm por pé): no fim do levantar, idle_peso com mistura MISTURA_TROCA e a raiz
+            // levada de levDe até onde o idle põe o centro dos pés onde o levantar os deixou; só depois devolve à navegação
+            if (tSaidaMist >= 0f)
+            {
+                tSaidaMist += Time.deltaTime;
+                p.RaizNaMistura();
+                m.Reposicionar(Vector3.Lerp(levDe, levEmPe, p.PesoMistura), levYaw);
+                if (tSaidaMist >= AssentoNpc.MISTURA_TROCA) { m.Reposicionar(levEmPe, levYaw); tSaidaMist = -1f; Terminar(); }
+                return;
+            }
             m.Reposicionar(AssentoNpc.Clipes(p) ? levDe : Vector3.Lerp(levDe, levPara, kLev), levYaw);   // v3: a raiz fica; o passo é do clipe
             AssentoNpc.Sentar(gameObject, lugar, 1f - kLev);   // 23/11/2026 (P04): o ajuste do assento sai junto com o levantar
             if (vida != null) vida.olharPadrao = null;
             if (tFase >= d)
             {
-                if (AssentoNpc.Clipes(p)) { p.Tocar("idle_peso", 0f); m.Reposicionar(AssentoNpc.EmPe(levDe, levYaw, p), levYaw); }   // v3: onde o clipe deixou o corpo, sem mistura
-                else m.Reposicionar(levPara, levYaw);
+                if (AssentoNpc.Clipes(p)) { levEmPe = AssentoNpc.RaizPelosPes(p, "idle_peso", levYaw, levDe.y, AssentoNpc.EmPe(levDe, levYaw, p)); p.Tocar("idle_peso", AssentoNpc.MISTURA_TROCA); tSaidaMist = 0f; return; }
+                else { p.Tocar("idle_peso", 0f); m.Reposicionar(levPara, levYaw); }   // 04/12/2026 (ep. 6): sem os clipes de cadeira também volta ao idle
                 Terminar();
             }
         }

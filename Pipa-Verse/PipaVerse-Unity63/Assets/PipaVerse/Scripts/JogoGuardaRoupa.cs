@@ -94,23 +94,12 @@ namespace PipaVerse
         }
 #endif
 
-        // ------------------------------------------------------------ quarto da casa (Interior_casa)
+        // ------------------------------------------------------------ quarto do jogador (cena Quarto, JogoQuartoDoJogador)
         /// <summary>
-        /// Guarda-roupa do quarto da casa (chamado pelo PrepararCasa, com a sala ainda desligada). 18/11/2026 (T10): um ponto de E
-        /// só (o espelho fica na porta do guarda-roupa): "trocar de roupa" abre direto nas roupas; só quem ainda não escolheu o
-        /// físico (save sem avatar) vê "olhar no espelho", que abre o menu único uma vez.
+        /// Guarda-roupa do quarto do jogador. 18/11/2026 (T10): um ponto de E só (o espelho fica na porta do guarda-roupa): "trocar de
+        /// roupa" abre direto nas roupas; só quem ainda não escolheu o físico (save sem avatar) vê "olhar no espelho", que abre o menu
+        /// único uma vez. 02/12/2026 (item 4): o quarto antigo de Interior_casa (cidade) foi APAGADO; o guarda-roupa é o da cena Quarto.
         /// </summary>
-        void PrepararGuardaRoupaCasa(Transform sala)
-        {
-            var pr = CentroNoChao(sala, "GuardaRoupa_Divisao") ?? CentroNoChao(sala, "GuardaRoupa");
-            if (pr.HasValue) CriarGuardaRoupaCasa(pr.Value);
-            // 18/11/2026 (T14): com a cidade dividida em setores (desde 06/11) os móveis da casa — guarda-roupa com o espelho na
-            // porta, baú, lâmpadas, paredes — não estão mais dentro do Interior_casa: chegam com a cena perto (Perto_-17_-15 e
-            // Perto_-16_-15) e ligam junto com a sala (PecasDaSala, registrada no PrepararInteriores).
-            PipaVerse.Mundo.PecasDaSala.AoLigar(sala, pecas => CasaNoSetor(sala, pecas));
-            if (!pr.HasValue) Debug.Log("[GuardaRoupa] guarda-roupa fora do Interior_casa: espera a cena de setor perto da casa");
-        }
-
         void CriarGuardaRoupaCasa(Vector3 ponto)
         {
             casaGuardaRoupa = Interativos.Criar("casa_guarda_roupa", ponto, RotuloGuardaRoupaCasa, alcanceGuardaRoupa, () => AbrirNaCasa(true));
@@ -120,32 +109,22 @@ namespace PipaVerse
         readonly System.Collections.Generic.HashSet<int> casaPecasProntas = new System.Collections.Generic.HashSet<int>();
 
         /// <summary>
-        /// 18/11/2026 (T14): peças da casa ligaram vindas de uma cena perto (PecasDaSala) — faz nelas o que o PrepararCasa fazia
-        /// com a sala inteira: o ponto de E do guarda-roupa (uma vez), o espelho que reflete e o brilho das lâmpadas.
+        /// 18/11/2026 (T14): peças da garagem da casa ligaram vindas de uma cena perto (PecasDaSala) — o brilho das lâmpadas.
+        /// 02/12/2026 (item 4): o quarto (guarda-roupa, espelho) saiu de Interior_casa; aqui ficou só o que é da garagem.
         /// </summary>
         void CasaNoSetor(Transform sala, System.Collections.Generic.List<Transform> pecas)
         {
             if (sala == null || pecas == null || pecas.Count == 0) return;
-            var e = sala.Find("entrada");
-            var dentro = e != null ? e.position : sala.position;
-            int novas = 0, espelhos = 0;
+            int novas = 0;
             foreach (var p in pecas)
             {
                 if (p == null || !casaPecasProntas.Add(p.GetInstanceID())) continue;
                 novas++;
                 AbaixarBrilhoLampadas(p);
-                foreach (var r in p.GetComponentsInChildren<Renderer>(true))
-                    if (r.name == "Espelho") { EspelhoPlanar.Ligar(r, dentro); espelhos++; }
             }
             if (novas == 0) return;
-            string achou = "";
-            if (casaGuardaRoupa == null)
-            {
-                var gr = PipaVerse.Mundo.PecasDaSala.Achar(pecas, "GuardaRoupa_Divisao") ?? PipaVerse.Mundo.PecasDaSala.Achar(pecas, "GuardaRoupa");
-                if (gr != null) { CriarGuardaRoupaCasa(CentroNoChao(gr, sala.position.y)); achou = $", guarda-roupa ({gr.name}) com o E \"{casaGuardaRoupa.rotulo}\""; }
-            }
             var cena = pecas[0] != null ? pecas[0].gameObject.scene.name : "?";
-            Debug.Log($"[GuardaRoupa] casa: {novas} peças chegaram com {cena} ({espelhos} espelho(s){achou})");
+            Debug.Log($"[Casa] garagem: {novas} peças chegaram com {cena}");
         }
 
         string RotuloGuardaRoupaCasa => FisicoEscolhido ? "trocar de roupa" : "olhar no espelho";

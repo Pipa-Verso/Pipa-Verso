@@ -32,7 +32,9 @@ namespace PipaVerse
         // loja que fica no próprio mapa (atrás da vitrine de vidro): a rua aparece pelo vidro, então o sol e o céu ficam
         bool salaNoMapa;
         Vector3 voltaPes;
-        float distanciaFora;
+        // 04/12/2026 (Eduardo travado ao sair do quarto pelo Continuar): começava em 0 e só o Prólogo/interiores punham 5,5; na cidade
+        // carregada pela porta do quarto, ColocarNaCalcadaDeCasa fazia rig.distancia = 0 e a câmera virava NaN (CameraRig: dir / 0)
+        float distanciaFora = 5.5f;
         Morador vendedorDentro;
         Vector3 vendedorPos;
         float vendedorYaw;
@@ -55,16 +57,11 @@ namespace PipaVerse
 
         public bool DentroDeLoja => interiorAtual != null;
 
-        /// <summary>Porta da fachada: entra na loja (a mesma checagem de antes: só depois da intro).</summary>
+        /// <summary>Porta da fachada: entra na loja. 12/12/2026: sem a trava "Primeiro fala com o Digo" (o tutorial dele foi APAGADO).</summary>
         void EntrarInterior(string loja)
         {
             // já dentro: não reentra; corpo reagindo a uma batida (congelado): o E espera — senão o corpo puxava o jogador de volta
             if (emTransicao || DentroDeLoja || jogador.congelado) return;
-            if (!estado.introConcluida && loja != "casa")   // a própria casa abre sempre (16/10/2026)
-            {
-                hud.Toast("Primeiro fala com o Digo, ele tá te esperando!", "neutro", 2f);
-                return;
-            }
             if (!interioresProntos) PrepararInteriores();
             if (!salas.TryGetValue(loja, out var sala)) { AbrirLoja(loja); return; } // sem sala: painel direto
             // volta: na calçada, em frente à porta
@@ -167,7 +164,6 @@ namespace PipaVerse
             public float proxPassagem;
         }
         readonly List<LojaAndando> lojasAndando = new List<LojaAndando>();
-        bool avisoIntroLoja;
         float? distCameraAlvo;
         /// <summary>26/11/2026 (t07): s entre as conferências da passagem da porta com a loja ligada (colisores que chegam com o setor).</summary>
         const float LOJA_PASSAGEM_S = 2f;
@@ -227,12 +223,7 @@ namespace PipaVerse
             if (emTransicao || cenaLoja != null || jogador.congelado || tela != TelaDemo.Jogo) return;
             bool numaLojaAndando = interiorAtual != null && lojasAndando.Exists(l => l.id == interiorAtual);
             if (numaLojaAndando && (dentroDe == null || dentroDe.id != interiorAtual)) SairLojaAndando();
-            else if (interiorAtual == null && dentroDe != null)
-            {
-                if (estado.introConcluida) EntrarLojaAndando(dentroDe);
-                else if (!avisoIntroLoja) { avisoIntroLoja = true; hud.Toast("Primeiro fala com o Digo, ele tá te esperando!", "neutro", 2f); }
-            }
-            if (dentroDe == null) avisoIntroLoja = false;
+            else if (interiorAtual == null && dentroDe != null) EntrarLojaAndando(dentroDe);
         }
 
         /// <summary>
@@ -323,17 +314,83 @@ namespace PipaVerse
         {
             emTransicao = true;
             if (escurecer == null) CriarEscurecer();
+            // 07/12/2026 (teleporte2): uma transição que começa durante o escuro de um salto (EscuroDoSalto) continua dele, sem piscar
+            if (escuroSalto != null) { StopCoroutine(escuroSalto); escuroSalto = null; }
+            float a0 = escurecer.gameObject.activeSelf ? escurecer.color.a : 0f;
             escurecer.gameObject.SetActive(true);
-            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.28f) { escurecer.color = new Color(0, 0, 0, t); yield return null; }
+            for (float t = a0; t < 1f; t += Time.unscaledDeltaTime / 0.28f) { escurecer.color = new Color(0, 0, 0, t); yield return null; }
             escurecer.color = Color.black;
             // 21/10/2026: um erro no meio (ex.: Digo sem NavMeshAgent na porta do Hall) deixava a tela preta para sempre
             try { meio(); } catch (System.Exception ex) { Debug.LogException(ex); }
             // dois quadros no escuro: câmera, sombras e animações assentam no lugar novo
             yield return null;
             yield return null;
+#if GENIES_SDK
+            // 07/12/2026 (teleporte): o Jogador.Teleportar do meio (salto grande) mandou montar já os corpos dos NPCs em volta do destino;
+            // a tela só clareia com eles prontos (ou Avatares.NpcsGenies.ESPERA_TELA_S no máximo) — antes eles apareciam do nada na tela
+            for (float t = 0f; !Avatares.NpcsGenies.DestinoPronto && t < Avatares.NpcsGenies.ESPERA_TELA_S; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f)) yield return null;   // teleporte3: quadro travado conta no máx. 0,1 s
+#endif
             for (float t = 1f; t > 0f; t -= Time.unscaledDeltaTime / 0.32f) { escurecer.color = new Color(0, 0, 0, t); yield return null; }
             escurecer.gameObject.SetActive(false);
             emTransicao = false;
+        }
+
+        // ------------------------------------------------------------ 07/12/2026 (teleporte2): tela escura em todo salto grande
+        // Medido no Play (commit e20c3212e): teleporte de 810 m sem tela escura (Jogador.Teleportar direto) → 10 NPCs apareceram na tela a
+        // ≤ 60 m entre 0,58 e 3,42 s; outro de 832 m → 4 entre 1,3 e 2,2 s. Decisão (Eduardo: nada aparecendo do nada): todo salto maior que
+        // Jogador.SALTO_AVISO_M (40 m) ganha a MESMA tela escura das lojas/missões (o mesmo "Escurecer"). Ela fica preta NO MESMO QUADRO do
+        // salto — o primeiro quadro desenhado no destino já sai escuro, então o salto e os corpos montando nunca aparecem (escurecer aos
+        // poucos ANTES exigiria atrasar o salto, e quem chama o Teleportar conta com o jogador já no destino na linha seguinte) — e clareia
+        // em 0,32 s (igual à Transicao) quando os corpos a ≤ 70 m do destino ficam prontos (Avatares.NpcsGenies.DestinoPronto, montagem
+        // prioritária) ou em ESPERA_SALTO_S. Sem tela dupla: não escurece de novo se já há transição (lojas, Hall, elevador, renascer, quarto,
+        // branco do Prólogo: emTransicao), tela de carregamento aberta, fora do jogo (menu/criação), na revisão por fotos (-revisao) nem
+        // na conferência por fotos (ConferirPor).
+        /// <summary>Limite (s) do escuro de um salto sem tela própria (a montagem medida levou até 3,4 s para 10 corpos).</summary>
+        public const float ESPERA_SALTO_S = 3f;
+        Coroutine escuroSalto;
+        /// <summary>Teleportes de teste/fotos que não podem escurecer (ConferirPor).</summary>
+        bool saltoSemTela;
+
+        void OnEnable()
+        {
+            Jogador.AoTeleportar += SaltoComTela;
+#if GENIES_SDK
+            Avatares.NpcsGenies.TelaCoberta = TelaCobertaAgora;   // 07/12/2026 (teleporte3): corpo montado atrás da tela coberta não se esconde
+#endif
+        }
+        void OnDisable()
+        {
+            Jogador.AoTeleportar -= SaltoComTela;
+#if GENIES_SDK
+            if (Avatares.NpcsGenies.TelaCoberta == (System.Func<bool>)TelaCobertaAgora) Avatares.NpcsGenies.TelaCoberta = null;
+#endif
+        }
+
+        /// <summary>Tela coberta agora: escuro de transição/salto quase opaco ou tela de carregamento aberta.</summary>
+        bool TelaCobertaAgora() => (escurecer != null && escurecer.gameObject.activeInHierarchy && escurecer.color.a > 0.9f) || (telaCarregando != null && telaCarregando.Aberta);
+
+        void SaltoComTela(Vector3 de, Vector3 para)
+        {
+            if (!isActiveAndEnabled || emTransicao || saltoSemTela || revisaoFotos || tela != TelaDemo.Jogo) return;
+            if (telaCarregando != null && telaCarregando.Aberta) return;
+            if (escuroSalto != null) StopCoroutine(escuroSalto);   // outro salto no escuro: a espera recomeça pelo destino novo
+            escuroSalto = StartCoroutine(EscuroDoSalto());
+        }
+
+        IEnumerator EscuroDoSalto()
+        {
+            if (escurecer == null) CriarEscurecer();
+            escurecer.gameObject.SetActive(true);
+            escurecer.color = Color.black;
+            // dois quadros no escuro (como a Transicao): câmera, sombras e animações assentam no lugar novo
+            yield return null;
+            yield return null;
+#if GENIES_SDK
+            for (float t = 0f; !Avatares.NpcsGenies.DestinoPronto && t < ESPERA_SALTO_S; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f)) yield return null;   // teleporte3: quadro travado conta no máx. 0,1 s
+#endif
+            for (float t = 1f; t > 0f; t -= Time.unscaledDeltaTime / 0.32f) { escurecer.color = new Color(0, 0, 0, t); yield return null; }
+            escurecer.gameObject.SetActive(false);
+            escuroSalto = null;
         }
 
         void CriarEscurecer()
@@ -419,7 +476,7 @@ namespace PipaVerse
                 // pipas na parede do fundo, nas cores do catálogo e mais algumas
                 var cores = new List<Color>();
                 var expostas = new List<Catalogo.Item>();   // 18/10: as skins (papel, plástico e tecido) com o material de cada uma
-                foreach (var it in Catalogo.Itens) if (it.tipo == "skin" && string.IsNullOrEmpty(it.modeloRef)) { cores.Add(it.cor); expostas.Add(it); }
+                foreach (var it in Catalogo.Itens) if (it.tipo == "skin" && string.IsNullOrEmpty(it.modeloRef) && !Historia.RodaVila.EhEstampa(it.id)) { cores.Add(it.cor); expostas.Add(it); }   // 09/12/2026: a estampa da roda é prêmio da M03, não fica na loja
                 // 28/10/2026: as pipas-modelo aprovadas (49) na parede, no teto e nas prateleiras, cada uma uma vez (28 lugares)
                 var modelos = new List<Catalogo.Item>();
                 foreach (var it in Catalogo.Itens) if (!string.IsNullOrEmpty(it.modeloRef)) modelos.Add(it);
@@ -611,18 +668,7 @@ namespace PipaVerse
                 rf.Pendurada(Mathf.Max(0.2f, (lacos - 1) * 0.2f + 0.15f));
                 return;
             }
-            var malha = PipaVerse.Rabiola.MalhaLaco();
-            var a = PipaVerse.Rabiola.MaterialLaco(cores[semente % cores.Length]);   // 17/10/2026: tira realista
-            var b = PipaVerse.Rabiola.MaterialLaco(cores[(semente + 2) % cores.Length]);
-            for (int i = 0; i < lacos; i++)
-            {
-                var l = new GameObject("laco", typeof(MeshFilter), typeof(MeshRenderer));
-                l.transform.SetParent(g.transform, false);
-                l.transform.position = topo - Vector3.up * (i * 0.2f);
-                l.transform.rotation = Quaternion.Euler(0f, 90f + (i % 2 == 0 ? 15f : -15f), 0f);
-                l.GetComponent<MeshFilter>().sharedMesh = malha;
-                l.GetComponent<MeshRenderer>().sharedMaterial = i % 2 == 0 ? a : b;
-            }
+            Debug.LogError("[Rabiola] rabiola exposta sem o modelo de fitas (Rabiola_Fitas sem Read/Write?)");   // 03/12/2026: laços antigos apagados
         }
     }
 }

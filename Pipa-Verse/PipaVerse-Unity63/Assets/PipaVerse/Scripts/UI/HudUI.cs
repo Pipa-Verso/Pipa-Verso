@@ -9,7 +9,7 @@ namespace PipaVerse.UI
     /// tensão, altura, desgaste), aviso grande ("Cortou!"), seta do vento,
     /// ajuda de controles e os controles de toque.
     /// </summary>
-    public class HudUI : MonoBehaviour
+    public partial class HudUI : MonoBehaviour
     {
         const float TENSAO_MAX = 40f;
 
@@ -28,12 +28,13 @@ namespace PipaVerse.UI
         }
 
         public Canvas canvas;
+        /// <summary>08/12/2026 (pente fino de design): Canvas aninhado da ajuda (H), acima do relógio; liga/desliga junto com o do HUD.</summary>
+        Canvas cvAjuda;
         Entrada entrada;
         RectTransform start, hint, kitePanel, help, toast;
         Text hintText, lineText, tensionText, heightText, wearText, statusText, windText, toastText;
         RectTransform lineFill, tensionFill, wearFill, windArrow;
         float toastTimer;
-        RectTransform touchRoot, stickBase, stickKnob;
         RectTransform objetivoRt, dicaRt, promptRt;
         Text objetivoTxt, dicaTxt, promptTxt;
         // 16/10/2026 — status do jogador igual à imagem do Eduardo: retrato do avatar, barra de vida ao lado,
@@ -43,8 +44,8 @@ namespace PipaVerse.UI
         /// <summary>Retrato do avatar (o Jogo põe a foto do personagem aqui).</summary>
         public RawImage retrato;
         const float VIDA_X0 = 40f, VIDA_X1 = 250f;
-        readonly System.Collections.Generic.List<GameObject> kiteButtons = new System.Collections.Generic.List<GameObject>();
-        bool flyingUI;
+        bool podeEmpinar = true;
+        public void SetPodeEmpinar(bool permitido) => podeEmpinar = permitido;
 
         public void Configurar(Entrada entrada)
         {
@@ -59,7 +60,7 @@ namespace PipaVerse.UI
             scaler.referenceResolution = new Vector2(1280, 720);
             scaler.matchWidthOrHeight = 0.5f;
             go.AddComponent<EscalaResponsiva>();
-            if (FindFirstObjectByType<EventSystem>() == null)
+            if (Application.isPlaying && FindFirstObjectByType<EventSystem>() == null)
             {
                 var es = new GameObject("EventSystem", typeof(EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
                 es.transform.SetParent(transform, false);
@@ -73,7 +74,7 @@ namespace PipaVerse.UI
             var card = Pv.Cartao(start, "card", null, 24f);
             UIUtil.Ancorar(card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(380, 150));
             var papelStart = card.Find("papel");
-            var titulo = Pv.Sobretitulo(papelStart, "Reelo City");
+            var titulo = Pv.Sobretitulo(papelStart, "Reelo City", Pv.Mudo);   // 08/12/2026 (pente fino de design): Mudo — o Rotulo a 11 sobre o papel ficava com contraste fraco (≈4:1)
             titulo.alignment = TextAnchor.MiddleCenter;
             UIUtil.Ancorar(titulo.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -16), new Vector2(340, 18));
             var sub = Pv.Texto(papelStart, "sub", "Clique para <color=#ed7e2e>jogar</color>", 32, Pv.Tinta, TextAnchor.MiddleCenter, true);
@@ -89,22 +90,30 @@ namespace PipaVerse.UI
             hint = Pv.CartaoEm(root, "hint", new Vector2(0.5f, 0f), new Vector2(0, 26), new Vector2(440, 38), null, 19f, 4f);
             hintText = Pv.Texto(hint, "t", "", 15, Pv.Tinta, TextAnchor.MiddleCenter);
             UIUtil.Esticar(hintText.rectTransform, 8);
+            // 08/12/2026 (pente fino de design): "A pipa caiu! Clique esq. ou Z puxa para relançar · segure Espaço para recolher" (562 un.)
+            // não cabia nos 424 e quebrava em 2 linhas (35) no cartão de 38, encostando nas bordas: o cartão acompanha o texto (até 620,
+            // depois quebra e cresce na altura)
+            Pv.AcompanharTexto(hint, hintText, 8f, 2f, 440f, 620f, 38f);
 
             // painel da pipa (alto à esquerda, abaixo do retrato e das barras do status)
-            kitePanel = Pv.CartaoEm(root, "kite", new Vector2(1f, 0f), new Vector2(-16, 16 + 168 + 48), new Vector2(244, 214), null, 18f, 5f);
+            // 08/12/2026 (pente fino de design): o painel é desenhado a 244 e encolhido para 168 (×0,69), então as letras 11/13/15 viravam
+            // 7,6/9/10,3 un. na tela (abaixo do mínimo de 11): agora 16 (= 11 na tela); e a altura 214 → 200 deixa a margem de baixo
+            // igual à de cima (10; sobravam 24 vazios embaixo do status)
+            kitePanel = Pv.CartaoEm(root, "kite", new Vector2(1f, 0f), new Vector2(-16, 16 + 168 + 48), new Vector2(244, 200), null, 18f, 5f);
             kitePanel.localScale = Vector3.one * (168f / 244f);   // 16/10/2026: mesma largura do minimapa, em cima dele
-            var kt = Pv.Sobretitulo(kitePanel, "Sua pipa");
-            UIUtil.Ancorar(kt.rectTransform, new Vector2(0, 1), new Vector2(14, -10), new Vector2(200, 16));
+            var kt = Pv.Sobretitulo(kitePanel, "Sua pipa", Pv.Mudo);   // 08/12/2026: Mudo (o Rotulo pequeno sobre o papel tinha contraste fraco)
+            kt.fontSize = LETRA_PIPA;
+            UIUtil.Ancorar(kt.rectTransform, new Vector2(0, 1), new Vector2(14, -10), new Vector2(200, 20));
             float y = -30;
             Linha(kitePanel, "Linha", ref y, out lineText, out lineFill, Pv.Laranja);
             Linha(kitePanel, "Tensão", ref y, out tensionText, out tensionFill, Pv.Azul);
-            var hRow = Pv.Texto(kitePanel, "altura", "Altura", 13, Pv.Mudo);
+            var hRow = Pv.Texto(kitePanel, "altura", "Altura", LETRA_PIPA, Pv.Mudo);
             UIUtil.Ancorar(hRow.rectTransform, new Vector2(0, 1), new Vector2(14, y), new Vector2(100, 20));
-            heightText = Pv.Texto(kitePanel, "alturaV", "", 13, Pv.Tinta, TextAnchor.MiddleRight);
+            heightText = Pv.Texto(kitePanel, "alturaV", "", LETRA_PIPA, Pv.Tinta, TextAnchor.MiddleRight);
             UIUtil.Ancorar(heightText.rectTransform, new Vector2(1, 1), new Vector2(-14, y), new Vector2(120, 20));
             y -= 24;
             Linha(kitePanel, "Linha (desgaste)", ref y, out wearText, out wearFill, Pv.Vermelho);
-            statusText = Pv.Texto(kitePanel, "status", "", 15, Pv.VerdeTexto, TextAnchor.MiddleLeft, true);
+            statusText = Pv.Texto(kitePanel, "status", "", LETRA_PIPA, Pv.VerdeTexto, TextAnchor.MiddleLeft, true);
             UIUtil.Ancorar(statusText.rectTransform, new Vector2(0, 1), new Vector2(14, y), new Vector2(216, 22));
 
             // vento (alto à direita)
@@ -132,13 +141,19 @@ namespace PipaVerse.UI
             var ht = Pv.Texto(help, "t",
                 "<b>Controles</b> (H mostra/esconde)\n\n" +
                 "<b>Explorar</b>\nW A S D andar · Shift correr · Espaço pular · C rolar\nE interagir / subir na bike ou no skate · F descer deles · " + Entrada.NomeTeclaInventario + " bag · clique esq. socos (jab, direto, gancho, uppercut) · clique dir. chutes (circular, teep, joelhada) · G soco · B chute\nF soltar a pipa · V 1ª/3ª pessoa · roda zoom\nM mapa: clique para marcar pontos e montar uma rota\nSegundo pulo ou queda do alto: plana com a pipa (W A S D guiam)\nNadando: clique esq. mergulha · W nada para onde a câmera olha · Espaço sobe\nEscada de agarrar: W sobe · Shift sobe rápido · Bike: Shift sprint\n1–9 gestos: acenar, conversar, comemorar, frustrado, olhar em volta, dar de ombros, cumprimentar, espreguiçar, indicar\n\n" +
-                "<b>Empinando</b>\nA pipa se segura sozinha no céu · segure o clique esq. e mova o mouse para o lado: ela vai para lá (e baixa para cortar) · clique dir. dá linha · Z recolhe linha\nW A S D (ou setas) giram a câmera · segure F para recolher (soltou, para)\nLinha frouxa: a pipa gira. Puxe quando o bico apontar para onde você quer ir.\n\n" +
+                "<b>Empinando</b>\nA pipa se segura sozinha no céu · segure o clique esq. e mova o mouse para o lado: ela vai para lá (e baixa para cortar) · clique dir. dá linha · Z recolhe linha\nW A S D (ou setas) giram a câmera · segure Espaço para recolher (soltou, para) · toques rápidos no Espaço puxam a linha com as mãos (corte)\nLinha frouxa: a pipa gira. Puxe quando o bico apontar para onde você quer ir.\n\n" +
                 "<b>Manobras</b> (de bike, de skate ou empinando)\n" + Entrada.LetrasVagas() + " fazem a manobra da vaga (círculos em volta do minimapa) · vaga vazia: a tecla abre a lista para pôr uma · trocar: abra o inventário (" + Entrada.NomeTeclaInventario + ") · com \"E  ação\" na tela, o E faz a ação\n\n" +   // 20/10/2026: eram 1–4 e o Tab; 22/11/2026: Q E R T (eram J I K L)
                
                 "<b>Controle</b>\nAnalógico esq. anda · dir. gira a câmera · A pular · X pipa · Y câmera · RT puxar · LT dar linha · analógico esq. vira o bico · View mapa",
                 13, Pv.Tinta, TextAnchor.UpperLeft);
             ht.fontStyle = FontStyle.Normal;
             UIUtil.Esticar(ht.rectTransform, 14);
+            // 08/12/2026 (pente fino de design): 34 linhas a 13 (≈508 un.) numa caixa de 442 — o fim ("Controle") vazava por baixo do
+            // cartão, em cima do minimapa: a letra desce até 11 para caber; e o cartão (H) fica por cima do relógio e da placa da rua
+            // (Canvas próprios de ordem 11, que cobriam o canto de cima à direita da ajuda e o começo das linhas de "Explorar")
+            Pv.Caber(ht, 11, 13);
+            cvAjuda = help.gameObject.AddComponent<Canvas>();
+            cvAjuda.overrideSorting = true; cvAjuda.sortingOrder = 12;
             help.gameObject.SetActive(false); // H mostra (a tela começa limpa)
 
             // missão atual (alto, no meio): sobretítulo laranja + texto na Lilita
@@ -160,7 +175,7 @@ namespace PipaVerse.UI
             promptRt = Pv.PilulaTinta(root, "prompt", new Vector2(0.5f, 0f), new Vector2(0, 72), new Vector2(340, 34), out promptTxt, 15);
             promptRt.gameObject.SetActive(false);
             ConstruirStatus(root);
-            ConfigurarToque(root);
+            if (entrada.touchMode) ConfigurarToque(root);
         }
 
         /// <summary>Segundos que o cartão da missão fica na tela quando aparece (16/10/2026: 5 s, só no começo da missão).</summary>
@@ -189,8 +204,12 @@ namespace PipaVerse.UI
 
         public void Prompt(string texto)
         {
-            // 29/10/2026 (item 2): no celular não há tecla E — o aviso aponta o botão Interagir do HUD de toque
-            if (entrada != null && entrada.touchMode && texto != null && texto.StartsWith("E  ")) texto = "Interagir  " + texto.Substring(3);
+            if (entrada.touchMode)
+            {
+                if (entrada.alvoToque != null && entrada.alvoToque != texto) entrada.acoes.interact = entrada.acoes.pegarSkate = false;
+                contextoToque = texto;
+                return;
+            }
             if (promptTxt.text != texto)
             {
                 promptTxt.text = texto;
@@ -229,6 +248,7 @@ namespace PipaVerse.UI
         /// <summary>Barra de vida (0..1): o verde encolhe da direita para a esquerda.</summary>
         public void Vida(float v)
         {
+            vidaToque = Mathf.Clamp01(v);
             float w = Mathf.Lerp(18f, VIDA_X1 - VIDA_X0, Mathf.Clamp01(v));
             vidaCheio.sizeDelta = new Vector2(w, vidaCheio.sizeDelta.y);
             vidaCheio.gameObject.SetActive(v > 0.001f);
@@ -308,13 +328,17 @@ namespace PipaVerse.UI
 
 
 
+        /// <summary>08/12/2026 (pente fino de design): letra do painel "Sua pipa" (desenhado a 244 e mostrado a 168: 16 → 11 na tela).</summary>
+        const int LETRA_PIPA = 16;
+
         void Linha(RectTransform painel, string rotulo, ref float y, out Text valor, out RectTransform fill, Color cor)
         {
-            var r = Pv.Texto(painel, rotulo, rotulo, 13, Pv.Mudo);
+            var r = Pv.Texto(painel, rotulo, rotulo, LETRA_PIPA, Pv.Mudo);
             UIUtil.Ancorar(r.rectTransform, new Vector2(0, 1), new Vector2(14, y), new Vector2(140, 20));
-            valor = Pv.Texto(painel, rotulo + "V", "", 13, Pv.Tinta, TextAnchor.MiddleRight);
+            valor = Pv.Texto(painel, rotulo + "V", "", LETRA_PIPA, Pv.Tinta, TextAnchor.MiddleRight);
             UIUtil.Ancorar(valor.rectTransform, new Vector2(1, 1), new Vector2(-14, y), new Vector2(120, 20));
-            y -= 22;
+            // 08/12/2026: com a letra 16 o "g" de "desgaste" ia a 2 un. da barra: a barra desce 2 (e o vão até o próximo rótulo sobe 2)
+            y -= 24;
             var bar = Pv.Arredondado(painel, rotulo + "Bar", Pv.Trilho, 4f).rectTransform;
             UIUtil.Ancorar(bar, new Vector2(0, 1), new Vector2(14, y), new Vector2(216, 8));
             fill = Pv.Arredondado(bar, "fill", cor, 4f).rectTransform;
@@ -323,7 +347,7 @@ namespace PipaVerse.UI
             fill.pivot = new Vector2(0, 0.5f);
             fill.anchoredPosition = Vector2.zero;
             fill.sizeDelta = new Vector2(0, 0);
-            y -= 16;
+            y -= 14;
         }
 
         public void AlternarAjuda() => help.gameObject.SetActive(!help.gameObject.activeSelf);
@@ -362,8 +386,10 @@ namespace PipaVerse.UI
 
         void LateUpdate()
         {
+            // 08/12/2026 (pente fino de design): desligar o Canvas do HUD (menus, criação) não esconde o Canvas aninhado da ajuda
+            if (cvAjuda != null && canvas != null && cvAjuda.enabled != canvas.enabled) cvAjuda.enabled = canvas.enabled;
             float y = BASE_RODAPE;
-            for (int i = 0; i < OrdemRodape.Length; i++)
+            for (int i = 0; i < (entrada.touchMode ? FALAS_RODAPE : OrdemRodape.Length); i++)
             {
                 if (rodape[i] == null)
                 {
@@ -401,6 +427,7 @@ namespace PipaVerse.UI
 
         public void Atualizar(Estado e)
         {
+            if (entrada.touchMode) { AtualizarToque(e); return; }
             start.gameObject.SetActive(e.showStart && !EsconderInicio);
             windArrow.localEulerAngles = new Vector3(0, 0, -e.windScreenAngle * Mathf.Rad2Deg);
             windText.text = $"Vento {e.windSpeed:F1} m/s";
@@ -425,10 +452,10 @@ namespace PipaVerse.UI
             if (!string.IsNullOrEmpty(e.dicaBike)) hintS = e.dicaBike;
             if (k.state == EstadoPipa.Cortada) hintS = "Sua pipa foi cortada! Veja onde ela cai…";
             if (k.state == EstadoPipa.Perdida) hintS = e.pickupNear ? "F  pegar a pipa" : "Sua pipa caiu por aí. Vá buscar!";
-            if (k.state == EstadoPipa.Caida) hintS = "A pipa caiu! Clique esq. ou Z puxa para relançar · segure F para recolher";
+            if (k.state == EstadoPipa.Caida) hintS = "A pipa caiu! Clique esq. ou Z puxa para relançar · segure Espaço para recolher";
             hintText.text = hintS;
             hint.gameObject.SetActive(hintS != "");
-            SetFlying(e.empinando);
+
         }
 
         static void Largura(RectTransform fill, float frac)
@@ -447,128 +474,6 @@ namespace PipaVerse.UI
             }
         }
 
-        // ------------------------------------------------------------ toque
-        void ConfigurarToque(Transform root)
-        {
-            touchRoot = UIUtil.Vazio(root, "toque");
-            UIUtil.Esticar(touchRoot);
-            var area = touchRoot.gameObject.AddComponent<AreaToque>();
-            area.hud = this;
-            var img = touchRoot.gameObject.AddComponent<Image>();
-            img.color = Color.clear;
-            img.raycastTarget = true;
-
-            stickBase = UIUtil.Imagem(touchRoot, "stick", UIUtil.Circulo(), new Color(1, 1, 1, 0.12f)).rectTransform;
-            stickBase.sizeDelta = new Vector2(120, 120);
-            stickBase.gameObject.SetActive(false);
-            stickKnob = UIUtil.Imagem(stickBase, "knob", UIUtil.Circulo(), new Color(1, 1, 1, 0.5f)).rectTransform;
-            stickKnob.sizeDelta = new Vector2(48, 48);
-
-            var botoes = UIUtil.Vazio(touchRoot, "botoes");
-            UIUtil.Ancorar(botoes, new Vector2(1f, 0f), new Vector2(-16, 16), new Vector2(200, 200));
-            string[][] defs = { new[] { "pular", "Pular" }, new[] { "pipa", "Pipa" }, new[] { "interagir", "Interagir" }, new[] { "mapa", "Mapa" }, new[] { "camera", "Câmera" }, new[] { "inventario", "Bag" }, new[] { "puxar", "Puxar" }, new[] { "soltar", "Dar linha" } };
-            for (int i = 0; i < defs.Length; i++)
-            {
-                var b = Pv.Botao(botoes, defs[i][0], defs[i][1], i >= 6 ? Pv.Laranja : Pv.Papel, () => { }, 88, 44, 16);
-                var rt = (RectTransform)b.transform;
-                UIUtil.Ancorar(rt, new Vector2(1, 0), new Vector2(-(i % 2) * 96, (i / 2) * 52), new Vector2(88, 44));
-                rt.pivot = new Vector2(1, 0);
-                var bt = b.gameObject.AddComponent<BotaoToque>();
-                bt.nome = defs[i][0];
-                bt.entrada = entrada;
-                if (i >= 6) { kiteButtons.Add(b.gameObject); b.gameObject.SetActive(false); }
-            }
-            // 29/10/2026 (item 11): no celular não havia como abrir a pausa/Configurações (Esc é só teclado). Botão "Menu" em cima,
-            // à esquerda do cartão do vento; o JogoDemo trata o toque "menu" como o Esc.
-            var bm = Pv.Botao(touchRoot, "menu", "Menu", Pv.Papel, () => { }, 76, 38, 16);
-            UIUtil.Ancorar((RectTransform)bm.transform, new Vector2(1, 1), new Vector2(-182, -16), new Vector2(76, 38));
-            var btm = bm.gameObject.AddComponent<BotaoToque>(); btm.nome = "menu"; btm.entrada = entrada;
-            touchRoot.gameObject.SetActive(entrada.touchMode);
-        }
-
-        public void SetFlying(bool flying)
-        {
-            if (flying == flyingUI) return;
-            flyingUI = flying;
-            foreach (var b in kiteButtons) b.SetActive(flying);
-        }
-
-        public void MostrarToque()
-        {
-            entrada.touchMode = true;
-            entrada.SoltarMouse();
-            touchRoot.gameObject.SetActive(true);
-        }
-
-        // arrasto do joystick / câmera
-        int stickId = -1, lookId = -1;
-        Vector2 stickOrigin, lookLast;
-
-        public void ToqueInicio(PointerEventData e)
-        {
-            MostrarToque();
-            if (e.position.x < Screen.width / 2f && stickId < 0)
-            {
-                stickId = e.pointerId;
-                stickOrigin = e.position;
-                stickBase.gameObject.SetActive(true);
-                stickBase.position = e.position;
-                stickKnob.anchoredPosition = Vector2.zero;
-            }
-            else if (lookId < 0)
-            {
-                lookId = e.pointerId;
-                lookLast = e.position;
-            }
-        }
-
-        public void ToqueMove(PointerEventData e)
-        {
-            if (e.pointerId == stickId)
-            {
-                const float R = 60f;
-                var d = e.position - stickOrigin;
-                float s = canvas.scaleFactor;
-                d /= s;
-                if (d.magnitude > R) d = d.normalized * R;
-                entrada.toqueStick = new Vector2(d.x / R, d.y / R);
-                stickKnob.anchoredPosition = d;
-            }
-            else if (e.pointerId == lookId)
-            {
-                var d = e.position - lookLast;
-                entrada.toqueOlhar += new Vector2(d.x, -d.y);
-                lookLast = e.position;
-            }
-        }
-
-        public void ToqueFim(PointerEventData e)
-        {
-            if (e.pointerId == stickId)
-            {
-                stickId = -1;
-                entrada.toqueStick = Vector2.zero;
-                stickBase.gameObject.SetActive(false);
-            }
-            else if (e.pointerId == lookId) lookId = -1;
-        }
-    }
-
-    /// <summary>Área livre da tela: metade esquerda = joystick, direita = câmera.</summary>
-    public class AreaToque : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
-    {
-        public HudUI hud;
-        public void OnPointerDown(PointerEventData e) { if (e.pointerId >= 0 || Application.isMobilePlatform) hud.ToqueInicio(e); }
-        public void OnDrag(PointerEventData e) { if (e.pointerId >= 0 || Application.isMobilePlatform) hud.ToqueMove(e); }
-        public void OnPointerUp(PointerEventData e) { if (e.pointerId >= 0 || Application.isMobilePlatform) hud.ToqueFim(e); }
-    }
-
-    public class BotaoToque : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
-    {
-        public string nome;
-        public Entrada entrada;
-        public void OnPointerDown(PointerEventData e) { entrada.toqueSegurando.Add(nome); entrada.toquePressionado.Add(nome); }
-        public void OnPointerUp(PointerEventData e) { entrada.toqueSegurando.Remove(nome); }
     }
 
     /// <summary>Seta (triângulo) desenhada na interface.</summary>

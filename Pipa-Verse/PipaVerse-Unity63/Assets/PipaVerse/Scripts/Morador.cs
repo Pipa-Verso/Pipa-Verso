@@ -61,6 +61,8 @@ namespace PipaVerse
         /// <summary>Mãos sobre as coxas: fração do caminho quadril→joelho, altura (× humanScale) acima do osso da coxa e m que a dica do cotovelo fica para fora do corpo.</summary>
         public static float MAO_NA_COXA = 0.60f, MAO_ACIMA_COXA = 0.085f, COTOVELO_FORA = 0.30f;
         bool usaClipesCadeira, sentarCongelado, temRaizSentada; Vector3 raizSentada; float cotoveloFora = 0.30f;
+        // 04/12/2026 (ep. 6, ninguém desliza): raiz em pé tirada dos pés no fim do cadeira_levantar e a troca com mistura (de → para, pelo peso do mixer)
+        Vector3 raizDePe, trocaDe, trocaPara; bool temRaizDePe, trocando;
         /// <summary>Para a prova: a raiz do sentado está congelada; onde.</summary>
         /// <summary>Pés ao chão sentado (conta fechada, uma vez): junta do quadril a BORDA_QUADRIL m da borda quando é preciso sentar na borda; graus máximos
         /// que a coxa cai; tornozelo máximo (LEI 35°, 2° de margem); limites da Biomecanica espelhados (joelho, cotovelo, punho).</summary>
@@ -80,7 +82,13 @@ namespace PipaVerse
         bool Varrendo => info != null && info.props.Contains("vassoura");
         public bool Parado => info != null && info.kind == "parado" && !Varrendo;
         /// <summary>Morador do banco (senta e levanta de tempos em tempos): não reage a golpe.</summary>
-        public bool NoBanco => (info != null && info.espera == "sentado") || (seatPhase != null && seatPhase != "de_pe");
+        // 29/11/2026 (i11, Eduardo: "npc sentado errado e se movimentando pelo mapa sentado"): também quem está sentado num BANCO da cidade
+        // (AssentoNpc, posto pela AgendaNpc ou pelo cenário SentarBanco). Antes só valia para o morador da cadeira: o do banco passava como
+        // "livre" para a reação ao golpe, o corpo ativo (queda), a corrida atrás da pipa, o desvio e o virar de corpo da conversa — outro
+        // sistema tirava o corpo do assento enquanto o banco continuava aplicando a pose/pernas de sentado.
+        public bool NoBanco => (info != null && info.espera == "sentado") || (seatPhase != null && seatPhase != "de_pe") || (assento != null && assento.Ocupado);
+        /// <summary>29/11/2026 (i11): o assento de banco deste morador (o AssentoNpc se registra aqui ao nascer).</summary>
+        [System.NonSerialized] public AssentoNpc assento;
 
         public void Configurar(System.Func<float> rand)
         {
@@ -254,9 +262,11 @@ namespace PipaVerse
         {
             if (Parado)
             {
-                transform.position = RaizDaCadeira();   // 26/11/2026 (P04 SENTAR v3): a raiz congelada do sentado (ou o ponto de sempre)
+                var pos = RaizDaCadeira();
+                if (!transform.position.Equals(pos)) transform.position = pos;   // 26/11/2026 (P04 SENTAR v3): a raiz congelada do sentado (ou o ponto de sempre)
             }
-            transform.rotation = Tri.Rot(yaw);
+            var rot = Tri.Rot(yaw);
+            if (!transform.rotation.Equals(rot)) transform.rotation = rot;
             foreach (var p in props) Objetos.SeguirPes(p, this);
         }
 
@@ -265,6 +275,9 @@ namespace PipaVerse
         Vector3 RaizDaCadeira()
         {
             if (rotaPropria || !usaClipesCadeira || !temRaizSentada) return basePos;   // rotaPropria: outro componente move (RecolherNoite, varredor)
+            // 04/12/2026 (ep. 6): nos primeiros MISTURA_TROCA s da fase (pelo tempo, nunca por PesoMistura < 1) a raiz vai de trocaDe a trocaPara com o peso do mixer
+            if (trocando && seatT < AssentoNpc.MISTURA_TROCA) { model.RaizNaMistura(); return Vector3.Lerp(trocaDe, trocaPara, model.PesoMistura); }
+            trocando = false;
             if (seatPhase != "de_pe")
             {
                 // 26/11 (Play sentarh3: 136–266 vértices de quadril/coxa no tampo no fim do sentar e pé arrastando 6–11 cm): a altura do tampo só entra
@@ -273,6 +286,7 @@ namespace PipaVerse
                 float w = seatPhase == "sentar" ? Tri.SmoothStep(model.Progresso, CADEIRA_PICO_SENTAR, 1f) : seatPhase == "levantar" ? 1f - Tri.SmoothStep(model.Progresso, 0f, CADEIRA_PICO_LEVANTAR) : 1f;
                 return new Vector3(raizSentada.x, Mathf.Lerp(basePos.y, raizSentada.y, w), raizSentada.z);
             }
+            if (temRaizDePe) return new Vector3(raizDePe.x, basePos.y, raizDePe.z);   // 04/12/2026 (ep. 6): onde o levantar deixou os pés
             float hs = model != null && model.Animator != null && model.Animator.isHuman ? model.Animator.humanScale : 1f;
             var p = raizSentada + Tri.Frente(yaw) * (CADEIRA_CLIPE_FRENTE * hs);
             return new Vector3(p.x, basePos.y, p.z);
@@ -299,18 +313,36 @@ namespace PipaVerse
                 string cl = cc ? "cadeira_levantar" : "levantar"; float d = m.Duracao(cl);
                 m.Tocar(cl, 0.2f);
                 pesoSentado = 1f - Tri.Smooth(Mathf.Min(1f, seatT / Mathf.Max(0.1f, d * 0.8f)));
-                if (seatT >= d) { seatPhase = "de_pe"; seatT = 0f; seatNext = 6f + Random.value * 6f; }
+                if (seatT >= d)
+                {
+                    seatPhase = "de_pe"; seatT = 0f; seatNext = 6f + Random.value * 6f;
+                    // 04/12/2026 (ep. 6, Mãe no piquenique 3/2: pé 72–75 cm num quadro, depois cada pé 15–25 cm): idle_peso com mistura MISTURA_TROCA e a raiz
+                    // levada junto, da raiz do assento até onde o idle põe o centro dos pés onde o levantar os deixou
+                    if (cc && temRaizSentada)
+                    {
+                        float hs = m.Animator != null && m.Animator.isHuman ? m.Animator.humanScale : 1f;
+                        var reserva = raizSentada + Tri.Frente(yaw) * (CADEIRA_CLIPE_FRENTE * hs);
+                        trocaDe = transform.position; raizDePe = AssentoNpc.RaizPelosPes(m, "idle_peso", yaw, basePos.y, reserva); temRaizDePe = true;
+                        trocaPara = raizDePe; trocando = true; m.Tocar("idle_peso", AssentoNpc.MISTURA_TROCA);
+                    }
+                }
             }
             else if (seatPhase == "de_pe")
             {
                 pesoSentado = 0f;
-                m.Tocar("idle_peso", cc ? 0f : 0.3f);   // com os clipes de cadeira a raiz muda de referencial aqui: troca sem mistura (sem deslizar)
-                if (seatT > seatNext) { seatPhase = "sentar"; seatT = 0f; }
+                m.Tocar("idle_peso", cc ? AssentoNpc.MISTURA_TROCA : 0.3f);   // 04/12/2026 (ep. 6): já é o idle da troca (mesmo clipe não reinicia)
+                if (seatT > seatNext)
+                {
+                    seatPhase = "sentar"; seatT = 0f;
+                    // 04/12/2026 (ep. 6, Mãe no piquenique 2: 1 quadro com o idle na raiz do assento, pé 67 cm, e 17–24 cm por pé depois): sentar com
+                    // mistura e a raiz levada junto da raiz em pé até a do assento (a do assento é fixa: a cadeira manda)
+                    if (cc && temRaizSentada) { trocaDe = transform.position; trocaPara = new Vector3(raizSentada.x, basePos.y, raizSentada.z); trocando = true; temRaizDePe = false; m.Tocar("cadeira_sentar", AssentoNpc.MISTURA_TROCA); }
+                }
             }
             else
             {
                 string cl = cc ? "cadeira_sentar" : "sentar"; float d = m.Duracao(cl);
-                m.Tocar(cl, cc ? 0f : 0.2f);   // idem: a raiz volta ao referencial da cadeira, sem mistura
+                m.Tocar(cl, cc ? AssentoNpc.MISTURA_TROCA : 0.2f);   // 04/12/2026 (ep. 6): o mesmo clipe da troca (não reinicia)
                 pesoSentado = Tri.Smooth(Mathf.Min(1f, seatT / Mathf.Max(0.1f, d * 0.8f)));
                 if (seatT >= d) { seatPhase = "sentado"; seatT = 0f; seatNext = 18f + Random.value * 12f; }
             }
@@ -365,7 +397,10 @@ namespace PipaVerse
         {
             var m = model;
             float camDist = Vector3.Distance(transform.position, camera);
-            passoCada = camDist < 40f ? 1 : camDist < 120f ? 2 : 4;
+            // Mantém o tempo acumulado e o passo completo perto do jogador.
+            float distanciaPasso = Mundo.OrcamentoVideo.AndroidLeve
+                ? 2f * Mathf.Min(camDist, Vector3.Distance(transform.position, player)) : camDist;
+            passoCada = distanciaPasso < 40f ? 1 : distanciaPasso < 120f ? 2 : 4;
             bool far = camDist > ANIMATE_DIST;
             m.Sombra(camDist < SHADOW_DIST);
             if (rotaPropria) return;

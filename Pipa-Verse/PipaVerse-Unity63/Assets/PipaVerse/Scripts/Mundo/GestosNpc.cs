@@ -178,13 +178,22 @@ namespace PipaVerse
             if (lata != null && lata.activeSelf != lt) lata.SetActive(lt);
         }
 
+        /// <summary>02/12 (lote 01/12, item 06): tira o renderer do corte de malha pequena do GPU Resident Drawer.
+        /// MeshRenderer.smallMeshCulling é internal no 6000.3 (error CS1061), por isso vai por reflexão.</summary>
+        static readonly System.Reflection.PropertyInfo propCorteMalhaPequena = typeof(MeshRenderer).GetProperty("smallMeshCulling",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+        static void SemCorteMalhaPequena(MeshRenderer mr) { if (propCorteMalhaPequena != null && propCorteMalhaPequena.CanWrite) propCorteMalhaPequena.SetValue(mr, false); }
+
         GameObject Criar(string caminho, ref GameObject pf)
         {
             if (pf == null) pf = Resources.Load<GameObject>(caminho);
             if (pf == null) return null;
             var g = Instantiate(pf, transform);
             foreach (var c in g.GetComponentsInChildren<Collider>()) Destroy(c);
-            foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }   // T04 (26/11)
+            foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; if (r is MeshRenderer mr) SemCorteMalhaPequena(mr); }   // T04 (26/11)
+            // 02/12/2026 (lote 01/12, item 06 — "um deles ... era pra ter um celular e nao existe"): o celular (11,5 cm) e a lata não
+            // entram no corte de malha pequena do GPU Resident Drawer (Horizonte: 1,0 % da tela na máquina fraca, lodBias 0,7 → sumia a
+            // ~6,3 m: 0,115·0,7/(0,01·1,274)); o corpo do morador (SkinnedMesh, fora do GRD) continua aparecendo e o objeto segue a mão
             g.SetActive(false); return g;
         }
 

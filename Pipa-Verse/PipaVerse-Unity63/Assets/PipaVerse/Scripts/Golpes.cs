@@ -20,6 +20,11 @@ namespace PipaVerse
     /// 03/11/2026 (Eduardo: "não consigo chutar andando nem correndo"): chute começado andando/correndo NÃO para mais o jogador —
     /// o corpo inteiro faz o chute (pernas do golpe), mas o referencial segue o jogador, que continua com a velocidade dele
     /// (correndo, o LutadorGTA ainda pode devolver o chute de corrida). Desliga com <see cref="CHUTE_ANDANDO"/> = false.
+    /// 02/12/2026 (lote 02/12, item 10 — Eduardo: "nao da de socar quando to em cima do skate e tinha que ser possivel fazer isso"):
+    /// EM CIMA DO SKATE o clique esquerdo / G dá os mesmos socos aprovados (jab → direto → gancho → uppercut), só no tronco e nos
+    /// braços (Jogador.PoseTronco → PoseCalculadaGenies.AplicarTronco): quadril, pernas, shape e direção seguem o skate; sem passo,
+    /// sem virar o jogador, sem guarda viva (volta aos braços do skate). Acerta só se o punho encostar no morador. Não começa em
+    /// manobra (ollie, grind, manual) e é cortado se uma começar. Chute continua só a pé (precisa das pernas).
     /// </summary>
     public class Golpes : MonoBehaviour
     {
@@ -85,6 +90,93 @@ namespace PipaVerse
         Morador alvo; Animator animAlvo; Transform ossoPonta; Vector3 pontaLocal, origem0, passoFeito; bool temPonta, passoOk;
 
         void Awake() { j = GetComponent<Jogador>(); }
+
+        // ------------------------------------------------ soco em cima do skate (02/12/2026, item 10)
+        Skate sk; bool noSkate, skSaindo;
+        Skate Sk => sk != null ? sk : (sk = GetComponent<Skate>());
+        /// <summary>O jogador está em cima do skate.</summary>
+        bool EmSkate() => Sk != null && Sk.Ativo;
+
+        /// <summary>Clique/G no skate: próximo soco da sequência (guarda na fila se já está socando).</summary>
+        bool ProximoSkate()
+        {
+            botaoForcado = null;
+            if (ativo && noSkate && !skSaindo) { if (filaClipe == null) { filaClipe = ProximoSocoSkate(); filaBotaoSoco = true; } return true; }
+            if (ativo && !noSkate) return false;                                // golpe a pé ainda em curso: não mistura
+            if (Sk == null || Sk.EmManobra || j == null) return false;
+            return ComecarSkate(ProximoSocoSkate());
+        }
+
+        /// <summary>Sequência dos socos aprovados (sem os clipes de corrida/chão do GTA4: no skate só tronco e braços).</summary>
+        string ProximoSocoSkate()
+        {
+            bool continua = ativo || Time.time - fimGolpe < JANELA_COMBO;
+            if (!continua) idxSoco = 0;
+            var c = SOCOS[idxSoco % SOCOS.Length]; idxSoco++; idxChute = 0; return c;
+        }
+
+        bool ComecarSkate(string c)
+        {
+            if (string.IsNullOrEmpty(c) || PoseCalculadaGenies.Quadros(c) == 0) return false;
+            if (!ativo) peso = 0f;                                              // vindo dos braços do skate: mistura a entrada
+            entrando = peso < 1f; skSaindo = false;
+            clipe = c; t = 0f; ativo = true; noSkate = true; emGuarda = false; acertou = false; filaClipe = null;
+            PipaVerse.GTA4.PonteLuta.ComecouGolpe(gameObject, c);
+            PipaVerse.Audio.SonsCidade.GolpeNoAr(transform.position, false, Impacto(c) / 30f * 0.85f);
+            EscolherAlvoSkate(c);
+            j.PoseTronco(clipe, 0f, peso);
+            return true;
+        }
+
+        /// <summary>No skate não vira o jogador (viraria o skate) nem dá passo: o alvo é o morador mais perto (até 2,4 m) e o acerto
+        /// vale só se o osso que golpeia (nós dos dedos) encostar no corpo dele.</summary>
+        void EscolherAlvoSkate(string c)
+        {
+            alvo = null; animAlvo = null; ossoPonta = null; temPonta = false;
+            var p = transform.position; float melhor = 2.4f;
+            foreach (var m in FindObjectsByType<Morador>(FindObjectsSortMode.None))
+            {
+                var d = m.transform.position - p; if (Mathf.Abs(d.y) > 1.0f) continue; d.y = 0f;
+                float dist = d.magnitude; if (dist > melhor || dist < 0.05f) continue;
+                melhor = dist; alvo = m;
+            }
+            if (alvo == null) return;
+            animAlvo = CorpoLuta.Anim(alvo);
+            var an = CorpoLuta.Anim(j); var pc = an != null ? an.GetComponentInParent<PoseCalculadaGenies>() : null;
+            if (pc != null && animAlvo != null && pc.PontaDoGolpe(c, Impacto(c), 1f, out pontaLocal, out var nome)) { ossoPonta = pc.Osso(nome); temPonta = ossoPonta != null; }
+        }
+
+        void AtualizarSkate(float dt)
+        {
+            // desceu do skate ou começou manobra: o soco sai rápido (as mãos voltam para o skate/manobra)
+            bool cortar = !EmSkate() || Sk.EmManobra;
+            if (cortar && !skSaindo) { skSaindo = true; filaClipe = null; }
+            if (paradaImpacto > 0f) paradaImpacto -= dt; else t += dt * PipaVerse.GTA4.PonteLuta.Velocidade(gameObject);
+            int q = PoseCalculadaGenies.Quadros(clipe);
+            float quadro = Mathf.Min(t * 30f, q - 1);
+            if (skSaindo) peso = Mathf.MoveTowards(peso, 0f, dt / (cortar ? 0.06f : MISTURA_S));
+            else if (entrando) { peso = Mathf.MoveTowards(peso, 1f, dt / MISTURA_S); if (peso >= 1f) entrando = false; }
+            else peso = 1f;
+            if (!EmSkate()) { TerminarSkate(); return; }
+            j.PoseTronco(clipe, quadro, peso);
+            float imp = Impacto(clipe);
+            if (!skSaindo && !acertou && alvo != null && temPonta && quadro >= imp - CorpoLuta.JANELA_ANTES)
+            {
+                if (CorpoLuta.Contato(ossoPonta.position, animAlvo, alvo.transform.position, out _, out _)) { acertou = true; Acertar(alvo); }
+                else if (quadro > imp + CorpoLuta.JANELA_DEPOIS) acertou = true;   // passou: pegou no ar
+            }
+            if (skSaindo) { if (peso <= 0.001f) TerminarSkate(); return; }
+            if (quadro < q - 1) return;
+            fimGolpe = Time.time; PipaVerse.GTA4.PonteLuta.FimDoGolpe(gameObject);
+            if (filaClipe != null) { ComecarSkate(filaClipe); return; }
+            skSaindo = true;                                                    // terminou na guarda: volta aos braços do skate
+        }
+
+        void TerminarSkate()
+        {
+            ativo = false; noSkate = false; skSaindo = false; emGuarda = false; filaClipe = null; peso = 0f;
+            j.FimPoseTronco();
+        }
 
         /// <summary>
         /// Trava no morador mais perto à frente (até 2,4 m, cone de 75°), vira o jogador para ele e mede, no esqueleto do jogador,
@@ -185,6 +277,7 @@ namespace PipaVerse
         bool Proximo(bool soco)
         {
             if (apanhando) return false;
+            if (noSkate || EmSkate()) return soco && ProximoSkate();            // 02/12 item 10: soco no skate (chute só a pé)
             if (ativo && !emGuarda)
             {
                 if (filaClipe == null) { filaClipe = ProximoClipe(soco); filaBotaoSoco = soco; }
@@ -332,6 +425,8 @@ namespace PipaVerse
         public bool Apanhar(Vector3 atacante)
         {
             if (GetComponent<Jogador>() != null && FindFirstObjectByType<Jogo>() is Jogo jogo) jogo.LevouGolpe();   // barra de vida (16/10/2026)
+            if (noSkate) TerminarSkate();                                       // 02/12 item 10: apanhou no skate, o soco é cortado
+            if (EmSkate()) return false;                                        // no skate não cambaleia (a pose é do skate)
             if (j == null || !j.grounded || j.Escalando || PoseCalculadaGenies.Quadros(APANHOU) == 0) return false;
             if (apanhando && tApanha < 0.25f) return true;           // dois golpes colados: o primeiro já está jogando para trás
             var d = atacante - transform.position; d.y = 0f;
@@ -363,7 +458,8 @@ namespace PipaVerse
         void Update()
         {
             if (GetComponent<PipaVerse.GTA4.EntradaLuta>() is PipaVerse.GTA4.EntradaLuta enL && enL != null && enL.NoBuffer(PipaVerse.GTA4.BotaoLuta.Ataque2)) Direto();
-            if (!ativo && !apanhando && PipaVerse.GTA4.PonteLuta.Bloqueando(gameObject) && j != null && !j.Escalando)
+            if (noSkate) { AtualizarSkate(Time.deltaTime); return; }           // 02/12 item 10: soco no skate (só tronco e braços)
+            if (!ativo && !apanhando && PipaVerse.GTA4.PonteLuta.Bloqueando(gameObject) && j != null && !j.Escalando && !EmSkate())
             { ativo = true; emGuarda = true; tGuarda = 0f; peso = 0f; origem = transform.position; rot = Tri.Rot(j.facing); soTronco = Andando(); Pernas(); }   // GTA4 LUT-11
             if (apanhando) { AtualizarApanhando(Time.deltaTime); return; }
             if (!ativo) return;

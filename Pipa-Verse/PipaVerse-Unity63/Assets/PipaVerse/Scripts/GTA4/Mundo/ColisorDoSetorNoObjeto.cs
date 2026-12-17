@@ -61,7 +61,9 @@ namespace PipaVerse.GTA4
                 // o mesmo objeto: mesma posição e giro (o gerador copia o transform do original no mundo)
                 if ((ft.position - t.position).sqrMagnitude > 0.05f * 0.05f || Quaternion.Angle(ft.rotation, t.rotation) > 1f) continue;
                 if (!Copiar(f, go)) continue;
-                if (dono == null) dono = go.GetComponent<ColisorDoSetorNoObjeto>() ?? go.AddComponent<ColisorDoSetorNoObjeto>();
+                // 01/12/2026: TryGetComponent — no editor o GetComponent sem o componente devolve um "nulo falso" que o ?? não pega
+                // (o dono virava um objeto morto: o OnDestroy nunca rodava e o colisor do núcleo não voltava)
+                if (dono == null && !go.TryGetComponent(out dono)) dono = go.AddComponent<ColisorDoSetorNoObjeto>();
                 dono.fantasmas.Add(f);
                 f.enabled = false;
             }
@@ -95,7 +97,13 @@ namespace PipaVerse.GTA4
         void OnDestroy()
         {
             // a cena do setor saiu (ou o jogo acabou): o colisor do núcleo volta a valer. Banco quebrado/solto NÃO religa (OnDisable não).
-            foreach (var f in fantasmas) if (f != null) f.enabled = true;
+            // 01/12/2026 (bug 3): colisor de vegetação do núcleo segue a regra do ColisorSoComVisual (só ligado com o visual carregado),
+            // senão o tronco invisível voltava assim que a cena saía
+            foreach (var f in fantasmas)
+            {
+                if (f == null) continue;
+                if (ColisorSoComVisual.Controla(f)) ColisorSoComVisual.Reaplicar(f); else f.enabled = true;
+            }
             fantasmas.Clear();
         }
     }

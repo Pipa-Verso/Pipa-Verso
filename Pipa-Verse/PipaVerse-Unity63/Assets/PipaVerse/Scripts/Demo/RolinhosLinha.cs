@@ -33,6 +33,57 @@ namespace PipaVerse.Demo
         public static GameObject Prefab(int nivel) => Resources.Load<GameObject>("Pipa/Rolinho_Linha_Nivel" + NivelRolinho(nivel));
 
         /// <summary>
+        /// 11/12/2026 (Eduardo, item 17a: "quando pede para completar a linha, o ícone tem que ser só uma linha solta, fora do rolinho,
+        /// para diferenciar"): o cartão "Completar linha" mostra só o fio solto, em voltas frouxas (meada), na cor do nível — sem tubo
+        /// de papelão. Tubo fino (1,2 mm de raio, 6 lados) ao longo de 4 voltas elípticas de ~6 × 4 cm, cada uma girada e deslocada,
+        /// com as duas pontas soltas para fora.
+        /// </summary>
+        public static GameObject CriarLinhaSolta(int nivel)
+        {
+            const int VOLTAS = 4, PASSOS = 48, LADOS = 6; const float R = 0.0012f;
+            var pts = new System.Collections.Generic.List<Vector3>();
+            pts.Add(new Vector3(-0.055f, -0.012f, 0.004f));   // ponta solta de um lado
+            for (int v = 0; v < VOLTAS; v++)
+            {
+                float giro = v * 0.55f, dx = (v - 1.5f) * 0.004f, dz = (v - 1.5f) * 0.0025f;
+                float a = 0.030f + 0.002f * (v % 2), b = 0.019f - 0.0015f * (v % 2);
+                for (int i = 0; i < PASSOS; i++)
+                {
+                    float t = (v * PASSOS + i) / (float)PASSOS * Mathf.PI * 2f;
+                    var p = new Vector3(a * Mathf.Cos(t), b * Mathf.Sin(t), 0.003f * Mathf.Sin(2f * t + v));
+                    pts.Add(Quaternion.Euler(0f, 0f, giro * Mathf.Rad2Deg) * p + new Vector3(dx, 0f, dz));
+                }
+            }
+            pts.Add(new Vector3(0.05f, 0.03f, -0.004f));      // outra ponta solta
+            int n = pts.Count;
+            var V = new Vector3[n * LADOS]; var Nn = new Vector3[n * LADOS]; var T = new int[(n - 1) * LADOS * 6];
+            Vector3 ref0 = Vector3.forward;
+            for (int i = 0; i < n; i++)
+            {
+                var tg = (pts[Mathf.Min(i + 1, n - 1)] - pts[Mathf.Max(i - 1, 0)]).normalized;
+                var u = Vector3.Cross(tg, ref0); if (u.sqrMagnitude < 1e-6f) u = Vector3.Cross(tg, Vector3.up); u.Normalize();
+                var w = Vector3.Cross(tg, u);
+                for (int k = 0; k < LADOS; k++)
+                {
+                    float ang = k / (float)LADOS * Mathf.PI * 2f; var d = u * Mathf.Cos(ang) + w * Mathf.Sin(ang);
+                    V[i * LADOS + k] = pts[i] + d * R; Nn[i * LADOS + k] = d;
+                }
+            }
+            int o = 0;
+            for (int i = 0; i < n - 1; i++)
+                for (int k = 0; k < LADOS; k++)
+                {
+                    int a0 = i * LADOS + k, a1 = i * LADOS + (k + 1) % LADOS, b0 = a0 + LADOS, b1 = a1 + LADOS;
+                    T[o++] = a0; T[o++] = b0; T[o++] = a1; T[o++] = a1; T[o++] = b0; T[o++] = b1;
+                }
+            var m = new Mesh { name = "linha_solta" }; m.vertices = V; m.normals = Nn; m.triangles = T; m.RecalculateBounds();
+            var g = new GameObject("linha_solta_" + NivelRolinho(nivel));
+            g.AddComponent<MeshFilter>().sharedMesh = m;
+            g.AddComponent<MeshRenderer>().sharedMaterial = Pipa.MaterialLit(CoresLinha[NivelRolinho(nivel) - 1], 0.35f);
+            return g;
+        }
+
+        /// <summary>
         /// Instancia o rolinho do nível: raiz vazia com o centro do rolinho na origem e o eixo do tubo no X local (a maior medida da
         /// caixa, 9,3 cm, é o comprimento do tubo — conta feita na caixa do modelo parado na origem, vale para qualquer eixo do import).
         /// Null sem o modelo (quem chama mantém o que já mostrava).

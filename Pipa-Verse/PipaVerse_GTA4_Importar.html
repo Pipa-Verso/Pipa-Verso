@@ -1,0 +1,2144 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GTA IV — Importar</title><style>:root{--bg:#f6f4ef;--card:#fff;--txt:#1d1d1f;--sub:#5f6368;--borda:#e2ded4;--ac:#e8590c;--ac2:#fff1e6;--tab:#faf8f3;--al:#fff4e6}
+@media (prefers-color-scheme:dark){:root{--bg:#16171a;--card:#1f2125;--txt:#ececec;--sub:#a0a4ab;--borda:#33363c;--ac:#ff8a3d;--ac2:#3a2617;--tab:#25272c;--al:#3a2617}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.6 system-ui,Segoe UI,Roboto,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--borda);padding:16px 24px}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:var(--sub)}
+.lay{display:grid;grid-template-columns:260px 1fr;gap:24px;max-width:1300px;margin:0 auto;padding:20px}
+nav{position:sticky;top:12px;align-self:start;display:flex;flex-direction:column;gap:4px}nav a{color:var(--txt);text-decoration:none;padding:8px 10px;border-radius:8px}nav a:hover{background:var(--ac2)}nav small{display:block;color:var(--sub);font-size:12px}
+main{min-width:0}section{background:var(--card);border:1px solid var(--borda);border-radius:12px;padding:8px 24px 20px;margin-bottom:24px;overflow-x:auto}
+h2{border-bottom:2px solid var(--ac);padding-bottom:6px}h2 span{font-size:13px;color:var(--sub);font-weight:400}
+.md h1{font-size:19px}.md h2{font-size:17px;border:0}.md h3{font-size:15px}
+.alerta{background:var(--al);border-left:4px solid var(--ac);padding:10px 14px;border-radius:8px;margin:12px 0}
+table{border-collapse:collapse;font-size:13.5px;margin:8px 0}th,td{border:1px solid var(--borda);padding:5px 9px;text-align:left;vertical-align:top}th{background:var(--tab)}
+code{font:12.5px ui-monospace,Consolas,monospace;background:var(--tab);padding:1px 4px;border-radius:4px}pre{background:var(--tab);padding:12px;border-radius:8px;overflow-x:auto}pre code{background:none}
+@media (max-width:820px){.lay{grid-template-columns:1fr;padding:12px 16px}nav{position:static}section{padding:8px 14px 16px}}
+</style></head><body>
+<header><h1>GTA IV → Pipa Verse: o que importar no projeto</h1><p>14/10/2026 · 136 itens escolhidos · 6 frentes · código em <code>tools\gta4\unity</code> · relatório de origem: PipaVerse_GTA4_Engenharia_Reversa.html</p></header>
+<div class="lay"><nav><a href="#resumo"><b>Resumo e ordem</b><small>comece aqui</small></a><a href="#f0">Veículos<small>25 itens · 19 feitos · 6 parciais</small></a><a href="#f1">Trânsito e população<small>31 itens · 24 feitos · 7 parciais</small></a><a href="#f2">IA dos NPCs<small>32 itens · 25 feitos · 7 parciais</small></a><a href="#f3">Luta e armas<small>29 itens · 15 feitos · 14 parciais</small></a><a href="#f4">Jogador, câmera e mundo<small>21 itens · 20 feitos · 1 parcial</small></a><a href="#f5">Corpo ativo (euphoria)<small>3 itens · 2 feitos · 1 parcial</small></a></nav><main><section id="resumo"><h2>Resumo: o que importar e em que ordem</h2>
+<p>São <b>103 scripts de jogo e 3 de Editor</b> em <code>Pipa-Verse\tools\gta4\unity\Assets\PipaVerse\Scripts\GTA4\</code>. O caminho dentro de <code>unity\</code> é o mesmo do projeto: a pasta <code>GTA4</code> vai para <code>PipaVerse-Unity63\Assets\PipaVerse\Scripts\</code>.
+Tudo compila sem erro contra o projeto atual, incluindo os scripts de Editor, em cada etapa abaixo (testado com o compilador do próprio Unity 6000.3.25f1). <b>Nada foi testado em Play ainda.</b></p>
+<div class="alerta"><b>Regras ao importar:</b> Unity <b>fora do Play</b> (copiar .cs durante o Play recompila e derruba o Unity). Uma etapa por vez: importe, entre em Play, confira e só então passe para a próxima.</div>
+<h3>Ordem de importação (cada etapa compila sozinha com as anteriores)</h3>
+<table><tr><th>#</th><th>Copiar as pastas</th><th>O que liga sozinho</th><th>Obrigatório na etapa</th></tr>
+<tr><td>1</td><td><code>Nucleo</code>, <code>Camera</code>, <code>Mundo</code>, <code>Jogador</code></td><td><code>MontagemJogadorMundo</code> põe câmera, tremores, clima e HUD no jogador ao carregar a ReeloCity</td><td>Nenhum. As alterações em <code>CameraRig</code>, <code>Jogo</code>, <code>Jogador</code>, <code>Mergulho</code>, <code>Pedalar/Skate</code> e <code>JogoCenasLoja</code> (aba Jogador, seção 4) ativam CAM-04/05, JOG-01/06/08 e MUN-12</td></tr>
+<tr><td>2</td><td><code>Veiculos</code></td><td><code>VeiculosGTA4</code>: ficha do handling, carroceria que inclina, luzes, dano e atropelamento no trânsito</td><td>Menu de Editor para criar os assets. Alterações opcionais no <code>TrafegoCidade</code> (seção 4)</td></tr>
+<tr><td>3</td><td><code>Transito</code>, <code>Populacao</code></td><td><code>DiretorPopulacao</code>: densidade por hora × bairro, cenários e LOD de IA</td><td><b>Alteração obrigatória no <code>NoiteCidade.cs</code></b> (aba Trânsito, 4.1). Sem ela, dois sistemas ligam e desligam os mesmos carros</td></tr>
+<tr><td>4</td><td><code>Npcs</code></td><td><code>InstaladorIaNpc</code> põe cérebro, desvio e ambiente em todo morador com <code>VidaNpc</code></td><td>Nenhum (2 alterações opcionais)</td></tr>
+<tr><td>5</td><td><code>Luta</code></td><td>Objeto vazio com <code>MontagemLuta</code> na cena</td><td>Alterações em <code>Golpes.cs</code>, <code>RevideNpc.cs</code> e <code>ReacaoNpc.cs</code> (aba Luta, seção 4). Só acrescentam código</td></tr>
+<tr><td>6</td><td><code>Corpo</code></td><td><code>GatilhosCorpo</code>: ragdoll ativo reagindo a golpe, atropelamento e explosão</td><td>Gerador de Editor que monta as juntas nos prefabs Genies e confere os limites da lei de biomecânica</td></tr>
+</table>
+<p>Cada sistema automático tem chave de desligar no código (<code>VeiculosGTA4.Ligado</code>, <code>DiretorPopulacao.Ativo</code>, <code>InstaladorIaNpc.Ativo</code>, <code>MontagemJogadorMundo.Ligado</code>, <code>GatilhosCorpo.Ligado</code>).</p>
+<h3>Decisões que ficam com você</h3>
+<ul>
+<li><b>LUT-14, bater em quem está no chão:</b> está desligado.</li>
+<li><b>Faca, garrafa quebrada e armas de fogo:</b> estão bloqueadas até você decidir a faixa etária. ARM-01 a 04 não estavam na sua seleção, mas os dados de armas (punhos, taco) estão misturados no código da luta e ficaram, inertes.</li>
+<li><b>POL-03, testemunhas:</b> não estava na seleção, mas faz parte do cérebro dos NPCs. Hoje só faz o morador "ligar" para alguém, e nenhuma polícia atende.</li>
+<li><b>VEI-15, inclinação da BMX de 25° para 40°:</b> só com o seu OK.</li>
+<li><b>Moradores saindo da rua em horário vazio:</b> pela curva do GTA, só 51 % ficam na Vila às 8 h. Se você não quiser NPC sumindo, desligue o campo <code>regularPedestres</code>.</li>
+<li><b>Trânsito mais lento:</b> avenida de 60 para cerca de 50 km/h e coletora de 40 para cerca de 32 km/h (TRA-03).</li>
+</ul>
+<h3>Precisa de animação (lógica pronta, gancho deixado, nenhuma pose inventada)</h3>
+<p>A lista completa está nas seções "Precisa de animação" de cada aba. Principais:</p>
+<ul>
+<li><b>Luta:</b> bloqueio, esquiva, contra-ataque, reação a golpe, queda e levantar.</li>
+<li><b>NPCs:</b> encolher, mãos ao alto, abaixar, susto, filmar, passo lateral e jeitos de andar.</li>
+<li><b>Cenários:</b> fumar, encostar, varrer, soltar pipa, olhar motor e guarda-chuva.</li>
+<li><b>Veículos:</b> entrar e sair do carro, apoio no capô.</li>
+<li><b>Jogador:</b> agitar no ar e aparar.</li>
+<li><b>Corpo:</b> olhar para o ferimento.</li>
+</ul>
+<h3>Arte e cena que faltam</h3>
+<ul>
+<li>Pontos de cenário a posicionar na cena.</li>
+<li>Nós da câmera cinematográfica.</li>
+<li>Pedaços fraturados dos objetos (Blender, com aprovação ao vivo).</li>
+<li>Materiais de pegada.</li>
+<li>Prefabs de van e caminhão do gás.</li>
+<li>Nomes de rua.</li>
+<li>Material de lataria para pintar, que hoje só o Chevette tem.</li>
+<li>Chuva: o jogo ainda não tem.</li>
+</ul>
+</section>
+<section id="f0"><h2>Veículos <span>25 itens · 19 feitos · 6 parciais</span></h2><div class="md"><h1>Importação — frente de VEÍCULOS (GTA IV → Pipa Verse)</h1>
+<p>Staging: <code>tools/gta4/unity/Assets/PipaVerse/Scripts/GTA4/Veiculos/</code> (namespace <code>PipaVerse.GTA4</code>).
+Compilação: os 17 arquivos (+ o de Editor) compilam sem erro contra o Assembly-CSharp atual (<code>compilar.sh</code>; os erros que aparecem hoje no <code>compilar.sh</code> geral são da pasta <code>GTA4/Luta</code>, de outra frente).
+Referência: <code>referencia/gta4_re/01_veiculos.md</code>, <code>06_executavel.md</code> (EXE-14) e <code>05_jogador_mundo.md</code> (MUN-10).</p>
+<blockquote>
+<p>Nada disto pode ser copiado com o Unity em Play. Copie com o Play parado (o Unity recompila).
+<strong>Chave geral:</strong> <code>VeiculosGTA4.Ligado = false</code> desliga tudo: o trânsito volta a ficar exatamente como hoje.</p>
+</blockquote>
+<hr />
+<h2>1. Item → arquivo(s) → status</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>O que foi feito</th>
+<th>Arquivo(s)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VEI-01</td>
+<td><code>FichaVeiculo</code> (ScriptableObject) com as 36 colunas em português + conversões (mola, damper, atrito, rolagem, arrasto, frenagem)</td>
+<td>FichaVeiculo.cs</td>
+<td>feito</td>
+</tr>
+<tr>
+<td>VEI-02</td>
+<td>Médias por classe (popular, muscle, esportivo, SUV, van, caminhão/ônibus, moto, bicicleta)</td>
+<td>TabelaHandling.cs (<code>Classe</code>)</td>
+<td>feito</td>
+</tr>
+<tr>
+<td>VEI-03</td>
+<td>Fichas do Chevette (FUTO + suspensão do MANANA, 890 kg, 4 marchas), Kia (BLISTA, 950 kg), Fusca (EMPEROR2 lata-velha, 800 kg), Ônibus (BUS, 12 t), Kombi, Moto (FAGGIO), BMX. Catálogo ajustável em <code>Resources/GTA4/CatalogoVeiculos</code></td>
+<td>TabelaHandling.cs, Editor/CriarAssetsVeiculosGTA4.cs</td>
+<td>feito</td>
+</tr>
+<tr>
+<td>VEI-04</td>
+<td><code>a = Tf·g·(1 − v/vMax)</code>, troca de marcha em <code>vMax·i/Tg</code> com queda de 15% por 0,25 s. No carro físico: torque nas rodas motrizes pelo DriveBias. No trânsito: <code>DinamicaTrafego.ALong(v)</code></td>
+<td>CarroDirigivel.cs, DinamicaTrafego.cs</td>
+<td>feito (no trânsito precisa da alteração 4.2)</td>
+</tr>
+<tr>
+<td>VEI-05</td>
+<td>Mola <code>k = Sf·m·g/curso</code> (conferida: ônibus 1,49 Hz, Chevette 1,79 Hz), viés Sb, <code>damper = 2ζ√(k·m/N)</code> com ζ = 0,25·Scd, <code>targetPosition = 1 − 1/(Sf·N)</code>, Sr levanta a carroceria. No trânsito: mola-massa de 1 grau na carroceria visual (arfagem, rolagem e quique na lombada)</td>
+<td>CarroDirigivel.cs, DinamicaTrafego.cs</td>
+<td>feito (o WheelCollider tem 1 amortecedor só: compressão e retorno separados ficam na média, como o relatório previu)</td>
+</tr>
+<tr>
+<td>VEI-06</td>
+<td><code>WheelFrictionCurve</code> lateral (pico em tan(Wclat), assíntota 2,25×) e longitudinal (pico 0,35), stiffness × 2·Wh na frente e × 2·(1−Wh) atrás</td>
+<td>FichaVeiculo.cs, CarroDirigivel.cs</td>
+<td>feito</td>
+</tr>
+<tr>
+<td>VEI-07</td>
+<td>Freio 65% na frente, freio de mão atrás, esterço Ts (diminui com a velocidade). Trânsito: freada <code>3·(Tb/0,22)</code>, emergência <code>6,5·(Tb/0,22)</code> limitada a μ·g, lateral <code>2,5·(μ/1,19)</code>, raio mínimo <code>L/tan(Ts)</code>, <code>CabeNaCurva</code></td>
+<td>CarroDirigivel.cs, DinamicaTrafego.cs</td>
+<td>feito (no trânsito precisa das alterações 4.2–4.4)</td>
+</tr>
+<tr>
+<td>VEI-08</td>
+<td><code>rb.centerOfMass</code> = centro dos colisores + CM da ficha. Trânsito: rolagem <code>φ = m·aLat·h/kRol</code> e mergulho/agachamento só no visual (filho <code>Carroceria_GTA4</code>)</td>
+<td>CarroDirigivel.cs, DinamicaTrafego.cs</td>
+<td>feito</td>
+</tr>
+<tr>
+<td>VEI-09</td>
+<td>Tabela do <code>materials.dat</code> (asfalto 1,00 … grama 0,70, chuva −0,10 … areia +0,25, aspereza 0–3). Reconhece a superfície pelo PhysicsMaterial, tag, nome do objeto ou do material. Aplicada por roda no carro físico. <code>SuperficiesVeiculo.Em(ponto)</code> fica pronto para BMX/skate</td>
+<td>SuperficiesVeiculo.cs, CarroDirigivel.cs</td>
+<td><strong>parcial</strong>: o jogo não tem chuva (<code>ClimaVeiculos.Chuva</code> fica em 0 até alguém ligar o clima), e a BMX/skate não foram alterados (Pedalar/Skateboard são de outra frente e já foram aprovados)</td>
+</tr>
+<tr>
+<td>VEI-10</td>
+<td>PhysicsMaterial "Lataria" 0,2/0,25, quica 0,1, combinação Mínimo; para-choque/vidro 0,4; <code>Pedestre</code> 0,0</td>
+<td>LatariaVeiculo.cs</td>
+<td>feito</td>
+</tr>
+<tr>
+<td>VEI-11</td>
+<td>Vida da lataria e do motor (1000/1000), <code>dano = Δv·Dc·40</code>, motor <code>−= dano·De</code>, fumaça e força ×0,6 abaixo de 30%, amassado de até Dd × 0,15 m, dano de arma × Dw. Anuncia <code>BatidaCarro</code>/<code>Atropelamento</code></td>
+<td>DanoVeiculo.cs</td>
+<td>feito (o amassado só funciona em malha com Read/Write ligado; se o .glb não for legível, só o dano numérico e a fumaça funcionam)</td>
+</tr>
+<tr>
+<td>VEI-12</td>
+<td><code>eixoRigido</code> (barra estabilizadora = mola), <code>grande</code>, <code>abs</code> (sem ABS a roda trava e desliza), <code>estercaTraseira</code>, <code>foraDeEstrada</code>, <code>compressaoSuave</code></td>
+<td>FichaVeiculo.cs, CarroDirigivel.cs, DinamicaTrafego.cs</td>
+<td>feito</td>
+</tr>
+<tr>
+<td>VEI-13</td>
+<td>Tabela de geração {modelo, peso, máximo, horário comercial, bairros, sujeira, evita conversões}. Só sorteia o que existe em <code>Resources/Trafego/Veiculos</code></td>
+<td>GeracaoTrafego.cs</td>
+<td><strong>parcial</strong>: precisa da alteração 4.1 no <code>Povoar()</code>, e o filtro por bairro só vale quando alguém preencher <code>GeracaoTrafego.BairroEm</code> (hoje não há mapa de bairros por ponto). Kombi e Moto ficam de fora até existirem os prefabs</td>
+</tr>
+<tr>
+<td>VEI-14</td>
+<td>Paletas reais por modelo (anos 80 no Chevette e no Fusca, metálicas no Kia), aplicadas por <code>MaterialPropertyBlock</code>. Carro velho = paleta apagada + sujeira. Ônibus mantém a pintura da empresa (como o 53,8,53 do IV)</td>
+<td>PaletaVeiculo.cs</td>
+<td><strong>parcial</strong>: só pinta material com "lataria/pintura/carroceria/paint/body" no nome. Hoje isso pega só o Chevette (<code>ChevetteMaterialLataria</code>). Kia e Fusca não têm material de pintura separado e ficam com a cor do modelo (aparece um aviso no Console)</td>
+</tr>
+<tr>
+<td>VEI-15</td>
+<td>Conta de inclinação <code>atan(v·ω/g)</code> limitada a MaxLean (BMX 40°, moto 32°), corpo até FullAnimLean 38°, empinar até 35°, stoppie até −40°, esterço no ar invertido e fraco, freio 70% na frente</td>
+<td>InclinacaoDuasRodas.cs, TabelaHandling.cs</td>
+<td><strong>parcial</strong>: só a conta. O <code>Pedalar.cs</code> já faz <code>atan(v·ω/g)</code>, limitado a 25°. Subir para 40° (alteração 4.6) muda a pose aprovada da BMX: só com o OK do Eduardo. Nenhuma pose foi criada</td>
+</tr>
+<tr>
+<td>VEI-16</td>
+<td>Carro físico: abaixo de 0,5 m/s sem acelerar, o pneu segura como mola <code>k = μ·m·g/(N·Ws+)</code> até Ws+ (0,13 m no carro, 0,20 no ônibus) e depois solta. Trânsito: já é cinemático e fica travado parado (nada a mudar)</td>
+<td>CarroDirigivel.cs</td>
+<td>feito</td>
+</tr>
+<tr>
+<td>VEI-17</td>
+<td>Empuxo <code>m·g·frac/(D/100)</code> em 8 pontos do casco, arrasto MoveResXY, arrasto angular, enche d'água e afunda em ~10 s (D 85 → 115). Barco: planeio <code>AqPlaneForce·v²</code> na proa. Água pelo <code>AguaMundo.Nivel</code></td>
+<td>FlutuacaoVeiculo.cs</td>
+<td>feito (vale para carro com Rigidbody dinâmico: o carro dirigível ou um carro solto. O trânsito é cinemático e não cai no lago)</td>
+</tr>
+<tr>
+<td>VEI-19</td>
+<td><code>Quebravel</code> com os números dos .tune (poste 200,8 kg/100,5, luminária 2,5, placa 25/mexe 15, barreira mexe 0,5, lixeira, cavalete 3/2, hidrante 150/100…), parado até o impulso passar de <code>strength × 50 N·s</code>, some depois de N s, evento <code>aoQuebrar</code> (jato do hidrante), anuncia <code>ObjetoQuebrado</code>. O trânsito derruba os itens leves sem parar</td>
+<td>Quebravel.cs</td>
+<td>feito (falta marcar os objetos na cena, passo 3.5; e a alteração 4.5 para o trânsito cinemático)</td>
+</tr>
+<tr>
+<td>VEI-20</td>
+<td>Previsão de 0,45 s e distância de 0,65 m + v·0,45 → anuncia <code>QuaseAtropelado</code> + evento <code>AoPreverAtropelamento</code> (gancho). Contato a mais de 2 m/s → <code>Atropelamento</code> + <code>ReacaoNpc.Atingir</code> (cambalear/cair, reação já aprovada) + dano no carro. Saltar do veículo: velocidade herdada até 40 m/s, +3 m/s para cima, <code>Rolamento</code> depois de 1 s</td>
+<td>AtropelamentoTrafego.cs</td>
+<td><strong>parcial</strong>: não há animação aprovada de "mãos no capô / pular para trás". Ficou só o gancho, nenhuma pose foi inventada</td>
+</tr>
+<tr>
+<td>VEI-21</td>
+<td>Tabela dos grupos 0/2/16 (janelas 0,41→0,80, 0,30→0,45, 0,06→0,43, 0,20→0,43; caminhão 0,03→0,23; ônibus 0,10→0,23 e "não fecha depois de entrar"); <code>PortaVeiculo</code> gira a porta pela fase da animação</td>
+<td>PortasEmbarque.cs</td>
+<td><strong>parcial</strong>: não existe animação de entrar/sair do carro. A porta está pronta para quem tocar essa animação</td>
+</tr>
+<tr>
+<td>VEI-22</td>
+<td><code>PontosCamera</code> (nomes do vehOff.csv; cria BONNET_FWD, BUMPER, CINEY_WHEEL/2, CINEY_FAR_1..4 e CARPHONE pelo colisor) + <code>CameraVeiculoGTA</code> (capô 72°, cinema alternando a cada 4–6 s, FOV 55–74,3°)</td>
+<td>PontosCamera.cs</td>
+<td>feito (liga por código: <code>Ativar(pontos, Modo.Capo/Cinema)</code>)</td>
+</tr>
+<tr>
+<td>VEI-23</td>
+<td><code>PontosEmbarque</code> (posição local, direção e porta; carro com 2 portas da frente, ônibus com as portas da direita), <code>MaisProximoLivre</code>, NAV 1,0 / 0,75</td>
+<td>PortasEmbarque.cs</td>
+<td>feito (pronto para a IA dos NPCs usar)</td>
+</tr>
+<tr>
+<td>VEI-24</td>
+<td>Emissivo farol 10/0,05, lanterna 9, freio/ré/pisca 12; freio aceso pelo movimento real; pisca nas conversões <code>esq</code>/<code>dir</code>/<code>retorno</code>; farol à noite; spot real só nos 6 carros mais perto (≤ 30 m: 20 m de alcance, cone 20/50°, −0,20)</td>
+<td>LuzesVeiculo.cs</td>
+<td>feito</td>
+</tr>
+<tr>
+<td>EXE-14</td>
+<td><code>FisicaRolagem</code>: g = 9,8, <code>F = coef·g·m·escala</code> com piso 0,1, frear até zero sem inverter o sinal; usada nas rodas do carro físico. <code>Physics.gravity</code> não muda</td>
+<td>LatariaVeiculo.cs, CarroDirigivel.cs</td>
+<td>feito</td>
+</tr>
+<tr>
+<td>MUN-10</td>
+<td>Faróis e lanternas (acima), sirene vermelho/azul (18, 14 m, alterna, anuncia <code>SireneLigada</code>), luz real nos semáforos perto à noite (vermelho 1/0,1/0, amarelo 1/0,3/0, verde 0,1/0,4/0,1, 20, 14 m, cone 25–90°) lida pelo material aceso do <code>Semaforos</code> (sem mexer nele), LOD de sombra a 80 m</td>
+<td>LuzesVeiculo.cs (<code>GerenteFarois</code>, <code>LuzesSemaforo</code>)</td>
+<td>feito</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total: 19 feitos, 6 parciais (VEI-09, 13, 14, 15, 20, 21).</strong></p>
+<hr />
+<h2>2. Arquivos a copiar (com o Play PARADO)</h2>
+<p>De <code>tools/gta4/unity/Assets/PipaVerse/Scripts/GTA4/Veiculos/</code> para <code>PipaVerse-Unity63/Assets/PipaVerse/Scripts/GTA4/Veiculos/</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th>Conteúdo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FichaVeiculo.cs</td>
+<td>ficha (VEI-01) + enum <code>ClasseVeiculo</code></td>
+</tr>
+<tr>
+<td>TabelaHandling.cs</td>
+<td><code>CatalogoVeiculos</code> + <code>TabelaHandling</code> (VEI-02/03)</td>
+</tr>
+<tr>
+<td>SuperficiesVeiculo.cs</td>
+<td><code>MaterialSuperficie</code>, <code>SuperficiesVeiculo</code>, <code>ClimaVeiculos</code> (VEI-09)</td>
+</tr>
+<tr>
+<td>LatariaVeiculo.cs</td>
+<td><code>LatariaVeiculo</code> (VEI-10) + <code>FisicaRolagem</code> (EXE-14)</td>
+</tr>
+<tr>
+<td>CarroDirigivel.cs</td>
+<td>carro com física (VEI-04..08, 12, 16)</td>
+</tr>
+<tr>
+<td>DinamicaTrafego.cs</td>
+<td>adaptador do trânsito cinemático (VEI-02/04/05/07/08)</td>
+</tr>
+<tr>
+<td>DanoVeiculo.cs</td>
+<td>VEI-11</td>
+</tr>
+<tr>
+<td>GeracaoTrafego.cs</td>
+<td>VEI-13</td>
+</tr>
+<tr>
+<td>PaletaVeiculo.cs</td>
+<td>VEI-14</td>
+</tr>
+<tr>
+<td>InclinacaoDuasRodas.cs</td>
+<td>VEI-15</td>
+</tr>
+<tr>
+<td>FlutuacaoVeiculo.cs</td>
+<td>VEI-17</td>
+</tr>
+<tr>
+<td>Quebravel.cs</td>
+<td>VEI-19</td>
+</tr>
+<tr>
+<td>AtropelamentoTrafego.cs</td>
+<td>VEI-20 (+ <code>SaltoDeVeiculo</code>)</td>
+</tr>
+<tr>
+<td>PortasEmbarque.cs</td>
+<td>VEI-21 + VEI-23</td>
+</tr>
+<tr>
+<td>PontosCamera.cs</td>
+<td>VEI-22 (+ <code>CameraVeiculoGTA</code>)</td>
+</tr>
+<tr>
+<td>LuzesVeiculo.cs</td>
+<td>VEI-24 / MUN-10 (<code>LuzesVeiculo</code>, <code>GerenteFarois</code>, <code>LuzesSemaforo</code>)</td>
+</tr>
+<tr>
+<td>VeiculosGTA4.cs</td>
+<td>montagem automática no trânsito (<code>VeiculosGTA4</code>, <code>VeiculoGTA</code>)</td>
+</tr>
+<tr>
+<td>Editor/CriarAssetsVeiculosGTA4.cs</td>
+<td>→ <code>Assets/PipaVerse/Scripts/GTA4/Veiculos/Editor/</code></td>
+</tr>
+</tbody>
+</table>
+<p>Dependência: <code>GTA4/Nucleo/EventosUrbanos.cs</code> e <code>TabelaEventos.cs</code> (núcleo comum) têm de ir junto, se ainda não estiverem no projeto.</p>
+<hr />
+<h2>3. Montagem na cena / prefabs</h2>
+<ol>
+<li><strong>Assets ajustáveis</strong> (opcional, recomendado), fora do Play: menu <strong>Pipa Verse → GTA4 → Criar assets de veículos</strong>. Ele cria <code>Assets/PipaVerse/Resources/GTA4/</code> com <code>CatalogoVeiculos.asset</code>, <code>Fichas/Ficha_&lt;Modelo&gt;.asset</code> (Chevette, Kia, Fusca, Onibus, Kombi, Moto, BMX), <code>SuperficiesVeiculo.asset</code> e <code>GeracaoTrafego.asset</code>. Sem eles tudo funciona igual, com os números padrão do código. Com eles, os números podem ser ajustados no Inspector.</li>
+<li><strong>Trânsito (automático)</strong>: nada a montar. O <code>VeiculosGTA4</code> nasce sozinho ao carregar a cena (<code>RuntimeInitializeOnLoadMethod</code>) e, a cada 1 s, põe <code>VeiculoGTA</code> em todo carro com <code>Motorista</code>. O <code>VeiculoGTA</code> adiciona: <code>LatariaVeiculo</code>, <code>DanoVeiculo</code>, <code>DinamicaTrafego</code> (cria o filho <code>Carroceria_GTA4</code> com as malhas que não são roda), <code>LuzesVeiculo</code>, <code>AtropelamentoTrafego</code>, <code>PontosEmbarque</code>, <code>PontosCamera</code> e a paleta. Ele também põe <code>LuzesSemaforo</code> no objeto do <code>Semaforos</code>.
+   - Chaves estáticas: <code>VeiculosGTA4.Ligado</code>, <code>VeiculosGTA4.PintarComPaleta</code>, <code>VeiculosGTA4.CarroceriaViva</code>.</li>
+<li><strong>Carro dirigível (teste)</strong>: arraste um prefab de <code>Resources/Trafego/Veiculos/</code> (ex.: Chevette) para a cena, num asfalto plano.
+   - No <code>Rigidbody</code>: desmarque <strong>Is Kinematic</strong> (o <code>CarroDirigivel</code> também desliga isso sozinho).
+   - Adicione <code>CarroDirigivel</code> (modelo "Chevette", ou deixe vazio para ler do nome) e marque <strong>Ler Teclado</strong> (W/S/A/D, Espaço = freio de mão). Sem WheelColliders, ele cria um por roda do <code>VeiculoRodas</code>, que continua girando e esterçando as malhas.
+   - Adicione <code>VeiculoGTA</code> (ele não põe <code>DinamicaTrafego</code> quando há <code>CarroDirigivel</code>) e, se quiser testar a água, <code>FlutuacaoVeiculo</code>.
+   - Camada: a mesma dos carros do trânsito (não use Moradores/Jogador, as camadas 8 e 9).</li>
+<li><strong>Superfícies (VEI-09)</strong>: dê aos colisores do chão um <code>PhysicsMaterial</code> (ou um nome de objeto/material) com uma das palavras: asfalto, concreto/laje/calçada, paralelepipedo, terra/morro, lama/barro, grama, areia, telha, madeira/tábua, metal/bueiro, agua/poça. O que não tiver nenhuma conta como asfalto. Chuva: qualquer sistema de clima escreve <code>ClimaVeiculos.Chuva = 0..1</code>.</li>
+<li><strong>Quebráveis (VEI-19)</strong>: nos postes, placas, lixeiras, cavaletes, bancos, barreiras, hidrantes e caixas de luz que devem cair, adicione <code>Quebravel</code> e escolha o <strong>Tipo</strong> (os números do GTA IV entram sozinhos; use "Personalizado" para mexer à mão). Cada um precisa de um Collider. A luminária ou a placa, com um <code>Quebravel</code> próprio no objeto filho, solta antes do poste. No hidrante, ligue o jato d'água em <strong>Ao Quebrar</strong>.</li>
+<li><strong>Viatura/ambulância (MUN-10)</strong>: no prefab, <code>LuzesVeiculo</code> → marque <strong>Sirene</strong>.</li>
+<li><strong>Câmera de veículo (VEI-22)</strong>: ponha <code>CameraVeiculoGTA</code> num objeto qualquer. Quando o jogador entrar como passageiro: <code>cam.Ativar(carro.GetComponent&lt;PontosCamera&gt;(), CameraVeiculoGTA.Modo.Cinema)</code>. Ao sair: <code>cam.Desativar()</code>.</li>
+<li><strong>Fumaça do motor (VEI-11, opcional)</strong>: no <code>DanoVeiculo</code>, arraste um <code>ParticleSystem</code> de fumaça (filho no capô) para <strong>Fumaça</strong>.</li>
+<li><strong>Amassado (VEI-11)</strong>: para a lataria amassar, ligue <strong>Read/Write</strong> no import do .glb do carro. Sem isso, o dano funciona, mas a lataria não amassa.</li>
+</ol>
+<hr />
+<h2>4. Alterações exatas em scripts existentes (opcionais, uma por vez, com o Play PARADO)</h2>
+<p>Sem estas alterações, o trânsito ganha luzes, carroceria viva, lataria, dano, atropelamento e paleta, mas continua com as mesmas acelerações para todos. Elas ligam os números por classe.</p>
+<h3>4.1 <code>Trafego/TrafegoCidade.cs</code> → <code>Povoar()</code> (VEI-13)</h3>
+<p>Antes do <code>while</code>:</p>
+<pre><code class="language-csharp">var contagem = new Dictionary&lt;string, int&gt;();
+</code></pre>
+<p>Trocar:</p>
+<pre><code class="language-csharp">bool onibus = criados % 8 == 0 &amp;&amp; (f.classe == &quot;avenida&quot; || f.classe == &quot;coletora&quot; || f.classe == &quot;coletora2&quot;);
+string modelo = onibus ? &quot;Onibus&quot; : Carros[criados % Carros.Length];
+</code></pre>
+<p>por:</p>
+<pre><code class="language-csharp">bool viaLarga = f.classe == &quot;avenida&quot; || f.classe == &quot;coletora&quot; || f.classe == &quot;coletora2&quot;;
+var linha = PipaVerse.GTA4.GeracaoTrafego.Sortear(PipaVerse.GTA4.GeracaoTrafego.BairroEm(f.Ponto(0f)), CicloDiaNoite.Hora, viaLarga, contagem, rnd);
+string modelo = linha != null ? linha.modelo : Carros[criados % Carros.Length];
+bool onibus = modelo == &quot;Onibus&quot;;
+</code></pre>
+<p>E logo depois de <code>motoristas.Add(m); postos.Add(pos); criados++;</code>:</p>
+<pre><code class="language-csharp">contagem[modelo] = (contagem.TryGetValue(modelo, out var jaTem) ? jaTem : 0) + 1;
+</code></pre>
+<p>(Com os pesos do IV, o ônibus sai menos que os 1 em 8 de hoje: peso 10 contra 100 dos carros, no máximo 25 e só em via larga. Para mais ônibus, aumente o peso dele no <code>GeracaoTrafego.asset</code>.)</p>
+<h3>4.2 <code>Trafego/TrafegoCidade.cs</code> → classe <code>Motorista</code>: acelerações por classe (VEI-04/07)</h3>
+<p>Novo campo (junto de <code>float alvoG, aG ...</code>):</p>
+<pre><code class="language-csharp">PipaVerse.GTA4.DinamicaTrafego dinGTA;
+</code></pre>
+<p>No começo do <code>Update()</code>, depois de <code>if (dt &lt;= 0f) return;</code>:</p>
+<pre><code class="language-csharp">if (dinGTA == null &amp;&amp; (TrafegoCidade.Quadro &amp; 31) == 0) dinGTA = GetComponent&lt;PipaVerse.GTA4.DinamicaTrafego&gt;();
+float aLongC = dinGTA != null ? dinGTA.ALong(v) : TrafegoCidade.ALong;
+float aFreioC = dinGTA != null ? dinGTA.AFreio : TrafegoCidade.AFreio;
+float aEmergC = dinGTA != null ? dinGTA.AEmerg : TrafegoCidade.AEmerg;
+</code></pre>
+<p>Daí até o fim do <code>Update()</code>, troque <code>TrafegoCidade.ALong</code> por <code>aLongC</code>, <code>TrafegoCidade.AFreio</code> por <code>aFreioC</code> e <code>TrafegoCidade.AEmerg</code> por <code>aEmergC</code>. São as linhas do <code>Planejar(...)</code>, do <code>olhar</code>, do laço do <code>alvo</code>, do <code>lim</code> (2×), do <code>bloqueioAbs</code> e as 4 da "freada: normal, ou de emergência". <strong>Não</strong> mexa no ramo <code>longe</code> do começo nem nos outros métodos.</p>
+<h3>4.3 Mesma classe: velocidade de curva por classe (VEI-07)</h3>
+<p>No laço da velocidade-alvo, trocar:</p>
+<pre><code class="language-csharp">float alvo = plano[0].vmax, acum = plano[0].L - s;
+for (int i = 1; i &lt; plano.Count &amp;&amp; acum &lt; olhar + 20f; i++) { alvo = Mathf.Min(alvo, Mathf.Sqrt(plano[i].vmax * plano[i].vmax + 2f * TrafegoCidade.AFreio * Mathf.Max(0f, acum - meioComprimento))); acum += plano[i].L; }
+</code></pre>
+<p>por:</p>
+<pre><code class="language-csharp">float fCurva = dinGTA != null ? Mathf.Sqrt(dinGTA.ALateral / TrafegoCidade.ALateral) : 1f;   // v = √(aLat·R)
+float VmaxDe(TrafegoCidade.Trecho t) =&gt; t.conexao ? t.vmax * fCurva : t.vmax;
+float alvo = VmaxDe(plano[0]), acum = plano[0].L - s;
+for (int i = 1; i &lt; plano.Count &amp;&amp; acum &lt; olhar + 20f; i++) { alvo = Mathf.Min(alvo, Mathf.Sqrt(VmaxDe(plano[i]) * VmaxDe(plano[i]) + 2f * aFreioC * Mathf.Max(0f, acum - meioComprimento))); acum += plano[i].L; }
+</code></pre>
+<p>(Com isso, o ônibus faz a curva cerca de 12% mais devagar, porque a lateral cai 23%, e o Kia faz um pouco mais rápido.)</p>
+<h3>4.4 Raio mínimo / veículo grande nas conversões (VEI-07/12)</h3>
+<ul>
+<li>Na classe <code>Trecho</code>, novo campo: <code>public float raio = 999f;</code></li>
+<li>Em <code>Start()</code>, logo depois de <code>float raio = ang &gt; 0.05f ? t.L / ang : 999f;</code>, acrescente: <code>t.raio = raio;</code></li>
+<li>Em <code>Motorista.Escolher</code>, dentro do laço, depois da linha do <code>if (onibus &amp;&amp; c.tipo == "rot") ...</code>:</li>
+</ul>
+<pre><code class="language-csharp">if (dinGTA != null &amp;&amp; !dinGTA.CabeNaCurva(c.raio)) p *= 0.02f;   // não cabe na esquina (R = L/tan(Ts))
+</code></pre>
+<h3>4.5 Batida e mobiliário quebrável no trânsito (VEI-11/19)</h3>
+<ul>
+<li>Em <code>Motorista.BateParado</code>, dentro do laço, logo depois de <code>if (DoMapa(k)) continue;</code>:</li>
+</ul>
+<pre><code class="language-csharp">if (v &gt; 2f &amp;&amp; PipaVerse.GTA4.Quebravel.TentarDerrubar(k, frenteV * v, dinGTA != null ? dinGTA.ficha.massa : 1200f, gameObject)) continue;   // cavalete/lixeira: derruba e segue
+</code></pre>
+<ul>
+<li>Em <code>Motorista.Ocupado</code>, dentro do 1º laço, depois de <code>if (Mathf.Abs(off) &lt; 0.3f &amp;&amp; DoMapa(k)) continue;</code>:</li>
+</ul>
+<pre><code class="language-csharp">var qb = k.GetComponentInParent&lt;PipaVerse.GTA4.Quebravel&gt;(); if (qb != null &amp;&amp; qb.Leve &amp;&amp; !qb.Solto) continue;   // item leve não faz o carro parar
+</code></pre>
+<ul>
+<li>Em <code>Motorista.Andar</code>, trocar:</li>
+</ul>
+<pre><code class="language-csharp">if ((ds &gt; 0f || desvioNovo != desvio) &amp;&amp; (Bate(ds, desvioNovo) || BateParado(frenteV * ds + direitaV * -(desvioNovo - desvio)))) { v = 0f; ds = 0f; desvioNovo = desvio; }
+</code></pre>
+<p>por:</p>
+<pre><code class="language-csharp">if ((ds &gt; 0f || desvioNovo != desvio) &amp;&amp; (Bate(ds, desvioNovo) || BateParado(frenteV * ds + direitaV * -(desvioNovo - desvio))))
+{
+    if (v &gt; 3f) { var dn = GetComponent&lt;PipaVerse.GTA4.DanoVeiculo&gt;(); if (dn != null) dn.RegistrarImpacto(pos + frenteV * meioComprimento + Vector3.up * 0.5f, -frenteV * v, barrado != null ? barrado.gameObject : null); }
+    v = 0f; ds = 0f; desvioNovo = desvio;
+}
+</code></pre>
+<h3>4.6 <code>Pedalar.cs</code> (VEI-15) — SÓ com o OK do Eduardo</h3>
+<p><code>const float L_EIXOS = 1.10f, INCLINA_FISICA_MAX = 25f;</code> → <code>INCLINA_FISICA_MAX = 40f</code> (MaxLean da BMX). Isso muda o quanto a bike aprovada inclina nas curvas fechadas: mostrar antes.</p>
+<h3>4.7 Clima (VEI-09)</h3>
+<p>Quando houver chuva: <code>PipaVerse.GTA4.ClimaVeiculos.Chuva = intensidade (0..1);</code>. Depois que a chuva para, o chão seca sozinho em 5 min.</p>
+<hr />
+<h2>5. Como testar em Play e o que observar</h2>
+<p><strong>Trânsito (só copiar os arquivos, sem nenhuma alteração da seção 4):</strong>
+1. No Console: <code>[Trafego] 200 veículos…</code> e nenhum erro vermelho. Na Hierarchy aparece <code>VeiculosGTA4</code> e, 1–2 s depois, cada <code>Trafego_*</code> ganha <code>VeiculoGTA</code> e o filho <code>Carroceria_GTA4</code>.
+2. Freada no semáforo: o nariz do carro desce um pouco (1–2°) e volta com um quique curto. Na arrancada, a traseira agacha. Na curva, a carroceria inclina para fora: o ônibus mais (até 3–4°) e o Kia menos. Rodas e colisor não mexem (as rodas continuam no asfalto).
+3. Lombada/rampa: a carroceria "atrasa" e quica 1–2 vezes, com o ônibus mais mole (~1,5 Hz) e o Kia mais duro (~2,3 Hz).
+4. Luzes: parado no vermelho, a lanterna/freio acende. Na conversão, o pisca do lado certo pisca 1,5 vez por segundo. À noite (<code>CicloDiaNoite.Noite ≥ 0,35</code>) o farol acende, e só os ~6 carros mais perto iluminam o chão (spot). Os semáforos perto projetam luz da cor acesa no asfalto. Se a peça de farol/lanterna do modelo não brilhar (material sem emissão ligada), anote o modelo: dá para trocar para as plaquinhas emissivas.
+5. Cor: os Chevettes saem com cores dos anos 80 (bege, marrom, verde-musgo…). Os mais "sujos" ficam apagados e menos brilhantes. Kia, Fusca e ônibus ficam como estão.
+6. Pedestre: andar na frente de um carro em movimento. O Console não mostra nada, mas <code>EventosUrbanos.Ativos</code> recebe <code>QuaseAtropelado</code>. Se o carro chegar a encostar a mais de 2 m/s, o morador cambaleia ou cai (reação aprovada) e o evento <code>Atropelamento</code> é anunciado.
+7. Desempenho: comparar o FPS com <code>VeiculosGTA4.Ligado = false</code>. A carroceria só anima até 80 m e as luzes só até 200 m.</p>
+<p><strong>Carro dirigível (passo 3.3):</strong>
+1. W acelera: com a queda <code>(1 − v/vMax)</code> do VEI-04, o Chevette (Tf 0,20, vMax 140) chega a 100 km/h em cerca de 25 s, sem contar o atrito dos pneus. Se ficar lento demais, suba o <code>forcaMotor</code> na ficha. Na troca de marcha (a cada 35 km/h) há um tranco curto de 0,25 s.
+2. S freia: o nariz mergulha. O Chevette não tem ABS, então numa freada forte as rodas travam e ele desliza reto. Espaço puxa o freio de mão e a traseira escapa.
+3. Curva rápida: ele sai de frente (sub-esterço), sem capotar à toa (CM baixo).
+4. Parado numa ladeira de 15–25%: não escorrega. Se for empurrado mais que 13 cm, ele solta e desce.
+5. Grama ou terra: perde aderência, na grama ~30%. Com <code>ClimaVeiculos.Chuva = 1</code>, perde mais no asfalto e na grama, e a areia melhora.
+6. Bater no muro: a lataria raspa e desliza, não gruda. A vida cai (ver <code>DanoVeiculo</code> no Inspector). Abaixo de 30% do motor sai fumaça (se configurada) e a força cai para 60%.
+7. Lago do Parque Solto (com <code>FlutuacaoVeiculo</code>): o carro boia inclinado, com a frente descendo, e afunda em 5–15 s.
+8. Poste/placa/cavalete com <code>Quebravel</code>: o cavalete voa com qualquer toque, a placa cai a velocidade média, e o poste aguenta batida leve e cai numa batida forte.</p></div></section><section id="f1"><h2>Trânsito e população <span>31 itens · 24 feitos · 7 parciais</span></h2><div class="md"><h1>02 · Trânsito e População (GTA IV → Pipa Verse) — importação</h1>
+<p>Frente: TRÂNSITO E POPULAÇÃO. Staging: <code>tools\gta4\unity\Assets\PipaVerse\Scripts\GTA4\Populacao\</code> e <code>...\GTA4\Transito\</code>.
+Namespace <code>PipaVerse.GTA4</code>. Usa o núcleo comum (<code>EventosUrbanos</code>) e não reescreve nada.
+<strong>Compilação:</strong> compila sem erro em <code>tools/gta4/compilar.sh</code> (nenhuma linha de erro em Populacao/Transito, 14/10). O Editor (<code>Populacao/Editor</code>) foi compilado à parte, contra o UnityEditor: também sem erro.
+<strong>Nenhuma animação nova.</strong> Os cenários usam só o que já existe: <code>idle_peso</code>, <code>sentar</code>, <code>sentado</code>, <code>levantar</code> (Personagem) e os 6 gestos aprovados (GestosNpc). Onde falta animação, o cenário tem o campo <code>animacaoDesejada</code> como gancho (lista na seção 1.1).</p>
+<hr />
+<h2>1. Itens → arquivos → status</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Arquivo(s)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TRA-01 rede nós/ligações</td>
+<td><code>Transito/RedeViariaInfo.cs</code></td>
+<td><strong>feito</strong>: atributos do vnod por faixa (classe, faixas, mão única, rua, bairro). O log confere a granularidade (o passo médio da rede). O JSON da rede <strong>não</strong> foi mexido (o <code>rede_trafego.py</code> é de outra ferramenta).</td>
+</tr>
+<tr>
+<td>TRA-02 faixas por sentido / mão única</td>
+<td><code>RedeViariaInfo.cs</code></td>
+<td><strong>feito</strong>: detecta faixas paralelas no mesmo sentido (2,5–4,5 m) e na contramão (até 12 m) e marca <code>maoUnica</code>.</td>
+</tr>
+<tr>
+<td>TRA-03 classe de velocidade → teto</td>
+<td><code>RedeViariaInfo.cs</code></td>
+<td><strong>feito (padrão ligado)</strong>: tetos 4/9/14/20 m/s. Na prática a avenida cai de 16,7 para 14 m/s e a coletora de 11,1 para 9 m/s; a rua local (8,3) não muda. As conversões são recalculadas. Para desligar: <code>aplicarTetos</code>.</td>
+</tr>
+<tr>
+<td>TRA-04 vagas</td>
+<td><code>Transito/ReguladorTransito.cs</code> (<code>vagas</code>)</td>
+<td><strong>parcial</strong>: todo carro estacionado que sobra depois do <code>SoOndeCabe</code> vira vaga, ligada à faixa e ao <code>s</code> mais perto. Falta a manobra faixa→vaga do carro, que exige mexer no <code>Motorista</code> (planejar até um ramo de 1 link).</td>
+</tr>
+<tr>
+<td>TRA-05 nome da rua</td>
+<td><code>RedeViariaInfo.cs</code>, <code>Transito/PlacaRua.cs</code></td>
+<td><strong>parcial</strong>: o HUD (visual Pv) mostra o nome do bairro ao entrar nele e o nome da rua ao trocar de rua, por 3 s. Falta o conteúdo: os nomes vêm de <code>Resources/Trafego/nomes_ruas.json</code> (<code>{"nomes":[{"faixa":12,"rua":"Rua do Vento"}]}</code>), que ainda não existe. A frase "vire na Rua X" no GPS fica para quando os nomes existirem.</td>
+</tr>
+<tr>
+<td>TRA-06 teto de carros por zona/hora</td>
+<td><code>ReguladorTransito.cs</code> + <code>DiretorPopulacao.cs</code></td>
+<td><strong>feito</strong>: os 200 carros são a população lógica. O número de carros acordados por bairro segue o <code>#Cars</code>. A troca é só fora da vista e a mais de 80 m, no máximo 6 por volta.</td>
+</tr>
+<tr>
+<td>TRA-07 estacionados mudam com a hora</td>
+<td><code>ReguladorTransito.cs</code> (Estacionados)</td>
+<td><strong>feito</strong>: a fração de vagas ocupadas segue o <code>#prkdcrs</code>. Na Vila e na Laje Nova vai de 16 para 7 das 10 às 18 h; no Centro sobe de dia. Só fora da vista.</td>
+</tr>
+<tr>
+<td>TRA-08 carro combina com a zona</td>
+<td><code>Transito/CatalogoVeiculosTransito.cs</code></td>
+<td><strong>feito (catálogo e sorteio)</strong>: tabela bairro × modelo (Vila: Fusca/Chevette; Centro: Kia). Para os carros novos nascerem por bairro, aplique a alteração 4.4. O regulador já escolhe por esse peso quem acorda primeiro.</td>
+</tr>
+<tr>
+<td>TRA-09 Frq/Swankness/avoidturns/horário comercial</td>
+<td><code>CatalogoVeiculosTransito.cs</code>, <code>ReguladorTransito.cs</code></td>
+<td><strong>feito</strong>: peso 100/10, classe 0–5, <code>soHorarioComercial</code> (dorme fora das 7–18 h), <code>soNaZona</code>. O <code>evitaCurvas</code> (4:1 para seguir reto) depende da alteração 4.5. Van de entrega e caminhão do gás ficam como gancho até existir o prefab.</td>
+</tr>
+<tr>
+<td>TRA-10 % de viaturas e PM a pé</td>
+<td><code>PopCiclo.cs</code>, <code>ReguladorTransito.ViaturasDesejadas</code></td>
+<td><strong>parcial</strong>: calcula quantas viaturas deveriam rodar (3–6 %; 0 % de PM a pé no morro). Não existe prefab <code>Viatura</code> nem frente de polícia ambiente ligada: o número fica exposto para a frente de polícia.</td>
+</tr>
+<tr>
+<td>TRA-11 gravação de rota (carrec)</td>
+<td><code>Transito/GravadorRota.cs</code>, <code>Transito/ReprodutorRota.cs</code></td>
+<td><strong>feito</strong>: formato de 32 bytes a 4,2 Hz igual ao .rrr. A tecla F9 grava/para e salva em <code>persistentDataPath/rotas</code>. O reprodutor usa interpolação Hermite.</td>
+</tr>
+<tr>
+<td>TRA-13 luzes distantes</td>
+<td><code>Transito/LuzesDistantes.cs</code></td>
+<td><strong>feito</strong>: à noite, pares de faróis (brancos, quem vem) e lanternas (vermelhas, quem vai) andam a 10 m/s nas avenidas e coletoras, só além de 200 m. São 2 chamadas instanciadas.</td>
+</tr>
+<tr>
+<td>TRA-14 semáforo / troca de faixa / spawn</td>
+<td><code>Transito/RegrasTransito.cs</code>, <code>ReguladorTransito.cs</code>, <code>ZonasCidade.cs</code> (ParametrosSpawn)</td>
+<td><strong>parcial</strong>: o spawn/despawn fora do frustum e a mais de 80–120 m está feito. A travessia de pedestre pelo semáforo está feita como função. A decisão de troca de faixa (motivo, folgas de 2 s/1,5 s, 30 m do cruzamento, duração 2–3 s) está feita. Para <strong>executar</strong> a troca falta a alteração 4.2 dentro do <code>Motorista</code> (o plano é privado). O ciclo 20/3/2 s depende da alteração 4.3. A distância de seguimento existente (3 m + 1,2 s·v) foi mantida.</td>
+</tr>
+<tr>
+<td>POP-01 popcycle</td>
+<td><code>Populacao/PopCiclo.cs</code></td>
+<td><strong>feito</strong>: ScriptableObject bairro × 12 faixas × dia útil/fim de semana × {ped, cenário, carros, estacionados, %viatura, %PM, 12 pesos de tipo}. Pode ser escalado ×0,875 (datnew).</td>
+</tr>
+<tr>
+<td>POP-02 curva horária de pedestres</td>
+<td><code>PopCiclo.Amostra</code>, <code>ReguladorPedestres.cs</code></td>
+<td><strong>feito</strong>: interpola entre os centros das faixas (5 min reais cada). Os moradores na rua por bairro seguem a fração do pico. Recolhe e solta só fora da vista.</td>
+</tr>
+<tr>
+<td>POP-03 perfis por bairro</td>
+<td><code>PopCiclo.PreencherPadrao</code></td>
+<td><strong>feito</strong>: Vila e Laje Nova = Firefly Projects; Arena = Acter (com <code>eventoArena</code>); Centro = The Exchange; Parque = Middle Park; Praça = Star Junction.</td>
+</tr>
+<tr>
+<td>POP-04 viradas da mistura (8 h/22 h)</td>
+<td><code>PopCiclo</code> (pesos dia/noite/fds), <code>GruposGente.cs</code>, <code>ReguladorPedestres</code></td>
+<td><strong>feito</strong>: a mistura troca às 8 h e às 22 h. O regulador recolhe primeiro o tipo menos pedido na hora e solta primeiro o mais pedido.</td>
+</tr>
+<tr>
+<td>POP-05 grupos de modelos e bloqueios</td>
+<td><code>Populacao/GruposGente.cs</code></td>
+<td><strong>parcial</strong>: classifica cada morador em tipo e idade pela ficha e pelo avatar. Os bloqueios (<code>BloqueioGente</code>) valem nos cenários. Falta montar no catálogo Genies offline a lista de ~15 looks por tipo (é trabalho de conteúdo, não de código).</td>
+</tr>
+<tr>
+<td>POP-06 cenários (tipos e parâmetros)</td>
+<td><code>Populacao/CenarioNpc.cs</code>, <code>OcupanteCenario.cs</code></td>
+<td><strong>feito</strong>: 17 tipos com StartEnd, Prob, Task (Parado, Sentado, Grupo, Passear), MaxInRange, Offset, WillAttractPeds, TimeTillPedLeaves, SpawnInterval, SpecificGroup e BlockModel. Saem quando há um evento urbano de prioridade ≥ 2 por perto.</td>
+</tr>
+<tr>
+<td>POP-07 pontos de cenário</td>
+<td><code>PontoCenarioPop.cs</code>, <code>GerenteCenarios.cs</code> (Gerar)</td>
+<td><strong>feito</strong>: os pontos são gerados sozinhos a partir dos LugaresCidade (bancos, vitrines, barracas, portas: 40 % roda, 20 % encostado, 20 % fumando, carteiro) e dos carros estacionados. Também podem ser colocados à mão (menu).</td>
+</tr>
+<tr>
+<td>POP-08 orçamento separado</td>
+<td><code>GerenteCenarios.cs</code></td>
+<td><strong>feito</strong>: no bairro, os parados (cenário + agenda ocupada) ficam ≤ moradores na rua × (#Scenario/#Peds) × 0,6.</td>
+</tr>
+<tr>
+<td>POP-09 cenários de veículo</td>
+<td><code>CenarioNpc.cs</code> (CarroQuebrado 2,5 %, PortaMalas 5 %), <code>GerenteCenarios.cs</code></td>
+<td><strong>parcial</strong>: o dono aparece na frente ou atrás do carro estacionado (um sorteio por aproximação). Faltam a animação, o capô e o porta-malas que abrem, e o "estacionou e saiu andando".</td>
+</tr>
+<tr>
+<td>POP-10 ritmo ambiente</td>
+<td><code>Populacao/RitmoAmbiente.cs</code>, <code>OcupanteCenario.cs</code></td>
+<td><strong>feito</strong>: andando, avalia a cada 8 s (10 % param 2–4 s; ~30 % com celular ou bebida na mão). Em cenário, avalia a cada 2 s (20 % fazem um gesto; objeto 100 % via <code>gestoHabito</code>). A chuva fica como gancho (<code>RitmoAmbiente.Chovendo</code>).</td>
+</tr>
+<tr>
+<td>POP-12 parâmetros de spawn</td>
+<td><code>ZonasCidade.cs</code> (ParametrosSpawn), reguladores</td>
+<td><strong>feito</strong>: anel de 40–75 m, some além de 77 m, 1 nascimento a cada 2–4 s (5–7 s perto do teto de 120).</td>
+</tr>
+<tr>
+<td>POP-13 navmesh em blocos</td>
+<td><code>Populacao/SorteioCalcada.cs</code></td>
+<td><strong>parcial</strong>: indexa o NavMesh em blocos de 100 m com peso por área e sorteia onde nascer pela área andável. O carregamento por bloco até 150 m exige gerar o NavMesh em blocos no PovoarCidade.</td>
+</tr>
+<tr>
+<td>POP-14 zonas</td>
+<td><code>Populacao/ZonasCidade.cs</code>, <code>PlacaRua.cs</code></td>
+<td><strong>feito</strong>: caixas por bairro (as mesmas do PovoarCidade), com a menor caixa vencendo. Há nome para o HUD. Dá para acrescentar sub-áreas (laje) na lista.</td>
+</tr>
+<tr>
+<td>POP-15 serviços e altura grossa</td>
+<td><code>Populacao/MapaServicos.cs</code>, <code>BaseServico.cs</code></td>
+<td><strong>feito</strong>: grade de 100 m → base mais perto por serviço (polícia, bombeiro, hospital, mototáxi), com bases provisórias no centro de cada bairro até existirem <code>BaseServico</code> na cena. O mapa de altura grosso (16 m) é medido em segundo plano.</td>
+</tr>
+<tr>
+<td>MUN-11 densidade por bairro, hora e dia</td>
+<td><code>PopCiclo.cs</code>, <code>SemanaJogo</code>, <code>DiretorPopulacao.cs</code></td>
+<td><strong>feito</strong>: a tabela por dia útil/fim de semana e o dia da semana contado nas viradas da meia-noite. Proposta MUN-11: favela ×1,08 no fim de semana (no GTA as quantidades são iguais).</td>
+</tr>
+<tr>
+<td>EXE-15 popcycle × zona × hora</td>
+<td>idem POP-01 + <code>DiretorPopulacao</code></td>
+<td><strong>feito</strong>: um lugar só que regula moradores, cenários, trânsito, estacionados e (se religada) a MultidaoCidade.</td>
+</tr>
+<tr>
+<td>EXE-22 pedestre dummy (LOD de IA)</td>
+<td><code>Populacao/LodIaNpc.cs</code></td>
+<td><strong>feito</strong>: a mais de 60 m (ou escondido a mais de 35 m) desliga a VidaNpc e o desvio local fica em qualidade baixa. A mais de 150 m o desvio local é desligado. Tudo volta ao chegar perto. As 8 tarefas dummy estão mapeadas (<code>TarefaDe</code>).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total: 31 itens — 24 feitos, 7 parciais</strong> (TRA-04, TRA-05, TRA-10, TRA-14, POP-05, POP-09, POP-13). TRA-08 e TRA-09 contam como feitos; as alterações 4.4 e 4.5 são opcionais. TRA-12 ficou fora (não foi escolhido).</p>
+<h3>1.1 Precisa de animação (ganchos; nada foi inventado)</h3>
+<table>
+<thead>
+<tr>
+<th>Cenário</th>
+<th>Animação que falta (<code>animacaoDesejada</code>)</th>
+<th>O que faz hoje</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FumarNaPorta</td>
+<td><code>fumar</code></td>
+<td>Fica parado (<code>idle_peso</code>) com braços cruzados ou celular (gestos aprovados)</td>
+</tr>
+<tr>
+<td>Encostado</td>
+<td><code>encostado</code> (costas na parede)</td>
+<td>Fica parado de braços cruzados</td>
+</tr>
+<tr>
+<td>Carteiro</td>
+<td><code>entregar_carta</code></td>
+<td>Fica parado na porta por 10 s</td>
+</tr>
+<tr>
+<td>Gari</td>
+<td><code>varrer_andando</code></td>
+<td>Passeia (os garis atuais, com vassoura, são outro sistema)</td>
+</tr>
+<tr>
+<td>PipeiroLaje</td>
+<td><code>soltar_pipa_npc</code></td>
+<td>Fica parado</td>
+</tr>
+<tr>
+<td>CarroQuebrado</td>
+<td><code>olhar_motor</code> (e o capô que abre)</td>
+<td>Fica parado de braços cruzados na frente do carro</td>
+</tr>
+<tr>
+<td>PortaMalas</td>
+<td><code>mexer_porta_malas</code> (e o porta-malas que abre)</td>
+<td>Fica parado atrás do carro</td>
+</tr>
+<tr>
+<td>Chuva (POP-10)</td>
+<td>guarda-chuva / jornal na cabeça / "frio"</td>
+<td>Nada (só o gancho <code>RitmoAmbiente.Chovendo</code>)</td>
+</tr>
+<tr>
+<td>Lanche/MP3 (POP-10, 9–20 h)</td>
+<td>comer / fone</td>
+<td>Nada</td>
+</tr>
+</tbody>
+</table>
+<p>Quando a animação existir no <code>Personagem</code> com esse nome, o cenário passa a usá-la sozinho (<code>Personagem.Tem</code>).
+<strong>Validar em Play:</strong> o offset GTA do <code>SentarDegrau</code> (−0,526 m) e do <code>SentarMuro</code> (−0,65 m) foi pensado para um ponto no topo da borda. O "sentado" do projeto foi calibrado no banco. Conferir quadril e pés antes de usar degrau ou muro (a lei de membros vale).</p>
+<hr />
+<h2>2. Arquivos a copiar (staging → projeto)</h2>
+<p>Origem: <code>D:\Pipa Verse\Pipa-Verse\tools\gta4\unity\Assets\PipaVerse\Scripts\GTA4\</code>
+Destino: <code>D:\Pipa Verse\Pipa-Verse\PipaVerse-Unity63\Assets\PipaVerse\Scripts\GTA4\</code> (mesma estrutura). <strong>Só com o Unity FORA do Play.</strong></p>
+<pre><code>Populacao\PopCiclo.cs            Populacao\ZonasCidade.cs         Populacao\DiretorPopulacao.cs
+Populacao\ControleMorador.cs     Populacao\GruposGente.cs         Populacao\ReguladorPedestres.cs
+Populacao\SorteioCalcada.cs      Populacao\CenarioNpc.cs          Populacao\PontoCenarioPop.cs
+Populacao\OcupanteCenario.cs     Populacao\GerenteCenarios.cs     Populacao\RitmoAmbiente.cs
+Populacao\LodIaNpc.cs            Populacao\MapaServicos.cs        Populacao\BaseServico.cs
+Populacao\Editor\MenuPopulacaoGta4.cs
+Transito\RedeViariaInfo.cs       Transito\CatalogoVeiculosTransito.cs  Transito\ReguladorTransito.cs
+Transito\RegrasTransito.cs       Transito\GravadorRota.cs              Transito\ReprodutorRota.cs
+Transito\LuzesDistantes.cs       Transito\PlacaRua.cs
+</code></pre>
+<p>Também é preciso o <code>Nucleo\EventosUrbanos.cs</code> + <code>Nucleo\TabelaEventos.cs</code> (núcleo comum; quem copia é a frente dona).
+Observação: a frente de IA dos NPCs tem o seu próprio <code>Npcs\PontoCenario.cs</code> (CerebroNpc). Por isso o desta frente se chama <strong><code>PontoCenarioPop</code></strong>. Os dois convivem: o <code>ControleMorador.Livre</code> não mexe em morador cujo <code>CerebroNpc.Ocupado</code> seja verdadeiro (lido por reflexão, então compila com ou sem a outra frente).</p>
+<hr />
+<h2>3. Montagem na cena (ReeloCity)</h2>
+<ol>
+<li><strong>Nada a montar para rodar.</strong> O <code>DiretorPopulacao</code> se cria sozinho na cena <code>ReeloCity</code> (<code>RuntimeInitializeOnLoadMethod</code>, como CicloDiaNoite e NoiteCidade). Ele cria o objeto <code>DiretorPopulacao_GTA4</code> com os componentes ReguladorPedestres, GerenteCenarios, RitmoAmbiente, LodIaNpc, MapaServicos, SorteioCalcada, RedeViariaInfo, ReguladorTransito, LuzesDistantes e PlacaRua. Para desligar tudo: <code>DiretorPopulacao.Ativo = false</code>. Para desligar uma parte: os booleanos do diretor (<code>regularPedestres</code>, <code>cenarios</code>, <code>ritmoAmbiente</code>, <code>lodIa</code>, <code>regularTransito</code>, <code>luzesDistantes</code>, <code>placaRua</code>, <code>redeViaria</code>, <code>mapaServicos</code>).</li>
+<li><strong>Tabelas editáveis (opcional):</strong> menu <code>PipaVerse &gt; GTA4 &gt; Trânsito e População &gt; Criar PopCiclo padrão</code> e <code>&gt; Criar catálogo de veículos padrão</code>, que criam em <code>Assets/PipaVerse/Dados/GTA4/</code>. Para o jogo usar os assets, ponha um <code>DiretorPopulacao</code> na cena com o campo <code>tabela</code> preenchido (o automático só nasce se não houver um) e ligue o catálogo no campo <code>catalogo</code> do <code>ReguladorTransito</code>. Sem asset, valem os números padrão do GTA IV no código.</li>
+<li><strong>Pontos de cenário:</strong> os bancos, vitrines, barracas, portas e carros estacionados já geram ~1 ponto cada no início (objeto <code>PontosCenario_GTA4</code>). Pontos extras à mão: <code>PipaVerse &gt; GTA4 &gt; Trânsito e População &gt; Novo ponto de cenário na vista</code>, depois escolha o <code>tipo</code> (nome do catálogo) e gire a frente para onde a pessoa olha. Sugestões, com as proporções do GTA (aglomerados de 2–5 pontos a 2–5 m):
+   - <strong>Vila / Laje Nova:</strong> <code>RodaConversa</code> nas esquinas e na boca das vielas (a cada ~25 m); <code>SentarDegrau</code> nas escadarias (um a cada 0,6 m, depois de validar o offset); <code>SentarMuro</code> nos muretes baixos; <code>PipeiroLaje</code> nas lajes (1 a cada 20 m); <code>SentarBar</code> nas cadeiras do bar.
+   - <strong>Centro:</strong> <code>FumarNaPorta</code> nas portas dos prédios; <code>PontoOnibus</code> nos abrigos; <code>Banca</code> nas bancas.
+   - <strong>Arena / Parque:</strong> <code>RodaQuadra</code> em volta da quadra e do campinho; <code>SentarBanco</code> (já gerado).
+   - <strong>Praça do Vento:</strong> <code>RodaConversa</code> e <code>SentarBar</code> (vida noturna; o bar vai das 11 às 4 h).
+   - Horário próprio de um ponto: <code>horaIni</code>/<code>horaFim</code> ≥ 0.</li>
+<li><strong>Bases de serviço (POP-15):</strong> <code>Nova base de serviço na vista</code> sobre a delegacia, o posto de saúde/UPA, o bombeiro e o ponto de mototáxi, escolhendo o <code>servico</code>. Sem nenhuma, cada bairro tem uma base provisória no centro.</li>
+<li><strong>Nomes de rua (TRA-05):</strong> crie <code>Assets/PipaVerse/Resources/Trafego/nomes_ruas.json</code> com <code>{"nomes":[{"faixa":&lt;id da faixa do rede_trafego.json&gt;,"rua":"Rua do Vento"}, ...]}</code>.</li>
+<li><strong>Gravação de rota (TRA-11):</strong> adicione <code>GravadorRota</code> ao veículo ou ao jogador (campo <code>nome</code>) e use F9 em Play para gravar e parar. Para tocar, adicione <code>ReprodutorRota</code> a um veículo sem física (<code>nome</code> igual, <code>tocarAoIniciar</code>), ou copie o <code>.rrr</code> como <code>.bytes</code> para Resources e ligue em <code>recurso</code>.</li>
+</ol>
+<hr />
+<h2>4. Alterações exatas em scripts existentes (aplicar com o Unity fora do Play)</h2>
+<h3>4.1 <code>Assets/PipaVerse/Scripts/Mundo/NoiteCidade.cs</code> — <strong>obrigatória</strong> (senão os dois reguladores de carros brigam)</h3>
+<p>Antes (linha ~54, em <code>Update</code>):</p>
+<pre><code class="language-csharp">            Carros(cam, noite);
+</code></pre>
+<p>Depois:</p>
+<pre><code class="language-csharp">            // GTA4 (TRA-06): o ReguladorTransito cuida dos carros por bairro e hora (com a mesma regra da rua vazia à noite)
+            if (GTA4.DiretorPopulacao.Instancia == null || !GTA4.DiretorPopulacao.Instancia.regularTransito) Carros(cam, noite);
+</code></pre>
+<p>(Os bichos da noite continuam iguais. A regra do Eduardo, "rua quase vazia de carros à noite", fica preservada: <code>DiretorPopulacao.respeitarRuaVaziaNoite = true</code> e <code>fracaoCarrosNoite = 0,12</code>.)</p>
+<h3>4.2 <code>Assets/PipaVerse/Scripts/Trafego/TrafegoCidade.cs</code>, classe <code>Motorista</code> — executar a troca de faixa (TRA-14)</h3>
+<p>a) Depois de <code>float recuoEspera;</code> (linha ~404), acrescente:</p>
+<pre><code class="language-csharp">        // GTA4 TRA-14: troca de faixa (decisão em GTA4.RegrasTransito.AvaliarTroca)
+        float proxTroca; bool trocando;
+</code></pre>
+<p>b) Depois de <code>alvo = Mathf.Min(alvo, lim);</code> (linha ~593), acrescente:</p>
+<pre><code class="language-csharp">            // GTA4 TRA-14: troca para a faixa paralela (≥ 2 faixas no sentido, &gt; 30 m do cruzamento, folga 2 s / 1,5 s). O desvio passa a
+            // ser medido da faixa nova e anda até 0 pelo Andar (lateral ≤ 0,4·v, ≤ 1,3 m/s → 2–3 s), com as travas de colisão de sempre.
+            if (!longe &amp;&amp; !trocando &amp;&amp; Time.time &gt;= proxTroca &amp;&amp; plano.Count &gt; 0 &amp;&amp; Mathf.Abs(desvio) &lt; 0.2f &amp;&amp; desvioAlvo == 0f &amp;&amp; !emergencia)
+            {
+                proxTroca = Time.time + 0.1f;
+                if (GTA4.RegrasTransito.AvaliarTroca(this, plano[0].vmax, rnd, out var nova, out var sNova))
+                {
+                    var frenteVelha = Ponto(s + meioEntreEixos);
+                    float sF = GTA4.RegrasTransito.Projetar(nova, frenteVelha);
+                    var fN = nova.Ponto(sF + 1f) - nova.Ponto(sF - 1f); fN.y = 0f; fN.Normalize();
+                    var esqN = new Vector3(-fN.z, 0f, fN.x);
+                    float D = Vector3.Dot(frenteVelha - nova.Ponto(sF), esqN);          // + = a faixa velha fica à esquerda da nova
+                    for (int i = 0; i &lt; rastro.Count; i++) rastro[i] = new Vector2(rastro[i].x, rastro[i].y + D);
+                    plano.Clear(); plano.Add(nova); s = sNova; desvio += D; desvioAlvo = 0f;
+                    Planejar(v * v / (2f * TrafegoCidade.AFreio) + 60f);
+                    trocando = true; proxTroca = Time.time + 8f;
+                }
+            }
+            if (trocando &amp;&amp; Mathf.Abs(desvio) &lt; 0.1f) trocando = false;
+</code></pre>
+<p>c) Na linha ~599, para não cair para 25 km/h durante a troca:
+Antes: <code>if (Mathf.Abs(desvio) &gt; 0.6f || Mathf.Abs(desvioAlvo - desvio) &gt; 0.3f) alvo = ...</code>
+Depois: <code>if (!trocando &amp;&amp; (Mathf.Abs(desvio) &gt; 0.6f || Mathf.Abs(desvioAlvo - desvio) &gt; 0.3f)) alvo = ...</code> (o resto da linha fica igual)
+<em>Validar em Play</em> numa avenida 2/2: o <code>Varrer</code> pode pôr <code>desvioAlvo</code> em outro valor durante a troca (é o comportamento de contorno e é correto).</p>
+<h3>4.3 <code>Assets/PipaVerse/Scripts/Trafego/Semaforos.cs</code> — ciclo 20/3/2 s (TRA-14), opcional</h3>
+<p>Antes:</p>
+<pre><code class="language-csharp">        public const float TVerde = 12f, TAmarelo = 3f, TVermelhoTotal = 1.5f;
+        const float Ciclo = 2f * (TVerde + TAmarelo + TVermelhoTotal);
+</code></pre>
+<p>Depois:</p>
+<pre><code class="language-csharp">        // GTA4 TRA-14: tempos em GTA4.RegrasTransito (proposta 20 / 3 / 2 s; antes 12 / 3 / 1,5)
+        public static float TVerde =&gt; GTA4.RegrasTransito.TVerde;
+        public static float TAmarelo =&gt; GTA4.RegrasTransito.TAmarelo;
+        public static float TVermelhoTotal =&gt; GTA4.RegrasTransito.TVermelhoTotal;
+        static float Ciclo =&gt; GTA4.RegrasTransito.Ciclo;
+</code></pre>
+<p>(Ninguém mais usa essas constantes no projeto; foi conferido.)</p>
+<h3>4.4 <code>TrafegoCidade.cs</code>, <code>Povoar()</code> — carro pelo bairro (TRA-08), opcional</h3>
+<p>Antes de <code>while (criados &lt; Quantidade ...</code> acrescente <code>var rndModelo = new System.Random(23);   // GTA4 TRA-08 (não muda o sorteio das posições)</code>.
+Antes (linha ~205): <code>string modelo = onibus ? "Onibus" : Carros[criados % Carros.Length];</code>
+Depois: <code>string modelo = onibus ? "Onibus" : GTA4.CatalogoVeiculosTransito.Padrao.Sortear(GTA4.ZonasCidade.BairroEm(f.Ponto(f.L * 0.5f)), 12f, rndModelo);</code></p>
+<h3>4.5 <code>TrafegoCidade.cs</code>, <code>Motorista.Escolher</code> — avoidturns (TRA-09), opcional</h3>
+<p>Depois da linha <code>float p = c.tipo == "reto" ? 4f : ...;</code> (linha ~455), acrescente:</p>
+<pre><code class="language-csharp">                if (c.tipo == &quot;reto&quot;) p *= GTA4.CatalogoVeiculosTransito.Padrao.MultReto(GTA4.CatalogoVeiculosTransito.ModeloDoObjeto(name));   // GTA4 TRA-09
+</code></pre>
+<h3>4.6 <code>Assets/PipaVerse/Scripts/Mundo/MultidaoCidade.cs</code> — só se a multidão VAT for religada (hoje <code>Ativo = false</code>)</h3>
+<p>Em <code>Update</code>, no laço que monta os lotes, antes de <code>var lt = lotes[l]; var d = lt.dados; d[lt.n++] = nInst[k];</code>, acrescente:</p>
+<pre><code class="language-csharp">                if ((k * 7919) % 1000 &gt;= Mathf.RoundToInt(1000f * GTA4.DiretorPopulacao.FatorPedestres)) continue;   // GTA4 POP-02
+</code></pre>
+<hr />
+<h2>5. Como testar em Play</h2>
+<p>O Play deve ser iniciado pela fila (<code>play_on.cs</code>), como sempre. Não use RenderTexture nem câmera temporária. Não grave .cs com o jogo em Play. Para mudar a hora: <code>CicloDiaNoite.DefinirHora(h)</code> (fora do Play dele, para não pular a hora na frente do Eduardo). Para mudar o dia: <code>GTA4.SemanaJogo.Definir(5)</code> (sábado).</p>
+<ol>
+<li><strong>Log ao entrar:</strong> procure <code>[GTA4/Rede] … faixas: N mão única, M com ≥ 2 faixas</code>, <code>[GTA4/Trânsito] … vagas</code>, <code>[GTA4/Cenários] … pontos gerados</code>, <code>[GTA4/Calçada] … blocos</code>, <code>[GTA4/Luzes] … cadeias</code>, <code>[GTA4/Serviços]</code>. O aviso <code>NoiteCidade também liga/desliga carros</code> aparece até a alteração 4.1 ser aplicada.</li>
+<li><strong>Estado do diretor:</strong> <code>GTA4.DiretorPopulacao.Instancia.Resumo()</code> mostra o dia, a hora, o bairro, os pedestres e a %, o cenário, os carros e a %, os estacionados e a % de viaturas.</li>
+<li><strong>Pedestres (POP-02/12):</strong> às 8 h na Vila, a fração é 51 % (20/39). Às 12 h, 97 %. Leia <code>GTA4.ReguladorPedestres.NaRua</code> e <code>.Recolhidos</code>. Confira que <strong>ninguém some nem aparece na tela</strong> (só fora do frustum e a mais de 77 m). ⚠ Isso tira moradores da rua em horário vazio; se o Eduardo não quiser, use <code>regularPedestres = false</code>.</li>
+<li><strong>Cenários (POP-06/07/08):</strong> leia <code>GTA4.GerenteCenarios.Ocupantes</code> e <code>.Pontos</code>. Ande pela Vila: deve haver rodas de 3–5 conversando (balões alternados + Gesticular), gente sentada nos bancos e parada nas portas e vitrines. Dispare uma briga perto: quem está em cenário larga e a reação fica com a IA.</li>
+<li><strong>Ritmo (POP-10):</strong> a até 60 m, de vez em quando um passante para de 2 a 4 s, e ~30 % andam com celular ou bebida.</li>
+<li><strong>LOD de IA (EXE-22):</strong> <code>GTA4.LodIaNpc.Dummies</code> / <code>.MuitoLonge</code>. Um morador a mais de 60 m fica com a VidaNpc desligada e volta ao normal perto.</li>
+<li><strong>Trânsito (TRA-06/07/09):</strong> <code>GTA4.ReguladorTransito.Acordados</code>, <code>.VagasOcupadas</code> e <code>.ViaturasDesejadas</code>. Às 3 h, com a regra da noite, ~12 % dos carros. Às 12 h, ~100 %. Na Vila, das 10 às 18 h, menos estacionados. Nada liga nem desliga a menos de 80 m na tela.</li>
+<li><strong>Velocidades (TRA-03):</strong> numa avenida, os carros a ~50 km/h (14 m/s) em vez de 60.</li>
+<li><strong>Luzes distantes (TRA-13):</strong> à noite, do alto do morro, há pontos brancos e vermelhos correndo nas avenidas além de 200 m.</li>
+<li><strong>Placa (POP-14/TRA-05):</strong> ao passar da Vila para a Laje Nova, o cartão "Laje Nova" aparece por 3 s embaixo do relógio.</li>
+<li><strong>Rota (TRA-11):</strong> com o <code>GravadorRota</code> no jogador, F9 → andar → F9. O log mostra os quadros e o arquivo .rrr. O <code>ReprodutorRota</code> em outro objeto repete o caminho suave.</li>
+<li><strong>Troca de faixa (após 4.2):</strong> numa avenida 2/2 atrás de um ônibus lento, o carro passa para a faixa paralela em 2–3 s, sem atravessar ninguém.</li>
+</ol></div></section><section id="f2"><h2>IA dos NPCs <span>32 itens · 25 feitos · 7 parciais</span></h2><div class="md"><h1>03 — IA e reações dos NPCs (GTA IV → Pipa Verse)</h1>
+<p>Frente: IA e reações dos NPCs · 14/10/2026 · namespace <code>PipaVerse.GTA4</code>
+Staging: <code>tools/gta4/unity/Assets/PipaVerse/Scripts/GTA4/Nucleo/</code> e <code>.../GTA4/Npcs/</code>
+Compilação: <code>tools/gta4/compilar.sh</code> passa sem erro nos arquivos desta frente (Nucleo + Npcs).</p>
+<p>Fontes: <code>referencia/gta4_re/03_ia_npcs.md</code>, <code>06_executavel.md</code> (EXE-01, 02, 05, 06, 08, 20), <code>05_jogador_mundo.md</code> (POL-03).</p>
+<hr />
+<h2>1. Itens → arquivos → status</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>O que é</th>
+<th>Arquivo(s)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NPC-01</td>
+<td>Ciclo percebe → prioridade → decisor → personalidade → tarefa</td>
+<td><code>Npcs/CerebroNpc.cs</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>NPC-02</td>
+<td>Formato dos <code>.ped</code> (evento → até 6 respostas com pesos R/O/G/N, a pé/no veículo)</td>
+<td><code>Npcs/PerfilDecisao.cs</code> (ScriptableObject), <code>Npcs/Decisores.cs</code></td>
+<td><strong>feito</strong> (asset opcional em <code>Resources/GTA4/Decisores/&lt;nome&gt;</code>; sem asset valem os números do código)</td>
+</tr>
+<tr>
+<td>NPC-03</td>
+<td>Prioridade dos eventos do exe (morte 103 … pânico 13); só maior interrompe</td>
+<td><code>Nucleo/TabelaEventos.cs</code> (<code>PrioridadeExe</code>), <code>CerebroNpc</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>NPC-04</td>
+<td>Tabela de tarefas com ID</td>
+<td><code>Npcs/PerfilDecisao.cs</code> (<code>enum IdTarefa</code>), <code>Npcs/TarefasNpc.cs</code> (<code>FabricaTarefas</code>)</td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>NPC-05</td>
+<td><code>m_norm.ped</code></td>
+<td><code>Decisores.cs</code> (perfil "m_norm")</td>
+<td><strong>feito</strong> (combate → Revidar pelo RevideNpc)</td>
+</tr>
+<tr>
+<td>NPC-06</td>
+<td><code>m_weak</code> × <code>m_tough</code>, interpolados pela coragem</td>
+<td><code>Decisores.cs</code> (<code>PesosDoArquetipo</code>)</td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>NPC-07</td>
+<td>Cop / Fireman / R_Norm (trabalhadores)</td>
+<td><code>Decisores.cs</code> ("Cop", "R_Norm"); comerciante/gari/barbeiro usam R_Norm</td>
+<td><strong>feito</strong> (Cop pronto, mas não há policial NPC hoje — arquétipo <code>Policial</code> via TabelaPersonalidades)</td>
+</tr>
+<tr>
+<td>NPC-08</td>
+<td>Grupo repassa ao líder; líder leva o grupo</td>
+<td><code>Decisores.cs</code> ("GP_Norm", "GangMbr"), <code>CerebroNpc.ReceberDoGrupo/AplicarDoLider</code></td>
+<td><strong>feito</strong> (usa o <code>GrupoNpc</code> existente: acompanhante → <code>chefe</code>)</td>
+</tr>
+<tr>
+<td>NPC-09</td>
+<td>pedpersonality: coragem, ataque, defesa (frágil), agilidade; médias por faixa</td>
+<td><code>Npcs/PersonalidadeNpc.cs</code> (<code>Personalidade.DaFicha</code>)</td>
+<td><strong>feito</strong> (<code>agilidade</code> → velocidade de fuga/pressa ×0,8–1,2; <code>ataque/defesa</code> expostos para a frente de luta)</td>
+</tr>
+<tr>
+<td>NPC-10</td>
+<td>Tickboxes de hábito</td>
+<td><code>PersonalidadeNpc.cs</code> (<code>enum Habitos</code>, sorteio pelas proporções do .dat puxado pela coragem)</td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>NPC-11</td>
+<td>Reação a crime (<code>murder*</code>)</td>
+<td><code>PersonalidadeNpc.cs</code> (<code>enum ReacaoCrime</code>, vem do <code>apanhar</code> da ficha + sorteio), <code>Decisores.AjustarPersonalidade</code>, <code>TChamarPolicia</code>, <code>TXingarDeLonge</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>NPC-12</td>
+<td>ShockingEvents.dat completo (raios, vida, % e pesos O/A/I/S/F, no carro, jogador autor)</td>
+<td><code>Nucleo/TabelaEventos.cs</code> (<code>Choque</code>) — substitui o provisório</td>
+<td><strong>feito</strong> (+ Rojão, Pipa/passagem aérea, Pânico, Ferido)</td>
+</tr>
+<tr>
+<td>NPC-13</td>
+<td>5 reações a choque + tempos 0,5 s / 0,25 s</td>
+<td><code>TarefasNpc.cs</code> (<code>TOlhar</code>, <code>TAssistir</code>, <code>TIrVer</code>, <code>TSairApressado</code>, <code>TCorrerDe</code>), <code>CerebroNpc.Agendar</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>NPC-14</td>
+<td>Visão (cone 120° + linha de visão) × som (parede abafa ×0,6)</td>
+<td><code>Nucleo/EventosUrbanos.cs</code> (<code>Perceber</code>)</td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>NPC-15</td>
+<td>Relationships.dat + relação pessoal + reputação do Digo</td>
+<td><code>Nucleo/RelacoesGrupos.cs</code></td>
+<td><strong>feito</strong> (apanhar do Digo derruba a reputação com aquele morador)</td>
+</tr>
+<tr>
+<td>NPC-17</td>
+<td>Desviar de carro/moto/bike (previsão 0,45 s, brace 0,65 m)</td>
+<td><code>Npcs/DesvioNpc.cs</code></td>
+<td><strong>parcial</strong> — ágil sai do caminho (passo lateral correndo); idoso/lento "encolhe" = parado olhando: <strong>precisa de animação</strong> (encolher/brace)</td>
+</tr>
+<tr>
+<td>NPC-18</td>
+<td>Desvios sempre ligados (pedestre, objeto, carro parado, fogo)</td>
+<td>NavMeshAgent + <code>ObstaculosNpc</code> existentes; <code>DesvioNpc.LigarFogo</code> (fogo vira obstáculo recortado)</td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>NPC-19</td>
+<td>Ferido no chão: conhecidos vão ver (anel 1,5–2,5 m), falam, olham 5–10 s</td>
+<td><code>CerebroNpc.MonitorarCorpo</code> (anuncia <code>Ferido</code> quando a ReacaoNpc derruba), <code>TIrVer(investigar)</code></td>
+<td><strong>feito</strong> (a "tia que ajuda a levantar" precisa de animação)</td>
+</tr>
+<tr>
+<td>NPC-22</td>
+<td>Postura de combate (.cmb)</td>
+<td><code>PersonalidadeNpc.cs</code> (<code>PosturaCombate</code>, <code>precisao</code>) + Coward.cmb no decisor (covarde nunca revida)</td>
+<td><strong>parcial</strong> — dado pronto; quem executa as posturas na briga é a frente de luta</td>
+</tr>
+<tr>
+<td>NPC-23</td>
+<td>Grupos de andar por tipo</td>
+<td><code>PersonalidadeNpc.cs</code> (<code>JeitoAndar</code>)</td>
+<td><strong>parcial</strong> — só o rótulo por NPC; <strong>precisa de animação</strong> (cada jeito de andar feito à mão no Blender)</td>
+</tr>
+<tr>
+<td>NPC-24</td>
+<td>Ambient.dat: idle a cada 8 s, 10 % param, 30 % com adereço; celular nunca na chuva</td>
+<td><code>Npcs/AmbienteNpc.cs</code></td>
+<td><strong>feito</strong> com os gestos aprovados (celular). Tropeçar/arrumar chinelo/frio: <strong>precisa de animação</strong></td>
+</tr>
+<tr>
+<td>NPC-25</td>
+<td>Scenarios.dat: pontos com horário, lotação, atração, tempo até sair</td>
+<td><code>Npcs/PontoCenario.cs</code> (componente de cena) + atração em <code>AmbienteNpc</code></td>
+<td><strong>feito</strong> (pontos precisam ser colocados na cena — seção 3)</td>
+</tr>
+<tr>
+<td>NPC-26</td>
+<td>Conversa em roda / celular andando / discussão</td>
+<td><code>PontoCenario</code> (tipo Grupo: alterna quem fala + Gesticular + balão), <code>AmbienteNpc</code> (celular andando; <code>TDiscutir</code>)</td>
+<td><strong>feito</strong> (dupla andando já era do GrupoNpc)</td>
+</tr>
+<tr>
+<td>NPC-27</td>
+<td>NMFlinch / NMBalance (números)</td>
+<td><code>ParametrosIaNpc</code> (<code>sustoMs</code>, <code>olharAgressor</code>), <code>TSusto</code>, <code>TCorrerDe</code> (fraco olha para onde vai, valente olha o agressor)</td>
+<td><strong>parcial</strong> — só cabeça/tempo; recuo do tronco e mãos no rosto <strong>precisam de animação</strong></td>
+</tr>
+<tr>
+<td>NPC-28</td>
+<td>Variação de roupa por clima</td>
+<td><code>Npcs/VariacaoClima.cs</code></td>
+<td><strong>parcial</strong> — pesos prontos; falta ligar no catálogo Genies offline (não é animação)</td>
+</tr>
+<tr>
+<td>NPC-29</td>
+<td>Fórmulas de peso pela ficha</td>
+<td><code>Decisores.AjustarPersonalidade</code> / <code>DecidirChoque</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>EXE-01</td>
+<td>Árvore de tarefas Simple/Complex com ID; versão "dummy" para longe</td>
+<td><code>TarefasNpc.cs</code> (<code>TarefaNpc</code>, <code>TarefaComplexa</code>, <code>TSequencia</code>), <code>MultidaoChoque.cs</code></td>
+<td><strong>feito</strong> (Genies); multidão VAT: <strong>parcial</strong> — precisa da alteração no <code>MultidaoCidade.cs</code> (seção 4, opcional)</td>
+</tr>
+<tr>
+<td>EXE-02</td>
+<td>Tarefas de movimento</td>
+<td><code>TAndarAte</code>, <code>TCorrerDe</code>, <code>TSairDoCaminho</code>; <code>DesvioNpc.Travado</code> (516 afastar quando trava, 960 voltar à NavMesh)</td>
+<td><strong>parcial</strong> — atravessar no semáforo (952/953) não feito (é da frente de trânsito/população)</td>
+</tr>
+<tr>
+<td>EXE-05</td>
+<td>Reações e cenários / atratores / abrigo da chuva</td>
+<td><code>PontoCenario</code> (Parado, Grupo, Celular, Vitrine, Abrigo), <code>AmbienteNpc.Chovendo</code></td>
+<td><strong>feito</strong> (não há chuva no jogo hoje: <code>AmbienteNpc.Chovendo</code> é o gancho)</td>
+</tr>
+<tr>
+<td>EXE-06</td>
+<td>Decision makers como ScriptableObject por tipo</td>
+<td><code>PerfilDecisao</code> + <code>Decisores</code> (m_norm, m_weak, m_tough, R_Norm, Cop, GangMbr, GP_Norm)</td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>EXE-20</td>
+<td>Relações entre grupos</td>
+<td><code>Nucleo/RelacoesGrupos.cs</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>POL-03</td>
+<td>Testemunhas: só vira procurado com alguém no raio que percebeu</td>
+<td><code>Npcs/Testemunhas.cs</code> (+ <code>TLigar</code> denuncia ao fim da ligação; policial que vê denuncia na hora)</td>
+<td><strong>feito</strong> (a frente de polícia assina <code>Testemunhas.AoDenunciar</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Resumo (32 itens pedidos): <strong>25 feitos, 7 parciais</strong> — NPC-17, NPC-22, NPC-23, NPC-27, NPC-28, EXE-01 (só a multidão VAT) e EXE-02 (semáforo). Os parciais são por falta de animação (proibido inventar), do catálogo Genies ou de outra frente.</p>
+<h3>API do núcleo (para as outras frentes)</h3>
+<ul>
+<li><code>EventosUrbanos.Anunciar(TipoEvento, pos, autor, vitima)</code> / <code>Anunciar(EventoUrbano)</code> — mesmas assinaturas; agora preenche <code>id</code>, tem teto de 128 eventos vivos e <code>Perceber(...)</code> com visão/som. <code>MaisImportantePara(...)</code> mantida.</li>
+<li><code>TabelaEventos.Padrao(tipo)</code> — números reais (raios, vida, prioridade do exe, prioridade de choque, crime, pontos EXE-08). Extras: <code>Choque(tipo)</code>, <code>PrioridadeExe(tipo)</code>, <code>PontosCrime(tipo)</code>, <code>EhDireto(tipo)</code>.</li>
+<li><code>TipoEvento</code> ganhou no FIM: <code>Ferido, PassagemAerea, Rojao, ViuPolicial, PedestreCorrendo, Panico, BrigaDeGangue</code> (nenhum valor antigo mudou de número).</li>
+<li><code>EventoUrbano</code> ganhou <code>id</code> e <code>prioridadeChoque</code> (campos novos; quem cria com inicializador não quebra).</li>
+<li><code>RelacoesGrupos.Relacao(GrupoPed a, GrupoPed b)</code> → <code>NivelRelacao { Respeito, Gosta, Neutro, NaoGosta, Odeia }</code>; <code>Relacao(GameObject quem, GameObject outro)</code>; <code>Registrar(go, grupo)</code>, <code>GrupoDe(go)</code>, <code>DefinirPessoal(a, b, nivel)</code>, <code>MudarReputacao(slug, delta)</code>.</li>
+<li><code>Testemunhas.AoTestemunhar</code> / <code>AoDenunciar</code> (evento, quem) — polícia soma os pontos <code>evento.pontosCrime</code>. <code>Testemunhas.RegistrarSemTestemunha</code> (padrão false; true = fila de 10 s/15 s do GTA).</li>
+<li><code>CerebroNpc.De(go).Tentar(tarefa, prioridade)</code> — outras frentes podem mandar um NPC fazer algo respeitando a prioridade.</li>
+</ul>
+<hr />
+<h2>2. Arquivos a copiar (com o Unity FORA do Play)</h2>
+<p>Origem → destino (copiar a pasta inteira, com os mesmos nomes):</p>
+<table>
+<thead>
+<tr>
+<th>Origem (staging)</th>
+<th>Destino</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools/gta4/unity/Assets/PipaVerse/Scripts/GTA4/Nucleo/EventosUrbanos.cs</code></td>
+<td><code>PipaVerse-Unity63/Assets/PipaVerse/Scripts/GTA4/Nucleo/EventosUrbanos.cs</code></td>
+</tr>
+<tr>
+<td><code>.../GTA4/Nucleo/TabelaEventos.cs</code></td>
+<td><code>.../Scripts/GTA4/Nucleo/TabelaEventos.cs</code></td>
+</tr>
+<tr>
+<td><code>.../GTA4/Nucleo/RelacoesGrupos.cs</code></td>
+<td><code>.../Scripts/GTA4/Nucleo/RelacoesGrupos.cs</code></td>
+</tr>
+<tr>
+<td><code>.../GTA4/Npcs/*.cs</code> (14 arquivos: AmbienteNpc, CerebroNpc, Decisores, DesvioNpc, InstaladorIaNpc, MultidaoChoque, ParametrosIaNpc, PerfilDecisao, PersonalidadeNpc, PontoCenario, TabelaPersonalidades, TarefasNpc, Testemunhas, VariacaoClima)</td>
+<td><code>.../Scripts/GTA4/Npcs/</code></td>
+</tr>
+</tbody>
+</table>
+<p>Ordem: primeiro <code>Nucleo/</code> (as outras frentes dependem dele), depois <code>Npcs/</code>. Deixe o Unity recompilar sozinho (sem Play).</p>
+<hr />
+<h2>3. Montagem na cena / prefabs</h2>
+<ul>
+<li><strong>Nada obrigatório.</strong> O <code>InstaladorIaNpc</code> se cria sozinho ao carregar a cena (<code>RuntimeInitializeOnLoadMethod</code>) e, a cada 2 s, põe <code>CerebroNpc + DesvioNpc + AmbienteNpc</code> em todo morador que tem <code>VidaNpc</code> com ficha (os 93/94 da <code>fichas.json</code>). Para desligar tudo: <code>InstaladorIaNpc.Ativo = false</code>.</li>
+<li><strong>Opcional — ajustes sem recompilar:</strong></li>
+<li><code>Assets/PipaVerse/Resources/GTA4/ParametrosIaNpc.asset</code> (menu <em>Create → PipaVerse/GTA4/Parâmetros da IA dos NPCs</em>): tempos, raios, previsão do carro etc. Sem o asset valem os números do GTA IV.</li>
+<li><code>Resources/GTA4/Decisores/m_norm.asset</code> (etc.) — menu <em>PerfilDecisao</em>: só se quiser trocar os pesos de um <code>.ped</code>. Nomes: <code>m_norm, m_weak, m_tough, R_Norm, Cop, GangMbr, GP_Norm</code>.</li>
+<li><code>Resources/GTA4/TabelaPersonalidades.asset</code>: exceções por slug (ex.: <code>gari_varrendo</code> → Comerciante; uma turma → Gangue; um policial → Policial).</li>
+<li><strong>Pontos de cenário (NPC-25/26, EXE-05):</strong> GameObject vazio + componente <code>PontoCenario</code> onde fizer sentido. Sugestões com os números do Scenarios.dat:</li>
+<li>Roda na laje / esquina: <code>Grupo</code>, 0–24 h, máx 4 em 3 m, atrai, 5–7 min, prob 0,5.</li>
+<li>Barraca do pastel / vitrine da Reelo Pipas: <code>Vitrine</code>, 7–22 h, máx 1 em 3 m, sai em 5–7, <code>olharPara</code> = a vitrine.</li>
+<li>Poste do celular / orelhão: <code>Celular</code>, máx 1 em 10 m.</li>
+<li>Campinho: <code>Grupo</code> 8–20 h. Soltar pipa na laje: <code>Parado</code> 16–18 h, máx 3 em 10 m. Bar: <code>Grupo</code> 17–24 h.</li>
+<li>Marquise: <code>Abrigo</code> (usado quando <code>AmbienteNpc.Chovendo = true</code>).</li>
+</ul>
+<hr />
+<h2>4. Alterações em scripts existentes</h2>
+<p><strong>Nenhuma é obrigatória.</strong> Tudo entra por componentes novos. Duas opcionais:</p>
+<h3>4a. (Opcional) Briga perto passar para o cérebro — <code>Assets/PipaVerse/Scripts/Golpes.cs</code></h3>
+<p>Hoje o Golpes chama <code>VidaNpc.ViuViolencia</code> para todos; por isso o <code>CerebroNpc</code> deixa a briga a ≤ 12 m com o VidaNpc (<code>violenciaPertoFicaComVidaNpc = true</code>) e cuida só de quem está entre 12 m e 20 m (assistir, ir ver, sair apressado, filmar, ligar). <strong>Recomendo não mexer agora</strong> — testar primeiro como está. Se o Eduardo quiser que a reação perto também siga o GTA (em camadas), trocar nos dois <code>Acertar</code>:</p>
+<p>Antes (aparece 2×):</p>
+<pre><code class="language-csharp">foreach (var v in FindObjectsByType&lt;VidaNpc&gt;(FindObjectsSortMode.None)) if (v.gameObject != m.gameObject) v.ViuViolencia(m.transform.position);
+</code></pre>
+<pre><code class="language-csharp">foreach (var v in FindObjectsByType&lt;VidaNpc&gt;(FindObjectsSortMode.None)) if (v.gameObject != alvo.gameObject) v.ViuViolencia(alvo.transform.position);
+</code></pre>
+<p>Depois: apagar essas duas linhas (o <code>CerebroNpc</code> já anuncia <code>GolpeVisto</code> quando a <code>ReacaoNpc</code> começa) e, no prefab/instalador, <code>violenciaPertoFicaComVidaNpc = false</code> (mudar o padrão em <code>CerebroNpc.cs</code>, linha do campo).</p>
+<h3>4b. (Opcional) Multidão VAT dar meia-volta — <code>Assets/PipaVerse/Scripts/Mundo/MultidaoCidade.cs</code></h3>
+<ol>
+<li>No <code>struct Passo</code>, linha <code>public float dt, d0, dSombra, d1, d2, quadros; public float3 olho, jog;</code>
+   depois: <code>public float dt, d0, dSombra, d1, d2, quadros; public float3 olho, jog; public float3 choque; public float choqueRaio2;</code></li>
+<li>No <code>Execute</code> do <code>Passo</code>, logo DEPOIS de
+   <code>float3 fr = g.dir * t; float3 dir = new float3(fr.z, 0, -fr.x);</code>
+   inserir:
+   <code>csharp
+   if (choqueRaio2 &gt; 0f) { float3 dc = p - choque; dc.y = 0; if (math.lengthsq(dc) &lt; choqueRaio2 &amp;&amp; math.dot(fr, dc) &lt; 0f) { g.dir = -g.dir; fr = -fr; dir = -dir; } }  // GTA4 EXE-01 CDummyTask_Flee</code></li>
+<li>Onde o job é criado (<code>var job = new Passo { ... olho = olho, jog = jog, };</code>), antes dele:
+   <code>PipaVerse.GTA4.MultidaoChoque.Atual(out var choqueC, out var choqueR2);</code>
+   e dentro do inicializador acrescentar: <code>choque = choqueC, choqueRaio2 = choqueR2,</code></li>
+</ol>
+<hr />
+<h2>5. Como testar em Play (ReeloCity)</h2>
+<p>O <code>InstaladorIaNpc</code> tem <strong>teclas de teste (só no Editor)</strong> — evento a 6 m na frente do Digo:
+- <strong>F6 briga</strong> → quem está a 12–20 m olha/assiste/vai ver em anel; alguns com celular filmam; quem tem "ligar pra alguém" se afasta e liga ("Alô? Corre aqui…"). Console: <code>Testemunhas</code> não loga; para ver as decisões ligue <code>depurar</code> no <code>CerebroNpc</code> de um morador (Inspector).
+- <strong>F7 rojão</strong> → ouvido a 100 m: a maioria olha/sai apressada (andar rápido para longe 15–30 m) e volta à agenda.
+- <strong>F8 morador caído</strong> (o mais perto do ponto) → conhecidos (moradores "gostam" de comerciantes e crianças) vão até 1,5–2,5 m e falam "Cê tá bem, fulano?"; estranhos só espiam.
+- <strong>F9 tiro</strong> → fuga correndo (ágil mais rápido, idosos ×0,8), alguns em zigue-zague; quem foge vira "pânico" e os vizinhos olham (camadas).
+- <strong>Desvio:</strong> passar de BMX/skate rápido na direção de um morador → ele dá o passo para o lado (ou para e olha, se for idoso). Carros do trânsito: morador perto da faixa sai da frente e reclama ("Olha a frente, motorista!").
+- <strong>Briga real (golpe no morador):</strong> a vítima continua com VidaNpc/ReacaoNpc; ao cair, os vizinhos recebem "Ferido". O morador que apanhou passa a gostar menos do Digo (<code>RelacoesGrupos.Reputacao(slug)</code>).
+- <strong>Pontos de cenário:</strong> pôr um <code>PontoCenario</code> Grupo (máx 4) numa esquina movimentada → em alguns segundos 2–4 passantes param em roda, alternando quem fala com balão e Gesticular.
+- O que conferir: nenhuma pose nova aparece (só andar/correr/idle e os gestos aprovados); quem conversa com o Digo não é interrompido por evento fraco; ninguém fica preso parado depois da reação (volta à rota/agenda).</p>
+<hr />
+<h2>6. Precisa de animação (nada foi inventado — hoje usam o substituto "parado, virado e olhando")</h2>
+<table>
+<thead>
+<tr>
+<th>Reação</th>
+<th>ID GTA</th>
+<th>Onde está o gancho</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Encolher de medo (cower) / se preparar para o impacto do carro (NMBrace)</td>
+<td>412</td>
+<td><code>GanchosAnimacao.Pedir(go, IdTarefa.Encolher, dur)</code> — <code>DesvioNpc</code>, <code>FabricaTarefas</code></td>
+</tr>
+<tr>
+<td>Mãos ao alto</td>
+<td>413</td>
+<td><code>IdTarefa.MaosAoAlto</code></td>
+</tr>
+<tr>
+<td>Abaixar (duck) ao ouvir tiro</td>
+<td>415</td>
+<td><code>IdTarefa.Abaixar</code></td>
+</tr>
+<tr>
+<td>Susto de corpo (tronco para trás, mãos a ~15 cm do rosto, 1–2 s — NMFlinch)</td>
+<td>300</td>
+<td><code>IdTarefa.Susto</code> (<code>TSusto</code>)</td>
+</tr>
+<tr>
+<td>Sacudir o punho (shake fist)</td>
+<td>302</td>
+<td>hoje usa o gesto aprovado <strong>Apontar</strong> + fala</td>
+</tr>
+<tr>
+<td>Filmar com o celular (celular na horizontal, braços erguidos)</td>
+<td>—</td>
+<td>hoje usa o gesto aprovado <strong>Celular</strong></td>
+</tr>
+<tr>
+<td>Passo lateral / mergulho lateral ao desviar</td>
+<td>502/519/966</td>
+<td>hoje corre 1,8 m para o lado com a corrida existente</td>
+</tr>
+<tr>
+<td>Andar apressado (hurry walk) e andar com medo (cower walk)</td>
+<td>324 / move_cower</td>
+<td>hoje anda mais rápido com o andar existente (sem escorregar)</td>
+</tr>
+<tr>
+<td>Jeitos de andar por tipo (malandro, idoso, criança, gordinho, estilosa…)</td>
+<td>NPC-23</td>
+<td><code>Personalidade.jeitoAndar</code></td>
+</tr>
+<tr>
+<td>Olhar o morto/ferido agachado (LOOK_DEAD_PED) e ajudar a levantar</td>
+<td>600 / NPC-19</td>
+<td><code>TIrVer(investigar)</code></td>
+</tr>
+<tr>
+<td>Idles raros: tropeçar, arrumar o chinelo, braços cruzados de frio, chinelo/sacola na cabeça na chuva</td>
+<td>NPC-24</td>
+<td><code>AmbienteNpc</code></td>
+</tr>
+<tr>
+<td>Sentado levantar para reagir</td>
+<td>—</td>
+<td>sentado hoje só vira a cabeça</td>
+</tr>
+</tbody>
+</table>
+<p>Para plugar uma animação depois de aprovada: assinar <code>GanchosAnimacao.Tocar += (go, id, dur) =&gt; { ... return true; }</code>.</p></div></section><section id="f3"><h2>Luta e armas <span>29 itens · 15 feitos · 14 parciais</span></h2><div class="md"><h1>Importação — Luta e Armas (GTA IV → Pipa Verse)</h1>
+<p>Pasta de staging: <code>tools\gta4\unity\Assets\PipaVerse\Scripts\GTA4\Luta\</code> (namespace <code>PipaVerse.GTA4</code>).
+Referência: <code>referencia\gta4_re\04_luta_armas.md</code> e <code>06_executavel.md</code> (EXE-19).
+Compilação: <strong>sem erros</strong> (compilei a pasta Luta junto com Nucleo, Camera e Mundo, contra o Assembly-CSharp atual).</p>
+<p>Princípio: <strong>nenhuma animação nova</strong>. Os 7 golpes aprovados (<code>pose_kb_jab/direto/gancho/uppercut/circular/teep/joelhada</code> + <code>pose_kb_guarda</code>) continuam sendo tocados pelo <code>Golpes.cs</code> (jogador) e pelo <code>RevideNpc.cs</code> (moradores). A luta GTA IV decide <strong>qual</strong> golpe sai, mede o tempo, aplica dano/defesa e avisa por eventos. O que não tem animação ficou só na lógica, com o gancho pronto (seção 6).</p>
+<hr />
+<h2>1. Item → arquivo(s) → status</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>O que ficou</th>
+<th>Arquivo(s)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LUT-01</td>
+<td>Tabela Ação → Resultado (42/43 colunas reduzidas), prioridade + sorteio por bias</td>
+<td><code>TabelaAcoesLuta.cs</code>, <code>SeletorDeAcao.cs</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>LUT-02</td>
+<td>5 botões (ataque, ataque2, chute, bloquear, ataque3), buffer de 0,2 s, apertado/segurado; gancho/uppercut só em combo (AvailableFromIdle=0)</td>
+<td><code>EntradaLuta.cs</code>, <code>TabelaAcoesLuta.cs</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>LUT-03</td>
+<td>Trava de alvo (10 m, mais perto do centro da câmera, solta a 12 m/nocaute), +10 de prioridade</td>
+<td><code>TravaAlvo.cs</code>, <code>SeletorDeAcao.cs</code></td>
+<td>parcial: falta o andar de lado em guarda (strafe)</td>
+</tr>
+<tr>
+<td>LUT-04</td>
+<td>Golpe pela distância: 0–1,6 jab/direto; 1,6–4 direto/gancho longo; chute 0,4–1,1 joelhada, 1,1–1,8 teep, 1,5–5 circular</td>
+<td><code>TabelaAcoesLuta.cs</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>LUT-05</td>
+<td>Homing: cone ±60°, 600°/s (IA 900, taco 1440), distância ideal por golpe, para no impacto / stopTime 0,3</td>
+<td><code>EncaixeNoAlvo.cs</code>, <code>LutadorGTA.cs</code> (<code>encaixeProprio</code>)</td>
+<td>parcial: o Golpes/RevideNpc continuam com o passo do <code>CorpoLuta</code> (equivalente); o giro limitado é opcional</td>
+</tr>
+<tr>
+<td>LUT-06</td>
+<td>Combos pelo recoil: jab→gancho→uppercut; direto→circular→joelhada; só se acertou; IA com janelas 0,3/0,5/0,1 s</td>
+<td><code>TabelaAcoesLuta.cs</code> (ramos), <code>LutadorGTA.cs</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>LUT-07</td>
+<td>Dano: jab 6, direto 6, gancho 7, uppercut 9, joelhada 8, teep 4 (empurrão 1,0), circular 10, gancho longo 5, soco correndo 3, coronhada 20; objeto ×0,3</td>
+<td><code>TabelaAcoesLuta.cs</code>, <code>VidaLuta.cs</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>LUT-08</td>
+<td>Esferas nos ossos (mão 5 cm, antebraço 7, canela 7, pé 7/11) contra cabeça/tronco/pernas; com colliders por layer ou pela geometria dos ossos</td>
+<td><code>AcertoOssos.cs</code></td>
+<td><strong>feito</strong> (o Golpes segue usando <code>CorpoLuta.Contato</code>; <code>AcertoOssos</code> serve para taco, objetos e pernas)</td>
+</tr>
+<tr>
+<td>LUT-09</td>
+<td>Quadrante (frente/direita/costas/esquerda) + altura (alta/barriga/pernas/chão), nome da reação no estilo do IV, ragdoll preferido</td>
+<td><code>ReacaoGolpe.cs</code></td>
+<td>parcial: falta animar as reações por quadrante</td>
+</tr>
+<tr>
+<td>LUT-10</td>
+<td>Blend da reação 0 s / saída 0,45 s; gancho ×1,2, joelhada ×1,1, empurrão ×1,3; taco/faca 1/32</td>
+<td><code>ReacaoGolpe.cs</code>, <code>ResultadoLuta.blendEntrada/Saida</code></td>
+<td>parcial: a <code>ReacaoNpc</code> usa os tempos próprios dela</td>
+</tr>
+<tr>
+<td>LUT-11</td>
+<td>Bloqueio segurando X (guarda aprovada em laço): ±90°, ≤3 m, sem dano, empurra 0,3 m, volta em 0,4 s (taco 0,324, faca 0,264), recoil de quem bateu, gasta estamina</td>
+<td><code>LutadorGTA.cs</code></td>
+<td><strong>feito</strong> (falta animar DAM_Block_* — seção 6)</td>
+</tr>
+<tr>
+<td>LUT-12</td>
+<td>Esquiva: tocar X dentro da janela do golpe do oponente (jogador 0–0,4 s; IA 0,2–0,45 s), ≤1,8 m, altura ±0,3; o atacante para o homing e erra; lado pelo golpe</td>
+<td><code>LutadorGTA.cs</code>, <code>TabelaAcoesLuta.cs</code></td>
+<td>parcial: lógica pronta, faltam 3 animações de esquiva</td>
+</tr>
+<tr>
+<td>LUT-13</td>
+<td>Contra-ataque a partir de 0,6 s da esquiva (até 1,4 s): G/clique = uppercut (alvo inteiro); N/B = circular de nocaute (alvo perdeu ≥30%); desarme se o alvo estiver armado</td>
+<td><code>TabelaAcoesLuta.cs</code>, <code>LutadorGTA.cs</code></td>
+<td>parcial: a vítima não tem Hit_Counter sincronizado</td>
+</tr>
+<tr>
+<td>LUT-14</td>
+<td>Golpe em quem está no chão (≤0,6 m, peito −1,10…−0,45, dano 20, ragdoll)</td>
+<td><code>TabelaAcoesLuta.cs</code> (ação <code>ChuteNoChao</code>, <strong>desligada</strong>)</td>
+<td>parcial: <strong>o Eduardo decide</strong> se entra e precisa aprovar o teep para baixo</td>
+</tr>
+<tr>
+<td>LUT-15</td>
+<td>Soco correndo (P30, só tronco, dano 3, empurrão 0,3, mão 10 cm) + empurrão sem dano</td>
+<td><code>TabelaAcoesLuta.cs</code>, <code>PonteLuta.cs</code></td>
+<td>parcial: faltam as reações Shoved_F/B/L/R</td>
+</tr>
+<tr>
+<td>LUT-17</td>
+<td>IA bloqueia chute/joelhada 5:1 (83%) se Brabo/Chefe (Normal: metade); colado a &lt;0,7 m empurra, a &lt;0,9 m passo de lado; provoca a 3–10 m com vida ≥75%</td>
+<td><code>IALutaNpc.cs</code>, <code>TabelaAcoesLuta.cs</code></td>
+<td><strong>feito</strong> (a provocação é balão de fala; o gesto fica em aberto)</td>
+</tr>
+<tr>
+<td>LUT-18</td>
+<td>Pune fuga: correndo e se afastando ≤2,5 m (direto 7) / de costas ≤3 m (jab 8); só Brabo/Chefe</td>
+<td><code>TabelaAcoesLuta.cs</code>, <code>IALutaNpc.cs</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>LUT-19</td>
+<td>IA a 0,85×, dano ×0,6, giro 900°/s, janelas de esquiva tardias, pausa depois de acertar 0,8–1,5 s</td>
+<td><code>TabelaAcoesLuta.cs</code> (resultados <code>IA_*</code>), <code>IALutaNpc.cs</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>LUT-20</td>
+<td>multAtaque 0,3–1,2, multDefesa 0,4–3, coragem/agilidade 1–5; dano = golpe × ataque(atacante) × defesa(vítima); lidos da ficha do VidaNpc (cor/ene/pav)</td>
+<td><code>VidaLuta.cs</code>, <code>IALutaNpc.LerFicha</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>LUT-21</td>
+<td>Grogue abaixo de 30%: golpes 30% mais lentos, larga lata/celular (ObjetosNaBriga), golpe final a 0,5× no começo; soco de atordoar (0,4×, 1440°/s, larga a arma)</td>
+<td><code>VidaLuta.cs</code>, <code>LutadorGTA.cs</code>, <code>PonteLuta.cs</code></td>
+<td>parcial: falta o parado cambaleando (DAZED_IDLE)</td>
+</tr>
+<tr>
+<td>LUT-22</td>
+<td>Nocaute com vida ≤0 ou golpe KO; NPC cai (reacao_cair) e fica no chão 6 s antes do reacao_levantar; jogador levanta sozinho; gancho de ragdoll</td>
+<td><code>VidaLuta.cs</code>, <code>LutadorGTA.cs</code>, <code>PonteLuta.cs</code></td>
+<td>parcial: faltam a queda e o levantar do jogador; o ragdoll é da frente Corpo</td>
+</tr>
+<tr>
+<td>LUT-24</td>
+<td>Plateia: 20 m de vista e 10 m de som; 1/3 assiste (olhar), 1/3 chega a 3–4 m, 1/3 xinga (balão); 5–10 s; só tiro faz fugir; flinch de 0,2–0,9 s</td>
+<td><code>PlateiaBriga.cs</code></td>
+<td>parcial: o "chegar perto" sai como evento <code>AoQuererIrPara</code> (ninguém escuta ainda); falta animar o flinch</td>
+</tr>
+<tr>
+<td>LUT-25</td>
+<td>Tremor ("golpe"/"pesado"/"leve" do TremorCamera da frente Câmera), vibração do controle (60 ms · 0,23 / faca 0,1), hit-stop de 2 a 3 quadros</td>
+<td><code>ImpactoLuta.cs</code>, <code>PonteLuta.ParadaNoImpacto</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>LUT-26</td>
+<td>Perfis Covarde (foge no 1º golpe), Normal (foge com &lt;30%), Brabo (pune fuga), Chefe (não foge, bloqueia mais) pela ficha</td>
+<td><code>IALutaNpc.cs</code></td>
+<td><strong>feito</strong></td>
+</tr>
+<tr>
+<td>ARM-01</td>
+<td>Taco (gancho 30, uppercut 40, 1440°/s), faca 22, desarme a partir da esquiva; dados de taco, sinuca, pedaço de pau, faca e garrafa</td>
+<td><code>DadosArma.cs</code>, <code>TabelaArmas.cs</code>, <code>TabelaAcoesLuta.cs</code></td>
+<td>parcial: faltam modelos de arma na mão e a animação de desarme; faca/garrafa com <code>permitida=false</code> (faixa etária: o Eduardo decide)</td>
+</tr>
+<tr>
+<td>ARM-02</td>
+<td>Coronhada (K, ≤1,2 m, dano 20, empurrão 0,7, esquiva 0,30–0,6 s)</td>
+<td><code>TabelaAcoesLuta.cs</code></td>
+<td>parcial: o jogo não tem arma de fogo; falta animação</td>
+</tr>
+<tr>
+<td>ARM-03</td>
+<td>Tabela de armas de fogo (dano, intervalo, força, pente, recarga, alcance, precisão, vibração, flags)</td>
+<td><code>TabelaArmas.cs</code></td>
+<td><strong>feito</strong> (só dados; todas com <code>permitida=false</code>)</td>
+</tr>
+<tr>
+<td>ARM-04</td>
+<td>Pegar e arremessar objeto da rua (J): pega na mão direita pela tabela do ThrownWeaponInfo (lata, tijolo, copo, café, garrafa…), mira 30 m (ou o alvo travado), força 20, dano 5</td>
+<td><code>Arremesso.cs</code>, <code>ObjetoArremessavel.cs</code></td>
+<td>parcial: faltam as animações de pegar e de arremessar</td>
+</tr>
+<tr>
+<td>EXE-19</td>
+<td>Flags de sincronia: (0) janela de acerto, (1) a vítima pode reagir/esquivar, (2) a vítima pode contra-atacar</td>
+<td><code>LutadorGTA.Flags</code>, <code>TiposLuta.cs</code></td>
+<td><strong>feito</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Resumo: 15 feitos e 14 parciais (29 itens).</strong></p>
+<hr />
+<h2>2. Arquivos a copiar</h2>
+<p>Copiar a pasta inteira, <strong>com o Unity fora do Play</strong>:</p>
+<p><code>tools\gta4\unity\Assets\PipaVerse\Scripts\GTA4\Luta\</code> → <code>PipaVerse-Unity63\Assets\PipaVerse\Scripts\GTA4\Luta\</code></p>
+<table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th>Conteúdo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TiposLuta.cs</code></td>
+<td>enums, <code>IReceptorImpacto</code> (gancho do ragdoll) e <code>FlagsGolpe</code></td>
+</tr>
+<tr>
+<td><code>TabelaAcoesLuta.cs</code></td>
+<td>ScriptableObject + dados padrão do GTA IV</td>
+</tr>
+<tr>
+<td><code>SeletorDeAcao.cs</code></td>
+<td><code>ContextoLuta</code>, escolha por prioridade e bias</td>
+</tr>
+<tr>
+<td><code>EntradaLuta.cs</code></td>
+<td>buffer de 0,2 s</td>
+</tr>
+<tr>
+<td><code>TravaAlvo.cs</code></td>
+<td>trava de alvo</td>
+</tr>
+<tr>
+<td><code>LutadorGTA.cs</code></td>
+<td>máquina de estados da luta</td>
+</tr>
+<tr>
+<td><code>VidaLuta.cs</code></td>
+<td>vida, estamina e atributos</td>
+</tr>
+<tr>
+<td><code>IALutaNpc.cs</code></td>
+<td>IA de luta e perfis</td>
+</tr>
+<tr>
+<td><code>AcertoOssos.cs</code></td>
+<td>esferas nos ossos</td>
+</tr>
+<tr>
+<td><code>ReacaoGolpe.cs</code></td>
+<td>quadrante e altura</td>
+</tr>
+<tr>
+<td><code>EncaixeNoAlvo.cs</code></td>
+<td>homing</td>
+</tr>
+<tr>
+<td><code>ImpactoLuta.cs</code></td>
+<td>tremor, vibração e <code>VibracaoControle</code></td>
+</tr>
+<tr>
+<td><code>PlateiaBriga.cs</code></td>
+<td>quem está em volta</td>
+</tr>
+<tr>
+<td><code>DadosArma.cs</code></td>
+<td>ScriptableObject de arma</td>
+</tr>
+<tr>
+<td><code>TabelaArmas.cs</code></td>
+<td>catálogo de armas</td>
+</tr>
+<tr>
+<td><code>Arremesso.cs</code></td>
+<td>pegar e arremessar</td>
+</tr>
+<tr>
+<td><code>ObjetoArremessavel.cs</code></td>
+<td>objeto da rua que vira arma</td>
+</tr>
+<tr>
+<td><code>PonteLuta.cs</code></td>
+<td>ponte com Golpes, RevideNpc e ReacaoNpc</td>
+</tr>
+<tr>
+<td><code>MontagemLuta.cs</code></td>
+<td>monta tudo na cena</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Dependências que precisam ir junto:</strong>
+- <code>GTA4\Nucleo\</code> (<code>EventosUrbanos</code>, <code>TabelaEventos</code>).
+- <code>GTA4\Camera\TremorCamera.cs</code> (frente Câmera), que por sua vez usa <code>GTA4\Mundo\ClimaHorario</code>.</p>
+<hr />
+<h2>3. Montagem na cena e prefabs</h2>
+<ol>
+<li>Crie um objeto vazio na cena da cidade, <code>LutaGTA4</code>, com o componente <strong><code>MontagemLuta</code></strong>. A cada 5 s ele:
+   - põe no jogador <code>EntradaLuta</code>, <code>TravaAlvo</code>, <code>LutadorGTA</code> e <code>Arremesso</code>;
+   - põe em cada morador com <code>VidaNpc</code> os componentes <code>LutadorGTA</code>, <code>IALutaNpc</code> e <code>PlateiaBriga</code>. O <code>VidaLuta</code> entra sozinho.</li>
+</ol>
+<p>Não precisa mexer no <code>Jogo.cs</code>.
+2. <strong>Opcional:</strong> em <code>Assets ▸ Create ▸ PipaVerse ▸ GTA4 ▸ Tabela de Ações de Luta</code>, crie a tabela e arraste para o <code>MontagemLuta.tabela</code>. Ela já nasce preenchida com os números do GTA IV e pode ser ajustada no Inspector. Sem asset, vale a tabela padrão em código.
+3. O tremor usa o <code>TremorCamera</code> da frente Câmera, que se põe sozinho na <code>Camera.main</code> no primeiro disparo. Nada de câmera nova.
+4. <strong>ARM-04:</strong> nos prefabs de lata, tijolo e garrafa da rua, ponha <code>Rigidbody</code>, um collider e <code>ObjetoArremessavel</code> (escolha o <code>tipo</code>).
+5. Teclas novas, todas livres no <code>Jogo.cs</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Ação</th>
+<th>Teclado</th>
+<th>Controle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bloquear (segurar) / esquivar (toque na janela)</td>
+<td>X</td>
+<td>RB</td>
+</tr>
+<tr>
+<td>Ataque2 (direto / cadeia do direto)</td>
+<td>N</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Coronhada</td>
+<td>K</td>
+<td>R3</td>
+</tr>
+<tr>
+<td>Travar alvo</td>
+<td>Tab ou botão do meio do mouse</td>
+<td>LT segurado</td>
+</tr>
+<tr>
+<td>Pegar / arremessar</td>
+<td>J</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>G, B e os cliques continuam como estão.</p>
+<hr />
+<h2>4. Alterações exatas em scripts existentes</h2>
+<p>Aplique <strong>fora do Play</strong>. Todas são somas: sem LutadorGTA no objeto, a <code>PonteLuta</code> devolve o comportamento antigo.</p>
+<h3>4.1 <code>Assets\PipaVerse\Scripts\Golpes.cs</code></h3>
+<p><strong>a) Campos novos.</strong> Logo depois de <code>int idxSoco, idxChute; string filaClipe;</code>:</p>
+<pre><code class="language-csharp">        bool filaBotaoSoco = true; PipaVerse.GTA4.BotaoLuta? botaoForcado; float paradaImpacto;   // GTA4 Luta
+</code></pre>
+<p><strong>b) Golpe pela tabela GTA IV.</strong> Primeira linha de <code>string ProximoClipe(bool soco)</code>, antes de <code>bool continua = ...</code>:</p>
+<pre><code class="language-csharp">            var bGta = botaoForcado ?? (soco ? PipaVerse.GTA4.BotaoLuta.Ataque : PipaVerse.GTA4.BotaoLuta.Chute); botaoForcado = null;
+            var gta = PipaVerse.GTA4.PonteLuta.ClipeDoJogador(gameObject, bGta, j != null &amp;&amp; j.speed &gt; 3f);   // LUT-01/04/06/15
+            if (gta != null) return gta;
+</code></pre>
+<p><strong>c) Fila decidida na hora de começar</strong> (o combo só continua se o golpe anterior acertou). Em <code>bool Proximo(bool soco)</code>:
+- antes: <code>if (filaClipe == null) filaClipe = ProximoClipe(soco);</code>
+- depois: <code>if (filaClipe == null) { filaClipe = ProximoClipe(soco); filaBotaoSoco = soco; }</code></p>
+<p><strong>d) Novo método público</strong> (Ataque2 / tecla N). Ao lado de <code>public bool Socar() =&gt; Proximo(true);</code>:</p>
+<pre><code class="language-csharp">        /// &lt;summary&gt;Ataque2 (N / Y do controle): cadeia do direto (GTA IV attack2).&lt;/summary&gt;
+        public bool Direto() { botaoForcado = PipaVerse.GTA4.BotaoLuta.Ataque2; return Proximo(true); }
+</code></pre>
+<p><strong>e) <code>bool Comecar(string c)</code>.</strong> Logo depois de <code>clipe = c; t = 0f; ativo = true; emGuarda = false; acertou = false; filaClipe = null;</code>:</p>
+<pre><code class="language-csharp">            PipaVerse.GTA4.PonteLuta.ComecouGolpe(gameObject, c);   // EXE-19: o tempo da luta acompanha a pose
+</code></pre>
+<p><strong>f) <code>void Acertar(Morador m)</code>.</strong> Antes:</p>
+<pre><code class="language-csharp">            var r = m.GetComponent&lt;ReacaoNpc&gt;() ?? m.gameObject.AddComponent&lt;ReacaoNpc&gt;();
+            r.Atingir(transform.position);
+</code></pre>
+<p>Depois:</p>
+<pre><code class="language-csharp">            var pontoG = ossoPonta != null ? ossoPonta.position : m.transform.position + Vector3.up * 1.3f;
+            var des = PipaVerse.GTA4.PonteLuta.Acerto(gameObject, m.gameObject, clipe, pontoG, CorpoLuta.EhChute(clipe) ? &quot;barriga&quot; : &quot;cabeca&quot;);
+            paradaImpacto = PipaVerse.GTA4.PonteLuta.ParadaNoImpacto(des, gameObject);                       // LUT-25 hit-stop
+            if (des == PipaVerse.GTA4.DesfechoAcerto.Bloqueou || des == PipaVerse.GTA4.DesfechoAcerto.Esquivou) return;   // LUT-11/12
+            var r = m.GetComponent&lt;ReacaoNpc&gt;() ?? m.gameObject.AddComponent&lt;ReacaoNpc&gt;();
+            if (des != PipaVerse.GTA4.DesfechoAcerto.Nocaute) r.Atingir(transform.position);                 // nocaute: Derrubar (ReacaoNpc)
+</code></pre>
+<p><strong>g) <code>void Update()</code>.</strong> Duas trocas:
+- Primeira linha do método, antes de <code>if (apanhando) ...</code>:
+  <code>csharp
+              if (GetComponent&lt;PipaVerse.GTA4.EntradaLuta&gt;() is PipaVerse.GTA4.EntradaLuta enL &amp;&amp; enL != null &amp;&amp; enL.NoBuffer(PipaVerse.GTA4.BotaoLuta.Ataque2)) Direto();
+              if (!ativo &amp;&amp; !apanhando &amp;&amp; PipaVerse.GTA4.PonteLuta.Bloqueando(gameObject) &amp;&amp; j != null &amp;&amp; !j.Escalando)
+              { ativo = true; emGuarda = true; tGuarda = 0f; peso = 0f; origem = transform.position; rot = Tri.Rot(j.facing); soTronco = Andando(); Pernas(); }   // LUT-11</code>
+- No ramo <code>if (emGuarda)</code>:
+  - antes: <code>bool sair = pulo || tGuarda &gt; GUARDA_S;</code>
+  - depois: <code>bool bloq = PipaVerse.GTA4.PonteLuta.Bloqueando(gameObject); if (bloq) tGuarda = 0f; bool sair = pulo || (tGuarda &gt; GUARDA_S &amp;&amp; !bloq);</code>
+  - antes: <code>peso = sair ? Mathf.MoveTowards(peso, 0f, dt / (pulo ? 0.06f : MISTURA_S)) : 1f;</code>
+  - depois: <code>peso = sair ? Mathf.MoveTowards(peso, 0f, dt / (pulo ? 0.06f : MISTURA_S)) : Mathf.MoveTowards(peso, 1f, dt / 0.3f);</code> (entrada do bloqueio em 0,3 s)</p>
+<p><strong>h) Tempo do golpe</strong> (velocidade, golpe final e hit-stop). No mesmo <code>Update</code>:
+- antes: <code>t += dt;</code>
+- depois: <code>if (paradaImpacto &gt; 0f) paradaImpacto -= dt; else t += dt * PipaVerse.GTA4.PonteLuta.Velocidade(gameObject);</code></p>
+<p><strong>i) Fim do golpe.</strong>
+- antes: <code>fimGolpe = Time.time;</code>
+- depois: <code>fimGolpe = Time.time; PipaVerse.GTA4.PonteLuta.FimDoGolpe(gameObject);</code>
+- antes: <code>if (filaClipe != null) { var c = filaClipe; Comecar(c); return; }</code>
+- depois:
+  <code>csharp
+  if (filaClipe != null) { var c = PipaVerse.GTA4.PonteLuta.ClipeDoJogador(gameObject, filaBotaoSoco ? PipaVerse.GTA4.BotaoLuta.Ataque : PipaVerse.GTA4.BotaoLuta.Chute, false) ?? filaClipe; Comecar(c); return; }</code></p>
+<p><strong>j) Trava de alvo</strong> (LUT-03). Em <code>void EscolherAlvo(string c)</code>, logo depois do <code>foreach (var m in FindObjectsByType&lt;Morador&gt;...) { ... }</code>:</p>
+<pre><code class="language-csharp">            if (GetComponent&lt;PipaVerse.GTA4.TravaAlvo&gt;() is PipaVerse.GTA4.TravaAlvo tv &amp;&amp; tv != null &amp;&amp; tv.Travado
+                &amp;&amp; tv.Alvo.GetComponent&lt;Morador&gt;() is Morador mt &amp;&amp; mt != null &amp;&amp; Vector3.Distance(mt.transform.position, p) &lt;= 4f) alvo = mt;
+</code></pre>
+<p><strong>k) Fim do apanhar.</strong> Em <code>AtualizarApanhando</code>:
+- antes: <code>apanhando = false;</code>
+- depois: <code>apanhando = false; PipaVerse.GTA4.PonteLuta.FimDaReacao(gameObject);</code></p>
+<h3>4.2 <code>Assets\PipaVerse\Scripts\RevideNpc.cs</code></h3>
+<p><strong>a) Campo novo.</strong> Depois de <code>float vel, vy, raiva, tEstado, pesoPose, proximaGuarda; int idxGolpe; bool acertou;</code>:</p>
+<pre><code class="language-csharp">        float tGolpe;   // GTA4: tempo do golpe com a velocidade da IA (LUT-19/21)
+</code></pre>
+<p><strong>b) Decisão pela IA de luta.</strong> Em <code>void ProximoGolpe()</code>:
+- antes: <code>clipe = GOLPES[idxGolpe % GOLPES.Length]; idxGolpe += Random.value &lt; 0.25f ? 2 : 1;</code>
+- depois:
+  <code>csharp
+              var dec = PipaVerse.GTA4.PonteLuta.DecidirNpc(gameObject, alvo.gameObject);                   // LUT-17/18/19/20/26
+              if (dec.tipo == PipaVerse.GTA4.TipoDecisao.Fugir) { Parar(); return; }
+              if (dec.tipo != PipaVerse.GTA4.TipoDecisao.Atacar)
+              {
+                  if (dec.fala != null &amp;&amp; GetComponent&lt;VidaNpc&gt;() is VidaNpc vn &amp;&amp; vn != null) vn.Falar(dec.fala, true);
+                  MudarEstado(3); proximaGuarda = Mathf.Max(0.3f, dec.espera); clipe = GUARDA; return;          // guarda/bloqueio/provocação/empurrão
+              }
+              clipe = dec.resultado != null &amp;&amp; !string.IsNullOrEmpty(dec.resultado.clipe) ? dec.resultado.clipe : GOLPES[idxGolpe % GOLPES.Length];
+              idxGolpe += Random.value &lt; 0.25f ? 2 : 1; tGolpe = 0f;</code>
+- E no fim do método:
+  - antes: <code>MudarEstado(2);</code>
+  - depois: <code>MudarEstado(2); PipaVerse.GTA4.PonteLuta.ComecouGolpe(gameObject, clipe);</code></p>
+<p><strong>c) Velocidade do golpe.</strong> No ramo do golpe de <code>Update</code>:
+- antes: <code>quadro = Mathf.Min(tEstado * 30f, n - 1);</code>
+- depois: <code>tGolpe += dt * PipaVerse.GTA4.PonteLuta.Velocidade(gameObject); quadro = Mathf.Min(tGolpe * 30f, n - 1);</code></p>
+<p><strong>d) Acerto no jogador</strong> (bloqueio e esquiva do jogador, dano, tremor).
+- antes:
+  <code>csharp
+  if (alvo.GetComponent&lt;Golpes&gt;() is Golpes g &amp;&amp; g.Apanhar(transform.position)) { raiva = 0f; pausaAcerto = true; }</code>
+- depois:
+  <code>csharp
+                      var des = PipaVerse.GTA4.PonteLuta.Acerto(gameObject, alvo.gameObject, clipe, ossoPonta.position, CorpoLuta.EhChute(clipe) ? "barriga" : "cabeca");
+                      if (des == PipaVerse.GTA4.DesfechoAcerto.Bloqueou) raiva = 0f;
+                      else if (des != PipaVerse.GTA4.DesfechoAcerto.Esquivou &amp;&amp; alvo.GetComponent&lt;Golpes&gt;() is Golpes g &amp;&amp; g.Apanhar(transform.position)) { raiva = 0f; pausaAcerto = true; }</code></p>
+<p><strong>e) Fim do golpe.</strong>
+- antes: <code>MudarEstado(3); proximaGuarda = pausaAcerto ? 0.8f + Random.value * 0.7f : 0.25f + Random.value * 0.45f; clipe = GUARDA; pausaAcerto = false;</code>
+- depois: <code>PipaVerse.GTA4.PonteLuta.FimDoGolpe(gameObject); MudarEstado(3); proximaGuarda = PipaVerse.GTA4.PonteLuta.PausaNpc(gameObject, pausaAcerto); clipe = GUARDA; pausaAcerto = false;</code></p>
+<p><strong>f) <code>public void Parar()</code>.</strong> Primeira linha:</p>
+<pre><code class="language-csharp">            if (GetComponent&lt;PipaVerse.GTA4.IALutaNpc&gt;() is PipaVerse.GTA4.IALutaNpc ia &amp;&amp; ia != null) ia.Zerar();
+            if (GetComponent&lt;PipaVerse.GTA4.LutadorGTA&gt;() is PipaVerse.GTA4.LutadorGTA lg &amp;&amp; lg != null) lg.Sossegar();
+</code></pre>
+<h3>4.3 <code>Assets\PipaVerse\Scripts\ReacaoNpc.cs</code></h3>
+<p><strong>a) Método novo</strong> (chamado por <code>SendMessage("Derrubar", Vector3)</code> no nocaute). Depois de <code>public bool Atingir(Vector3 atacante) { ... }</code>:</p>
+<pre><code class="language-csharp">        /// &lt;summary&gt;GTA4 LUT-22: nocaute — cai na hora (reacao_cair) em vez de cambalear.&lt;/summary&gt;
+        public bool Derrubar(Vector3 atacante) { golpes = Mathf.Max(golpes, 2); ultimoGolpe = Time.time; return Atingir(atacante); }
+</code></pre>
+<p><strong>b) Ficar no chão enquanto está nocauteado.</strong> Em <code>Update</code>:
+- antes: <code>if (espera &lt;= 0f) Comecar(LEVANTAR);</code>
+- depois:
+  <code>csharp
+  if (espera &lt;= 0f) { var lg = GetComponent&lt;PipaVerse.GTA4.LutadorGTA&gt;(); if (lg != null &amp;&amp; lg.Vida.Nocauteado) espera = 0.25f; else Comecar(LEVANTAR); }</code></p>
+<p><strong>c)</strong> No fim do método <code>Terminar()</code>, acrescentar: <code>PipaVerse.GTA4.PonteLuta.FimDaReacao(gameObject);</code></p>
+<blockquote>
+<p>Se a alteração <strong>c</strong> de qualquer um dos três scripts não for aplicada, o <code>LutadorGTA</code> sai sozinho do estado "reagindo" em 1,2 s (<code>maxReacao</code>). Ninguém fica travado.</p>
+</blockquote>
+<hr />
+<h2>5. Como testar em Play</h2>
+<p>Antes do Play: copiar os arquivos, aplicar a seção 4 e pôr o <code>MontagemLuta</code> na cena. Esperar 5 s depois de entrar em Play para a montagem passar.</p>
+<ol>
+<li><strong>Golpe pela distância (LUT-04):</strong>
+   - a ~1,3 m de um morador, G ou clique esquerdo = <strong>jab</strong>;
+   - a ~3 m = <strong>direto com avanço</strong>;
+   - B ou clique direito a 0,8 m = <strong>joelhada</strong>; a 1,5 m = <strong>teep</strong>; a 3 m = <strong>circular</strong>.</li>
+<li><strong>Combo (LUT-06):</strong> com o jab acertando, aperte G de novo durante o golpe: sai <strong>gancho</strong>, depois <strong>uppercut</strong>. Bata no vazio e aperte de novo: volta ao jab (a cadeia morre). N = direto → circular → joelhada.</li>
+<li><strong>Trava (LUT-03):</strong> Tab trava o morador mais ao centro da tela; os golpes saem nele mesmo com outro mais perto. Tab de novo solta; a mais de 12 m solta sozinho.</li>
+<li><strong>Bloqueio (LUT-11):</strong> irrite um morador "revida" e segure X de frente para ele. A guarda aprovada fica em laço, o golpe dele não tira vida, você recua ~0,3 m e a câmera dá um tremor leve.</li>
+<li><strong>Esquiva e contra (LUT-12/13):</strong>
+   - toque X logo no começo do golpe do morador (0,2–0,45 s): o golpe dele erra;
+   - entre 0,6 e 1,4 s depois, G = <strong>uppercut de contra</strong> (9 de dano);
+   - com o morador abaixo de 70% de vida, N ou B = <strong>circular de nocaute</strong>: ele cai e fica no chão ~6 s.</li>
+<li><strong>Dano e vida (LUT-07/20/21/22):</strong> no Inspector, abra o <code>VidaLuta</code> do morador e veja a vida cair (jab 6 × ataque × defesa). Abaixo de 30% ele fica grogue: golpes mais lentos e larga a lata. Em 0 de vida, cai e fica no chão.</li>
+<li><strong>IA (LUT-17/18/19/26):</strong>
+   - ao Brabo/Chefe (ficha com <code>cor</code> alta), dê chutes repetidos: ~5 de cada 6 são bloqueados;
+   - cole nele (&lt;0,7 m): ele empurra ou dá passo de lado;
+   - corra de costas até 3 m: leva golpe nas costas;
+   - um Covarde (<code>apanhar</code> ≠ "revida") larga a briga no 1º golpe.</li>
+<li><strong>Plateia (LUT-24):</strong> brigue no meio da Vila. Quem está a até 20 m olha para a briga; um terço xinga em balão; ninguém foge.</li>
+<li><strong>Impacto (LUT-25):</strong> cada soco treme a câmera ("golpe"), uppercut e circular tremem mais ("pesado") e o atacante congela 2–3 quadros. Com controle conectado, vibra 60 ms.</li>
+<li><strong>Arremesso (ARM-04):</strong> perto de uma lata com <code>ObjetoArremessavel</code>, J pega (vai para a mão direita) e J de novo arremessa. Num morador, tira 5 de vida e ele cambaleia.</li>
+</ol>
+<p>Para conferir o estado, olhe no Inspector, em Play, os campos <code>LutadorGTA.Estado</code> / <code>Atual</code> / <code>Tempo</code> e <code>VidaLuta</code>.</p>
+<hr />
+<h2>6. Precisa de animação</h2>
+<p>Todas à mão no Blender, pelas leis de biomecânica, e só com aprovação do Eduardo. Até lá, só a lógica funciona.</p>
+<table>
+<thead>
+<tr>
+<th>Animação</th>
+<th>Para quê</th>
+<th>Gancho no código</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Andar de lado / para trás em guarda (strafe)</td>
+<td>LUT-03</td>
+<td><code>TravaAlvo.Travado</code></td>
+</tr>
+<tr>
+<td>Reações por quadrante: frente-alta, frente-barriga, lado E, lado D, costas</td>
+<td>LUT-09 (hoje todas viram <code>reacao_cambalear</code>)</td>
+<td><code>LutadorGTA.AoApanhar</code> → <code>InfoReacao.nomeReacao</code></td>
+</tr>
+<tr>
+<td>Golpe na guarda: DAM_Block_Front / Left / Right (só tronco)</td>
+<td>LUT-11</td>
+<td><code>LutadorGTA.AoBloquear(lado)</code></td>
+</tr>
+<tr>
+<td>Recoil do atacante quando bate na guarda (taco)</td>
+<td>LUT-11</td>
+<td><code>AoRecoilNoBloqueio</code></td>
+</tr>
+<tr>
+<td>Esquiva: esquerda, direita, para trás e longa</td>
+<td>LUT-12</td>
+<td><code>LutadorGTA.AoEsquivar(lado)</code></td>
+</tr>
+<tr>
+<td>Reação da vítima ao contra (Hit_Counter, sincronizada)</td>
+<td>LUT-13</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Chute/pisão em quem está no chão (teep para baixo)</td>
+<td>LUT-14 — e decidir se entra</td>
+<td>ação <code>ChuteNoChao</code> desligada</td>
+</tr>
+<tr>
+<td>Reações de empurrão Shoved_F/B/L/R e o empurrão (shove) da IA</td>
+<td>LUT-15 / LUT-17</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Passo de lado (Move_Away) da IA</td>
+<td>LUT-17</td>
+<td><code>TipoDecisao.PassoDeLado</code></td>
+</tr>
+<tr>
+<td>Gesto de provocação, com corpo vivo</td>
+<td>LUT-17</td>
+<td><code>TipoDecisao.Provocar</code></td>
+</tr>
+<tr>
+<td>Parado grogue cambaleando (DAZED_IDLE)</td>
+<td>LUT-21</td>
+<td><code>LutadorGTA.AoFicarGrogue</code></td>
+</tr>
+<tr>
+<td>Queda e levantar do <strong>jogador</strong> (de costas e de frente)</td>
+<td>LUT-22. O NPC já tem <code>reacao_cair</code> / <code>reacao_levantar</code></td>
+<td><code>VidaLuta.AoNocaute</code> / <code>AoLevantar</code></td>
+</tr>
+<tr>
+<td>Flinch de quem leva esbarrão (0,2–0,9 s virando o rosto)</td>
+<td>LUT-24</td>
+<td><code>PlateiaBriga.AoFlinch</code></td>
+</tr>
+<tr>
+<td>Golpes de taco/faca e o "Disarmed"</td>
+<td>ARM-01</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Coronhada</td>
+<td>ARM-02</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Pegar objeto do chão e arremessar</td>
+<td>ARM-04</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ragdoll e Euphoria (LUT-22/23)</strong> são da frente Corpo: ela implementa <code>PipaVerse.GTA4.IReceptorImpacto</code> (<code>ReceberImpacto(ponto, força, parte)</code> e <code>Derrubar()</code>). A <code>PonteLuta.Acerto</code> chama essa interface em todo acerto e no nocaute.</p>
+<hr />
+<h2>Observação sobre o <code>compilar.sh</code></h2>
+<p>Os arquivos que usam o Input System (<code>Gamepad</code>/<code>Keyboard</code>) dão um falso <code>CS0012 "Enum/Object" ... mscorlib</code> no <code>compilar.sh</code>, porque o script não referencia o facade <code>mscorlib</code>. No Unity isso não acontece. Para o script ficar limpo, acrescente esta referência:</p>
+<pre><code>-r:&quot;C:\Program Files\Unity\Hub\Editor\6000.3.25f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\mscorlib.dll&quot;
+</code></pre>
+<p>Com ela, a pasta Luta (junto com Nucleo, Camera e Mundo) compila com <strong>0 erros</strong>.</p></div></section><section id="f4"><h2>Jogador, câmera e mundo <span>21 itens · 20 feitos · 1 parcial</span></h2><div class="md"><h1>Importação — Frente JOGADOR, CÂMERA e MUNDO (GTA IV → Pipa Verse)</h1>
+<p>Origem: <code>referencia/gta4_re/05_jogador_mundo.md</code> + <code>06_executavel.md</code> (EXE-21). Namespace <code>PipaVerse.GTA4</code>.
+Staging: <code>tools/gta4/unity/Assets/PipaVerse/Scripts/GTA4/{Jogador,Camera,Mundo}/</code>. Compilado com <code>tools/gta4/compilar.sh</code>, sem erros.</p>
+<p><strong>API usada pelas outras frentes (não mudar):</strong> <code>TremorCamera.Disparar(string nome, float intensidade = 1f)</code>. Também existe a sobrecarga
+<code>TremorCamera.Disparar(nome, Vector3 posicao, intensidade, alcanceMetros)</code>. Os perfis pedidos pela Luta (<code>golpe</code>, <code>pesado</code>, <code>leve</code>) existem.</p>
+<h2>1. Itens → arquivos → status</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Arquivo(s)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JOG-01 Grupos com reserva (fallback) + velocidades/transições/giros</td>
+<td><code>Jogador/GruposMovimento.cs</code>, <code>Jogador/ParametrosMovimento.cs</code> (<code>ParametrosMovimento</code> SO, <code>AplicadorMovimento</code>, <code>IntencaoJogador</code>)</td>
+<td>Feito. Velocidades = as do Pipa (o GTA não tem esses números em texto). Sprint por toques e trote quando o fôlego acaba ficam <strong>desligados</strong> (<code>usarSprint</code>/<code>usarTrote</code>) até existir um ciclo aprovado. Aceleração e giro só valem depois da alteração 4.3.</td>
+</tr>
+<tr>
+<td>JOG-02 Variedade de jeito de andar</td>
+<td><code>GruposMovimento.SortearEstilo(familia, idMorador)</code></td>
+<td>Feito (sorteio fixo pela ficha). Falta ligar no VidaNpc, que é de outra frente.</td>
+</tr>
+<tr>
+<td>JOG-03 Equilíbrio ativo (padrão/fraco/agressivo/bêbado)</td>
+<td><code>Jogador/EquilibrioAtivo.cs</code></td>
+<td>Feito: lógica com passos na raiz, braços abertos, queda acima de 1 rad (fraco 0,5) e giro sorteado. A pose fica com os clipes aprovados.</td>
+</tr>
+<tr>
+<td>JOG-04 Queda de altura</td>
+<td><code>Jogador/QuedaAltura.cs</code></td>
+<td>Parcial: detecção, fases (Agitando/Aparando 0,3 s antes do chão) e parâmetros do NMHFall feitos. <strong>Os clipes ainda não existem</strong> (animar à mão no Blender).</td>
+</tr>
+<tr>
+<td>JOG-05 Escorar/agarrar</td>
+<td><code>Jogador/EscorarAgarrar.cs</code></td>
+<td>Feito: previsão de 0,45 s, passo para trás, ponto das mãos para IK e <code>EscolherApoio</code> (±1,4 rad) para a escalada. O IK das mãos fica para depois.</td>
+</tr>
+<tr>
+<td>JOG-06 Tombo da BMX/skate</td>
+<td><code>Jogador/TomboVeiculo.cs</code></td>
+<td>Feito: herda velocidade (máx. 40), +3 m/s para cima, corta 90 % do giro vertical, rola após 1 s, para em 3 s e tem proteção contra NaN e teleporte. Falta chamar no Pedalar/Skate (4.5).</td>
+</tr>
+<tr>
+<td>JOG-07 Reação a golpe/tiro</td>
+<td><code>Jogador/ReacaoGolpeRecuo.cs</code> (classe <code>ReacaoGolpeRecuo</code>; o nome <code>ReacaoGolpe</code> já é da Luta)</td>
+<td>Feito: recuo de 1–3 passos, giro do tronco de 90–220 °/s que decai (teto ±60°), olhar o ferimento e depois o agressor. Saídas para a camada de animação.</td>
+</tr>
+<tr>
+<td>JOG-08 Atributos que sobem com o uso</td>
+<td><code>Jogador/Atributos.cs</code></td>
+<td>Feito: tabela do ar_stats, limiares do statdisp, aviso no HUD (<code>HudUI.Toast</code>) e PlayerPrefs. O fôlego do mergulho depende da alteração 4.4.</td>
+</tr>
+<tr>
+<td>JOG-09 Pegadas e sons por material</td>
+<td><code>Jogador/PegadasMaterial.cs</code></td>
+<td>Feito. Falta atribuir os materiais <code>pegadaSeca</code>/<code>pegadaMolhada</code> (sem eles não aparece decalque). O som é o evento estático <code>PegadasMaterial.AoPasso</code>, que o SonsCidade ainda precisa escutar.</td>
+</tr>
+<tr>
+<td>CAM-01 Desfoque por situação</td>
+<td><code>Camera/DesfoqueSituacao.cs</code></td>
+<td>Feito, usando o MotionBlur no perfil de execução do Volume global (sem RenderTexture).</td>
+</tr>
+<tr>
+<td>CAM-02 Biblioteca de tremores</td>
+<td><code>Camera/TremorCamera.cs</code> (<code>BibliotecaTremores</code> SO + componente)</td>
+<td>Feito.</td>
+</tr>
+<tr>
+<td>CAM-03 Ver mais longe no alto</td>
+<td><code>Camera/VisaoPorAltura.cs</code></td>
+<td>Feito (40→120 m na escala do mapa; multiplicadores do GTA 2× e 0,5).</td>
+</tr>
+<tr>
+<td>CAM-04 Câmera atravessa objetos finos</td>
+<td><code>Camera/ColisaoCamera.cs</code> (<code>ColisaoCamera</code>, <code>CameraAtravessa</code>, <code>MarcadorCameraAtravessa</code>)</td>
+<td>Feito. <strong>Só tem efeito depois da alteração 4.1 no CameraRig.</strong></td>
+</tr>
+<tr>
+<td>CAM-05 Câmera cinematográfica por nós e cutscenes</td>
+<td><code>Camera/CameraCinema.cs</code> (<code>NoCameraCinema</code>, <code>CameraCinema</code>)</td>
+<td>Feito. Faltam a tecla (4.2) e os nós na cena.</td>
+</tr>
+<tr>
+<td>EXE-21 Câmera reage a dano/queda/velocidade</td>
+<td><code>Camera/CameraReage.cs</code></td>
+<td>Feito (EventosUrbanos → desfoque e tremor; queda e pouso; velocidade de 25–50 m/s).</td>
+</tr>
+<tr>
+<td>MUN-01 Clima × horário (timecyc)</td>
+<td><code>Mundo/ClimaHorario.cs</code> (<code>PerfilClima</code> SO, <code>ChaveClima</code>)</td>
+<td>Feito: 4 climas × 11 chaves, aplicados <strong>por cima</strong> do CicloDiaNoite sem mexer na hora. Troca automática desligada (não há chuva visual, MUN-03 ficou fora).</td>
+</tr>
+<tr>
+<td>MUN-02 Modificadores por área</td>
+<td><code>Mundo/ZonaClima.cs</code></td>
+<td>Feito (presets SemLua, Viela, Interior, TúnelGaragem, SemAmbiente; mistura em 1 s). As zonas ainda não foram colocadas na cena.</td>
+</tr>
+<tr>
+<td>MUN-08 Objetos de rua (massa, arrancar, reação)</td>
+<td><code>Mundo/ObjetoDeRua.cs</code> (<code>IRecebeImpacto</code>, <code>ImpactoMundo</code>), <code>ToqueJogadorObjetos</code> em <code>ObjetoQuebravel.cs</code></td>
+<td>Feito. Falta pôr o componente em cada objeto da cena.</td>
+</tr>
+<tr>
+<td>MUN-09 Quebra em pedaços (.tune)</td>
+<td><code>Mundo/ObjetoQuebravel.cs</code></td>
+<td>Feito em código. <strong>Precisa dos pedaços pré-fraturados no Blender</strong> (por objeto, aprovados ao vivo).</td>
+</tr>
+<tr>
+<td>MUN-12 Luz de estúdio (loja/bag)</td>
+<td><code>Mundo/LuzEstudio.cs</code></td>
+<td>Feito. Falta chamar ao abrir e fechar a loja (4.6).</td>
+</tr>
+<tr>
+<td>MUN-13 HUD normalizado + nome da área</td>
+<td><code>Mundo/LayoutHud.cs</code> (<code>LayoutHud</code>, <code>NomeAreaHud</code>, <code>ZonaNomeArea</code>)</td>
+<td>Feito. As ZonaNomeArea ainda não foram colocadas na cena.</td>
+</tr>
+<tr>
+<td>(montagem)</td>
+<td><code>Mundo/MontagemJogadorMundo.cs</code></td>
+<td>Monta tudo sozinho na ReeloCity em tempo de jogo.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Resumo:</strong> 21 itens no código (20 completos e 1 parcial, o JOG-04). Dependem de arte, de cena ou de alteração em script existente: JOG-04/09 (clipes e texturas), MUN-09 (fratura no Blender) e CAM-04/05, JOG-06, JOG-08, MUN-12 (alterações da seção 4).</p>
+<h2>2. Arquivos a copiar (fora do Play, com o Unity sem compilar)</h2>
+<p>Copiar a pasta inteira, mantendo a estrutura:</p>
+<pre><code>tools/gta4/unity/Assets/PipaVerse/Scripts/GTA4/Camera/   →  PipaVerse-Unity63/Assets/PipaVerse/Scripts/GTA4/Camera/
+tools/gta4/unity/Assets/PipaVerse/Scripts/GTA4/Jogador/  →  PipaVerse-Unity63/Assets/PipaVerse/Scripts/GTA4/Jogador/
+tools/gta4/unity/Assets/PipaVerse/Scripts/GTA4/Mundo/    →  PipaVerse-Unity63/Assets/PipaVerse/Scripts/GTA4/Mundo/
+</code></pre>
+<p>(Precisa também de <code>GTA4/Nucleo/</code> — EventosUrbanos/TabelaEventos — que é do núcleo comum.)</p>
+<p>Camera: CameraCinema, CameraReage, ColisaoCamera, DesfoqueSituacao, TremorCamera, VisaoPorAltura.
+Jogador: Atributos, EquilibrioAtivo, EscorarAgarrar, GruposMovimento, ParametrosMovimento, PegadasMaterial, QuedaAltura, ReacaoGolpeRecuo, TomboVeiculo.
+Mundo: ClimaHorario, LayoutHud, LuzEstudio, MontagemJogadorMundo, ObjetoDeRua, ObjetoQuebravel, ZonaClima.</p>
+<h2>3. Montagem na cena e nos prefabs</h2>
+<p><strong>Automática:</strong> o <code>MontagemJogadorMundo</code> cria <code>GTA4_JogadorMundo</code> ao carregar a ReeloCity e:
+- na <strong>Camera.main</strong> (a mesma câmera, nunca outra) põe TremorCamera, DesfoqueSituacao, CameraReage, VisaoPorAltura e CameraCinema;
+- cria um MarcadorCameraAtravessa e um ClimaHorario;
+- no <strong>Jogador</strong> põe AplicadorMovimento, Atributos, PegadasMaterial, ToqueJogadorObjetos e QuedaAltura.</p>
+<p>Cada peça desliga pelos interruptores estáticos (<code>MontagemJogadorMundo.Clima = false</code> etc.). <code>Ligado = false</code> desliga tudo.</p>
+<p><strong>Manual, no Editor e fora do Play:</strong>
+- <strong>NPCs (VidaNpc/Morador):</strong> EquilibrioAtivo (idosos com <code>tipo = Fraco</code>, briguentos com <code>Agressivo</code>), EscorarAgarrar (idoso com <code>fraco = true</code>) e ReacaoGolpeRecuo, nos NPCs Genies próximos.
+- <strong>Nós de câmera (CAM-05):</strong> GameObjects vazios com <code>NoCameraCinema</code> ao longo da rota do ônibus, dos elevadores das torres e das avenidas, com <code>linha = "onibus"</code>, <code>"elevador_torreN"</code>, <code>"ruas"</code>. Para cutscene, use uma linha própria com nós <code>No_01</code>, <code>No_02</code>… e <code>duracao</code>/<code>olharPara</code>, e chame <code>CameraCinema.Instancia.TocarLinha("cutscene_x", alvo, aoTerminar)</code>.
+- <strong>Zonas de clima (MUN-02):</strong> GameObject com <code>ZonaClima</code> (o preset preenche os valores; <code>tamanho</code> em m) nas lojas e casas (Interior), nas vielas fechadas (Viela/SemLua) e nas garagens (TúnelGaragem).
+- <strong>Nome da área (MUN-13):</strong> <code>ZonaNomeArea</code> por bairro (Vila, Laje Nova, Centro, Arena, Parque Solto, Praça do Vento) com <code>tamanho</code> cobrindo o bairro. Para usar só pelo GPS, chame <code>NomeAreaHud.Mostrar(bairro, rua)</code>.
+- <strong>Objetos de rua (MUN-08):</strong> <code>ObjetoDeRua</code> com <code>preset</code> (Cone, LixeiraRua, Hidrante, PlacaRua, Poste, ArvoreRua, SacoLixo, CadeiraPlastico, Portao, Varal). O objeto precisa de Collider; o Rigidbody é posto pelo próprio componente (RequireComponent).
+- <strong>Quebráveis (MUN-09):</strong> <code>ObjetoQuebravel</code> com <code>preset</code> (Garrafa, CercaMadeira, GradeMetal, Lixeira, Banco, Andaime, CadeiraPlastico, Varal, PlacaLoja), <code>inteiro</code> (modelo inteiro) e <code>pedacos</code> (pai dos pedaços pré-fraturados no Blender, um objeto por pedaço — LEI do mapa por objeto, aprovação ao vivo antes de exportar). Para um objeto que arranca <strong>e</strong> quebra, use os dois com <code>efeitoDano = Estilhaca/Quebravel</code> no ObjetoDeRua.
+- <strong>Pegadas (JOG-09):</strong> atribuir no PegadasMaterial do jogador 2 materiais URP transparentes com textura de pegada (seca ~0,24 m e molhada ~0,17 m). Partículas (cascalho, folhas, barro) são opcionais.
+- <strong>Assets opcionais:</strong> Create &gt; PipaVerse/GTA4 &gt; Biblioteca de Tremores / Perfil de Clima / Parametros de Movimento / Grupos de Movimento. Sem eles, cada script usa os padrões do GTA embutidos.</p>
+<h2>4. Alterações exatas em scripts existentes (fora do Play)</h2>
+<h3>4.1 <code>Assets/PipaVerse/Scripts/CameraRig.cs</code> — CAM-04 (3 trocas)</h3>
+<p>Antes (linhas 84, 96 e 105):</p>
+<pre><code class="language-csharp">if (Physics.SphereCast(cabeca, 0.22f, lado, out var hl, ombro, Tri.MascaraCamera, QueryTriggerInteraction.Ignore))
+if (Physics.SphereCast(pivot, 0.22f, dir, out var hit, len, Tri.MascaraCamera, QueryTriggerInteraction.Ignore))
+if (lv &gt; 0.05f &amp;&amp; Physics.SphereCast(cabeca, 0.12f, vis / lv, out var hv, lv, Tri.MascaraCamera, QueryTriggerInteraction.Ignore))
+</code></pre>
+<p>Depois:</p>
+<pre><code class="language-csharp">if (PipaVerse.GTA4.ColisaoCamera.SphereCast(cabeca, 0.22f, lado, out var hl, ombro, Tri.MascaraCamera, QueryTriggerInteraction.Ignore))
+if (PipaVerse.GTA4.ColisaoCamera.SphereCast(pivot, 0.22f, dir, out var hit, len, Tri.MascaraCamera, QueryTriggerInteraction.Ignore))
+if (lv &gt; 0.05f &amp;&amp; PipaVerse.GTA4.ColisaoCamera.SphereCast(cabeca, 0.12f, vis / lv, out var hv, lv, Tri.MascaraCamera, QueryTriggerInteraction.Ignore))
+</code></pre>
+<h3>4.2 <code>Assets/PipaVerse/Scripts/Jogo.cs</code> — CAM-05 (tecla N; C, B, G, H, P, R e T já estão em uso)</h3>
+<p>Antes (linha 574):</p>
+<pre><code class="language-csharp">            if (a.cameraToggle) rig.AlternarModo();
+</code></pre>
+<p>Depois:</p>
+<pre><code class="language-csharp">            if (a.cameraToggle) rig.AlternarModo();
+            if (entrada.TeclaPressionada(UnityEngine.InputSystem.Key.N)) PipaVerse.GTA4.CameraCinema.AlternarCinema();   // CAM-05
+</code></pre>
+<h3>4.3 <code>Assets/PipaVerse/Scripts/Jogador.cs</code> — JOG-01 (aceleração/frenagem/giro ajustáveis; opcional)</h3>
+<p>Antes (linha 459):</p>
+<pre><code class="language-csharp">        const float ACELERACAO = 14f, FRENAGEM = 20f, CONTROLE_AR = 3.5f;
+</code></pre>
+<p>Depois:</p>
+<pre><code class="language-csharp">        const float CONTROLE_AR = 3.5f;
+        public float aceleracao = 14f, frenagem = 20f, respostaGiro = 12f;   // JOG-01: AplicadorMovimento escreve aqui
+</code></pre>
+<p>Linha 566 — antes: <code>... ? ACELERACAO : FRENAGEM;</code> → depois: <code>... ? aceleracao : frenagem;</code>
+Linha 609 — antes: <code>facing = Tri.DampAngle(facing, targetYaw, 12f, dt);</code> → depois: <code>facing = Tri.DampAngle(facing, targetYaw, respostaGiro, dt);</code>
+(Os valores padrão são iguais aos de hoje: nada muda até alguém mexer no ParametrosMovimento. O AplicadorMovimento acha os campos por reflexão e, antes da alteração, simplesmente não mexe neles.)</p>
+<h3>4.4 <code>Assets/PipaVerse/Scripts/Mergulho.cs</code> — JOG-08 (fôlego que cresce: 30 s → 60 s)</h3>
+<p>Acrescentar a propriedade logo abaixo de <code>public const float FOLEGO = 30f;</code> (linha 24):</p>
+<pre><code class="language-csharp">        static float FolegoMax =&gt; PipaVerse.GTA4.Atributos.SegundosFolego;   // JOG-08
+</code></pre>
+<p>Trocar <code>FOLEGO</code> por <code>FolegoMax</code> nas linhas 51, 137, 176 (as duas ocorrências), 184, 275, 293 e 319. A constante continua existindo para quem a usa.</p>
+<h3>4.5 Pedalar.cs / Skate.cs — JOG-06 (onde o jogador cai ou salta da BMX/skate em movimento)</h3>
+<p>No ponto em que hoje a queda/descida em velocidade é tratada, antes de soltar o jogador, acrescentar:</p>
+<pre><code class="language-csharp">var tombo = jogador.GetComponent&lt;PipaVerse.GTA4.TomboVeiculo&gt;() ?? jogador.gameObject.AddComponent&lt;PipaVerse.GTA4.TomboVeiculo&gt;();
+tombo.Iniciar(velocidadeDaBike, rbDaBike != null ? rbDaBike.angularVelocity : Vector3.zero);   // JOG-06
+</code></pre>
+<p>O jogador deve ficar <code>congelado</code> (sem PassoFixo) enquanto <code>tombo.Atual</code> for Voando/Rolando. Em Parado, toca o clipe de levantar aprovado e chama <code>tombo.Encerrar()</code>.
+(Não localizei uma função única de "cair" no Pedalar/Skate. O ponto exato precisa ser escolhido por quem conhece o fluxo da BMX.)</p>
+<h3>4.6 <code>Assets/PipaVerse/Scripts/JogoCenasLoja.cs</code> — MUN-12</h3>
+<p>Em <code>IniciarCenaLoja</code>, depois de <code>jogador.transform.rotation = Tri.Rot(jogador.facing);</code> (linha ~40):</p>
+<pre><code class="language-csharp">            var luzEstudio = FindFirstObjectByType&lt;PipaVerse.GTA4.LuzEstudio&gt;() ?? new GameObject(&quot;LuzEstudio&quot;).AddComponent&lt;PipaVerse.GTA4.LuzEstudio&gt;();
+            luzEstudio.Ligar(jogador.transform);   // MUN-12
+</code></pre>
+<p>No encerramento, junto de <code>cenaLoja = null;</code> (linha 90):</p>
+<pre><code class="language-csharp">            FindFirstObjectByType&lt;PipaVerse.GTA4.LuzEstudio&gt;()?.Desligar();   // MUN-12
+</code></pre>
+<p>Se a loja ficar clara demais, use <code>escalaIntensidade</code> menor ou ponha em <code>mascara</code> só a camada do avatar.</p>
+<h3>4.7 (opcional) SonsCidade — som do passo por material (JOG-09)</h3>
+<p>Assinar <code>PipaVerse.GTA4.PegadasMaterial.AoPasso += (sup, pos, molhado) =&gt; ...</code> e escolher o banco de som pela <code>Superficie</code>.</p>
+<h2>5. Como testar em Play (resolução do Eduardo, uma coisa por vez)</h2>
+<p>Entrar em Play pela fila (<code>play_on.cs</code>). Nada aqui cria câmera, cria RenderTexture, mexe na hora do CicloDiaNoite ou religa a física do cabelo.
+1. <strong>Tremor (CAM-02):</strong> no console, <code>PipaVerse.GTA4.TremorCamera.Disparar("golpe")</code>, depois <code>"explosao"</code> e <code>"pouso"</code>. Esperado: golpe curto de ~0,5 s, explosão forte com teto de 4°, pouso quase imperceptível. Dar um soco num NPC e ver o tremor da Luta.
+2. <strong>Desfoque e reação (CAM-01/EXE-21):</strong> pular de uma laje de mais de 3 m: borrão sobe com a velocidade de queda e treme no pouso. Levar golpe: borrão de 0,5 s mais o tremor "golpe".
+3. <strong>Visão no alto (CAM-03):</strong> subir no elevador da torre ou planar acima de 40 m: o <code>farClipPlane</code> da câmera vai até 2× e a névoa se afasta suave (sem pulo).
+4. <strong>Câmera atravessa (CAM-04, depois de 4.1):</strong> andar numa viela com varal, fio e grade: a câmera não pula para a frente. No console aparece <code>[CAM-04] N colliders atravessáveis</code>. Parede e laje continuam bloqueando.
+5. <strong>Cinema (CAM-05, depois de 4.2 e com nós na cena):</strong> apertar N perto de uma linha de nós: a câmera salta para o nó à frente e acompanha. N de novo volta ao normal.
+6. <strong>Clima (MUN-01):</strong> <code>PipaVerse.GTA4.ClimaHorario.Definir(PipaVerse.GTA4.TipoClima.Chuva, 5)</code>: em 5 s a luz fica fraca e cinza, a névoa chega a ~55 % da distância, e com o pé molhado aparecem pegadas molhadas. Depois <code>Definir(...Ensolarado, 5)</code>: o visual volta ao de hoje. A hora não muda.
+7. <strong>Zonas (MUN-02):</strong> entrar numa ZonaClima Interior: sem sol e com exposição +0,3, misturando em 1 s. Ao sair, volta.
+8. <strong>Objetos (MUN-08/09):</strong> andar contra um Cone (cai), contra um Poste (não mexe) e chutar uma Garrafa com pedaços (quebra e solta os pedaços). O evento <code>ObjetoQuebrado</code> é anunciado.
+9. <strong>Atributos (JOG-08):</strong> nadar 180 s dá +50 de fôlego no nado. Para teste rápido: <code>Atributos.Instancia.Somar(Atributo.HabilidadeBike, 200)</code> mostra o aviso no HUD.
+10. <strong>Nome da área (MUN-13):</strong> <code>PipaVerse.GTA4.NomeAreaHud.Mostrar("Vila", "Rua do Vento")</code>: texto no canto inferior direito por ~5 s, na fonte do Pipaverso.
+11. <strong>Luz de estúdio (MUN-12, depois de 4.6):</strong> abrir a Reelo Wear: principal quente na frente-lado, contraluz fria por trás. Fechar desliga.
+12. <strong>Movimento (JOG-01):</strong> com <code>usarSprint</code> desligado não muda nada. Só ligar depois de existir um ciclo de sprint aprovado.</p></div></section><section id="f5"><h2>Corpo ativo (euphoria) <span>3 itens · 2 feitos · 1 parcial</span></h2><div class="alerta">Os itens <b>POL-01 e POL-02</b> (pasta <code>Policia</code>) foram feitos por engano: não estavam na sua seleção. A pasta foi tirada do pacote e guardada em <code>tools\gta4\nao_selecionados\Policia</code>. <b>Não copie essa pasta.</b> Ignore as linhas sobre Polícia abaixo. O Corpo ativo funciona sem ela (compilado e conferido).</div><div class="md"><h1>06 — Corpo ativo (euphoria) + Polícia</h1>
+<p>Frente: EXE-16, EXE-17, EXE-18 (06_executavel.md) e POL-01, POL-02 (05_jogador_mundo.md).
+Staging: <code>tools/gta4/unity/Assets/PipaVerse/Scripts/GTA4/Corpo/</code> e <code>.../GTA4/Policia/</code>. Namespace <code>PipaVerse.GTA4</code>.
+Compilação: <code>tools/gta4/compilar.sh</code> sem erros (14/10). Os scripts de Editor também foram compilados à parte, com UnityEditor e mscorlib.</p>
+<h2>1. Item → arquivo(s) → status</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Arquivo(s)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EXE-16 ragdoll ativo (5 comportamentos)</td>
+<td><code>Corpo/CorpoAtivo.cs</code>, <code>Corpo/LimitesAnatomicos.cs</code>, <code>Corpo/TiposCorpo.cs</code></td>
+<td><strong>Feito, ainda não testado em Play.</strong> BodyBalance (cambalear com a pelve sustentada; perde o equilíbrio e cai), Shot (reação pela parte do corpo: amolecer, dor na coluna, giro de choque, mão no ferimento, perna ferida cede), CatchFall (braços protegem a queda e depois relaxa), HighFall (moinho de braços + pedalar; amortece perto do chão), RollDownStairs (encolhe e protege a cabeça no chão inclinado), levantar (BlendFromNM com a <code>reacao_levantar</code> aprovada). Fora: o headLook (olhar para o ferimento).</td>
+</tr>
+<tr>
+<td>EXE-17 gatilhos e variantes</td>
+<td><code>Corpo/GatilhosCorpo.cs</code>, <code>Corpo/TiposCorpo.cs</code> (enum <code>TarefaNM</code> com os IDs 2104–2118 e <code>VarianteNM</code>)</td>
+<td><strong>Feito.</strong> Ligado em <code>EventosUrbanos.AoAnunciar</code>: LevouGolpe, LevouTiro, Empurrado, QuaseAtropelado (Brace), Atropelamento e Explosao (todos dentro do raio). Jab/direto = MELEE (só encolhe); gancho/uppercut = MELEE_KNOCK_DOWN; circular/teep/joelhada = empurrão MELEE. A variante IsMoving vale quando a vítima anda a mais de 1 m/s. As forças são sorteadas dentro de uma faixa (<code>Faixa</code>), e as chances seguem <code>SorteioNM.Chance</code>.</td>
+</tr>
+<tr>
+<td>EXE-18 parâmetros</td>
+<td><code>Corpo/ParametrosQueda.cs</code></td>
+<td><strong>Feito.</strong> Blocos com os nomes NM do IV (configureBalance, bodyBalance, shot, catchFall, highFall, rollDownStairs). As variações seguem o formato do taskParams.txt (<code>Tarefa Variante { param valor }</code>, <code>*</code> = todas). Um nome desconhecido gera o aviso "task parameter '%s' ignored!". <strong>Os valores padrão são os públicos do NaturalMotion:</strong> o exe do IV só tem os nomes, não os números.</td>
+</tr>
+<tr>
+<td>POL-01 perfis por estrela</td>
+<td><code>Policia/PerfisCombatePolicia.cs</code>, <code>Policia/CerebroPolicial.cs</code>, <code>Policia/NivelProcurado.cs</code>, <code>Policia/NivelProcuradoTeste.cs</code></td>
+<td><strong>Feito.</strong> Há 7 perfis (0 = Cop_nrm, 1 = WL1, 2 = WL2, 3–6 = WL3) com os números medidos: precisão 60/65/70, modo 1→3, 1901 33→38, 1903 25→38, WL3 age já no 1º estado (33). A reação ("quando age") espera de 1,5–3 s no nível 0 até 0–0,15 s no nível 6. <strong>O tiro vem desligado por padrão</strong> (favela: perseguição sem tiro). <code>NivelProcurado</code> é só a interface mínima (<code>int Estrelas</code> 0..6) + <code>FonteProcurado</code>.</td>
+</tr>
+<tr>
+<td>POL-02 grade e policiamento</td>
+<td><code>Policia/GradePoliciamento.cs</code>, <code>Policia/DespachoPolicial.cs</code></td>
+<td><strong>Feito.</strong> São 3 camadas de 32×32, como as 3 do precincts.dat: base que atende, acesso (viatura ou só a pé) e reforço. Há 6 bases, uma por bairro (Vila, Laje Nova, Centro, Arena, Parque, Praça). O % de viatura e de PM a pé por bairro × 2 h × dia útil/fim de semana vem do <code>PopCiclo</code> (MUN-11). Nas vielas a viatura para na entrada e os policiais seguem a pé. <strong>As posições das bases e as entradas são estimativas:</strong> conferir na cena.</td>
+</tr>
+<tr>
+<td>(extra) denúncia → polícia</td>
+<td><code>DespachoPolicial.AoDenuncia</code> assina <code>Testemunhas.AoDenunciar</code></td>
+<td><strong>Feito.</strong> Uma denúncia faz a base do local mandar um policial a pé (ou uma viatura, se o lugar tiver rua). Não sobe estrela: a tabela de pontos não foi escolhida.</td>
+</tr>
+<tr>
+<td>Editor</td>
+<td><code>Corpo/Editor/GeradorCorpoAtivo.cs</code>, <code>Policia/Editor/FerramentasPolicia.cs</code></td>
+<td><strong>Feito.</strong> Criam os assets e a camada, conferem a lei e trazem os botões de teste em Play. A grade aparece na Scene ao selecionar o DespachoPolicial.</td>
+</tr>
+</tbody>
+</table>
+<p>Interface de impacto: o <code>CorpoAtivo</code> implementa <code>IReceptorImpacto</code> (<code>GTA4/Luta/TiposLuta.cs</code>): <code>ReceberImpacto(Vector3 ponto, Vector3 forca, string parteDoCorpo)</code> e <code>Derrubar()</code>. Também expõe <code>ReceberImpacto(..., TarefaNM, VarianteNM)</code>, <code>Empurrar</code>, <code>Apoiar</code>, <code>Atropelar</code>, <code>Explodir</code> e <code>IniciarQuedaAlta</code>.</p>
+<h2>2. Arquivos a copiar (com o Unity FORA do Play)</h2>
+<p>Copiar a pasta inteira, mantendo a estrutura:</p>
+<table>
+<thead>
+<tr>
+<th>De (staging)</th>
+<th>Para (projeto)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools/gta4/unity/Assets/PipaVerse/Scripts/GTA4/Corpo/</code> (6 .cs + <code>Editor/GeradorCorpoAtivo.cs</code>)</td>
+<td><code>PipaVerse-Unity63/Assets/PipaVerse/Scripts/GTA4/Corpo/</code></td>
+</tr>
+<tr>
+<td><code>tools/gta4/unity/Assets/PipaVerse/Scripts/GTA4/Policia/</code> (6 .cs + <code>Editor/FerramentasPolicia.cs</code>)</td>
+<td><code>PipaVerse-Unity63/Assets/PipaVerse/Scripts/GTA4/Policia/</code></td>
+</tr>
+</tbody>
+</table>
+<p>Arquivos do Corpo: <code>TiposCorpo.cs</code>, <code>LimitesAnatomicos.cs</code>, <code>ParametrosQueda.cs</code>, <code>CorpoAtivo.cs</code>, <code>GatilhosCorpo.cs</code>.
+Arquivos da Polícia: <code>NivelProcurado.cs</code>, <code>NivelProcuradoTeste.cs</code>, <code>PerfisCombatePolicia.cs</code>, <code>GradePoliciamento.cs</code>, <code>CerebroPolicial.cs</code>, <code>DespachoPolicial.cs</code>.
+Dependências de outras frentes, que precisam ir juntas: <code>Nucleo/EventosUrbanos.cs</code>, <code>Nucleo/TabelaEventos.cs</code>, <code>Luta/TiposLuta.cs</code>, <code>Npcs/Testemunhas.cs</code>, <code>Populacao/PopCiclo.cs</code>, <code>Populacao/ZonasCidade.cs</code>.</p>
+<h2>3. Montagem</h2>
+<p><strong>Ragdoll nos Genies.</strong> Os avatares Genies/AvatarProprio são montados em Play, então não existe prefab para "assar" o ragdoll. O <code>CorpoAtivo.Montar()</code> gera o esqueleto físico na hora, pelo esqueleto Humanoid (<code>Animator.GetBoneTransform</code>):
+- 16 corpos: quadril, lombar, peito (UpperChest ou Chest), cabeça, coxa/canela/pé ×2, braço/antebraço/mão ×2.
+- Os ossos Twist, os dedos, os ombros (clavícula) e o pescoço continuam com a animação.
+- O zero de cada junta é a pose T montada a partir da bindpose (pernas retas, braços na horizontal, como no <code>EsqueletoHumano</code>). As juntas são criadas nessa pose e só depois os corpos vão para a pose animada.
+- O esqueleto de sombra fica na raiz da cena (<code>CorpoAtivo_&lt;nome&gt;</code>) e não tem malha. A malha visível continua sendo a do Genies: a física só gira os ossos.
+- Custo zero enquanto ninguém apanha. O componente nasce sob demanda: <code>CorpoAtivo.De(go)</code>, chamado pelos gatilhos, adiciona e monta na primeira vez. Depois de 3 s animado, o corpo "dorme" (cinemático, sem colisão).
+- Também dá para pôr fixo: menu <strong>Pipa Verse/GTA4/Corpo Ativo/Adicionar CorpoAtivo na seleção</strong> (no Jogador e no prefab/GameObject do Morador).</p>
+<p><strong>Camada e colisões.</strong>
+1. Menu <strong>Pipa Verse/GTA4/Corpo Ativo/Criar camada 13 'CorpoAtivo'</strong> (fora do Play). Grava <code>layers[13]</code> no TagManager e desliga, na matriz de física, CorpoAtivo × Moradores(8), Jogador(9), Pipa(10), Panorama(11) e SoCamera(12).
+2. O corpo colide com o cenário (<code>Tri.MascaraCenario</code>) e consigo mesmo. As peças vizinhas não colidem entre si (<code>enableCollision = false</code>).
+3. O <code>CorpoAtivo</code> também chama <code>Physics.IgnoreCollision</code> com os colisores do próprio dono e repete o <code>IgnoreLayerCollision</code> em tempo de jogo.</p>
+<p><strong>Assets (opcionais; sem eles valem os padrões):</strong>
+- <strong>Pipa Verse/GTA4/Corpo Ativo/Criar ParametrosQueda.asset</strong>: arrastar para o campo <code>parametros</code> do CorpoAtivo.
+- <strong>Pipa Verse/GTA4/Polícia/Criar assets (perfis + grade)</strong>: cria <code>Assets/PipaVerse/Dados/GTA4/PerfisCombatePolicia.asset</code> e <code>GradePoliciamento.asset</code>.</p>
+<p><strong>Polícia.</strong>
+1. Criar um GameObject <code>Policia</code> na cena com <code>DespachoPolicial</code>. Arrastar a grade e os perfis.
+2. <code>prefabPolicial</code>: NPC Genies com NavMeshAgent. <code>prefabViatura</code>: opcional. Sem prefabs, o despacho só dispara o evento <code>AoDespachar</code> para quem montar os policiais.
+3. Uma fonte de estrelas: por enquanto <code>NivelProcuradoTeste</code> (slider 0–6). Quem fizer o procurado implementa <code>NivelProcurado</code> e atribui <code>FonteProcurado.Fonte</code>.
+4. Conferir na Scene (DespachoPolicial selecionado) as bases (esferas), as entradas das viaturas (linhas), a cor por base e o X nas células só a pé. Ajustar <code>posicao</code> e <code>entradasViatura</code> no asset e usar o botão de contexto "Preencher padrão" da grade.</p>
+<h2>4. Alterações em scripts existentes</h2>
+<p>Nenhuma é obrigatória: o corpo ativo liga sozinho pelos <code>EventosUrbanos</code>. Para integrar melhor (aplicar uma por vez, fora do Play, com o OK do Eduardo):</p>
+<p><strong>a) Golpe da luta atual → corpo ativo</strong> (<code>Assets/PipaVerse/Scripts/ReacaoNpc.cs</code>, método <code>Atingir</code>, logo no começo):
+- Antes:
+  <code>csharp
+  if (!PodeReagir || Caido) return false;</code>
+- Depois:
+  <code>csharp
+  if (!PodeReagir || Caido) return false;
+  var corpo = PipaVerse.GTA4.CorpoAtivo.De(gameObject);
+  if (corpo != null &amp;&amp; corpo.Montar()) { corpo.ReceberImpacto(transform.position + Vector3.up * 1.5f, (transform.position - atacante).normalized * 50f, "cabeca"); return true; }</code>
+  Isso troca as 3 reações animadas pela física. Se o Eduardo preferir manter o cambalear animado, aplicar só no 3º golpe (<code>golpes &gt;= 3</code> → <code>corpo.Derrubar()</code>).</p>
+<p><strong>b) IA parada enquanto está no chão.</strong> Opcional: arrastar <code>Morador</code>/<code>VidaNpc</code> no campo <code>pausarAoCair</code> do CorpoAtivo. Sem isso o corpo cai do mesmo jeito; ao levantar, o morador é reposicionado no lugar do corpo por <code>Morador.Reposicionar</code>.</p>
+<p><strong>c) Passos de recuperação</strong> (configureBalance.maxSteps). Opcional: assinar <code>CorpoAtivo.AoPedirPasso(Vector3 dir)</code> na locomoção para dar o passo com a animação de andar existente. Nenhuma animação nova foi criada.</p>
+<p><strong>d) Jogador.</strong> A queda alta automática vale também para ele (<code>detectarQuedaAlta</code>). Se pular da laje de propósito não deve derrubar, desmarcar <code>detectarQuedaAlta</code> no CorpoAtivo do Jogador.</p>
+<h2>5. Teste em Play e conferência dos limites</h2>
+<p>Antes do Play: <strong>Pipa Verse/GTA4/Corpo Ativo/Conferir limites anatômicos</strong>. Tem de dar <code>LEI OK</code>. Ela confere joelho 0…140, tornozelo −20…35 com inversão ±30, punho ±80/±30, cotovelo 0…145 com torção ≤36 e todos os eixos limitados.</p>
+<p>Tabela usada (graus; zero = pose T; flexão + = coxa à frente, canela para trás, pé para baixo, antebraço à frente):</p>
+<table>
+<thead>
+<tr>
+<th>Osso</th>
+<th>Flexão</th>
+<th>Torção</th>
+<th>Lado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lombar / Peito (cada)</td>
+<td>−15…30</td>
+<td>±22</td>
+<td>±15</td>
+</tr>
+<tr>
+<td>Cabeça+pescoço</td>
+<td>−60…50</td>
+<td>±70</td>
+<td>±40</td>
+</tr>
+<tr>
+<td>Coxa</td>
+<td>−20…120</td>
+<td>±45</td>
+<td>±25</td>
+</tr>
+<tr>
+<td>Canela (joelho)</td>
+<td>0…140</td>
+<td>±5</td>
+<td>±5</td>
+</tr>
+<tr>
+<td>Pé (tornozelo)</td>
+<td>−20 (cima)…35 (baixo)</td>
+<td>±30 (inversão)</td>
+<td>±10</td>
+</tr>
+<tr>
+<td>Braço (ombro)</td>
+<td>junta: −40…120 horizontal, ±90 vertical; pose visível: cone (atrás ≤55°, cruzar o meio ≤30°)</td>
+<td>±70</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Antebraço (cotovelo)</td>
+<td>0…145</td>
+<td>±36</td>
+<td>±5</td>
+</tr>
+<tr>
+<td>Mão (punho)</td>
+<td>±80</td>
+<td>±5</td>
+<td>±30</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Duas camadas de proteção:</strong>
+1. A ConfigurableJoint tem esses limites. A convenção é ângulo do PhysX = −giro do Transform (a mesma do Ragdoll Wizard).
+2. A pose escrita nos ossos visíveis é presa nos mesmos limites a cada quadro (<code>LimitesAnatomicos.Prender</code>), e os alvos das molas também. Mesmo que a física force, nenhum quadro visível sai da lei.</p>
+<p><strong>Roteiro de teste</strong> (Play, com um morador na frente da câmera; menu <strong>Pipa Verse/GTA4/Corpo Ativo/Teste (Play): …</strong>):
+1. <em>jab</em>: só encolhe (tronco e cabeça cedem, não cai).
+2. <em>gancho no rosto</em>: cai (MELEE_KNOCK_DOWN). As mãos vão para o lado da queda, ele relaxa e levanta com a <code>reacao_levantar</code>.
+3. <em>empurrão pelo barramento</em>: cambaleia. Se o centro de massa sair mais de 0,6 m da base, cai.
+4. <em>atropelamento 30 km/h</em>, <em>explosão a 3 m</em>, <em>queda alta (6 m)</em>: moinho de braços, pernas dobradas para amortecer, CatchFall.
+5. Numa escadaria do morro, derrubar (<em>derrubar o morador mais perto</em>): rola encolhido, com o queixo no peito.
+6. Depois de cada teste: <strong>Relatório das juntas (Play)</strong>. Mostra o pior ângulo por junta (física e visível) e os quadros fora.
+   - A coluna <strong>visível</strong> tem de estar sempre com 0 quadros fora.
+   - Se a <strong>física</strong> acusar fora de forma sistemática numa junta (aviso amarelo "física de X fora do limite"), o sinal daquela junta está invertido no PhysX. Basta trocar <code>low/highAngularXLimit</code> daquela parte. A pose visível continua protegida.
+7. Olhar em zoom tornozelos, joelhos, punhos, cotovelos e pescoço no meio da queda e no chão (lei de 14/10).</p>
+<p><strong>Polícia:</strong> pôr <code>NivelProcuradoTeste</code> em qualquer objeto e subir o slider:
+- 1★: abordam/mandam parar, com espera de 1–2 s.
+- 2★: perseguem a pé + viatura.
+- 3★ ou mais: cerco quase sem espera.
+- Num ponto de viela (X na grade), a viatura para na entrada e os policiais seguem a pé.
+- Zerando as estrelas, depois de 20 s quem está fora da vista é recolhido.</p>
+<p><strong>Limitações:</strong>
+- Os valores padrão do euphoria não estão no exe do IV (só os nomes). Os rótulos das respostas 1901/1903 (abordar/perseguir) e o "valor 12 = precisão" são hipóteses do próprio item.
+- O headLook do Shot não foi implementado.
+- Nada foi testado em Play ainda.</p></div></section></main></div></body></html>

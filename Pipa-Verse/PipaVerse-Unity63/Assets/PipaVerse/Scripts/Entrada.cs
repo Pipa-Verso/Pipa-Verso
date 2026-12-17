@@ -24,7 +24,15 @@ namespace PipaVerse
             public bool pegarSkate;
             /// <summary>30/10/2026: F (X do controle, botão da pipa no toque) SEGURADO — a linha só é recolhida enquanto ele está apertado.</summary>
             public bool kiteHeld;
+            /// <summary>07/12/2026 (combate de pipa, item 3): Espaço com a pipa no ar — desceu neste quadro / está apertado
+            /// (<see cref="ControleEspacoPipa"/>). Só a descida conta toque: a repetição do Windows não gera descida.</summary>
+            public bool espacoDesceu, espacoSegurado;
+            /// <summary>09/12/2026: tecla do pulo APERTADA agora (Espaço, A do controle, "pular" no toque) — o 2º toque segurado no ar
+            /// abre o planador (<see cref="PuloDuplo"/>). Com a pipa no ar fica falso (o Espaço é da pipa).</summary>
+            public bool pularSegurado;
             public float steer;
+            /// <summary>10/12/2026: analógico direito para cima/baixo empinando (−1..1): sobe/desce a pipa na puxada do Espaço.</summary>
+            public float subir;
         }
 
         // ---- teclas das manobras e da bag (20/10/2026: J, I, K, L; 22/11/2026, Eduardo: "vai ser Q, E, R, T", como LoL/Dota)
@@ -83,6 +91,29 @@ namespace PipaVerse
         /// <summary>Mouse travado (cursor escondido).</summary>
         public bool pointerLocked;
         public bool touchMode;
+        public static bool ModoToque
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return UnityEditor.EditorPrefs.GetBool("PipaVerse.SimularToque", false);
+#else
+                return Application.isMobilePlatform;
+#endif
+            }
+        }
+
+        public string alvoToque;
+        public void LimparToque()
+        {
+            toqueStick = toqueOlhar = Vector2.zero;
+            toqueSegurando.Clear();
+            toquePressionado.Clear();
+            alvoToque = null;
+            Neutralizar();
+            acoes.mapToggle = false;
+            acoes.subir = 0;
+        }
         public bool gamepadConnected;
 
         // toque (a HUD alimenta)
@@ -97,6 +128,9 @@ namespace PipaVerse
         Vector2 mouseDelta;
         /// <summary>Movimento lateral do mouse (px) neste quadro, empinando: guia a mão da linha (Jogo).</summary>
         public float mouseLinhaDX;
+        /// <summary>10/12/2026 (áudio 12.48.31): movimento vertical do mouse (px, + = para cima) neste quadro, empinando: sobe/desce a
+        /// pipa na puxada do Espaço (Jogo).</summary>
+        public float mouseLinhaDY;
 
         static float Deadzone(float v)
         {
@@ -105,9 +139,12 @@ namespace PipaVerse
             return Mathf.Sign(v) * ((a - DeadzoneControle) / (1f - DeadzoneControle));
         }
 
-        public Entrada()
+        public Entrada() : this(true) { }
+
+        public Entrada(bool registrarFoco)
         {
-            touchMode = Touchscreen.current != null && Application.isMobilePlatform;
+            touchMode = ModoToque;
+            if (!registrarFoco) return;
             atual = this;
             Application.focusChanged -= AoMudarFoco;   // estático: uma inscrição só, mesmo com o Jogo recriado
             Application.focusChanged += AoMudarFoco;
@@ -128,6 +165,7 @@ namespace PipaVerse
 
         void MudouFoco(bool foco)
         {
+            if (touchMode) LimparToque();
             if (!foco)
             {
                 if (!touchMode && Cursor.lockState == CursorLockMode.Locked) recapturarMouse = true;
@@ -161,7 +199,6 @@ namespace PipaVerse
         {
             get
             {
-                if (Historia.CampoTextoUI.AlgumAberto) return true;   // 19/10/2026: o cartão do caderno/apelido aberto, com ou sem cursor
                 var es = UnityEngine.EventSystems.EventSystem.current;
                 var g = es != null ? es.currentSelectedGameObject : null;
                 if (g == null) return false;
@@ -193,7 +230,7 @@ namespace PipaVerse
         {
             var a = acoes;
             a.moveX = a.moveY = a.lookDX = a.lookDY = 0f;
-            a.run = a.jump = a.kiteToggle = a.cameraToggle = a.pull = a.release = a.reel = a.interact = a.inventory = a.pegarSkate = a.kiteHeld = false;
+            a.run = a.jump = a.kiteToggle = a.cameraToggle = a.pull = a.release = a.reel = a.interact = a.inventory = a.pegarSkate = a.kiteHeld = a.espacoDesceu = a.espacoSegurado = a.pularSegurado = false;
             a.steer = 0f;
             wheel = 0f;
         }
@@ -212,6 +249,9 @@ namespace PipaVerse
         }
 
         /// <summary>Lê todas as fontes e monta as ações. Chamar no início do quadro.</summary>
+        /// <summary>12/12/2026 (T1): o jogador está com a parte da linha da mão depois do corte (Pipa.TemTrechoMao).</summary>
+        public bool SegurandoLinha;
+
         public void Ler(float dt, bool flying)
         {
             var a = acoes;
@@ -220,9 +260,10 @@ namespace PipaVerse
             else SoltarBotaoSelecionado();
             var kb = Digitando ? null : Keyboard.current;   // digitando num campo: nenhuma tecla vira ação
             var mouse = Mouse.current;
+            bool espacoDesceu = false, espacoSegurado = false, pularSegurado = false;
 
             // ------------------------------------------------ teclado/mouse
-            float mx = 0, my = 0, lookDX = 0, lookDY = 0, steer = 0;
+            float mx = 0, my = 0, lookDX = 0, lookDY = 0, steer = 0, subirPad = 0;
             bool run = false, jump = false, kiteToggle = false, cameraToggle = false, mapToggle = false, pull = false, release = false, reel = false, interact = false, inventory = false, pegarSkate = false, kiteHeld = false;
             if (kb != null)
             {
@@ -230,13 +271,16 @@ namespace PipaVerse
                 my = (kb.wKey.isPressed ? 1 : 0) - (kb.sKey.isPressed ? 1 : 0);
                 run = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
                 jump = kb.spaceKey.wasPressedThisFrame;
+                pularSegurado = kb.spaceKey.isPressed;
+                espacoDesceu = kb.spaceKey.wasPressedThisFrame;   // 07/12/2026 (combate de pipa): só vale empinando (abaixo)
+                espacoSegurado = kb.spaceKey.isPressed;
                 kiteToggle = kb.fKey.wasPressedThisFrame;
                 kiteHeld = kb.fKey.isPressed;
                 cameraToggle = kb.vKey.wasPressedThisFrame;
                 mapToggle = kb.mKey.wasPressedThisFrame;
                 interact = kb.eKey.wasPressedThisFrame;
                 // 20/10/2026: era kb.iKey (o I virou a vaga 2 das manobras); agora Enter / Enter do numérico. Um campo de texto que
-                // acabou de fechar com o Enter (CampoTextoUI.Confirmar roda antes ou depois deste Update) não abre a bag de carona.
+                // acabou de fechar com o Enter não abre a bag de carona.
                 inventory = (kb[TECLA_INVENTARIO].wasPressedThisFrame || (TECLA_INVENTARIO_2 != Key.None && kb[TECLA_INVENTARIO_2].wasPressedThisFrame))
                     && Time.frameCount - quadroDigitando > 1;
                 pegarSkate = kb.zKey.wasPressedThisFrame;   // Z (com a pipa guardada; com a pipa no ar o Z recolhe a linha)
@@ -261,7 +305,7 @@ namespace PipaVerse
                     var d = mouse.delta.ReadValue();
                     // o Three usa movementX em px; o delta do Input System é em px também
                     // empinando, o mouse só guia a pipa (o movimento lateral leva a mão da linha); a câmera não mexe
-                    if (flying) mouseLinhaDX += d.x;
+                    if (flying) { mouseLinhaDX += d.x; mouseLinhaDY += d.y; }
                     else { lookDX += d.x; lookDY += -d.y; }
                 }
                 wheel += -Mathf.Sign(mouse.scroll.ReadValue().y) * (Mathf.Abs(mouse.scroll.ReadValue().y) > 0.01f ? 1 : 0);
@@ -290,8 +334,11 @@ namespace PipaVerse
                 lookDY += ry * VelocidadeOlharControle * dt;
                 run |= pad.leftStickButton.isPressed || pad.leftShoulder.isPressed;
                 jump |= padPressionado.Contains(0);
+                pularSegurado |= pad.buttonSouth.isPressed;
                 kiteToggle |= padPressionado.Contains(2);
                 kiteHeld |= pad.buttonWest.isPressed;
+                espacoDesceu |= pad.buttonWest.wasPressedThisFrame;   // 07/12/2026: no controle o X faz o papel do Espaço da pipa
+                espacoSegurado |= pad.buttonWest.isPressed;
                 cameraToggle |= padPressionado.Contains(3);
                 mapToggle |= padPressionado.Contains(8);
                 interact |= padPressionado.Contains(2) && !flying;
@@ -301,6 +348,7 @@ namespace PipaVerse
                     pull |= pad.rightTrigger.ReadValue() > 0.3f || pad.buttonSouth.isPressed;
                     release |= pad.leftTrigger.ReadValue() > 0.3f || pad.buttonEast.isPressed;
                     steer += rx;
+                    subirPad += Deadzone(pad.rightStick.y.ReadValue());
                 }
             }
 
@@ -311,16 +359,20 @@ namespace PipaVerse
                 if (!flying) { mx += toqueStick.x; my += toqueStick.y; }
                 lookDX += toqueOlhar.x * GanhoOlharToque;
                 lookDY += toqueOlhar.y * GanhoOlharToque;
-                run |= toqueStick.magnitude > 0.85f;
+                run |= !flying && toqueStick.magnitude > 0.85f;
                 jump |= toquePressionado.Contains("pular");
+                pularSegurado |= toqueSegurando.Contains("pular");
                 kiteToggle |= toquePressionado.Contains("pipa");
-                kiteHeld |= toqueSegurando.Contains("pipa");
+                espacoSegurado |= toqueSegurando.Contains("trecho");
+                pegarSkate |= toquePressionado.Contains("pegar");
                 cameraToggle |= toquePressionado.Contains("camera");
                 mapToggle |= toquePressionado.Contains("mapa");
                 interact |= toquePressionado.Contains("interagir");
                 inventory |= toquePressionado.Contains("inventario");
                 if (flying)
                 {
+                    // O simulador usa reel para encurtar a linha. pull sozinho apenas baixa o bico.
+                    reel |= toqueSegurando.Contains("puxar");
                     pull |= toqueSegurando.Contains("puxar");
                     release |= toqueSegurando.Contains("soltar");
                     steer += toqueStick.x;
@@ -334,7 +386,9 @@ namespace PipaVerse
             a.lookDX = lookDX;
             a.lookDY = lookDY;
             a.run = run;
-            a.jump = jump && !flying;
+            // 12/12/2026 (T1): com linha na mão depois do corte, o Espaço é da linha (segurado = recolher), não pula
+            a.jump = jump && !flying && !SegurandoLinha;
+            a.pularSegurado = pularSegurado && !flying && !SegurandoLinha;
             a.kiteToggle = kiteToggle;
             a.cameraToggle = cameraToggle;
             a.mapToggle = mapToggle;
@@ -342,10 +396,13 @@ namespace PipaVerse
             a.release = release;
             a.reel = reel;
             a.steer = Mathf.Clamp(steer, -1f, 1f);
+            a.subir = Mathf.Clamp(subirPad, -1f, 1f);
             a.interact = interact;
             a.inventory = inventory;
             a.pegarSkate = pegarSkate;
             a.kiteHeld = kiteHeld;
+            a.espacoDesceu = espacoDesceu && flying;
+            a.espacoSegurado = espacoSegurado && (flying || SegurandoLinha);
         }
 
         void LerBotoesControle(Gamepad pad)
@@ -364,10 +421,12 @@ namespace PipaVerse
         public void FimDoQuadro()
         {
             padPressionado.Clear();
+            alvoToque = null;
             toquePressionado.Clear();
             toqueOlhar = Vector2.zero;
             wheel = 0f;
             mouseLinhaDX = 0f;
+            mouseLinhaDY = 0f;
         }
     }
 }

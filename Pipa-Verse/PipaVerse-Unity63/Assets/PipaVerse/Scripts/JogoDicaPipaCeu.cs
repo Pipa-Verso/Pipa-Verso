@@ -136,7 +136,8 @@ namespace PipaVerse
         /// <summary>A pé, no mundo, sem menu nem conversa: a dica da pipa pode valer.</summary>
         bool LivreParaDicaPipa()
         {
-            if (tela != TelaDemo.Jogo || emPrologo || !PipaLiberada() || DentroDeLoja || LojaVitrineRodas.JogadorDentro) return false;
+            if (NoQuarto) return false;
+            if (tela != TelaDemo.Jogo || DentroDeLoja || LojaVitrineRodas.JogadorDentro) return false;
             if ((inventario != null && inventario.Aberto) || (gps != null && gps.open) || (dialogo != null && dialogo.Ativo) || Entrada.Digitando || Historia.EscolhaUI.AlgumaAtiva) return false;
             if ((pedalar != null && pedalar.Ativo) || (skate != null && skate.Ativo) || (planador != null && planador.Ativo)) return false;
             return jogador != null && pipa != null;
@@ -159,7 +160,7 @@ namespace PipaVerse
                 if (cfg.passosDepoisDeSoltar)
                     foreach (var id in PassosPipaNoAr)
                     {
-                        if (id == "pipa_manobras" && entrada.touchMode) continue;   // manobra é só no teclado (Q E R T)
+                        if ((id == "pipa_manobras" || id == "pipa_manobras_vazia") && entrada.touchMode) continue;   // manobra é só no teclado (Q E R T)
                         if (DicaPipaAprendida(id)) continue;
                         string modelo = id;
                         if (id == "pipa_manobras")
@@ -183,7 +184,7 @@ namespace PipaVerse
                 if (a.pull && pipa.state == EstadoPipa.Voando && (puxarT += dt) >= cfg.segundosAcaoParaAprender && !DicaPipaAprendida("pipa_puxar")) MarcarDicaPipa("pipa_puxar");
                 // 12/11/2026 (Play): o texto diz "O Z também recolhe" — o Z puxa a linha com a pipa voando (não entra em Recolhendo),
                 // então segurar o Z também conta; e a pipa baixa que chega na mão antes do tempo também conta (quem recolheu aprendeu)
-                bool recolhendo = (pipa.state == EstadoPipa.Recolhendo && a.kiteHeld) || (a.reel && (pipa.state == EstadoPipa.Voando || pipa.state == EstadoPipa.Recolhendo));
+                bool recolhendo = (pipa.state == EstadoPipa.Recolhendo && (entrada.touchMode || a.kiteHeld || a.espacoSegurado)) || (!entrada.touchMode && a.reel && (pipa.state == EstadoPipa.Voando || pipa.state == EstadoPipa.Recolhendo));
                 if (recolhendo) recolherT += dt;
                 if (recolhendo && recolherT >= cfg.segundosAcaoParaAprender && !DicaPipaAprendida("pipa_recolher")) MarcarDicaPipa("pipa_recolher");
                 if (manobraPipa.Ativa && !DicaPipaAprendida("pipa_manobras")) MarcarDicaPipa("pipa_manobras");

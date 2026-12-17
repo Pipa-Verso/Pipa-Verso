@@ -1,6 +1,5 @@
 using PipaVerse.Demo;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace PipaVerse
 {
@@ -10,8 +9,8 @@ namespace PipaVerse
     /// recorte: tools/ue/rs/t12_hall_portas_aplicar.cs). Em cada uma das 3 portas há um "E entrar" na calçada do alpendre e um
     /// "E sair" do lado de dentro; os dois ficam a 1 m do plano da porta (z = 101,6), então o mais perto é sempre o do lado em que o
     /// jogador está. Mesma transição das lojas (escurece, aparece do outro lado). O Hall fica no próprio mapa: sol e céu continuam
-    /// (como as lojas de vitrine), a câmera fica presa nas paredes (CameraInterior). O Digo que estiver junto entra/sai junto
-    /// (com o recorte ele não atravessa mais a porta sozinho) e, na missão 1.4, segue para o ponto dele lá dentro.
+    /// (como as lojas de vitrine), a câmera fica presa nas paredes (CameraInterior). 12/12/2026 (Eduardo: "não é pra ter tutorial nem
+    /// missão nenhuma com ele"): a missão 1.4 e o Digo atravessando a porta junto com o jogador foram APAGADOS; as portas ficam.
     /// </summary>
     public partial class Jogo
     {
@@ -19,15 +18,15 @@ namespace PipaVerse
         static readonly float[] HallPortasX = { 767.0f, 770.0f, 773.0f };
         Transform hallCorpo;
         bool dentroDoHall;
-        /// <summary>Destino do SeguirDigo em andamento (JogoCapitulo1); null fora dele.</summary>
-        Vector3? seguirDigoDestino;
 
         /// <summary>Chamado uma vez em IniciarDemo, junto com as lojas.</summary>
         void CriarPortasHall()
         {
-            var corpo = GameObject.Find("Hall_corpo");
-            if (corpo == null) { Debug.LogWarning("[Hall] Hall_corpo não está na cena: sem portas do Hall"); return; }
-            hallCorpo = corpo.transform;
+            // 06/12/2026 (análise dos logs da compilação): no jogo compilado o Hall vem num setor do streaming (Perto/Medio), que
+            // ainda não chegou quando a demo começa: o Find falhava e o Hall ficava SEM as portas "E entrar". Agora as portas são
+            // criadas sempre (pontos fixos; chão de reserva 0,3 m = alpendre real 0,288) e o corpo do Hall é achado depois, só
+            // quando o jogador está perto (AcharHallCorpo), porque o setor pode carregar e descarregar.
+            AcharHallCorpo(true);
             for (int i = 0; i < HallPortasX.Length; i++)
             {
                 float x = HallPortasX[i];
@@ -58,7 +57,8 @@ namespace PipaVerse
             while (true)
             {
                 yield return espera;
-                if (jogador == null || hallCorpo == null || emTransicao || DentroDeLoja) continue;
+                if (jogador == null || emTransicao || DentroDeLoja) continue;
+                if (hallCorpo == null && !AcharHallCorpo(false)) continue;
                 bool dentro = NoHall(jogador.Posicao);
                 if (dentro && (!dentroDoHall || CameraInterior.SalaAtual != hallCorpo))
                 {
@@ -74,6 +74,31 @@ namespace PipaVerse
             }
         }
 
+        float hallProximaBusca;
+        bool hallAchadoLogado;
+        /// <summary>
+        /// 06/12/2026: acha o Hall_corpo do setor carregado. GameObject.Find custa ~20 ms na cidade, então só procura com o jogador
+        /// a menos de 80 m do Hall e no máximo a cada 2 s (forcar ignora o intervalo: início e passagem pela porta).
+        /// </summary>
+        bool AcharHallCorpo(bool forcar)
+        {
+            if (hallCorpo != null) return true;
+            if (!forcar)
+            {
+                if (Time.time < hallProximaBusca || jogador == null) return false;
+                hallProximaBusca = Time.time + 2f;
+                var p = jogador.Posicao;
+                if (Mathf.Abs(p.x - 770f) > 80f || Mathf.Abs(p.z - 112f) > 80f) return false;
+            }
+            var corpo = GameObject.Find("Hall_corpo");
+            if (corpo != null)
+            {
+                hallCorpo = corpo.transform;
+                if (!hallAchadoLogado) { hallAchadoLogado = true; Debug.Log("[Hall] portas do Hall prontas (Hall_corpo achado)"); }
+            }
+            return hallCorpo != null;
+        }
+
         /// <summary>Chão de verdade (alpendre 0,288 / piso do Hall 0,298) no ponto.</summary>
         static float ChaoHall(float x, float z) =>
             Physics.Raycast(new Vector3(x, 1.5f, z), Vector3.down, out var h, 3f, ~0, QueryTriggerInteraction.Ignore) ? h.point.y : 0.3f;
@@ -87,15 +112,6 @@ namespace PipaVerse
             float zDestino = entrando ? HALL_DENTRO_Z + 0.1f : HALL_FORA_Z - 0.1f;
             var destino = new Vector3(x, ChaoHall(x, zDestino) + 0.02f, zDestino);
             var frente = entrando ? Vector3.forward : Vector3.back;
-            // o Digo junto (até 12 m) atravessa com o jogador: com a porta recortada no NavMesh ele não passa sozinho.
-            // Na missão 1.4 (SeguirDigo com destino do outro lado da porta) ele vai junto a QUALQUER distância — senão ficava
-            // preso do lado de fora e a missão não andava (verificador 21/10/2026).
-            var d = missao != null ? missao.digo : null;
-            bool digoDoLadoDeCa = d != null && NoHall(d.transform.position) != entrando;
-            bool missaoDoOutroLado = seguirDigoDestino is Vector3 alvoM && NoHall(alvoM) == entrando;
-            bool missaoDeCa = seguirDigoDestino is Vector3 alvoC && NoHall(alvoC) != entrando;   // o ponto dele é deste lado: fica
-            bool levarDigo = d != null && d.gameObject.activeInHierarchy && digoDoLadoDeCa && !missaoDeCa
-                && (missaoDoOutroLado || Vector3.Distance(d.transform.position, jogador.Posicao) < 12f);
             StartCoroutine(Transicao(() =>
             {
                 if (entrando) pipa.Guardar();   // igual às lojas
@@ -104,20 +120,9 @@ namespace PipaVerse
                 rig.yaw = Mathf.Atan2(frente.x, -frente.z);
                 rig.pitch = 0.1f;
                 dentroDoHall = entrando;
-                if (entrando && hallCorpo != null) CameraInterior.Entrar(rig.camera, hallCorpo, false);   // no mapa: céu e sol ficam
+                if (entrando && (hallCorpo != null || AcharHallCorpo(true))) CameraInterior.Entrar(rig.camera, hallCorpo, false);   // no mapa: céu e sol ficam
                 else CameraInterior.Sair();
-                if (levarDigo) LevarDigoPelaPortaHall(d, destino + new Vector3(x < 772f ? 1.0f : -1.0f, 0f, entrando ? 0.5f : -0.5f));
             }));
-        }
-
-        void LevarDigoPelaPortaHall(PersonagemMovel d, Vector3 ponto)
-        {
-            if (NavMesh.SamplePosition(ponto, out var h, 1.5f, NavMesh.AllAreas)) ponto = h.position;
-            if (d.agente != null && d.agente.isOnNavMesh) d.agente.Warp(ponto); else d.transform.position = ponto;
-            d.OlharPara(jogador.Posicao);
-            // missão 1.4 ("Entre no Hall com o Digo"): lá dentro ele segue para o ponto dele
-            if (d.agente != null && seguirDigoDestino is Vector3 alvo && Vector3.Distance(ponto, alvo) > 1.6f && (alvo.z > HALL_PORTA_Z) == (ponto.z > HALL_PORTA_Z))
-                d.Ir(alvo, 3.0f);
         }
     }
 }

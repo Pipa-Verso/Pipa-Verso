@@ -495,7 +495,12 @@ namespace PipaVerse
             frAnt = fr;
             if (fase == Fase.Montando) { Colocar(); return; }
             // T32 22/11: rampa de transição (quarter/half-pipe) → anda colado na superfície (AtualizarRampa)
-            if (naRampa || (fase == Fase.Andando && man == null && !pulando && empina <= 0.001f && cc.isGrounded && EntrarRampa())) { tPuloRampa = (pular || PularTeste) ? 0f : tPuloRampa + dt; pular = false; PularTeste = false; AtualizarRampa(dt, ld); return; }
+            // i10 29/11/2026 (vídeo "bugs nas rampas", 6–8 s: travadinhas virando no quarter): pousando o bunny hop (ou empinado) EM CIMA
+            // da curva da rampa a bike ficava na física de sempre até o fim do amortecer: o CharacterController batia nas facetas de
+            // mais de 45° (OnControllerColliderHit normal.y ≤ 0,7 = "parede") e a Batida cortava a velocidade e alinhava o rumo à
+            // "parede" a cada quadro. Agora, já no chão de uma rampa de verdade (> ~26°), o pulo termina e a bike cola na rampa.
+            bool livreRampa = !pulando && empina <= 0.001f, soIngreme = (pulando && decolou && !noAr) || (!pulando && empina > 0.001f);
+            if (naRampa || (fase == Fase.Andando && man == null && (livreRampa || soIngreme) && cc.isGrounded && EntrarRampa(!livreRampa))) { if (pulando) { pulando = false; noAr = false; saiPulo = 1f; hPulo = 0f; vLadoAr = Vector3.zero; } tPuloRampa = (pular || PularTeste) ? 0f : tPuloRampa + dt; pular = false; PularTeste = false; AtualizarRampa(dt, ld); return; }
             float frCru = fr, ldCru = ld;
             bool descendo = fase == Fase.Descendo;
             if (descendo) { fr = 0f; ld = 0f; }
@@ -867,6 +872,45 @@ namespace PipaVerse
         /// <summary>P01 23/11: tempo (s) desde o último Espaço na rampa; até RAMPA_PULO_BUFFER antes do lábio a bike sai com o embalo.</summary>
         float tPuloRampa = 99f, rVh, tSaiuVert = -9f; const float RAMPA_PULO_BUFFER = 0.4f;
         static readonly RaycastHit[] hitsFrente = new RaycastHit[8];   // P01 V2: roda da frente sólida
+        /// <summary>i10 29/11/2026: depois de perder a superfície pela beirada (Passo = 2) a bike sai no ar neste quadro e só volta a
+        /// colar numa rampa depois disto (s). Antes ficava parada na borda: entrava e saía da rampa a cada quadro sem andar.</summary>
+        const float SAIU_RAMPA_ESPERA = 0.25f;
+        /// <summary>i10: folga (m) além da roda de trás para pousar no deck saindo do lábio; tempo (s) em que a roda de trás ainda
+        /// apoia no deck depois de descer pela borda do bowl.</summary>
+        const float DECK_FOLGA = 0.05f, BORDA_APOIO_TEMPO = 0.6f;
+        float tSaiuRampa = -9f, tBorda = -9f;
+        /// <summary>i10: lábio inclinado (quarter de 70°, não vert de 90°) com o deck ao alcance do voo: a bike voa de verdade (sobe E
+        /// avança pela parte horizontal da velocidade) e pousa no deck, em vez de subir reto e voltar.</summary>
+        bool rampaDeck; float deckY, xDeck, tDeck, tDeckVoo; Vector3 deckDir = Vector3.forward;
+
+        /// <summary>
+        /// i10 29/11/2026 (vídeo 9–15 s e 25 s: "presa na quina", "deitado na quina"): no lábio, o voo balístico de verdade (g do jogo)
+        /// leva a origem a d = vh · t até voltar à altura do deck (t = (vy + √(vy² − 2gΔ))/g). Se a roda de trás passa da quina
+        /// (d ≥ −ZTras + R + DECK_FOLGA) e a origem e a roda de trás pousam no deck (plano, na altura do lábio, espaço livre), a bike
+        /// vai para o deck; senão é o vert de antes (sobe reto e volta para a rampa).
+        /// </summary>
+        bool DeckAoAlcance()
+        {
+            deckDir = lipT; deckDir.y = 0f;
+            if (deckDir.sqrMagnitude < 1e-4f || rVh < 0.3f || rVy <= 0f) return false;              // lábio em pé (vert de verdade): sobe reto
+            deckDir.Normalize();
+            if (!RampaSuperficie.ChaoVertical(lipP + deckDir * 0.3f + Vector3.up * 0.1f, out var pd, out var nd) || nd.y < 0.95f || Mathf.Abs(pd.y - lipP.y) > 0.25f) return false;
+            deckY = pd.y;
+            float g = j.gravidade, dy = Mathf.Max(0f, deckY - lipRaiz.y), disc = rVy * rVy - 2f * g * dy;
+            if (disc < 0f) return false;                                                         // não chega à altura do deck
+            tDeckVoo = (rVy + Mathf.Sqrt(disc)) / g;
+            float d = rVh * tDeckVoo;
+            if (d < -bike.ZTras + Bicicleta.RAIO_RODA + DECK_FOLGA) return false;                // a roda de trás não passa da quina
+            foreach (float x in new[] { d + bike.ZTras, d })                                     // roda de trás e origem no deck
+            {
+                var q = lipRaiz + deckDir * x; q.y = deckY + 0.1f;
+                if (!RampaSuperficie.ChaoVertical(q, out var pq, out var nq) || nq.y < 0.95f || Mathf.Abs(pq.y - deckY) > 0.05f) return false;
+            }
+            var pouso = lipRaiz + deckDir * d; pouso.y = deckY + 0.02f;
+            if (!Livre(pouso)) return false;
+            tDeck = 0f; xDeck = 0f;
+            return true;
+        }
 
         /// <summary>P01 23/11: no vert acima do lábio, com o Espaço: se as rodas já passaram do chão à frente (deck/borda do bowl),
         /// sai do vert para a física de sempre indo para lá (parte horizontal da velocidade do lábio, mín. 1,5 m/s).</summary>
@@ -887,10 +931,13 @@ namespace PipaVerse
         /// <summary>T32: velocidade da bike (m/s, ao longo do rumo).</summary>
         public float Velocidade => v;
 
-        bool EntrarRampa()
+        /// <summary>i10 29/11: <paramref name="soIngreme"/> = só entra se o chão embaixo já é rampa de verdade (pouso do bunny hop, empinado).</summary>
+        bool EntrarRampa(bool soIngreme = false)
         {
             if (Time.time - tSaiuVert < 0.6f) return false;                                     // P01 V2: acabou de sair do vert para o deck
+            if (Time.time - tSaiuRampa < SAIU_RAMPA_ESPERA) return false;                        // i10 29/11: acabou de perder a superfície (sai no ar, sem travar)
             if (!RampaSuperficie.ChaoVertical(transform.position, out var p0, out var n0)) return false;
+            if (soIngreme && n0.y >= RampaSuperficie.ENTRA_NY) return false;
             // P01 23/11: no plano só entra com a borda de uma rampa de verdade logo à frente (entrada do bowl: desce colado nela)
             if (n0.y >= RampaSuperficie.ENTRA_PE_NY && !RampaSuperficie.RampaAFrente(p0, Tri.Frente(yaw) * Mathf.Sign(v), 0.35f + Mathf.Abs(v) * Mathf.Max(Time.deltaTime, 0.1f), RampaSuperficie.ENTRA_NY)) return false;
             if (n0.y >= RampaSuperficie.ENTRA_NY && !RampaSuperficie.RampaAFrente(p0, Tri.Frente(yaw) * Mathf.Sign(v), 1.5f, RampaSuperficie.ENTRA_NY)) return false;   // pé da rampa
@@ -908,9 +955,28 @@ namespace PipaVerse
             float g = j.gravidade;
             guidao = Mathf.MoveTowards(guidao, Mathf.Clamp(ld, -1f, 1f), aj.respostaGuidao * dt);
             inclina = Mathf.MoveTowards(inclina, 0f, aj.taxaInclinar * dt);
+            empina = Mathf.MoveTowards(empina, 0f, dt / EMPINA_TEMPO);                        // i10: entrou empinado na rampa: o manual desce na rampa
             if (rampaVert)
             {
                 float vy0 = rVy; rVy -= g * dt; rH += 0.5f * (vy0 + rVy) * dt;
+                if (rampaDeck)
+                {   // i10 29/11: voo do lábio até o deck — sobe E avança (parte horizontal da velocidade), endireita na 1ª metade do voo
+                    // (a frente segue o rumo do lábio, sem a meia-volta do vert) e pousa no deck na física de sempre
+                    tDeck += dt; xDeck += rVh * dt;
+                    var pos = lipRaiz + Vector3.up * rH + deckDir * xDeck;
+                    if (rVy < 0f && pos.y <= deckY + 0.005f)
+                    {
+                        pos.y = deckY + 0.005f;
+                        naRampa = false; rampaVert = false; rampaDeck = false; rH = 0f; giroVis = 0f; yaw = Tri.YawDe(deckDir);
+                        v = rVh; vy = -1f; MoverJogador(pos); Colocar(); return;
+                    }
+                    float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(tDeck / Mathf.Max(0.05f, 0.5f * tDeckVoo)));
+                    var upD = Vector3.Slerp(lipN, Vector3.up, w).normalized;
+                    var fwD = Vector3.ProjectOnPlane(lipT, upD); if (fwD.sqrMagnitude < 1e-6f) fwD = Vector3.ProjectOnPlane(deckDir, upD);
+                    rampaRot = Quaternion.LookRotation(fwD.normalized, upD);
+                    rampaOrigem = RampaSuperficie.TirarRodasDaMalha(pos, rampaRot, bike.ZTras, bike.ZFrente, Bicicleta.RAIO_RODA);
+                    MoverJogador(rampaOrigem); RodasRampa(dt); Colocar(); return;
+                }
                 giroVis = Mathf.MoveTowards(giroVis, 0f, giroVisVel * dt);
                 if (rH > 0f || rVy >= 0f)
                 {
@@ -923,7 +989,8 @@ namespace PipaVerse
                 rampaVert = false; rH = 0f; giroVis = 0f; v = -rVy / Mathf.Max(0.3f, lipT.y); rP = lipP; rN = lipN; rT = -lipT;   // voltou ao lábio, já de frente para baixo
             }
             float giroGuidao = guidao * aj.giroLento * Mathf.Deg2Rad * Mp("guidao");          // A/D curva na rampa (+ = direita)
-            int r = RampaSuperficie.Passo(ref rP, ref rN, ref rT, ref v, gravidadeRolar, ATRITO_RAMPA * g / Mathf.Max(0.1f, gravidadeRolar), 0f, giroGuidao, dt, out bool inverteu);   // P01: gravidade real ao longo da rampa
+            int r = RampaSuperficie.Passo(ref rP, ref rN, ref rT, ref v, gravidadeRolar, ATRITO_RAMPA * g / Mathf.Max(0.1f, gravidadeRolar), 0f, giroGuidao, dt, out bool inverteu, true);   // P01: gravidade real ao longo da rampa (i10: quina/borda do bowl)
+            if (RampaSuperficie.UltimoPassoBorda) tBorda = Time.time;                         // i10: desceu pela borda do bowl (roda de trás ainda no deck)
             if (inverteu) { giroVis = 180f; giroVisVel = 180f / GIRO_RAMPA; }                 // parou no alto: meia-volta e desce de frente
             // (P01 23/11: a saída com o Espaço é pelo vert, em SairDoVert)
             if (r == 1)
@@ -934,18 +1001,26 @@ namespace PipaVerse
                 giroVis = 180f; giroVisVel = 180f / Mathf.Max(0.3f, 2f * rVy / g);
                 rampaRot = Quaternion.LookRotation(lipT, lipN);
                 rampaOrigem = RampaSuperficie.TirarRodasDaMalha(transform.position, rampaRot, bike.ZTras, bike.ZFrente, Bicicleta.RAIO_RODA); MoverJogador(rampaOrigem); lipRaiz = rampaOrigem;   // P01 V6
+                rampaDeck = DeckAoAlcance();                                                  // i10 29/11: lábio inclinado com o deck ao alcance = passa por cima da quina
+                if (rampaDeck) { giroVis = 0f; yaw = Tri.YawDe(deckDir); }
                 RodasRampa(dt); Colocar(); return;
             }
             if (r == 2)
             {   // perdeu a superfície pela beirada (lado da rampa): segue no ar de sempre (CharacterController)
                 naRampa = false; giroVis = 0f; var h = rT; h.y = 0f;
                 if (h.sqrMagnitude > 0.01f) yaw = Tri.YawDe(h.normalized);
-                vy = v * rT.y; v *= h.magnitude; Colocar(); return;
+                vy = v * rT.y; v *= h.magnitude;
+                // i10 29/11/2026: sai no ar JÁ neste quadro e não volta a colar na rampa por SAIU_RAMPA_ESPERA. Antes não andava neste
+                // quadro e o EntrarRampa do quadro seguinte punha de volta na rampa (Passo = 2 de novo): a bike ficava parada na
+                // borda/quina sem sair ("não deixa ir").
+                tSaiuRampa = Time.time;
+                cc.Move(Tri.Frente(yaw) * (v * dt) + Vector3.up * (vy * dt));
+                Colocar(); return;
             }
             giroVis = Mathf.MoveTowards(giroVis, 0f, giroVisVel * dt);
             var hz = rT; hz.y = 0f; if (hz.sqrMagnitude > 0.01f) yaw = Tri.YawDe(hz.normalized);
             var tVis = Quaternion.AngleAxis(giroVis, rN) * rT;                                  // meia-volta visível
-            RampaSuperficie.Assentar(rP, tVis, rN, bike.ZTras, bike.ZFrente, Bicicleta.RAIO_RODA, out rampaOrigem, out rampaRot);
+            RampaSuperficie.Assentar(rP, tVis, rN, bike.ZTras, bike.ZFrente, Bicicleta.RAIO_RODA, out rampaOrigem, out rampaRot, -1f, Time.time - tBorda < BORDA_APOIO_TEMPO);   // i10: na borda do bowl a roda de trás apoia no deck
             rampaOrigem = RampaSuperficie.TirarRodasDaMalha(rampaOrigem, rampaRot, bike.ZTras, bike.ZFrente, Bicicleta.RAIO_RODA);   // P01 V6: roda da frente no lábio
             MoverJogador(rampaOrigem);
             RodasRampa(dt);

@@ -37,6 +37,72 @@ namespace PipaVerse
             Skate.MultPeca = (sk, id) => sk == meuSkate ? SkateLoja.Mult(estado.skate, id) : 1f;   // peças só no skate do jogador
             // as manobras são do jogador (Bíblia P1): valem em qualquer skate que ele montar; teclas Q E R T = vaga 1–4 (20/10/2026)
             Skate.ManobraNaVaga = i => estado.skate != null && estado.skate.equipadas != null && i < estado.skate.equipadas.Count && !string.IsNullOrEmpty(estado.skate.equipadas[i]) ? estado.skate.equipadas[i] : null;
+            // 02/12/2026 (item 14): pegou o skate do jogador (Z) = vai para a bag; na bag ele fica escondido até ser equipado
+            SkateCarregar.GuardarNaBag = b => b != null && b == meuSkate && GuardarSkateNaBag();
+            inventario.skateNaBag = () => SkateNaBag;
+            inventario.equiparSkate = () => EquiparSkateDaBag(out var m) ? (true, m) : (false, m);
+            if (SkateNaBag) { PorSkateNaRoda(); go.SetActive(false); }
+        }
+
+        // ------------------------------------------------------------ skate na bag (02/12/2026, item 14)
+        /// <summary>
+        /// 02/12/2026 (item 14, Eduardo: "depois q pega o skate quero q ele fique na bag ou ficar ali tipo na rodinha de skil quando to
+        /// a pé pra eu selecionar ele pra poder equipar"): o skate do jogador está guardado na bag (save: estado.skate.onde = "bag").
+        /// </summary>
+        bool SkateNaBag => meuSkate != null && estado != null && estado.skate.onde == "bag";
+
+        /// <summary>
+        /// Fim do clipe de pegar (SkateCarregar): o skate do jogador some da mão e vai para a bag, e entra numa vaga da roda a pé
+        /// (JogoManobras, modo "ape") para equipar de lá. Devolve false se não deu (aí ele fica na mão, como antes).
+        /// </summary>
+        bool GuardarSkateNaBag()
+        {
+            if (meuSkate == null || meuSkate.Montado && skate != null && skate.Ativo) return false;
+            estado.skate.onde = "bag";
+            PorSkateNaRoda();
+            estado.Salvar();
+            meuSkate.gameObject.SetActive(false);   // fora do Skateboard.Todos: ninguém sobe nem pega enquanto está na bag
+            int vg = estado.vagasApe.IndexOf(ID_SKATE_RODA);
+            hud.Toast(vg >= 0 ? $"Skate guardado na bag. Para equipar: tecla {Entrada.LetraVaga(vg)} ou a bag ({Entrada.NomeTeclaInventario})."
+                : $"Skate guardado na bag. Para equipar, abra a bag ({Entrada.NomeTeclaInventario}).", "bom", 2.6f);
+            return true;
+        }
+
+        /// <summary>Id do skate na roda a pé (estado.vagasApe).</summary>
+        const string ID_SKATE_RODA = "skate";
+        /// <summary>Ordem das vagas que o skate ocupa sozinho: R, T, Q, E (a pé o E é "interagir" e o Q "falar" com os moradores).</summary>
+        static readonly int[] OrdemVagaSkate = { 2, 3, 0, 1 };
+
+        /// <summary>Põe o skate na 1ª vaga livre da roda a pé (se ainda não está em nenhuma).</summary>
+        void PorSkateNaRoda()
+        {
+            var v = estado.vagasApe ??= new System.Collections.Generic.List<string>();
+            while (v.Count < UI.BarraManobras.VAGAS) v.Add("");
+            if (v.IndexOf(ID_SKATE_RODA) >= 0) return;
+            foreach (int i in OrdemVagaSkate) if (string.IsNullOrEmpty(v[i])) { v[i] = ID_SKATE_RODA; return; }
+        }
+
+        /// <summary>
+        /// Equipar o skate da bag (roda a pé ou botão "Equipar" da bag): ele aparece no chão embaixo do jogador, virado para onde ele
+        /// olha, e o jogador já sobe (o mesmo Skate.AlternarMontar do E). Só a pé, parado no chão, na rua.
+        /// </summary>
+        bool EquiparSkateDaBag(out string msg)
+        {
+            if (!SkateNaBag) { msg = "Seu skate não está na bag."; return false; }
+            if (tela != TelaDemo.Jogo || DentroDeLoja || emTransicao || jogador == null) { msg = "Aqui dentro não dá para andar de skate."; return false; }
+            if (jogador.congelado || !jogador.grounded || (pedalar != null && pedalar.Ativo) || (skate != null && skate.Ativo) || empinando || pipa.InWorld
+                || (planador != null && planador.Ativo) || (carregarSkate != null && carregarSkate.Ocupado) || (empurrarBike != null && empurrarBike.Ocupado))
+            { msg = "Para equipar o skate, fique a pé no chão (sem bike e sem a pipa no ar)."; return false; }
+            float yaw = jogador.facing;
+            var pos = jogador.Posicao;
+            meuSkate.gameObject.SetActive(true);
+            meuSkate.Estacionar(pos, yaw);
+            var s = estado.skate; var p = meuSkate.transform.position;
+            s.onde = "rua"; s.x = p.x; s.y = p.y; s.z = p.z; s.yaw = yaw;
+            ultimaPosSkate = p;
+            estado.Salvar();
+            msg = skate != null && skate.AlternarMontar(true) ? "Skate equipado." : "Seu skate está no chão, do seu lado.";
+            return true;
         }
 
         public static void AplicarVisualSkate(GameObject skate, EstadoSkate s) =>
@@ -188,6 +254,7 @@ namespace PipaVerse
             var s = estado.skate;
             if (meuSkate == null) { msg = "Seu skate não foi encontrado."; return false; }
             if (meuSkate.Montado) { msg = "Você está em cima dele."; return false; }
+            if (SkateNaBag) { msg = "Seu skate está na sua bag."; return false; }   // 02/12/2026 (item 14)
             var aqui = PontoRetiradaSkate();
             var d = meuSkate.transform.position - aqui; d.y = 0f;
             if (d.magnitude < 15f) { msg = "Seu skate já está aqui na frente."; return false; }
@@ -203,7 +270,7 @@ namespace PipaVerse
         /// <summary>O skate está longe da loja onde o jogador está e ninguém está em cima: dá para retirar de graça.</summary>
         bool SkateLargado()
         {
-            if (meuSkate == null || meuSkate.Montado) return false;
+            if (meuSkate == null || meuSkate.Montado || SkateNaBag) return false;   // 02/12/2026 (item 14): na bag não está largado
             var d = meuSkate.transform.position - PontoRetiradaSkate(); d.y = 0f;
             return d.magnitude >= 15f;
         }
@@ -211,7 +278,7 @@ namespace PipaVerse
         /// <summary>A cada quadro: guarda onde o skate do jogador ficou e mantém o marcador do mapa.</summary>
         void AtualizarMeuSkate()
         {
-            if (meuSkate == null) return;
+            if (meuSkate == null || SkateNaBag) return;   // 02/12/2026 (item 14): na bag não tem lugar no mapa
             var s = estado.skate;
             var pos = meuSkate.transform.position;
             gps?.Marcador("meu_skate", "Meu skate", "pessoa", pos, "minha_bike");   // mesmo ícone da bike até o Eduardo pedir outro

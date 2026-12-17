@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beta do Pipa Verso</title>
+<style>
+/* VOICE trabalho: documento de plano para ler e decidir
+   IDEA o caminho do jogador como uma linha de pipa com travas (cadastro → código → jogar)
+   PICTURE a jornada em 8 paradas com as 3 travas marcadas, logo no topo
+   COLOUR papel creme do manual, tinta, laranja (ação), roxo (Eduardo), verde (pronto)
+   TYPE Lilita One (títulos, igual ao jogo) + Nunito (texto)
+   LAYOUT título e conclusão em cima, jornada em faixa larga; no celular a jornada vira lista vertical */
+@font-face { font-family: "Lilita One"; src: url("design/identidade-visual/fontes/LilitaOne-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("design/identidade-visual/fontes/Nunito-wght.ttf") format("truetype"); font-weight: 200 1000; font-display: swap; }
+:root {
+  --papel: #fffaf0; --cartao: #ffffff; --tinta: #26253a; --mudo: #5d5970; --trilho: #e6ddcf; --tracejado: #eadfce;
+  --laranja: #ff9d45; --laranja-forte: #d65f08; --verde: #2f8a47; --roxo: #6247c4; --vermelho: #b83b3b;
+  --chip-eu: #fff0de; --chip-ele: #ede7ff; --chip-ok: #e3f4e6; --chip-alerta: #fde6e6; --faixa: #ffeab1;
+  --f-titulo: "Lilita One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --f-texto: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --f-dado: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --papel: #1a0f3a; --cartao: #261a52; --tinta: #f6f1ff; --mudo: #bdb4da; --trilho: #3a2c70; --tracejado: #3a2c70;
+  --laranja: #ff9d45; --laranja-forte: #ffb06b; --verde: #7fdc95; --roxo: #c3b2ff; --vermelho: #ff8a8a;
+  --chip-eu: #4a3020; --chip-ele: #3a2c70; --chip-ok: #1f4630; --chip-alerta: #4f2430; --faixa: #2a1758; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --papel: #1a0f3a; --cartao: #261a52; --tinta: #f6f1ff; --mudo: #bdb4da; --trilho: #3a2c70; --tracejado: #3a2c70;
+  --laranja: #ff9d45; --laranja-forte: #ffb06b; --verde: #7fdc95; --roxo: #c3b2ff; --vermelho: #ff8a8a;
+  --chip-eu: #4a3020; --chip-ele: #3a2c70; --chip-ok: #1f4630; --chip-alerta: #4f2430; --faixa: #2a1758; color-scheme: dark; }
+
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { background: var(--papel); color: var(--tinta); font: 16px/1.6 var(--f-texto); overflow-x: clip; }
+.faixa-in, main { padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1080px; margin: 0 auto; }
+main { padding-block: 40px 80px; }
+main > .wrap { display: grid; gap: 48px; }
+h1, h2, h3 { font-family: var(--f-titulo); font-weight: 400; line-height: 1.1; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.1rem, 5vw, 3.2rem); letter-spacing: -.01em; }
+h2 { font-size: clamp(1.45rem, 3.2vw, 1.95rem); }
+h3 { font-size: 1.15rem; }
+p { margin: 0; max-width: 70ch; }
+code { font-family: var(--f-dado); font-size: .86em; background: var(--trilho); padding: 1px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+section { display: grid; gap: 16px; }
+.nota { font-size: .9rem; color: var(--mudo); }
+:focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; }
+
+/* topo e jornada */
+.topo { background: var(--faixa); padding-block: 40px 36px; }
+.topo .wrap { display: grid; gap: 14px; }
+.topo p { font-size: 1.08rem; }
+.data { font-size: .9rem; font-weight: 700; color: var(--mudo); }
+.jornada { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0; position: relative; }
+.jornada li { display: grid; grid-template-rows: auto auto 1fr; justify-items: center; text-align: center; gap: 8px; position: relative; padding: 0 4px; }
+.jornada li::before { content: ""; position: absolute; top: 25px; left: -50%; width: 100%; height: 4px; background: var(--laranja); z-index: 0; }
+.jornada li:first-child::before { display: none; }
+.parada { width: 54px; height: 54px; border-radius: 50%; background: var(--cartao); border: 4px solid var(--laranja); display: grid; place-items: center; font-family: var(--f-titulo); font-size: 1.3rem; z-index: 1; box-shadow: 0 4px 0 var(--trilho); }
+.trava .parada { background: var(--laranja); color: #26253a; border-color: var(--laranja-forte); }
+.jornada b { font-size: .95rem; line-height: 1.25; }
+.jornada span { font-size: .82rem; color: var(--mudo); line-height: 1.35; }
+.onde { font-size: .72rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--cartao); color: var(--mudo); border: 1px solid var(--trilho); }
+@media (max-width: 860px) {
+  .jornada { grid-template-columns: 1fr; gap: 14px; }
+  .jornada li { grid-template-columns: 54px minmax(0, 1fr); grid-template-rows: auto auto; justify-items: start; text-align: left; column-gap: 14px; row-gap: 2px; }
+  .jornada li .parada { grid-row: span 3; }
+  .jornada li::before { top: -14px; left: 25px; width: 4px; height: 14px; }
+}
+.legenda { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .88rem; color: var(--mudo); }
+.legenda i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-right: 6px; border: 3px solid var(--laranja); }
+.legenda .t { background: var(--laranja); }
+
+/* chips */
+.chip { font-family: var(--f-texto); display: inline-block; font-size: .74rem; font-weight: 800; padding: 2px 10px; border-radius: 999px; white-space: nowrap; vertical-align: 2px; }
+.eu { background: var(--chip-eu); color: var(--laranja-forte); }
+.ele { background: var(--chip-ele); color: var(--roxo); }
+.ok { background: var(--chip-ok); color: var(--verde); }
+.alerta { background: var(--chip-alerta); color: var(--vermelho); }
+
+/* cartões */
+.cartao { background: var(--cartao); border: 2px solid var(--trilho); border-radius: 20px; padding: 20px; box-shadow: 0 4px 0 var(--trilho); display: grid; gap: 8px; align-content: start; }
+.urgente { border-color: var(--laranja); box-shadow: 0 4px 0 var(--laranja); }
+.grade3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grade2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .grade3, .grade2 { grid-template-columns: 1fr; } }
+.cadeado { font-family: var(--f-titulo); color: var(--laranja-forte); font-size: 1.05rem; }
+
+/* tabelas */
+.tabela { overflow-x: auto; border: 2px solid var(--trilho); border-radius: 18px; background: var(--cartao); }
+table { border-collapse: collapse; width: 100%; font-size: .94rem; }
+th, td { text-align: left; padding: 11px 14px; vertical-align: top; border-bottom: 2px dashed var(--tracejado); }
+tr:last-child td { border-bottom: 0; }
+th { font-size: .82rem; color: var(--mudo); font-weight: 800; }
+td.n { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  table { font-size: 13px; } th, td { padding: 8px 10px; }
+  .stack thead { display: none; } .stack tr { display: grid; padding-block: 8px; border-bottom: 2px dashed var(--tracejado); }
+  .stack td { display: block; border: 0; padding-block: 3px; }
+  .stack td::before { content: attr(data-l); display: block; font-weight: 800; color: var(--mudo); font-size: .78rem; }
+}
+
+/* etapas */
+ol.etapas { list-style: none; margin: 0; padding: 0; display: grid; }
+ol.etapas > li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 14px; padding: 20px 0; border-bottom: 2px dashed var(--tracejado); }
+ol.etapas > li:last-child { border-bottom: 0; }
+.num { font-family: var(--f-titulo); font-size: 1.6rem; color: var(--laranja-forte); line-height: 1; }
+.corpo { display: grid; gap: 8px; }
+.corpo h3 { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.corpo ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; max-width: 72ch; }
+.pronto { font-size: .92rem; color: var(--mudo); }
+.pronto b { color: var(--verde); }
+
+/* código */
+.codigo-amostra { font-family: var(--f-dado); font-size: clamp(1.4rem, 4vw, 2rem); letter-spacing: .08em; font-weight: 700; background: var(--tinta); color: var(--papel); border-radius: 14px; padding: 14px 18px; justify-self: start; white-space: nowrap; }
+
+/* checklist */
+.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.lista li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; }
+.lista input { width: 22px; height: 22px; accent-color: var(--laranja); margin-top: 2px; }
+.lista input:checked + label { color: var(--mudo); text-decoration: line-through; }
+footer { font-size: .85rem; color: var(--mudo); border-top: 2px dashed var(--tracejado); padding-top: 16px; }
+</style>
+</head>
+<body>
+
+<header class="topo"><div class="faixa-in"><div class="wrap">
+  <span class="data">Plano do beta fechado · 01/12/2026 · substitui o plano de 28/11</span>
+  <h1>Beta do Pipa Verso: do cadastro no site até o jogo aberto</h1>
+  <p>O jogo roda no computador do jogador e o servidor fica na VPS da Hostinger. O jogador se cadastra no site, baixa o launcher, entra com a mesma conta, instala o jogo e só consegue jogar depois de ativar um código do beta. Quem decide se a pessoa pode jogar é o servidor, nunca o launcher nem o jogo, então um launcher copiado ou um jogo alterado não abre o beta.</p>
+  <p>O jogo passa a ter dois modos: o <b>Modo História</b>, que é o jogo de hoje com o Digo, e o <b>Modo Online</b>, sem a história, só com as diárias da Dona Cida, em salas de pelo menos 20 jogadores que abrem sob demanda.</p>
+  <ol class="jornada" aria-label="Caminho do jogador">
+    <li><div class="parada">1</div><b>Cadastro</b><span>e-mail, senha, apelido, nascimento</span></li>
+    <li class="trava"><div class="parada">2</div><b>Confirma o e-mail</b><span>código de 6 números · libera o download</span></li>
+    <li><div class="parada">3</div><b>Baixa o instalador</b><span>~15 MB, link que vence em 15 min</span></li>
+    <li><div class="parada">4</div><b>Instala o launcher</b><span>sem pedir administrador</span></li>
+    <li class="trava"><div class="parada">5</div><b>Entra no launcher</b><span>mesma conta do site</span></li>
+    <li><div class="parada">6</div><b>Instala o jogo</b><span>download com retomada e conferência</span></li>
+    <li class="trava"><div class="parada">7</div><b>Ativa o código</b><span>1 código por conta, para sempre</span></li>
+    <li><div class="parada">8</div><b>Joga</b><span>launcher abre o jogo com bilhete de uso único</span></li>
+  </ol>
+  <div class="legenda"><span><i class="t"></i>trava conferida no servidor</span><span><i></i>passo livre</span></div>
+</div></div></header>
+
+<main><div class="wrap">
+
+<section aria-labelledby="onde">
+  <h2 id="onde">Onde cada parte roda</h2>
+  <div class="tabela">
+    <table class="stack">
+      <thead><tr><th>Parte</th><th>Onde fica</th><th>O que faz no beta</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Parte"><b>Site</b></td><td data-l="Onde">Vercel, <code>pipa-verso.com</code></td><td data-l="Faz">Páginas de cadastro, confirmar e-mail, entrar, minha conta (download e situação do código), esqueci a senha. Não guarda nada: só conversa com o servidor.</td></tr>
+        <tr><td data-l="Parte"><b>Servidor</b></td><td data-l="Onde">VPS Hostinger, <code>api.pipa-verso.com</code></td><td data-l="Faz">Nakama + PostgreSQL + Caddy, que já existem. Ganha as rotas de cadastro, e-mail, download, código do beta e bilhete do launcher.</td></tr>
+        <tr><td data-l="Parte"><b>Downloads</b></td><td data-l="Onde">Cloudflare R2, <code>downloads.pipa-verso.com</code></td><td data-l="Faz">Instalador, arquivos do jogo e manifesto assinado. Download grátis para o jogador e fora da banda da VPS.</td></tr>
+        <tr><td data-l="Parte"><b>E-mail</b></td><td data-l="Onde">enviado pelo servidor</td><td data-l="Faz">Código de confirmação e troca de senha, saindo de <code>nao-responda@pipa-verso.com</code>.</td></tr>
+        <tr><td data-l="Parte"><b>Launcher e jogo</b></td><td data-l="Onde">PC do jogador</td><td data-l="Faz">Launcher entra na conta, instala, atualiza e ativa o código. O jogo só roda e conversa com o servidor.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="travas">
+  <h2 id="travas">As três travas</h2>
+  <div class="grade3">
+    <div class="cartao"><span class="cadeado">Trava 1 · e-mail confirmado</span><p>Sem confirmar o e-mail, a página Minha conta não mostra o botão de download e o launcher não deixa entrar. Evita contas com e-mail falso e garante que o jogador consegue recuperar a senha.</p><p class="nota">O link do instalador vence em 15 minutos, mas o instalador em si pode ser repassado. Não tem problema: as travas 2 e 3 seguram o jogo.</p></div>
+    <div class="cartao"><span class="cadeado">Trava 2 · login</span><p>O launcher entra com e-mail e senha no servidor. A sessão fica guardada criptografada pelo Windows no PC do jogador, então ele não digita a senha toda vez.</p></div>
+    <div class="cartao"><span class="cadeado">Trava 3 · código do beta</span><p>O servidor marca a conta como do beta quando o código é aceito. Toda rota do jogo (carteira, lojas, cidade, história) recusa conta sem essa marca. Sem a marca, o jogo não passa da tela inicial, mesmo alterado.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="codigo">
+  <h2 id="codigo">Como funciona o código do beta</h2>
+  <div class="grade2">
+    <div class="cartao">
+      <div class="codigo-amostra">PV-7KQM-H4TZ</div>
+      <p class="nota">Exemplo de formato. 8 caracteres sorteados entre 31 letras e números, sem 0, O, 1, I e L para ninguém confundir na hora de digitar. São mais de 850 bilhões de combinações.</p>
+    </div>
+    <div class="cartao">
+      <ul style="margin:0;padding-left:1.2em;display:grid;gap:6px">
+        <li><b>Um código, uma conta.</b> Ao ser aceito, fica preso à conta para sempre. Se vazar depois de usado, não serve para mais ninguém.</li>
+        <li><b>Chute bloqueado:</b> 5 tentativas erradas por conta a cada hora.</li>
+        <li><b>Lotes:</b> cada código sai de um lote com nome (amigos, influenciadores, lista de espera), para saber de onde veio cada jogador.</li>
+        <li><b>Revogar:</b> um código ou uma conta podem perder o acesso na hora.</li>
+        <li><b>Fechar o beta:</b> uma chave no servidor fecha o acesso de todos de uma vez, sem atualizar o jogo.</li>
+      </ul>
+    </div>
+  </div>
+  <p>Os códigos são gerados por <code>deploy/beta.sh gerar 50 amigos</code>, que grava a lista em <code>segredos/beta_amigos.csv</code> para você mandar por WhatsApp ou e-mail. <code>beta.sh listar</code> mostra quais já foram usados e por quem; <code>beta.sh revogar</code> tira o acesso.</p>
+</section>
+
+<section aria-labelledby="etapas">
+  <h2 id="etapas">Etapas da construção</h2>
+  <ol class="etapas">
+    <li><span class="num">1</span><div class="corpo">
+      <h3>Servidor na Hostinger <span class="chip eu">Claude</span> <span class="chip ele">Eduardo</span> <span class="chip ok">feito 01/12</span></h3>
+      <p><b>Feito em 01/12:</b> VPS em Campinas (SP), <code>187.53.112.93</code>, no ar em <code>https://187-53-112-93.sslip.io</code>, com os mesmos segredos e o banco da Vultr (60 contas, 627 registros). Testes do servidor 303/303 e do cliente do jogo 37/37. Conexão HTTPS do seu PC: ~36 ms (a Vultr dava ~48 ms). Falta destruir a Vultr depois de 48 h estável e apontar <code>api.pipa-verso.com</code> quando o DNS mudar.</p>
+      <p>Hoje o servidor ainda está na Vultr (<code>216.238.101.106</code>), e o crédito de lá acaba por volta de 10/12. Preciso do IP da VPS da Hostinger (KVM 8), com Ubuntu 24.04 e a chave <code>pipaverse-servidor</code> cadastrada.</p>
+      <ul>
+        <li>Copio os segredos da Vultr antes de instalar, para nada mudar no jogo e na Braip.</li>
+        <li>Instalo com <code>deploy/enviar.sh</code>, levo o banco e rodo os testes.</li>
+        <li>Libero no firewall do painel as portas 22, 80, 443 e 7770–7790/UDP.</li>
+      </ul>
+      <p class="pronto">Pronto quando: testes <b>116/116 e 275/275</b> no IP novo e ping perto dos 14 ms de hoje.</p>
+    </div></li>
+    <li><span class="num">2</span><div class="corpo">
+      <h3>Domínio, e-mail e downloads <span class="chip ele">Eduardo</span> <span class="chip eu">Claude</span></h3>
+      <ul>
+        <li><b>DNS:</b> conferido hoje, o domínio ainda usa os nameservers da Squarespace. Você desliga o DNSSEC lá e, no dia seguinte, troca para <code>coen.ns.cloudflare.com</code> e <code>natasha.ns.cloudflare.com</code>. Eu aponto <code>api</code> e <code>downloads</code> e confiro que o site e o e-mail do Google continuam funcionando.</li>
+        <li><b>R2:</b> você liga no Cloudflare (ele pede um cartão cadastrado). Eu crio o espaço dos downloads e as chaves de acesso, que ficam só em <code>segredos/</code>.</li>
+        <li><b>E-mail:</b> recomendo enviar pelo Google Workspace que já existe. Você cria a conta <code>nao-responda@pipa-verso.com</code> e uma senha de app, e grava em <code>segredos/email.txt</code>. Eu configuro o servidor e as entradas SPF e DKIM para o e-mail não cair no spam.</li>
+      </ul>
+    </div></li>
+    <li><span class="num">3</span><div class="corpo">
+      <h3>Rotas novas no servidor <span class="chip eu">Claude</span></h3>
+      <div class="tabela">
+        <table class="stack">
+          <thead><tr><th>Rota</th><th>Quem chama</th><th>O que faz</th></tr></thead>
+          <tbody>
+            <tr><td data-l="Rota"><code>site_cadastrar</code></td><td data-l="Quem">site</td><td data-l="Faz">Confere o anti-robô (Cloudflare Turnstile, grátis), idade mínima e aceite dos termos; cria a conta e manda o código por e-mail.</td></tr>
+            <tr><td data-l="Rota"><code>site_confirmar_email</code></td><td data-l="Quem">site</td><td data-l="Faz">Aceita o código de 6 números (vale 30 min, 5 tentativas) e marca o e-mail como confirmado.</td></tr>
+            <tr><td data-l="Rota"><code>site_reenviar_codigo</code></td><td data-l="Quem">site</td><td data-l="Faz">Novo código, no máximo 1 por minuto e 5 por dia.</td></tr>
+            <tr><td data-l="Rota"><code>senha_esqueci</code> / <code>senha_trocar</code></td><td data-l="Quem">site, launcher</td><td data-l="Faz">Código por e-mail para trocar a senha.</td></tr>
+            <tr><td data-l="Rota"><code>conta_situacao</code></td><td data-l="Quem">site, launcher</td><td data-l="Faz">E-mail confirmado? Beta ativo? Versão mínima do jogo?</td></tr>
+            <tr><td data-l="Rota"><code>download_link</code></td><td data-l="Quem">site</td><td data-l="Faz">Só com e-mail confirmado: devolve o link assinado do instalador, que vence em 15 min.</td></tr>
+            <tr><td data-l="Rota"><code>beta_ativar</code></td><td data-l="Quem">launcher</td><td data-l="Faz">Aceita o código, prende à conta e marca a conta como do beta.</td></tr>
+            <tr><td data-l="Rota"><code>launcher_bilhete</code></td><td data-l="Quem">launcher</td><td data-l="Faz">Só para conta do beta: bilhete de uso único, válido por 60 s, para abrir o jogo.</td></tr>
+            <tr><td data-l="Rota"><code>bilhete_trocar</code></td><td data-l="Quem">jogo</td><td data-l="Faz">Troca o bilhete pela sessão. A senha nunca passa pelo jogo.</td></tr>
+            <tr><td data-l="Rota"><code>admin_beta</code></td><td data-l="Quem">beta.sh</td><td data-l="Faz">Gerar, listar e revogar códigos; abrir e fechar o beta. Exige o segredo do site.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Além das rotas, uma conferência única na entrada de todas as rotas do jogo recusa contas sem e-mail confirmado ou sem beta. O login direto pela API do Nakama sem passar pelo cadastro do site também fica bloqueado.</p>
+      <p class="pronto">Pronto quando: cada rota tiver conferências na <b>integracao.js</b> (contas sem e-mail, sem código, código usado, código revogado, chute repetido, bilhete vencido ou reusado), e todas passarem no PC e no servidor.</p>
+    </div></li>
+    <li><span class="num">4</span><div class="corpo">
+      <h3>Páginas no site <span class="chip eu">Claude</span> <span class="chip alerta">skills de design</span></h3>
+      <ul>
+        <li><b>Cadastro:</b> apelido, e-mail, senha, data de nascimento e aceite dos Termos e da Política de Privacidade.</li>
+        <li><b>Confirmar e-mail:</b> campo do código de 6 números e botão para reenviar.</li>
+        <li><b>Entrar / Esqueci a senha.</b></li>
+        <li><b>Minha conta:</b> botão Baixar o Pipa Verso, requisitos do PC, passo a passo da instalação, situação do código do beta e link da loja de Rubis.</li>
+      </ul>
+      <p>As páginas seguem o manual de identidade. Antes de mexer no site eu chamo as skills de design, combino com a sessão que cuida da landing e mostro as telas para você aprovar.</p>
+    </div></li>
+    <li><span class="num">5</span><div class="corpo">
+      <h3>Launcher <span class="chip eu">Claude</span></h3>
+      <p>Feito em Tauri 2 (uns 15 MB, telas em HTML no mesmo visual do site). Telas, na ordem em que o jogador passa:</p>
+      <ul>
+        <li><b>Entrar:</b> e-mail e senha; link para criar conta no site e para recuperar a senha.</li>
+        <li><b>Instalar:</b> escolher a pasta (sugere o disco com mais espaço), conferir os 24 GB livres mais folga, progresso com MB, velocidade e tempo restante; pausa e retomada.</li>
+        <li><b>Ativar o beta:</b> campo do código, aparece só enquanto a conta não for do beta, com mensagens claras (código errado, já usado, tentativas esgotadas).</li>
+        <li><b>Início:</b> botão Jogar, notícias do beta, estado do servidor, Atualizar quando houver versão nova.</li>
+        <li><b>Configurações:</b> pasta, limite de velocidade, verificar e reparar arquivos, sair da conta.</li>
+      </ul>
+      <p>O download confere o SHA-256 de cada arquivo contra um manifesto assinado. O launcher só aceita o que bate com a assinatura, então ninguém consegue trocar o jogo por um arquivo falso. O próprio launcher se atualiza sozinho, também com assinatura.</p>
+    </div></li>
+    <li><span class="num">6</span><div class="corpo">
+      <h3>Instalador <span class="chip eu">Claude</span> <span class="chip ele">Eduardo decide</span></h3>
+      <p><code>PipaVerso_Instalador.exe</code> gerado pelo Tauri: instala o launcher em <code>%LOCALAPPDATA%\PipaVerso</code>, cria os atalhos, aparece em Aplicativos instalados e tem desinstalador (que pergunta se apaga o jogo também).</p>
+      <p><b>Assinatura digital:</b> sem ela, o Windows mostra “O Windows protegeu o computador” e o jogador precisa clicar em “Mais informações” e “Executar assim mesmo”. Para um beta fechado com convidados, dá para ir sem assinatura e com o passo a passo na página Minha conta. Para o lançamento, vale comprar o certificado.</p>
+    </div></li>
+    <li><span class="num">7</span><div class="corpo">
+      <h3>Jogo no Unity <span class="chip eu">Claude</span> <span class="chip ele">horário seu</span></h3>
+      <ul>
+        <li>Cliente online (pronto em <code>tools/online/unity</code>) copiado para o Assets com a trava, fora do seu Play.</li>
+        <li>Script novo que lê <code>--bilhete</code> ao abrir e troca pela sessão. Aberto direto, sem launcher, mostra “Abra o Pipa Verso pelo launcher”.</li>
+        <li>Número da versão dentro da build. Se o servidor disser que a versão é velha, o jogo manda atualizar pelo launcher.</li>
+        <li>Build só com a sua ordem, otimizada e medida antes, sem o pacote Genies, com vigia até terminar.</li>
+      </ul>
+    </div></li>
+    <li><span class="num">8</span><div class="corpo">
+      <h3>Modo História × Modo Online no jogo <span class="chip eu">Claude</span> <span class="chip ele">horário seu</span></h3>
+      <p>Dois botões no menu, <code>ModoJogo</code> lido pelos capítulos, pelo <code>MotorHistoria</code>, pelos marcadores, pelo <code>JogoDiarias</code> e pelo <code>Missao.cs</code>. O código é escrito fora do Assets e levado ao Unity com a trava.</p>
+      <p class="pronto">Pronto quando: o Modo História abre igual a hoje (mesmo save, mesmos empinadores), e o Modo Online abre sem nenhuma missão do Digo, com as diárias da Dona Cida e só os empinadores soltos e em grupinhos de 2 a 3.</p>
+    </div></li>
+    <li><span class="num">9</span><div class="corpo">
+      <h3>Servidor da cidade e salas sob demanda <span class="chip eu">Claude</span> <span class="chip ele">módulo Linux</span></h3>
+      <ul>
+        <li>Você instala no Unity Hub o módulo <b>Linux Dedicated Server Build Support</b>.</li>
+        <li>Eu coloco o FishNet no projeto e monto o servidor da cidade sem gráfico: jogadores, pipas, linhas e cortes. As pipas dos NPCs saem do mesmo sorteio em todos os PCs.</li>
+        <li>Agente das salas em cada VPS (abre e fecha salas em Docker) e rotas novas no Nakama: <code>sala_entrar</code>, <code>sala_pronta</code>, <code>sala_vazia</code>.</li>
+        <li>Robô-jogador que entra, anda, empina e corta, para os testes de carga.</li>
+      </ul>
+      <p class="pronto">Pronto quando: <b>20 robôs</b> jogarem numa sala na VPS, e quantas salas cabem nela estiver medido na própria VPS. Isso substitui a estimativa da seção “Quantas salas cabem numa VPS”.</p>
+    </div></li>
+    <li><span class="num">10</span><div class="corpo">
+      <h3>Teste de ponta a ponta <span class="chip eu">Claude</span></h3>
+      <p>Rodo o caminho inteiro, do cadastro ao Jogar, numa Área Restrita do Windows (Windows Sandbox, que já vem no seu Windows 11 Pro e começa zerada a cada vez). Assim o teste não depende de nada já instalado no seu PC. Testo também os caminhos de erro: código errado, internet caindo no meio do download, arquivo do jogo apagado (reparar) e jogo aberto sem launcher.</p>
+      <p class="pronto">Pronto quando: <b>uma conta nova</b>, criada no site, chegar à cidade dentro do jogo, com prints de cada tela.</p>
+    </div></li>
+  </ol>
+</section>
+
+<section aria-labelledby="modos">
+  <h2 id="modos">Modo História e Modo Online, separados</h2>
+  <p>O menu inicial passa a ter dois botões. A história do Digo continua exatamente como está hoje e não vai para o online. O online é um jogo sem a história.</p>
+  <div class="tabela">
+    <table class="stack">
+      <thead><tr><th></th><th>Modo História</th><th>Modo Online</th></tr></thead>
+      <tbody>
+        <tr><td data-l=""><b>O que é</b></td><td data-l="História">O jogo de hoje: prólogo, capítulos 1 e 2, cutscenes e missões com o Digo.</td><td data-l="Online">Reelo City com outros jogadores, sem nenhuma missão nem cutscene da história do Digo.</td></tr>
+        <tr><td data-l=""><b>Missões</b></td><td data-l="História">Todas as da história (<code>JogoCapitulo1</code>, <code>JogoCapitulo2</code>, <code>MotorHistoria</code>).</td><td data-l="Online">Só as diárias da Dona Cida, uma vez por dia, conferidas e pagas pelo servidor (as rotas já existem).</td></tr>
+        <tr><td data-l=""><b>Jogadores</b></td><td data-l="História">Só você.</td><td data-l="Online">Uma sala com pelo menos 20 jogadores.</td></tr>
+        <tr><td data-l=""><b>Onde roda</b></td><td data-l="História">No PC. O progresso fica salvo no PC, como hoje.</td><td data-l="Online">Jogo no PC; sala, carteira, lojas e diárias no servidor.</td></tr>
+        <tr><td data-l=""><b>NPCs empinando</b></td><td data-l="História">Como hoje: Praça do Vento, Pracinha da Vila, Arena e Laje Nova com 20 a 30 cada, mais os soltos.</td><td data-l="Online">Só os espalhados pelo mapa, sozinhos ou em grupinhos de 2 a 3. Os quatro grupos grandes não são criados.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="grade2">
+    <div class="cartao">
+      <h3>Como separar no código</h3>
+      <ul style="margin:0;padding-left:1.2em;display:grid;gap:6px">
+        <li>Um valor único, <code>ModoJogo.Historia</code> ou <code>ModoJogo.Online</code>, escolhido no <code>MenuInicial</code> e lido por quem precisa.</li>
+        <li><b>Online:</b> os capítulos e o <code>MotorHistoria</code> não ligam, os marcadores da história não aparecem e o Digo não entra como personagem de missão. O <code>JogoDiarias</code> liga.</li>
+        <li><b>NPCs no online:</b> em <code>Missao.cs</code>, <code>GarantirPracaViva</code> e <code>GarantirBairrosEmpinando</code> não rodam. O <code>PovoarSoltos</code> continua (10 por bairro, a 25 m um do outro), e qualquer grupo com mais de 3 fica de fora.</li>
+        <li>O Modo História fica intacto, para não estragar o que já foi aprovado. Toda mudança acontece só quando o modo é Online.</li>
+      </ul>
+    </div>
+    <div class="cartao">
+      <h3>Por que os grupos grandes saem do online</h3>
+      <p>Hoje o jogo cria de 110 a 150 pipas de NPC (4 lugares com 20 a 30, mais 30 soltos). No online elas ficam por volta de 30 a 45, e somam com as 20 pipas dos jogadores da sala.</p>
+      <p>A conferência de corte (<code>CombateLinha</code>) compara cada pipa com todas as outras. Com 130 pipas são cerca de 8.400 pares a conferir. Com 20 jogadores e 45 NPCs são cerca de 2.100, quatro vezes menos. Isso deixa a sala leve no servidor, e os lugares de empinar ficam livres para os jogadores.</p>
+    </div>
+  </div>
+  <p class="nota">Decisão sua: o Modo História também pede login e código do beta, ou roda sem conta? Recomendo pedir o mesmo login durante o beta e manter as moedas separadas. Coins e Rubis do online ficam só no servidor, e a história tem as moedas dela no PC. Assim ninguém leva para o online moeda ganha num save alterado.</p>
+</section>
+
+<section aria-labelledby="salas">
+  <h2 id="salas">Salas sob demanda</h2>
+  <p>Uma sala é uma cópia do servidor da cidade (FishNet, sem gráfico) que recebe os jogadores. As salas não ficam ligadas esperando: abrem quando precisam e fecham quando esvaziam.</p>
+  <ol class="etapas">
+    <li><span class="num">a</span><div class="corpo"><h3>O jogador clica em Jogar online</h3><p>O jogo pede uma sala ao Nakama, que procura uma sala aberta com vaga, da mesma faixa de idade, e manda o jogador para a mais cheia que ainda não lotou. As salas enchem até 20 antes de abrir outra. O limite de cada sala fica entre 20 e 24, para caber grupo de amigos.</p></div></li>
+    <li><span class="num">b</span><div class="corpo"><h3>Sem vaga, abre uma sala nova</h3><p>Em cada VPS roda um pequeno programa (o agente das salas) que liga uma cópia do servidor da cidade numa porta livre (7770–7790, até 21 por máquina) e avisa o Nakama quando está pronta, em uns 10 a 20 segundos. O jogador vê “Abrindo uma sala nova…” nesse tempo.</p></div></li>
+    <li><span class="num">c</span><div class="corpo"><h3>Entrada com bilhete</h3><p>O Nakama entrega ao jogador o endereço da sala e um bilhete assinado (já existe no servidor, com <code>SEGREDO_CIDADE</code>). A sala só aceita quem traz bilhete válido.</p></div></li>
+    <li><span class="num">d</span><div class="corpo"><h3>Sala vazia fecha</h3><p>Depois de 5 minutos sem ninguém, a sala avisa o Nakama e desliga, liberando processador e memória. Quem cair da internet tem 2 minutos para voltar à mesma sala.</p></div></li>
+    <li><span class="num">e</span><div class="corpo"><h3>Para crescer, mais VPS</h3><p>Quando as máquinas ligadas chegam ao limite, basta contratar outra VPS igual, rodar o mesmo instalador e cadastrar no Nakama. O jogo não muda.</p></div></li>
+  </ol>
+</section>
+
+<section aria-labelledby="conta">
+  <h2 id="conta">Quantas salas cabem numa VPS</h2>
+  <p>Conta feita a partir do código e das medições que já existem do jogo, sem rodar nada no seu PC. O servidor da cidade ainda não existe (o FishNet não está no projeto), então é uma estimativa com margem. O número fecha com a primeira sala de verdade e 20 jogadores-robô rodando na própria VPS.</p>
+  <div class="grade2">
+    <div class="cartao">
+      <h3>De onde vem o custo de uma sala</h3>
+      <ul style="margin:0;padding-left:1.2em;display:grid;gap:6px">
+        <li><b>Base medida em 31/10</b> no .exe em modo PC fraco (Ryzen 5 5500), com cerca de 60 pipas de NPC: 9,4 ms de scripts, 2,6 ms de física e 5,6 ms de desenho por quadro.</li>
+        <li>O servidor não desenha nada, não anima corpo e não roda moradores, carros nem animais, que ficam em cada PC. Sobram pipas, linhas, cortes, regras e física: cerca de 4 ms de scripts, 2 ms de física e 1 ms de rede, uns <b>7 ms por passo</b>.</li>
+        <li>A sala roda 30 passos por segundo: 30 × 7 ms = 210 ms por segundo, ou seja, <b>0,21 de um núcleo</b> do Ryzen.</li>
+        <li>Um vCPU da VPS rende menos que um núcleo do Ryzen de mesa e é dividido com outros clientes. Contei metade: <b>~0,4 vCPU por sala</b> (entre 0,3 e 0,5).</li>
+        <li><b>Memória:</b> o build de servidor do Unity tira texturas, sons e shaders. Ficam o código e as colisões da cidade: <b>~1,2 GB por sala</b> (entre 1,0 e 1,5).</li>
+        <li><b>Reserva da máquina:</b> 1 vCPU e 2,5 GB para o sistema, o Nakama, o PostgreSQL e o Caddy. O processador fica no máximo em 70%, para aguentar picos de corte e de entrada.</li>
+      </ul>
+    </div>
+    <div class="cartao">
+      <h3>A nossa VPS: KVM 8 (8 vCPU, 32 GB)</h3>
+      <div class="tabela">
+        <table>
+          <tbody>
+            <tr><td>Processador para as salas</td><td class="n">(8 − 1) × 70% = 4,9 vCPU</td></tr>
+            <tr><td>Salas pelo processador</td><td class="n">4,9 ÷ 0,4 = <b>12</b></td></tr>
+            <tr><td>Salas pela memória</td><td class="n">(32 − 2,5) ÷ 1,2 = 24</td></tr>
+            <tr><td>Resultado (vale o menor)</td><td class="n"><b>12 salas · ~240 jogadores</b></td></tr>
+            <tr><td>Margem (0,3 a 0,5 vCPU por sala)</td><td class="n">9 a 16 salas</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Quem limita é o processador; a memória sobra pela metade. As 21 portas de sala da máquina (7770–7790) cobrem as 16 do melhor caso.</p>
+    </div>
+  </div>
+  <div class="grade3">
+    <div class="cartao"><span class="cadeado">Rede</span><p>Cada jogador recebe os outros 19 e as pipas deles, 20 vezes por segundo, uns 60 bytes por vez: cerca de 180 kbps por jogador e <b>3,6 Mbps por sala cheia</b>. As pipas dos NPCs não passam pela rede: cada PC calcula as mesmas a partir do mesmo sorteio, e o servidor só avisa os cortes.</p></div>
+    <div class="cartao"><span class="cadeado">Transferência do mês</span><p>Uma sala cheia 24 horas por dia gasta ~1,2 TB por mês. Com as salas cheias umas 6 horas por dia, ~0,3 TB cada. 12 salas cheias 6 horas por dia somam ~3,6 TB, bem dentro dos 32 TB do KVM 8.</p></div>
+    <div class="cartao"><span class="cadeado">100 salas cheias</span><p>2.000 jogadores ao mesmo tempo, cerca de <b>9 VPS KVM 8</b> (de 7 a 11). Nesse tamanho o Nakama e o banco passam para uma VPS só deles, e as outras ficam só com salas.</p></div>
+  </div>
+  <p class="nota">Uma análise de terceiros relata que a Hostinger segura o processador dos planos maiores sob carga, por isso o 0,4 vCPU por sala já tem folga embutida. O teste com 20 robôs na VPS confirma antes de abrir o beta.</p>
+</section>
+
+<section aria-labelledby="ordem">
+  <h2 id="ordem">Ordem e o que trava o quê</h2>
+  <div class="tabela">
+    <table class="stack">
+      <thead><tr><th>Etapa</th><th>Pode começar</th><th>Depende de você</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Etapa">1 Servidor na Hostinger</td><td data-l="Começa">assim que tiver o IP</td><td data-l="Você">IP da VPS; destruir a Vultr depois</td></tr>
+        <tr><td data-l="Etapa">3 Rotas do servidor</td><td data-l="Começa">já, testando no PC</td><td data-l="Você">nada</td></tr>
+        <tr><td data-l="Etapa">5 Launcher e 6 Instalador</td><td data-l="Começa">já, contra o servidor de teste</td><td data-l="Você">aprovar as telas</td></tr>
+        <tr><td data-l="Etapa">2 Domínio, e-mail, R2</td><td data-l="Começa">depois das suas ações</td><td data-l="Você">DNSSEC e nameservers, R2, conta de e-mail</td></tr>
+        <tr><td data-l="Etapa">4 Páginas do site</td><td data-l="Começa">depois da etapa 3</td><td data-l="Você">aprovar as telas; Termos revisados</td></tr>
+        <tr><td data-l="Etapa">7 Jogo no Unity</td><td data-l="Começa">numa janela combinada</td><td data-l="Você">horário sem Play; ordem de build</td></tr>
+        <tr><td data-l="Etapa">8 História × Online</td><td data-l="Começa">já, fora do Assets</td><td data-l="Você">horário sem Play para levar ao Unity</td></tr>
+        <tr><td data-l="Etapa">9 Salas sob demanda</td><td data-l="Começa">depois do módulo Linux instalado</td><td data-l="Você">instalar o módulo Linux</td></tr>
+        <tr><td data-l="Etapa">10 Teste de ponta a ponta</td><td data-l="Começa">tudo acima pronto</td><td data-l="Você">nada</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="nota">As etapas 3, 5 e 6 andam em paralelo enquanto o DNS e a Hostinger não ficam prontos, usando o servidor de teste.</p>
+</section>
+
+<section aria-labelledby="decidir">
+  <h2 id="decidir">Decisões suas</h2>
+  <div class="tabela">
+    <table class="stack">
+      <thead><tr><th>Decisão</th><th>Minha recomendação</th><th>Por quê</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Decisão">Idade mínima no beta</td><td data-l="Recomendo"><b>18 anos</b></td><td data-l="Por quê">Menores exigem consentimento do responsável e as salas por faixa de idade (ECA Digital). No beta fechado dá para deixar isso para o lançamento.</td></tr>
+        <tr><td data-l="Decisão">Cadastro aberto ou só com convite</td><td data-l="Recomendo"><b>Aberto</b></td><td data-l="Por quê">Quem se cadastra sem código entra numa lista de espera e já baixa o launcher. Você libera códigos aos poucos, e o código é quem segura o jogo.</td></tr>
+        <tr><td data-l="Decisão">Quantos códigos na primeira leva</td><td data-l="Recomendo"><b>20 a 50</b></td><td data-l="Por quê">O suficiente para encher uma cidade (64 jogadores) sem pesar no suporte.</td></tr>
+        <tr><td data-l="Decisão">Envio de e-mail</td><td data-l="Recomendo"><b>Google Workspace</b></td><td data-l="Por quê">Já existe no domínio e aguenta o volume do beta.</td></tr>
+        <tr><td data-l="Decisão">Assinatura digital</td><td data-l="Recomendo"><b>Sem, no beta</b></td><td data-l="Por quê">Convidados aceitam o passo a passo da tela do Windows; o certificado fica para o lançamento.</td></tr>
+        <tr><td data-l="Decisão">Modo História no beta</td><td data-l="Recomendo"><b>Com login, moedas separadas</b></td><td data-l="Por quê">O mesmo código do beta libera os dois modos. Coins e Rubis do online ficam só no servidor, e a história guarda as dela no PC.</td></tr>
+        <tr><td data-l="Decisão">Tamanho da sala</td><td data-l="Recomendo"><b>20 a 24</b></td><td data-l="Por quê">Enche até 20 antes de abrir outra, com folga para grupos de amigos. O plano de outubro era 64 por cidade.</td></tr>
+        <tr><td data-l="Decisão">Termos e Política</td><td data-l="Recomendo"><b>Revisar com advogado</b></td><td data-l="Por quê">Os rascunhos de outubro ainda têm campos [PREENCHER] e o cadastro vai exigir o aceite.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="ele">
+  <h2 id="ele">O que só você pode fazer</h2>
+  <div class="cartao urgente">
+    <ul class="lista">
+      <li><input type="checkbox" id="e1"><label for="e1">Me passar o <b>IP da VPS da Hostinger</b> (Ubuntu 24.04, chave <code>pipaverse-servidor</code>). É o mais urgente por causa de 10/12.</label></li>
+      <li><input type="checkbox" id="e2"><label for="e2">Desligar o <b>DNSSEC</b> na Squarespace e, no dia seguinte, trocar os nameservers para os do Cloudflare.</label></li>
+      <li><input type="checkbox" id="e3"><label for="e3">Ligar o <b>R2</b> no Cloudflare (o cartão é cadastrado por você).</label></li>
+      <li><input type="checkbox" id="e4"><label for="e4">Criar <code>nao-responda@pipa-verso.com</code> no Google Workspace, gerar a senha de app e gravar em <code>segredos/email.txt</code>. Nada disso no chat.</label></li>
+      <li><input type="checkbox" id="e5"><label for="e5">Responder as <b>decisões</b> acima (idade, cadastro aberto, quantos códigos, e-mail, assinatura).</label></li>
+      <li><input type="checkbox" id="e6"><label for="e6">Aprovar as <b>telas</b> do site e do launcher quando eu mostrar.</label></li>
+      <li><input type="checkbox" id="e7"><label for="e7">Me dar um <b>horário sem Play</b> no Unity e, depois, a <b>ordem de build</b>.</label></li>
+      <li><input type="checkbox" id="e9"><label for="e9">Instalar no Unity Hub o módulo <b>Linux Dedicated Server Build Support</b>.</label></li>
+      <li><input type="checkbox" id="e8"><label for="e8">Destruir o servidor da <b>Vultr</b> antes de 10/12, quando eu confirmar que a Hostinger está estável.</label></li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p>Montado em 01/12/2026 a partir do servidor em <code>tools/online/servidor</code> (55 rotas, testes 275/275), do cliente em <code>tools/online/unity</code> e do estado conferido hoje: DNS ainda na Squarespace e servidor ainda na Vultr. Nada foi comprado, instalado ou mudado no site ou no Unity.</p>
+</footer>
+</div></main>
+<script>
+{
+  const caixas = document.querySelectorAll('.lista input[type=checkbox]');
+  caixas.forEach(function (c) {
+    try { if (localStorage.getItem('pv-beta-' + c.id) === '1') c.checked = true; } catch (e) {}
+    c.addEventListener('change', function () {
+      try { localStorage.setItem('pv-beta-' + c.id, c.checked ? '1' : '0'); } catch (e) {}
+    });
+  });
+}
+</script>
+</body>
+</html>

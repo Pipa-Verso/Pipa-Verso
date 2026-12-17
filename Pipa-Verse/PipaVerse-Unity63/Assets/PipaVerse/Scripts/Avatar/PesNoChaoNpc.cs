@@ -403,17 +403,74 @@ namespace PipaVerse.Avatares
             return menor;
         }
 
+        // ---- 07/12/2026 (npcs6, sentados: o Morador põe os pés ao chão medindo a MALHA da sola, não o osso)
+        /// <summary>y do mundo do vértice mais baixo da sola do pé <paramref name="k"/> (0 esq., 1 dir.) na pose que está nos ossos AGORA — os mesmos
+        /// pontos do calçado da <see cref="FolgaDaMalha"/>, pela conta da pele (sem assar malha). NaN sem os pontos (malha ilegível, avatar novo).</summary>
+        /// <summary>07/12/2026: m do vértice mais baixo da malha da sola do pé k acima do chão (a conta da FolgaDaMalha); MaxValue sem medida.</summary>
+        public float SolaAcimaDoChao(int k)
+        {
+            // a mesma conta do último passo (FolgaDaMalha): cada ponto da sola contra o chão sob o ponto mais baixo do seu grupo (calcanhar/ponta),
+            // rampa e degrau tratados — medido 07/12: com o chão mais alto dos dois raios, correndo junto da guia a ponta 'via' a calçada (−99 mm falso)
+            if (k < 0 || k > 1 || FolgaDaMalha() == float.MaxValue) return float.MaxValue;
+            return folgaPeMalha[k];
+        }
+
+        public float SolaMaisBaixa(int k)
+        {
+            if (anim == null || k < 0 || k > 1) return float.NaN;
+            if (pontosSola[0] == null && solaPe < 0f) Calibrar();
+            if (pontosSola[0] == null || pontosSola[1] == null) return float.NaN;
+            var os = ossosSola[k]; var ly = linhaYSola[k];
+            for (int j = 0; j < os.Length; j++)
+            {
+                if (os[j] == null) return float.NaN;
+                var mt = os[j].localToWorldMatrix; ly[j] = new Vector4(mt.m10, mt.m11, mt.m12, mt.m13);
+            }
+            var ps = pontosPerto[k] != null ? pontosPerto[k] : pontosSola[k];   // sentado e parado: a faixa inteira da sola (o mais baixo pode estar na dobra da ponta)
+            float menor = float.PositiveInfinity;
+            for (int i = 0; i < ps.Length; i++)
+            {
+                float y = 0f; Vector4 l;
+                if (ps[i].w0 > 0f) { l = ly[ps[i].i0]; y += ps[i].w0 * (l.x * ps[i].p0.x + l.y * ps[i].p0.y + l.z * ps[i].p0.z + l.w); }
+                if (ps[i].w1 > 0f) { l = ly[ps[i].i1]; y += ps[i].w1 * (l.x * ps[i].p1.x + l.y * ps[i].p1.y + l.z * ps[i].p1.z + l.w); }
+                if (ps[i].w2 > 0f) { l = ly[ps[i].i2]; y += ps[i].w2 * (l.x * ps[i].p2.x + l.y * ps[i].p2.y + l.z * ps[i].p2.z + l.w); }
+                if (ps[i].w3 > 0f) { l = ly[ps[i].i3]; y += ps[i].w3 * (l.x * ps[i].p3.x + l.y * ps[i].p3.y + l.z * ps[i].p3.z + l.w); }
+                if (y < menor) menor = y;
+            }
+            return float.IsInfinity(menor) ? float.NaN : menor;
+        }
+
+        /// <summary>07/12/2026 (npcs6): ângulo canela × (tornozelo→dedos) do pé k no esqueleto de repouso do Avatar (o zero da LEI do tornozelo); NaN sem ele.</summary>
+        public float NeutroTornozelo(int k)
+        {
+            if (anim == null || k < 0 || k > 1) return float.NaN;
+            if (neutroTzDe != anim || neutroTz == null) { neutroTz = NeutroTornozelos(); neutroTzDe = anim; }
+            return neutroTz[k];
+        }
+
         // ---- 26/11/2026 (P04 SOLA DO APOIO): depois de TUDO (SolaDepoisDeTudo, ordem 20700), a sola não fica dentro do chão.
         /// <summary>m: subida máxima deste passo (acima disso é degrau/escada/pose que não é de apoio: não mexe).</summary>
         public static float SUBIR_MAX = 0.12f;
         /// <summary>Para a conferência: quantas vezes (todos os avatares) o último passo subiu um corpo.</summary>
         public static int SubidasFinais;
+        /// <summary>Para a conferência: quantas vezes o último passo desceu uma criança da pipa até a sola encostar.</summary>
+        public static int DescidasFinais;
         /// <summary>Na pose FINAL do quadro, se algum ponto da sola ficou abaixo do chão, sobe o quadril o que falta. Só sobe; nenhuma junta gira.</summary>
         public void SubirSeEntrou()
         {
             if (anim == null || quadril == null || solaPe < 0f || suspenso || pesoDeitado > 0f || !anim.gameObject.activeInHierarchy) return;
             float f = FolgaDaMalha(); if (f == float.MaxValue) return;
-            float sobe = FOLGA_ALVO - f; if (sobe <= 0.0002f || sobe > SUBIR_MAX) return;
+            float sobe = FOLGA_ALVO - f;
+            // 07/12/2026 (medido: crianças andando com os DOIS pés 10–64 mm acima do chão em rajadas de 2–5 quadros, com o ajuste de altura já certo —
+            // o que roda depois dele (limitador de pernas) levanta o pé de apoio): fora da corrida (que tem voo) a criança da pipa também DESCE até a
+            // sola mais baixa encostar; o corpo inteiro desce junto, nenhuma junta gira
+            if (souEmpinador && !correndoQ && sobe < -0.0002f && -sobe <= SUBIR_MAX)
+            {
+                var cl = personagemTrava != null ? personagemTrava.ClipeReal : null;
+                if (cl == null || !cl.StartsWith("pul")) { quadril.position += Vector3.up * sobe; DescidasFinais++; if (quadrilDeixado.HasValue) { quadrilDeixado = quadril.localPosition; rotDeixada = quadril.localRotation; } }
+                return;
+            }
+            if (sobe <= 0.0002f || sobe > SUBIR_MAX) return;
             quadril.position += Vector3.up * sobe; SubidasFinais++;
             if (quadrilDeixado.HasValue) { quadrilDeixado = quadril.localPosition; rotDeixada = quadril.localRotation; }   // a marca do "Animator não escreveu" acompanha
         }
@@ -540,6 +597,10 @@ namespace PipaVerse.Avatares
         public static bool TravarAndando = false;
         /// <summary>Chave da trava que já existia para a corrida (<see cref="TravarPes"/>): false = desligada (para medir ligada × desligada).</summary>
         public static bool TravarCorrendo = true;
+        /// <summary>07/12/2026: trava do pé com o corpo parado (abaixo de PARADO_V m/s); solta num passo quando a pose leva o pé a mais de PARADO_LIMITE m.</summary>
+        public static bool TravarParado = true;
+        bool buscouEmpinador, souEmpinador;
+        public static float PARADO_V = 0.05f, PARADO_LIMITE = 0.06f, PARADO_CONTATO = 0.025f, PARADO_SOLTA = 0.035f;
         /// <summary>m/s mínimos do corpo; m de folga da sola para prender e para soltar; m de correção máxima; s da volta ao clipe ao soltar.</summary>
         public static float TRAVA_ANDAR_V = 0.15f, TRAVA_ANDAR_CONTATO = 0.010f, TRAVA_ANDAR_SOLTA = 0.015f, TRAVA_ANDAR_LIMITE = 0.10f, TRAVA_ANDAR_MISTURA_S = 0.08f;
         /// <summary>Para o medidor, por NPC: quadros em que algum pé ficou travado andando (soma dos dois pés) e a maior correção aplicada (mm).</summary>
@@ -550,71 +611,331 @@ namespace PipaVerse.Avatares
         public bool TravadoD => travaA[1];
         /// <summary>Para o medidor (todos os NPCs): quantas vezes a trava soltou porque o joelho ou o tornozelo sairiam da Biomecânica.</summary>
         public static int TravaSoltasPelaLei;
+        readonly bool[] travaPonta = new bool[2];   // 07/12: o ponto preso é a ponta do pé (criança andando), senão o tornozelo
         readonly bool[] travaA = new bool[2]; readonly Vector3[] travaAP = new Vector3[2], travaAD = new Vector3[2], soltaAD = new Vector3[2]; readonly float[] soltaAT = new float[2];
         int quadroTravaA = -1; Personagem personagemTrava; bool buscouPersonagemTrava;
 
+        // ---- 07/12/2026 (npcs6, medido no Play com o npcs_passos2_0712.cs: na PARTIDA o pé da pose de empinar/parado escorrega 17–27 cm — a raiz
+        // sai a 0,73–0,91 m/s enquanto as pernas da pose ainda saem em 0,2 s; na PARADA a mistura para a pose parada arrasta o pé 5–11 cm com a raiz
+        // já parada). Quem dá a partida/parada (PersonagemMovel) liga travaTransicao: o pé que encosta fica preso no XZ do contato (a mesma trava do
+        // andar, sem a exigência do clipe andar_jogador nem da velocidade) até subir no passo. Parado, quando a trava acaba o pé volta à pose da
+        // pose num PASSO curto (sobe PASSO_ALTURA no meio, um pé por vez) — nunca arrastado no chão. A 2ª passada do quadro (pose calculada)
+        // recalcula a diferença na pose final (antes reaplicava a da 1ª, medida antes da pose).
+        /// <summary>Liga a trava da transição parado ↔ andando (PersonagemMovel).</summary>
+        [System.NonSerialized] public bool travaTransicao;
+        /// <summary>m: diferença a partir da qual a volta à pose é um passo (abaixo, volta em TRAVA_ANDAR_MISTURA_S); m/s do passo; s mín./máx. do passo; m de altura máxima do pé no passo.</summary>
+        public static float PASSO_MIN = 0.015f, PASSO_VEL = 0.6f, PASSO_MIN_S = 0.15f, PASSO_MAX_S = 0.35f, PASSO_ALTURA = 0.04f;
+        /// <summary>08/12/2026: correção da trava do andar no quadro anterior (1ª passada) e deslocamento da raiz no quadro — medem o ritmo do andar.</summary>
+        readonly Vector3[] andarDAnt = new Vector3[2]; readonly int[] andarQAnt = { -1, -1 }; Vector3 andarRaizAnt, andarDesloc; int andarRaizQ = -1;
+        readonly bool[] travaDeTransicao = new bool[2]; readonly int[] travaAQuadro = { -1, -1 }; readonly float[] soltaDur = new float[2], soltaAlt = new float[2], travaAlt = new float[2];
+        /// <summary>Para o medidor: um pé está voltando à pose num passo agora.</summary>
+        public bool PassoDeVolta => (soltaAT[0] > 0f && soltaAlt[0] > 0f) || (soltaAT[1] > 0f && soltaAlt[1] > 0f);
+
+        /// <summary>07/12/2026: joelho > 140° ou tornozelo fora de −35…+20° (relativo ao neutro do clipe) — a mesma conta da trava.</summary>
+        bool PernaForaDaLei(int k, Transform coxa, Transform joelho, Transform pe, Transform dedo)
+        {
+            if (Vector3.Angle(joelho.position - coxa.position, pe.position - joelho.position) > 140f) return true;
+            if (dedo == null) return LimitadorMoveria(k);
+            if (neutroTzDe != anim || neutroTz == null) { neutroTz = NeutroTornozelos(); neutroTzDe = anim; }
+            if (float.IsNaN(neutroTz[k])) return LimitadorMoveria(k);
+            float rel = Vector3.Angle(pe.position - joelho.position, dedo.position - pe.position) - neutroTz[k];
+            if (rel > TZ_CIMA + 1f || rel < TZ_BAIXO - 1f) return true;
+            return LimitadorMoveria(k);
+        }
+
+        /// <summary>07/12/2026: crianças da pipa — o LimitePernasNpc (que roda depois) mexeria este pé? (a mesma conta dele, simulada e desfeita)</summary>
+        bool LimitadorMoveria(int k)
+        {
+            if (!souEmpinador) return false;
+            if (!buscouLimP) { buscouLimP = true; limP = GetComponent<LimitePernasNpc>(); }
+            return limP != null && limP.isActiveAndEnabled && limP.MoveriaPe(k == 0);
+        }
+        bool buscouLimP; LimitePernasNpc limP;
+        /// <summary>° antes do limite do joelho/tornozelo em que o passo da criança começa (sai do chão antes de a lei obrigar).</summary>
+        public static float PASSO_EMP_MARGEM = 7f;
+        bool PernaPertoDoLimite(int k, Transform coxa, Transform joelho, Transform pe, Transform dedo)
+        {
+            if (Vector3.Angle(joelho.position - coxa.position, pe.position - joelho.position) > 140f - PASSO_EMP_MARGEM) return true;
+            if (dedo == null) return false;
+            if (neutroTzDe != anim || neutroTz == null) { neutroTz = NeutroTornozelos(); neutroTzDe = anim; }
+            if (float.IsNaN(neutroTz[k])) return false;
+            float rel = Vector3.Angle(pe.position - joelho.position, dedo.position - pe.position) - neutroTz[k];
+            return rel > TZ_CIMA - PASSO_EMP_MARGEM || rel < TZ_BAIXO + PASSO_EMP_MARGEM;
+        }
+
+        // ---- 07/12/2026 (sessão 0f182f76): PÉS DAS CRIANÇAS DA PIPA COM O CORPO PARADO OU SAINDO (< PASSO_EMP_V m/s) — regra exata.
+        // A troca de pose mistura duas poses: pé = (1−w)·A + w·B; com A ≠ B o pé escorrega |A−B| no chão (medido 12–17 cm em pipa_parado ↔
+        // puxar_linha ↔ andar). Regra: pé no chão fica PARADO no lugar; se a pose o leva a mais de PASSO_EMP_DIST, ele dá um PASSO (sobe
+        // PASSO_EMP_H_MIN…MAX em arco, horizontal em smoothstep, um pé de cada vez); pé no ar segue a animação e prende ao encostar.
+        // Abaixo de 2 cm de altura o passo percorre no máximo smoothstep(1/6) = 7,4% da distância (17 cm → 1,3 cm).
+        /// <summary>m/s abaixo dos quais vale a regra; m de afastamento que dispara o passo; m de altura do passo (mín./máx.); m de folga para prender/soltar.</summary>
+        public static float PASSO_EMP_V = 0.3f, PASSO_EMP_DIST = 0.03f, PASSO_EMP_H_MIN = 0.04f, PASSO_EMP_H_MAX = 0.08f, PASSO_EMP_PRENDE = 0.025f, PASSO_EMP_SOLTA = 0.035f;
+        bool empAtivo; readonly bool[] empPlant = new bool[2], empPasso = new bool[2];
+        readonly Vector3[] empP = new Vector3[2], empIni = new Vector3[2], empXZ = new Vector3[2];
+        readonly float[] empT = new float[2], empDur = new float[2], empH = new float[2], empLift = new float[2];
+        /// <summary>Para o medidor: quantos passos as crianças deram (todas) e quantas vezes a lei encurtou um apoio.</summary>
+        public static int PassosEmpinador, PassosEmpinadorLei;
+
+        void EmpComecarPasso(int k, Vector3 de, Vector3 para, bool clipeLevanta)
+        {
+            float dist = new Vector2(para.x - de.x, para.z - de.z).magnitude;
+            empPasso[k] = true; empPlant[k] = false; empIni[k] = de; empT[k] = 0f;
+            // 07/12 (medido: passo com a animação levantando o pé saía com altura 0 e ia rente ao chão 8–18 cm — arrasto): todo passo de mais de
+            // PASSO_EMP_DIST sobe no meio do caminho (0,5·distância, entre H_MIN e H_MAX), por cima da altura que a animação já dá
+            empH[k] = dist > PASSO_EMP_DIST ? Mathf.Clamp(0.5f * dist, PASSO_EMP_H_MIN, PASSO_EMP_H_MAX) : 0f;
+            empDur[k] = clipeLevanta ? Mathf.Clamp(dist / 1.0f, 0.1f, 0.25f) : Mathf.Clamp(dist / PASSO_VEL, 0.2f, 0.35f);
+            PassosEmpinador++;
+        }
+
+        /// <summary>07/12: quadro em que o Ajustar sai antes da trava — as crianças com a regra ligada seguram o pé preso (sem medir altura).</summary>
+        void EmpSegurar()
+        {
+            if (!empAtivo || !souEmpinador || vBaseQ >= PASSO_EMP_V) return;
+            bool mesmo = Time.frameCount == quadroTravaA; quadroTravaA = Time.frameCount;
+            PassoEmpinador(mesmo, true);
+        }
+
+        void PassoEmpinador(bool mesmo, bool semMedida = false)
+        {
+            if (!empAtivo)
+            {
+                empAtivo = true;
+                // 07/12 (medido: ao parar de andar os dois pés pulavam 15–20 cm num quadro, raiz parada — a regra prendia na pose, não onde o pé estava):
+                // o pé começa onde estava NA TELA — o preso continua preso; o que estava soltando vai dali até a pose num passo
+                for (int k = 0; k < 2; k++)
+                {
+                    var peK = k == 0 ? peE : peD;
+                    bool preso = travaA[k]; var dK = k == 0 ? dedoE : dedoD; Vector3 mostrado = peK == null ? Vector3.zero : preso ? (travaPonta[k] && dK != null ? travaAP[k] - (dK.position - peK.position) : travaAP[k]) : peK.position + travaAD[k]; travaPonta[k] = false;
+                    bool deslocado = peK != null && !preso && travaAD[k].sqrMagnitude > 1e-6f;
+                    empPlant[k] = false; empPasso[k] = false; travaA[k] = false; soltaAT[k] = 0f; soltaAlt[k] = 0f; travaAD[k] = Vector3.zero; travaAlt[k] = 0f;
+                    if (peK == null || mesmo) continue;
+                    if (preso) { empPlant[k] = true; empP[k] = mostrado; empXZ[k] = mostrado; empLift[k] = 0f; }
+                    else if (deslocado) { EmpComecarPasso(k, mostrado, peK.position, true); empXZ[k] = mostrado; empLift[k] = 0f; }
+                }
+            }
+            for (int k = 0; k < 2; k++)
+            {
+                var pe = k == 0 ? peE : peD; if (pe == null) continue;
+                var C = pe.position;
+                if (!mesmo)
+                {
+                    // altura da sola AGORA (pose deste quadro, quadril já ajustado): osso do pé e ponta contra o chão real embaixo de cada um
+                    // (medido: folga+ajuste deu −530 e −2281 mm com o pé a 5 cm do chão — não vale aqui)
+                    // 07/12 (medido: pé de trás na ponta, na pose da pipa, tido como 'no ar' pelos ossos e arrastado devagar 9–16 cm): a altura é a do
+                    // vértice mais baixo da MALHA da sola contra o chão real (a ponta que encosta); sem a malha, os ossos como antes
+                    float fp = Folga(pe, solaPe, k), fd = Folga(k == 0 ? dedoE : dedoD, solaDedo, 2 + k), fs = SolaAcimaDoChao(k), fm = fs != float.MaxValue ? fs : Mathf.Min(fp, fd);
+                    float sobra = semMedida || fm == float.MaxValue ? float.NaN : fm;
+                    Vector3 xz; float lift = 0f;
+                    if (empPlant[k])
+                    {
+                        float dist = new Vector2(C.x - empP[k].x, C.z - empP[k].z).magnitude;
+                        if (!float.IsNaN(sobra) && sobra > PASSO_EMP_SOLTA) EmpComecarPasso(k, empP[k], C, true);          // a animação levanta o pé
+                        else if (dist > PASSO_EMP_DIST && !empPasso[1 - k]) EmpComecarPasso(k, empP[k], C, false);       // a pose o leva longe: passo
+                    }
+                    if (empPasso[k])
+                    {
+                        empT[k] += Time.deltaTime / Mathf.Max(0.05f, empDur[k]); float t = Mathf.Min(1f, empT[k]);
+                        float u = t * t * (3f - 2f * t);
+                        xz = Vector3.Lerp(empIni[k], C, u); lift = empH[k] * Mathf.Sin(Mathf.PI * t);
+                        if (empT[k] >= 1f) { empPasso[k] = false; empPlant[k] = !float.IsNaN(sobra) && sobra <= PASSO_EMP_PRENDE; empP[k] = C; xz = C; lift = 0f; }
+                    }
+                    else if (empPlant[k]) xz = empP[k];
+                    else
+                    {
+                        xz = C;
+                        if (!float.IsNaN(sobra) && sobra <= PASSO_EMP_PRENDE) { empPlant[k] = true; empP[k] = C; }
+                    }
+                    empXZ[k] = xz; empLift[k] = lift;
+                }
+                var alvo = new Vector3(empXZ[k].x, C.y + empLift[k], empXZ[k].z);
+                var dd = alvo - C; if (dd.sqrMagnitude < 1e-8f) continue;
+                var coxa = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg);
+                var joelho = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
+                var dedo = k == 0 ? dedoE : dedoD; if (coxa == null || joelho == null) continue;
+                Quaternion rc = coxa.rotation, rj = joelho.rotation, rp = pe.rotation;
+                var fora = joelho.position - (coxa.position + C) * 0.5f;
+                var dica = joelho.position + (fora.sqrMagnitude > 1e-6f ? fora.normalized : transform.forward) * 0.3f;
+                IK.DoisOssos(coxa, joelho, pe, alvo, dica, 1f); pe.rotation = rp;
+                if (!PernaForaDaLei(k, coxa, joelho, pe, dedo))
+                {
+                    // 07/12 (medido: a lei empurrava o pé preso 4–9 cm num quadro, rente ao chão): perto do limite (PASSO_EMP_MARGEM°) o passo
+                    // começa JÁ, de onde o pé está (ainda dentro da lei) — ele sai do chão em arco antes de a lei obrigar
+                    if (!mesmo && empPlant[k] && !empPasso[k] && !empPasso[1 - k] && new Vector2(C.x - empP[k].x, C.z - empP[k].z).magnitude > 0.01f && PernaPertoDoLimite(k, coxa, joelho, pe, dedo)) EmpComecarPasso(k, empP[k], C, false);
+                    continue;
+                }
+                // LEI: a maior fração do deslocamento que fica dentro da lei (busca binária, 6 passos = 1,6%); dali o pé vai à pose num PASSO
+                float lo = 0f, hi = 1f;
+                for (int it = 0; it < 6; it++)
+                {
+                    float m = 0.5f * (lo + hi); coxa.rotation = rc; joelho.rotation = rj; pe.rotation = rp;
+                    IK.DoisOssos(coxa, joelho, pe, C + dd * m, dica, 1f); pe.rotation = rp;
+                    if (PernaForaDaLei(k, coxa, joelho, pe, dedo)) hi = m; else lo = m;
+                }
+                coxa.rotation = rc; joelho.rotation = rj; pe.rotation = rp;
+                if (lo > 0.001f) { IK.DoisOssos(coxa, joelho, pe, C + dd * lo, dica, 1f); pe.rotation = rp; }
+                if (!mesmo)
+                {
+                    var ok = C + dd * lo; PassosEmpinadorLei++;
+                    EmpComecarPasso(k, ok, C, false); empXZ[k] = ok; empLift[k] = empLift[k] * lo;
+                }
+            }
+        }
+
         void TravarPesAndando(bool pelaMalha)
         {
-            bool mesmoQuadro = Time.frameCount == quadroTravaA; quadroTravaA = Time.frameCount;   // com pose calculada o Ajustar roda 2× no quadro: a 2ª só reaplica
+            bool mesmoQuadro = Time.frameCount == quadroTravaA; quadroTravaA = Time.frameCount;   // com pose calculada o Ajustar roda 2× no quadro
+            if (!mesmoQuadro) { var rpA = transform.position; andarDesloc = andarRaizQ == Time.frameCount - 1 ? rpA - andarRaizAnt : Vector3.zero; andarDesloc.y = 0f; andarRaizAnt = rpA; andarRaizQ = Time.frameCount; }
             if (!buscouPersonagemTrava) { buscouPersonagemTrava = true; personagemTrava = GetComponent<Personagem>(); }
-            bool vale = TravarAndando && pelaMalha && !correndoQ && !suspenso && pesoDeitado <= 0f && vBaseQ > TRAVA_ANDAR_V
-                        && personagemTrava != null && personagemTrava.ClipeReal == Personagem.ANDAR_NOVO_NPC;
+            bool baseOk = pelaMalha && !correndoQ && !suspenso && pesoDeitado <= 0f;
+            if (!buscouEmpinador) { buscouEmpinador = true; souEmpinador = GetComponent<EmpinarComoJogador>() != null; }
+            // 07/12/2026 (medido: crianças andando com a ponta do pé de apoio avançando 0,18–0,36 m/s no mundo — nenhuma trava valia entre 0,3 m/s e a
+            // corrida, TravarAndando é dos moradores e fica desligado): nas crianças da pipa a trava do andar vale sempre, presa na PONTA do pé
+            bool valeAndar = (TravarAndando || souEmpinador) && baseOk && vBaseQ > TRAVA_ANDAR_V && personagemTrava != null && personagemTrava.ClipeReal == Personagem.ANDAR_NOVO_NPC;
+            bool valeTrans = travaTransicao && baseOk;
+            if (!buscouEmpinador) { buscouEmpinador = true; souEmpinador = GetComponent<EmpinarComoJogador>() != null; }
+            if (souEmpinador && baseOk && vBaseQ < PASSO_EMP_V) { PassoEmpinador(mesmoQuadro); return; }
+            if (empAtivo)
+            {
+                // 07/12: voltando a andar, a trava de andar herda o pé de onde ele está na tela (preso continua preso; o resto volta à pose suave)
+                empAtivo = false;
+                for (int k = 0; k < 2; k++)
+                {
+                    var peK = k == 0 ? peE : peD;
+                    if (peK != null && !mesmoQuadro)
+                    {
+                        if (empPlant[k] && !empPasso[k]) { travaA[k] = true; travaPonta[k] = false; travaAP[k] = empP[k]; travaAQuadro[k] = -1; travaDeTransicao[k] = false; soltaAT[k] = 0f; }
+                        else
+                        {
+                            var off = empXZ[k] - peK.position; off.y = 0f;
+                            if (off.sqrMagnitude > 1e-6f) { soltaAD[k] = off; soltaDur[k] = Mathf.Clamp(off.magnitude / PASSO_VEL, PASSO_MIN_S, PASSO_MAX_S); soltaAT[k] = soltaDur[k]; soltaAlt[k] = 0f; }
+                        }
+                    }
+                    empPlant[k] = false; empPasso[k] = false;
+                }
+            }
+            // 07/12/2026 (sessão 0f182f76, medido no Play: criança PARADA trocando pose da pipa — pipa_parado/puxar_linha — com o pé escorregando
+            // 6–20 cm, raiz a 0 m/s): parado, o pé que encosta fica preso; se a pose nova o leva a mais de PARADO_LIMITE, ele volta num passo curto.
+            bool valeParado = TravarParado && souEmpinador && baseOk && vBaseQ < PARADO_V;
+            // 07/12 (medido: pé de apoio das crianças paradas 11–29 mm acima do mais baixo — calcanhar da pose — nunca prendia e escorregava):
+            // contato/solta das crianças da pipa = PARADO_CONTATO/PARADO_SOLTA (o pé plantado do medidor é até 2 cm da sua altura mínima)
+            float contato = souEmpinador && !valeAndar ? PARADO_CONTATO : TRAVA_ANDAR_CONTATO, soltaH = souEmpinador && !valeAndar ? PARADO_SOLTA : TRAVA_ANDAR_SOLTA;
+            Vector3 Ponto(int kk) { var pk = kk == 0 ? peE : peD; var dk = kk == 0 ? dedoE : dedoD; return travaPonta[kk] && dk != null ? dk.position : pk.position; }
             for (int k = 0; k < 2; k++)
             {
                 var pe = k == 0 ? peE : peD; if (pe == null) continue;
                 if (!mesmoQuadro)
                 {
                     float sobra = folgaPeMalha[k] == float.MaxValue ? float.MaxValue : folgaPeMalha[k] + ajuste - FOLGA_ALVO;   // folga da sola depois do ajuste de altura
-                    Vector3 d = Vector3.zero;
+                    Vector3 d = Vector3.zero; float alt = 0f;
                     if (travaA[k])
                     {
-                        d = travaAP[k] - pe.position; d.y = 0f;
-                        if (!vale || sobra > TRAVA_ANDAR_SOLTA || d.magnitude > TRAVA_ANDAR_LIMITE)
-                        { travaA[k] = false; soltaAD[k] = Vector3.ClampMagnitude(d, TRAVA_ANDAR_LIMITE); soltaAT[k] = TRAVA_ANDAR_MISTURA_S; }   // despregue: volta ao clipe aos poucos
+                        d = travaAP[k] - Ponto(k); d.y = 0f;
+                        // trava da transição já presa: andando, segura até o pé subir no passo do clipe (não solta no meio do apoio)
+                        // 07/12 (medido quadro a quadro: Lívia/Caio a 0,02–0,08 m/s com a trava solta — buraco entre PARADO_V e TRAVA_ANDAR_V): presa de
+                        // parado/transição, segura em QUALQUER velocidade até o clipe levantar o pé (sobra > TRAVA_ANDAR_SOLTA) ou passar do limite.
+                        bool vale = valeAndar || valeTrans || valeParado || (travaDeTransicao[k] && baseOk && (souEmpinador || vBaseQ > TRAVA_ANDAR_V));
+                        bool solta = !vale || sobra > soltaH || d.magnitude > (valeParado && !valeTrans ? PARADO_LIMITE : TRAVA_ANDAR_LIMITE);
+                        int o = 1 - k;   // parado: um pé por vez — enquanto o outro volta no passo, este segura
+                        if (solta && !vale && sobra <= soltaH && d.magnitude <= TRAVA_ANDAR_LIMITE && soltaAT[o] > 0f && soltaAlt[o] > 0f) solta = false;
+                        if (solta)
+                        {
+                            // 07/12 (só crianças da pipa): soltar SEM cortar no limite — o pé estava aqui no quadro (d inteiro); o corte jogava o excesso
+                            // (medido: 11–25 cm) num quadro só. Volta inteira num passo de duração pela distância.
+                            travaA[k] = false; soltaAD[k] = souEmpinador ? d : Vector3.ClampMagnitude(d, TRAVA_ANDAR_LIMITE);
+                            // 07/12: soltou com o pé ainda no chão = sempre um PASSO (o pé sobe e desce na pose), nunca arrastado de volta (medido: 5–18 cm)
+                            bool passo = (souEmpinador || (travaDeTransicao[k] && vBaseQ <= TRAVA_ANDAR_V)) && sobra <= soltaH && soltaAD[k].magnitude > PASSO_MIN;
+                            soltaDur[k] = passo || (souEmpinador && soltaAD[k].magnitude > PASSO_MIN) ? Mathf.Clamp(soltaAD[k].magnitude / PASSO_VEL, PASSO_MIN_S, PASSO_MAX_S) : TRAVA_ANDAR_MISTURA_S;
+                            soltaAlt[k] = passo ? Mathf.Min(PASSO_ALTURA, 0.5f * soltaAD[k].magnitude) : 0f;
+                            soltaAT[k] = soltaDur[k];
+                        }
                     }
-                    else if (vale && sobra <= TRAVA_ANDAR_CONTATO && soltaAT[k] <= 0f) { travaA[k] = true; travaAP[k] = pe.position; }
-                    if (travaA[k]) { d = travaAP[k] - pe.position; d.y = 0f; TravaQuadros++; TravaCorrecaoMaxMm = Mathf.Max(TravaCorrecaoMaxMm, d.magnitude * 1000f); }
-                    else if (soltaAT[k] > 0f) { soltaAT[k] = Mathf.Max(0f, soltaAT[k] - Time.deltaTime); d = soltaAD[k] * (soltaAT[k] / Mathf.Max(0.001f, TRAVA_ANDAR_MISTURA_S)); }
-                    else d = Vector3.zero;
-                    travaAD[k] = d;
+                    else if ((valeAndar || valeTrans || valeParado) && sobra <= contato && soltaAT[k] <= 0f)
+                    { travaA[k] = true; travaPonta[k] = souEmpinador && valeAndar && (k == 0 ? dedoE : dedoD) != null; travaAP[k] = Ponto(k); travaDeTransicao[k] = (valeTrans || valeParado) && !valeAndar; travaAQuadro[k] = Time.frameCount; }
+                    if (travaA[k]) { d = travaAP[k] - Ponto(k); d.y = 0f; TravaQuadros++; TravaCorrecaoMaxMm = Mathf.Max(TravaCorrecaoMaxMm, d.magnitude * 1000f); }
+                    // 08/12/2026 (medido no Play: crianças andando com o pé da animação avançando 21–27 % da velocidade do corpo no apoio; a correção
+                    // chegava a 7–9,5 cm e o pé voltava 7–16 cm arrastando): no apoio do andar, quanto a ponta da animação (antes do IK) andou para a
+                    // frente no mundo ÷ quanto o corpo andou corrige o ritmo do andar desta criança (Personagem.CorrigirNaturalAndar).
+                    if (travaA[k] && souEmpinador && valeAndar && personagemTrava != null && travaAQuadro[k] != Time.frameCount && andarQAnt[k] == Time.frameCount - 1 && andarDesloc.sqrMagnitude > 1e-6f)
+                    {
+                        var fw = andarDesloc.normalized; float w = -Vector3.Dot(d - andarDAnt[k], fw);
+                        personagemTrava.CorrigirNaturalAndar(w / andarDesloc.magnitude, Time.deltaTime);
+                    }
+                    if (travaA[k]) { andarDAnt[k] = d; andarQAnt[k] = Time.frameCount; }
+                    else if (soltaAT[k] > 0f)
+                    {
+                        soltaAT[k] = Mathf.Max(0f, soltaAT[k] - Time.deltaTime); float u = soltaAT[k] / Mathf.Max(0.001f, soltaDur[k]);
+                        d = soltaAD[k] * u; alt = soltaAlt[k] * Mathf.Sin(Mathf.PI * (1f - u));   // passo: o pé sobe no meio do caminho e desce na pose
+                        if (soltaAT[k] <= 0f) soltaAlt[k] = 0f;
+                    }
+                    travaAD[k] = d; travaAlt[k] = alt;
                 }
-                var dd = travaAD[k]; if (dd.sqrMagnitude < 1e-8f) continue;
+                else if (travaA[k])
+                {
+                    // 2ª passada (pose calculada por cima): presa neste quadro = a pose final deste quadro é o ponto de contato; senão a diferença na pose final
+                    if (travaAQuadro[k] == Time.frameCount) travaAP[k] = Ponto(k);
+                    var d2 = travaAP[k] - Ponto(k); d2.y = 0f; travaAD[k] = d2;
+                }
+                var dd = travaAD[k] + Vector3.up * travaAlt[k]; if (dd.sqrMagnitude < 1e-8f) continue;
                 var coxa = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg);
                 var joelho = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
                 var dedo = k == 0 ? dedoE : dedoD; if (coxa == null || joelho == null) continue;
                 Quaternion rc = coxa.rotation, rj = joelho.rotation, rp = pe.rotation;
                 var fora = joelho.position - (coxa.position + pe.position) * 0.5f;   // o joelho continua do lado em que está (mesmo plano da perna)
                 var dica = joelho.position + (fora.sqrMagnitude > 1e-6f ? fora.normalized : transform.forward) * 0.3f;
-                IK.DoisOssos(coxa, joelho, pe, pe.position + dd, dica, 1f);   // alvo na MESMA altura: a sola não sobe nem desce
+                var pe0 = pe.position;
+                IK.DoisOssos(coxa, joelho, pe, pe0 + dd, dica, 1f);   // presa: alvo na MESMA altura (a sola não sobe nem desce); passo de volta: sobe travaAlt
                 pe.rotation = rp;
-                // Biomecânica: joelho 0…140°, tornozelo −35…+20° — fora disso a perna volta e a trava solta na hora
-                bool foraDaLei = Vector3.Angle(joelho.position - coxa.position, pe.position - joelho.position) > 140f;
-                if (!foraDaLei && dedo != null && neutroTz != null && !float.IsNaN(neutroTz[k]))
+                // Biomecânica: joelho 0…140°, tornozelo −35…+20° — fora disso a perna volta e a trava solta
+                bool foraDaLei = PernaForaDaLei(k, coxa, joelho, pe, dedo);
+                if (foraDaLei && souEmpinador)
                 {
-                    float rel = Vector3.Angle(pe.position - joelho.position, dedo.position - pe.position) - neutroTz[k];
-                    foraDaLei = rel > TZ_CIMA + 1f || rel < TZ_BAIXO - 1f;
+                    // 07/12/2026 (medido no Play: Enzo/Caio/Lívia/Igor parados com UM pé pulando 12–28 cm num quadro, raiz e quadril parados; 5 soltas
+                    // pela lei por segundo): a perna voltava inteira à pose num quadro. Agora: busca binária da maior fração da correção que fica na lei
+                    // (6 passos = 1,6%), o pé fica ali e o resto volta num PASSO (sobe e desce) — nunca um salto.
+                    float lo = 0f, hi = 1f;
+                    for (int it = 0; it < 6; it++)
+                    {
+                        float m = 0.5f * (lo + hi); coxa.rotation = rc; joelho.rotation = rj; pe.rotation = rp;
+                        IK.DoisOssos(coxa, joelho, pe, pe0 + dd * m, dica, 1f); pe.rotation = rp;
+                        if (PernaForaDaLei(k, coxa, joelho, pe, dedo)) hi = m; else lo = m;
+                    }
+                    coxa.rotation = rc; joelho.rotation = rj; pe.rotation = rp;
+                    if (lo > 0.001f) { IK.DoisOssos(coxa, joelho, pe, pe0 + dd * lo, dica, 1f); pe.rotation = rp; }
+                    if (travaA[k] || soltaAT[k] > 0f) TravaSoltasPelaLei++;
+                    var feito = travaAD[k] * lo; feito.y = 0f;
+                    travaA[k] = false; soltaAD[k] = feito; soltaDur[k] = Mathf.Clamp(feito.magnitude / PASSO_VEL, PASSO_MIN_S, PASSO_MAX_S);
+                    soltaAlt[k] = feito.magnitude > PASSO_MIN ? Mathf.Min(PASSO_ALTURA, 0.5f * feito.magnitude) : 0f; soltaAT[k] = feito.sqrMagnitude > 1e-8f ? soltaDur[k] : 0f;
+                    travaAD[k] = feito; travaAlt[k] *= lo;
                 }
-                if (foraDaLei)
+                else if (foraDaLei)
                 {
                     coxa.rotation = rc; joelho.rotation = rj; pe.rotation = rp;
                     if (travaA[k] || soltaAT[k] > 0f) TravaSoltasPelaLei++;
-                    travaA[k] = false; soltaAT[k] = 0f; travaAD[k] = Vector3.zero;
+                    travaA[k] = false; soltaAT[k] = 0f; soltaAlt[k] = 0f; travaAD[k] = Vector3.zero; travaAlt[k] = 0f;
                 }
             }
         }
 
         /// <summary>
-        /// 16/11/2026 (t17 rodada19, prova da corrida com a pipa: pé apoiado andando 1,6–3,5 cm, quase todo de lado): correndo, a ponta do
-        /// pé que encosta no chão (folga ≤ 1,5 cm) fica travada no plano onde encostou; a perna volta a ela pelo IK de dois ossos (o pé guarda
-        /// o giro). Solta quando a ponta sobe ou a diferença passa de 10 cm. Andando/parado: nada.
+        /// 16/11/2026 (t17 rodada19): correndo, a ponta do pé que encosta no chão (folga ≤ 1,5 cm) fica travada no plano onde encostou; a perna volta a
+        /// ela pelo IK de dois ossos (o pé guarda o giro). Solta quando a ponta sobe ou a diferença passa de 10 cm.
+        /// 07/12/2026 (npcs6, perseguição a 5,2 m/s arrastando 23–43 cm — Sofia, Nina, npcs_passos2_0712.cs): (1) a trava só prendia com a ponta do
+        /// clipe a menos de 1,2 m/s no mundo; com a passada do clipe fora da velocidade do corpo a ponta passava disso e NUNCA prendia — agora prende
+        /// em todo contato; (2) valia só acima de 2,5 m/s: vale também com o clipe correr tocando acima de CORRER_TRAVA_V; (3) na 2ª passada do quadro
+        /// a velocidade da ponta era medida de novo (dt do quadro inteiro): agora uma vez por quadro; (4) LEI: joelho ≤ 140°, tornozelo −35…+20°, senão
+        /// solta; (5) a passada do clipe acompanha a velocidade real: no apoio, a velocidade da ponta no mundo (antes do IK) corrige a velocidade
+        /// natural do correr deste personagem (Personagem.CorrigirNaturalCorrer: passada × ritmo = velocidade).
         /// </summary>
-        void TravarPes()
+        public static float CORRER_TRAVA_V = 1.5f;
+        int quadroTravaC = -1; readonly int[] travaQ = { -1, -1 };
+        /// <summary>07/12/2026: a trava do correr como era antes de 07/12 (df3767c4e^) — para quem NÃO é criança da pipa.</summary>
+        void TravarPesAntigo()
         {
             for (int k = 0; k < 2; k++)
             {
                 var dedo = k == 0 ? dedoE : dedoD; var pe = k == 0 ? peE : peD;
-                if (!correndoQ || !TravarCorrendo || dedo == null || pe == null) { trava[k] = false; temDedoAnt[k] = false; continue; }   // 26/11: chave TravarCorrendo
-                var pAgora = dedo.position;   // 16/11 (t17 rodada20): velocidade da ponta do clipe no mundo (antes do IK)
+                if (!correndoQ || !TravarCorrendo || dedo == null || pe == null) { trava[k] = false; temDedoAnt[k] = false; continue; }
+                var pAgora = dedo.position;
                 float vDedo = temDedoAnt[k] ? new Vector2(pAgora.x - dedoAnt[k].x, pAgora.z - dedoAnt[k].z).magnitude / Mathf.Max(Time.deltaTime, 1e-4f) : 99f;
                 dedoAnt[k] = pAgora; temDedoAnt[k] = true;
                 float fo = Folga(dedo, solaDedo, 2 + k);
@@ -632,6 +953,119 @@ namespace PipaVerse.Avatares
             }
         }
 
+        /// <summary>07/12/2026 (crianças da pipa correndo): m de diferença até onde a trava segura (a lei e o alcance da perna limitam antes);
+        /// s em que o pé solto volta à pose do clipe a partir de onde estava (antes: num quadro — salto de até 10 cm).</summary>
+        public static float CORRER_LIMITE = 0.30f, CORRER_SOLTA_S = 0.10f;
+        bool buscouAgTrava; UnityEngine.AI.NavMeshAgent agTrava;
+        float razaoPernas;
+        /// <summary>m: coxa + canela do jogador (Genies), onde a velocidade natural do correr (6,2 m/s) foi medida.</summary>
+        public static float PERNA_JOGADOR = 0.668f;
+        /// <summary>Pernas desta criança ÷ pernas do jogador (comprimento dos ossos, não muda com a pose); 0 sem esqueleto.</summary>
+        float RazaoPernas()
+        {
+            if (anim == null || !anim.isHuman) return 0f;
+            float soma = 0f;
+            for (int k = 0; k < 2; k++)
+            {
+                var c = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg); var j = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
+                var f = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot); if (c == null || j == null || f == null) return 0f;
+                soma += (j.position - c.position).magnitude + (f.position - j.position).magnitude;
+            }
+            float r = 0.5f * soma / PERNA_JOGADOR;
+            return r > 0.3f && r < 1.6f ? r : 0f;
+        }
+        /// <summary>m/s do corpo no chão: o maior entre a base medida no quadro e a velocidade do agente de navegação (quando ele leva o corpo).</summary>
+        float VelCorpo()
+        {
+            if (!buscouAgTrava) { buscouAgTrava = true; agTrava = GetComponent<UnityEngine.AI.NavMeshAgent>(); }
+            float va = 0f;
+            if (agTrava != null && agTrava.enabled && agTrava.updatePosition && agTrava.isOnNavMesh) { var v = agTrava.velocity; va = new Vector2(v.x, v.z).magnitude; }
+            return Mathf.Max(vBaseQ, va);
+        }
+        /// <summary>Conferência: o que a trava do correr viu no último quadro (sola de cada pé, m; se estava correndo).</summary>
+        [System.NonSerialized] public float[] DbgFo = new float[2]; [System.NonSerialized] public bool DbgCorre;
+        readonly Vector3[] cAplic = new Vector3[2], cSolta = new Vector3[2]; readonly float[] cSoltaT = new float[2];
+        void Soltar(int k) { if (trava[k] && !mesmoTravaC) { cSolta[k] = cAplic[k]; cSoltaT[k] = cAplic[k].sqrMagnitude > 1e-8f ? CORRER_SOLTA_S : 0f; } trava[k] = false; cAplic[k] = Vector3.zero; }
+        bool mesmoTravaC; readonly bool[] cEspera = new bool[2], cLev = new bool[2];
+        /// <summary>m: altura do arco do pé que solta da trava da corrida com a ponta ainda no chão.</summary>
+        public static float CORRER_SOLTA_H = 0.04f;
+        void DevolverSolto(int k)
+        {
+            if (cSoltaT[k] <= 0f) return;
+            if (!mesmoTravaC) cSoltaT[k] = Mathf.Max(0f, cSoltaT[k] - Time.deltaTime);
+            float uS = cSoltaT[k] / CORRER_SOLTA_S; var dd = cSolta[k] * uS; if (cLev[k]) dd += Vector3.up * (CORRER_SOLTA_H * Mathf.Sin(Mathf.PI * (1f - uS)));
+            if (cSoltaT[k] <= 0f) cLev[k] = false; if (dd.sqrMagnitude < 1e-8f) return;
+            var pe = k == 0 ? peE : peD; var dedo = k == 0 ? dedoE : dedoD;
+            var coxa = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg);
+            var joelho = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
+            if (pe == null || coxa == null || joelho == null) return;
+            Quaternion rc = coxa.rotation, rj = joelho.rotation, giro = pe.rotation;
+            IK.DoisOssos(coxa, joelho, pe, pe.position + dd, joelho.position + transform.forward * 0.5f, 1f); pe.rotation = giro;
+            if (PernaForaDaLei(k, coxa, joelho, pe, dedo)) { coxa.rotation = rc; joelho.rotation = rj; pe.rotation = giro; cSoltaT[k] = 0f; }
+        }
+
+        void TravarPes()
+        {
+            bool mesmo = Time.frameCount == quadroTravaC; quadroTravaC = Time.frameCount; mesmoTravaC = mesmo;
+            if (!buscouPersonagemTrava) { buscouPersonagemTrava = true; personagemTrava = GetComponent<Personagem>(); }
+            string cr = personagemTrava != null ? personagemTrava.ClipeReal : null;
+            // 07/12 (medido: correndo a 4,9 m/s, vBaseQ < 1,5 em 7 de cada 8 quadros — o corpo anda entre as chamadas de forma irregular com o
+            // LOD da pose — e a trava nunca prendia): a velocidade é a do agente de navegação (contínua), ou a da base se for maior
+            float vCorpo = VelCorpo();
+            bool correClipe = cr != null && cr.StartsWith("correr") && vCorpo > CORRER_TRAVA_V;
+            bool corre = (correndoQ || correClipe) && TravarCorrendo && !suspenso && pesoDeitado <= 0f;
+            DbgCorre = corre;
+            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            if (personagemTrava != null) { if (razaoPernas <= 0f) razaoPernas = RazaoPernas(); if (razaoPernas > 0f) personagemTrava.fatorCorrer = razaoPernas; }
+            for (int k = 0; k < 2; k++)
+            {
+                var dedo = k == 0 ? dedoE : dedoD; var pe = k == 0 ? peE : peD;
+                if (!corre || dedo == null || pe == null) { trava[k] = false; temDedoAnt[k] = false; cSoltaT[k] = 0f; cAplic[k] = Vector3.zero; continue; }
+                var pAgora = dedo.position;   // ponta do clipe no mundo (antes do IK)
+                float fo = Folga(dedo, solaDedo, 2 + k);
+                float fsC = SolaAcimaDoChao(k); if (fsC != float.MaxValue) fo = fsC;   // 07/12: contato pela malha da sola (a ponta que encosta)
+                bool contato = fo != float.MaxValue && fo <= 0.015f; DbgFo[k] = fo;
+                if (!mesmo)
+                {
+                    // 07/12/2026 (medido: o fator aprendido no apoio caía para 0,57–0,79 — a ponta lida nos quadros em que o LOD não avalia a pose
+                    // anda com o corpo — e o correr tocava 1,6× rápido: o pé de apoio escorregava para trás): o fator é a conta exata, fixa no
+                    // começo do TravarPes (pernas da criança ÷ pernas do jogador, em quem os 6,2 m/s foram medidos)
+                    dedoAnt[k] = pAgora; temDedoAnt[k] = true;
+                }
+                if (!contato) { cEspera[k] = false; Soltar(k); DevolverSolto(k); continue; }
+                // 07/12 (medido: correndo, solta pela lei/limite e no quadro seguinte prendia de novo na pose — o pé pulava de volta até 30 cm no chão):
+                // depois de soltar, só prende de novo quando a ponta sair do chão; até lá volta à pose em arco (DevolverSolto com CORRER_SOLTA_H)
+                if (cEspera[k]) { DevolverSolto(k); continue; }
+                if (!trava[k]) { trava[k] = true; travaP[k] = pAgora; travaQ[k] = Time.frameCount; continue; }
+                if (mesmo && travaQ[k] == Time.frameCount) { travaP[k] = pAgora; continue; }   // presa neste quadro: vale a pose final
+                var d = travaP[k] - pAgora; d.y = 0f;
+                if (d.magnitude > CORRER_LIMITE) { Soltar(k); cEspera[k] = true; cLev[k] = true; DevolverSolto(k); continue; }
+                if (d.sqrMagnitude < 1e-6f) { cAplic[k] = Vector3.zero; continue; }
+                var coxa = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg);
+                var joelho = anim.GetBoneTransform(k == 0 ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
+                if (coxa == null || joelho == null) continue;
+                Quaternion rc = coxa.rotation, rj = joelho.rotation, giro = pe.rotation;
+                IK.DoisOssos(coxa, joelho, pe, pe.position + d, joelho.position + transform.forward * 0.5f, 1f);
+                pe.rotation = giro; cAplic[k] = d;
+                // 07/12/2026: a lei inteira (joelho, tornozelo e o que o LimitePernasNpc corrigiria depois); fora dela, a maior fração do
+                // deslocamento que fica na lei (busca binária) e o ponto preso passa a ser esse — o pé só anda o que a lei obriga
+                if (PernaForaDaLei(k, coxa, joelho, pe, dedo))
+                {
+                    var pe0 = pe.position - Vector3.zero; coxa.rotation = rc; joelho.rotation = rj; pe.rotation = giro; var base0 = pe.position;
+                    float lo = 0f, hi = 1f; var dica = joelho.position + transform.forward * 0.5f;
+                    for (int it = 0; it < 6; it++)
+                    {
+                        float m = 0.5f * (lo + hi); coxa.rotation = rc; joelho.rotation = rj; pe.rotation = giro;
+                        IK.DoisOssos(coxa, joelho, pe, base0 + d * m, dica, 1f); pe.rotation = giro;
+                        if (PernaForaDaLei(k, coxa, joelho, pe, dedo)) hi = m; else lo = m;
+                    }
+                    coxa.rotation = rc; joelho.rotation = rj; pe.rotation = giro;
+                    if (lo > 0.001f) { IK.DoisOssos(coxa, joelho, pe, base0 + d * lo, dica, 1f); pe.rotation = giro; }
+                    TravaSoltasPelaLei++; cAplic[k] = d * lo; Soltar(k); cEspera[k] = true; cLev[k] = true;   // 07/12: solta (em arco) em vez de arrastar o ponto preso
+                }
+            }
+        }
+
         /// <summary>
         /// 19/11/2026 (T21, Eduardo: "quando levanta do nada fica flutuando"): o chão dos pés é o cenário SEM a camada 13 (corpo físico do
         /// GTA4, CorpoAtivo). O esqueleto físico do jogador fica montado (cinemático) junto do corpo dele; numa briga colada o raio do pé do
@@ -641,6 +1075,30 @@ namespace PipaVerse.Avatares
 
         /// <summary>m acima da base do morador a partir dos quais um móvel (banco, mesa, lixeira) deixa de valer como chão.</summary>
         public static float MOVEL_ACIMA = 0.2f;
+
+        /// <summary>
+        /// 07/12/2026 (npcs3, medido no Play: Morador da cidade 91 na "espera" com o pé esquerdo EM CIMA do Banco_passeio_011 — osso do pé a y 0,68,
+        /// raio acertando o banco a 0,60, raiz a 0,45; o chão do banco é 0,12 em Resources/bancos_cidade.json): a regra do MOVEL_ACIMA media o móvel
+        /// contra a RAIZ (transform), contando que "o motor está no chão de verdade". O pedestre anda pelo NavMesh (baseOffset 0), que perto do banco
+        /// ficou 0,33 m acima do chão: 0,60 − 0,45 = 0,15 ≤ 0,20 e o assento (0,48 acima do chão real) virou chão — o corpo subia para o pé apoiar
+        /// nele. Agora a base é o chão FIXO (não-móvel) logo abaixo do próprio móvel; se a raiz estiver mais baixa que ele, vale a raiz (nunca aceita
+        /// um móvel que a regra antiga recusava). Sem chão fixo embaixo (até <paramref name="falta"/> m), a raiz, como antes.
+        /// </summary>
+        float BaseMovel(RaycastHit h, float falta)
+        {
+            float raiz = transform.position.y;
+            var de = h.point + Vector3.down * 0.01f; float resta = falta - h.distance - 0.01f;
+            for (int k = 0; k < 4 && resta > 0f; k++)
+            {
+                if (!Physics.Raycast(de, Vector3.down, out var g, resta, MascaraChao, QueryTriggerInteraction.Ignore)) break;
+                if (!Movel(g.collider)) return Mathf.Min(raiz, g.point.y);
+                resta -= g.distance + 0.01f; de = g.point + Vector3.down * 0.01f;
+            }
+            return raiz;
+        }
+
+        /// <summary>07/12/2026 (npcs3): o colisor é de banco/mesa/lixeira (para a NavegacaoNpc não parar em cima de um).</summary>
+        public static bool EhMovel(Collider c) => c != null && Movel(c);
         static readonly System.Collections.Generic.Dictionary<int, bool> moveis = new System.Collections.Generic.Dictionary<int, bool>();
 
         /// <summary>O colisor é de banco/mesa/lixeira (nome dele ou de até 2 pais), guardado por colisor.</summary>
@@ -788,6 +1246,8 @@ namespace PipaVerse.Avatares
         public static float DEITADO_MEDIR_S = 0.25f;
         /// <summary>s para a correção do deitado entrar/sair (queda e levantar continuam sem tranco).</summary>
         public static float DEITADO_MISTURA_S = 0.15f;
+        /// <summary>Crianças da pipa: inclinação do tronco (°, da vertical) a partir da qual o corpo conta como deitado.</summary>
+        public static float DEITADO_GRAUS = 60f;
         float pesoDeitado, deitadoMedidoEm = -99f, giroDeitado, subidaDeitado;
         Vector3 locCima, locBaixo, locMin; float chaoDeitado; bool temDeitado;
         Mesh malhaDeitado;
@@ -798,6 +1258,15 @@ namespace PipaVerse.Avatares
         {
             var pescoco = anim.GetBoneTransform(HumanBodyBones.Neck);
             bool deitado = pescoco != null && pescoco.position.y - quadril.position.y < 0.3f;
+            // 07/12/2026 (medido: criança da pipa correndo — tronco de ~33 cm inclinado 25–30° — com pescoço 29 cm acima do quadril contava como
+            // deitada: a correção de deitado descia o corpo (pé 4–10 cm dentro do chão) e desligava a trava do correr): para as crianças, deitado
+            // é o TRONCO a mais de DEITADO_GRAUS da vertical, pelo comprimento do próprio tronco (moradores: como antes)
+            if (!buscouEmpinador) { buscouEmpinador = true; souEmpinador = GetComponent<EmpinarComoJogador>() != null; }
+            if (souEmpinador && pescoco != null)
+            {
+                var tronco = pescoco.position - quadril.position; float L = tronco.magnitude;
+                deitado = L > 1e-3f && tronco.y < L * Mathf.Cos(DEITADO_GRAUS * Mathf.Deg2Rad);
+            }
             pesoDeitado = Mathf.MoveTowards(pesoDeitado, deitado ? 1f : 0f, Time.deltaTime / Mathf.Max(0.01f, DEITADO_MISTURA_S));
             if (pesoDeitado <= 0f) { temDeitado = false; FolgaDeitado = float.NaN; return; }
             if (deitado && (!temDeitado || Time.time - deitadoMedidoEm > DEITADO_MEDIR_S)) MedirDeitado(pescoco);
@@ -903,13 +1372,17 @@ namespace PipaVerse.Avatares
                 LevantarCoxas();   // 25/11/2026 (P04 patch 12)
                 AfastarMaos();   // P04 patch 12 v2
                 LimitarPunhos();   // 26/11/2026 (P04 SENTAR): LEI ±80° (sentado nos clipes de cadeira o punho chegava a 108°)
-                if (!alturaPelaMalha) LimitarSentado();   // P04 FIX6 | t08 12/11/2026: sentado nunca sobe acima da cadeira ("o cara voando")
+                // 07/12/2026 (npcs3): sentado no BANCO com os pés ao chão do Morador, eles vão ao chão AQUI, depois de tudo que mexe no quadril
+                // (motor, ajuste congelado, elevação e frente do AssentoNpc, coxas) — ver pesSentadoDepois. O LimitarSentado não roda nesse caso: ele
+                // mediria os pés ainda na pose do clipe (pendurados) e desceria a pelve para DENTRO do assento medido na malha pelo AssentoNpc.
+                if (pesSentadoDepois != null) { pesSentadoDepois(anim); LimitarTornozelos(); LimitarPunhos(); }   // npcs6: LEI do tornozelo/punho também depois dos pés ao chão
+                else if (!alturaPelaMalha) LimitarSentado();   // P04 FIX6 | t08 12/11/2026: sentado nunca sobe acima da cadeira ("o cara voando")
                 // PlantarNaCadeira();   // 25/11/2026 (P04 patch 7, fica na V5): SAI — girava o pé para plantar (−45°/−37°, LEI −35°)  (23/11/2026 (P04): pés no chão pela canela/ponta do pé, coxa e quadril como a medida deixou
                 return;
             }
-            if (solaPe < 0f && !Calibrar()) { Elevar(); return; }
+            if (solaPe < 0f && !Calibrar()) { EmpSegurar(); Elevar(); return; }
             float f = Mathf.Min(Folga(peE, solaPe, 0), Folga(peD, solaPe, 1), Folga(dedoE, solaDedo, 2), Folga(dedoD, solaDedo, 3));
-            if (f == float.MaxValue) { Elevar(); return; }
+            if (f == float.MaxValue) { EmpSegurar(); Elevar(); return; }
             float fMalha = FolgaDaMalha(); bool pelaMalha = fMalha != float.MaxValue;   // 25/11/2026 (P04 SOLA DO APOIO)
             if (pelaMalha) { f = fMalha - FOLGA_ALVO; correcaoMalha = 0f; }
             f = FolgaDoCiclo(f);
@@ -930,7 +1403,8 @@ namespace PipaVerse.Avatares
             if (!pelaMalha && Time.time >= proxMalha && (emPose || Time.frameCount - quadroPose > 2)) MedirSolaNaMalha();   // P04 FIX12: com pose calculada, só depois dela | SOLA DO APOIO: só sem os pontos da sola
             CorrigirDeitado();   // 22/11/2026 (T23): deitado, o corpo inteiro encosta no chão (não só os pés)
             Residuo = f + ajuste;
-            TravarPes();   // 16/11/2026 (t17 rodada19)
+            if (!buscouEmpinador) { buscouEmpinador = true; souEmpinador = GetComponent<EmpinarComoJogador>() != null; }
+            if (souEmpinador) TravarPes(); else TravarPesAntigo();   // 07/12/2026: moradores com a trava do correr de antes de 07/12 (estavam certos)
             TravarPesAndando(pelaMalha);   // 26/11/2026 (P04): pé de apoio preso no lugar também ANDANDO (chave TravarAndando)
             if (suspenso) { congelado = ajuste; soltando = SOLTAR_S; }   // 11/11/2026: sentado já na montagem — congela daqui
             Elevar();
@@ -1180,6 +1654,14 @@ namespace PipaVerse.Avatares
         [System.NonSerialized] public bool suspenso;
         /// <summary>25/11/2026 (P04 FIX6): a altura do sentado vem SÓ da medida na malha (Morador/CadeiraConferida): sem congelado dos pés nem LimitarSentado.</summary>
         [System.NonSerialized] public bool alturaPelaMalha;
+        /// <summary>
+        /// 07/12/2026 (npcs3, medido no Play: sentados no banco com o osso do pé 226–377 mm acima do chão). O Morador (ordem 100) punha os pés no
+        /// chão no LateUpdate dele (PesAoChao) e DEPOIS este componente (ordem 10050) somava ao quadril o ajuste congelado, a elevação e a frente do
+        /// AssentoNpc — o quadril é pai da perna, então o pé subia junto: Editor.log de 07/12, "Morador da cidade 33 … subida 12,6 cm",
+        /// "… 92 … subida 11,0 cm", "… 96 … subida 6,3 cm" (frente 14–24 cm). Quem pede os pés ao chão do banco põe aqui a conta (a mesma IK); ela roda
+        /// no fim do ramo sentado do Ajustar, com o quadril já no lugar final. Nulo = como antes.
+        /// </summary>
+        [System.NonSerialized] public System.Action<Animator> pesSentadoDepois;
         /// <summary>25/11/2026 (P04 patch 12): graus que a coxa sobe sentado (o AssentoNpc mede e sobe 10–25° quando a pele atrás do joelho entraria no tampo).</summary>
         [System.NonSerialized] public float coxaAlto;
         /// <summary>P04 patch 12 v2: metros que cada mão (0 esq., 1 dir.) sobe sentado para sair do tampo — pelo braço (IK), a mão mantém a rotação.</summary>

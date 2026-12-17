@@ -13,6 +13,8 @@ namespace PipaVerse
     // Custo: a pipa voando continua com UM raio por passo (como antes); só a que cai/avoa usa uma esfera.
     public partial class Pipa
     {
+        /// <summary>07/12/2026: vetor reaproveitado das consultas de sobreposição (sem lixo por quadro).</summary>
+        static readonly Collider[] bufParede = new Collider[16];
         /// <summary>Raio (m) da esfera da pipa que cai/escorrega (encosta na parede antes do centro; o corpo inteiro é medido no pouso).</summary>
         const float RAIO_TOQUE = 0.2f;
         /// <summary>Normal com y acima disto = chão, laje ou telhado onde a pipa pousa; abaixo = parede/telhado íngreme: escorrega.</summary>
@@ -165,8 +167,11 @@ namespace PipaVerse
             // pela caixa desenhada
             Bounds? carro = null;
             var corpoCx = new Bounds(position + n * 0.1f, new Vector3(2f * r, 0.45f, 2f * r));
-            foreach (var col in Physics.OverlapSphere(position, r + 0.4f, mask, QT))
+            // 07/12/2026 (reformulação do combate, item 18): sem lixo por quadro (era OverlapSphere que aloca um vetor novo a cada chamada)
+            int nOv = Physics.OverlapSphereNonAlloc(position, r + 0.4f, bufParede, mask, QT);
+            for (int iOv = 0; iOv < nOv; iOv++)
             {
+                var col = bufParede[iOv];
                 var rb = col.attachedRigidbody; if (rb == null) continue;
                 var bb = CaixaDesenhada(rb);
                 if (bb.Intersects(corpoCx)) { carro = bb; break; }
@@ -181,8 +186,7 @@ namespace PipaVerse
                 return;
             }
             Collider invasor = null;
-            var dentro = Physics.OverlapSphere(position, 0.03f, mask, QT);
-            if (dentro.Length > 0) invasor = dentro[0];
+            if (Physics.OverlapSphereNonAlloc(position, 0.03f, bufParede, mask, QT) > 0) invasor = bufParede[0];
             if (invasor == null && Physics.Raycast(position + n * 1.2f, -n, out var hc, 1.2f, mask, QT) && Vector3.Dot(hc.point - position, n) < 0.15f) invasor = hc.collider;   // encostado em cima dela
             if (invasor == null)
             {

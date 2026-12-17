@@ -85,6 +85,17 @@ namespace PipaVerse.Demo
         /// </summary>
         public const float PASSEIO_RAIO = 1.5f, PASSEIO_VEL = 0.8f, PASSEIO_ESPERA_MIN = 4f, PASSEIO_ESPERA_MAX = 11f,
                            PASSEIO_DIST_VIZINHO = 2.2f, PASSEIO_ALCANCE_JOGADOR = 80f;
+        /// <summary>07/12/2026 (npcs5, medido no Play: criança a 0,8 m/s arrasta 0,7–1,4 cm; a 0,2–0,6 m/s, 6–26 cm): o passeio é uma ida de
+        /// PASSEIO_IDA_MIN…MAX m do posto e a volta a ele (4–8 m de caminhada), SEMPRE na velocidade natural do andar no corpo da criança
+        /// (Personagem.VelocidadeNatural("andar") = 0,88 × escala ≈ 0,73 m/s) e sem freada; menos vezes (PASSEIO_LONGO_ESPERA_MIN…MAX s).
+        /// PASSEIO_RAIO/PASSEIO_VEL/PASSEIO_ESPERA_* ficam para quem os lê (o passeio novo não usa).</summary>
+        public const float PASSEIO_IDA_MIN = 2f, PASSEIO_IDA_MAX = 4f, PASSEIO_LONGO_ESPERA_MIN = 12f, PASSEIO_LONGO_ESPERA_MAX = 25f;
+        /// <summary>Velocidade natural do andar (m/s) no corpo deste personagem, entre 0,5 e 1,0 (até 1,0 o PersonagemMovel anda sem freada).</summary>
+        public static float VelocidadeNaturalAndar(Personagem p)
+        {
+            float v = p != null ? p.VelocidadeNatural("andar") ?? 0f : 0f;
+            return v > 0.05f ? Mathf.Clamp(v, 0.5f, PersonagemMovel.SEM_FREIO_ATE) : 0.73f;
+        }
         /// <summary>Cortes entre a molecada (todas as turmas): intervalo sorteado (s), só onde o jogador vê (m da pipa do cortador),
         /// e a chance de a vítima se defender dando linha quando a pipa do cortador chega a DEFESA_DIST (m).</summary>
         public const float CORTE_INTERVALO_MIN = 20f, CORTE_INTERVALO_MAX = 45f, CORTE_RAIO_VISIVEL = 120f, DEFESA_CHANCE = 0.5f, DEFESA_DIST = 10f;

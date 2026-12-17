@@ -76,7 +76,8 @@ namespace PipaVerse.UI
         /// <summary>Rótulo pequeno em caixa alta e espaçado (o "eyebrow" do HTML).</summary>
         public static Text Sobretitulo(Transform pai, string texto, Color? cor = null)
         {
-            var t = UIUtil.Texto(pai, "sobretitulo", Espacar(texto.ToUpperInvariant()), 11, cor ?? Rotulo, TextAnchor.MiddleLeft, FontStyle.Bold);
+            // 08/12/2026 (pente fino de design): padrão em Mudo (contraste 5,8:1 no papel); o Rotulo na letra 11 dava 4,2:1 e sumia
+            var t = UIUtil.Texto(pai, "sobretitulo", Espacar(texto.ToUpperInvariant()), 11, cor ?? Mudo, TextAnchor.MiddleLeft, FontStyle.Bold);
             return t;
         }
         static string Espacar(string s) { var sb = new System.Text.StringBuilder(); foreach (var c in s) { sb.Append(c); if (c != ' ') sb.Append(' '); } return sb.ToString(); }
@@ -139,12 +140,55 @@ namespace PipaVerse.UI
             var raiz = UIUtil.Vazio(pai, nome); UIUtil.Ancorar(raiz, ancora, pos, tam);
             var s = Arredondado(raiz, "sombra", Sombra, tam.y * 0.5f); UIUtil.Esticar(s.rectTransform); s.rectTransform.offsetMin += new Vector2(0, -3); s.rectTransform.offsetMax += new Vector2(0, -3);
             var f = Arredondado(raiz, "face", new Color(Tinta.r, Tinta.g, Tinta.b, 0.92f), tam.y * 0.5f); UIUtil.Esticar(f.rectTransform);
-            texto = Texto(raiz, "t", "", fonte, Papel, TextAnchor.MiddleCenter); UIUtil.Esticar(texto.rectTransform, 8);
+            // 08/12/2026 (pente fino de design): margem só dos lados (12; a ponta redonda come o canto) — com 8 nos 4 lados a caixa do
+            // texto ficava com 8–18 un. de altura numa pílula de 24–34 e o melhor-encaixe/AcompanharTexto mediam errado
+            texto = Texto(raiz, "t", "", fonte, Papel, TextAnchor.MiddleCenter); UIUtil.Esticar(texto.rectTransform);
+            texto.rectTransform.offsetMin = new Vector2(12f, 0f); texto.rectTransform.offsetMax = new Vector2(-12f, 0f);
             return raiz;
         }
 
         /// <summary>Verde para texto sobre o papel (mais escuro que o do botão, para ler bem).</summary>
         public static readonly Color VerdeTexto = H("#3a9a52");
+
+        // ------------------------------------------------ 08/12/2026 (pente fino de design, Eduardo: "textos fora de formatação,
+        // espaçamentos errados, objetos descentralizados"): regras comuns para nenhum texto vazar da própria caixa
+
+        /// <summary>Escala de espaçamento da interface (unidades da tela de referência 1280×720): 4 · 8 · 12 · 16 · 24 · 32.</summary>
+        public const float E1 = 4f, E2 = 8f, E3 = 12f, E4 = 16f, E6 = 24f, E8 = 32f;
+
+        /// <summary>
+        /// O texto cabe sempre na própria caixa: quebra em linhas e a letra desce (até <paramref name="minimo"/>) em vez de vazar
+        /// para fora dela (por cima do preço, do botão ou da borda do cartão). Com <c>VerticalWrapMode.Overflow</c> o melhor-encaixe
+        /// do Unity não olha a altura, por isso o truncamento aqui.
+        /// </summary>
+        public static Text Caber(Text t, int minimo = 11, int maximo = 0)
+        {
+            if (t == null) return null;
+            int max = maximo > 0 ? maximo : Mathf.Max(t.fontSize, t.resizeTextMaxSize > 0 && t.resizeTextForBestFit ? t.resizeTextMaxSize : t.fontSize);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = Mathf.Min(minimo, max);
+            t.resizeTextMaxSize = max;
+            return t;
+        }
+
+        /// <summary>
+        /// Faz a pílula/caixa <paramref name="caixa"/> acompanhar o texto <paramref name="t"/> (que fica esticado dentro dela):
+        /// largura = texto numa linha + folga, entre <paramref name="minLargura"/> e <paramref name="maxLargura"/>; se passar do
+        /// máximo, o texto quebra e a caixa cresce na altura (nunca menos que <paramref name="minAltura"/>). Refaz sozinho quando o
+        /// texto muda (<see cref="CaixaDoTexto"/>).
+        /// </summary>
+        public static CaixaDoTexto AcompanharTexto(RectTransform caixa, Text t, float folgaX = 16f, float folgaY = 6f, float minLargura = 0f, float maxLargura = 560f, float minAltura = 0f)
+        {
+            if (caixa == null || t == null) return null;
+            var c = caixa.GetComponent<CaixaDoTexto>();   // (sem "??": o nulo falso do Unity no editor passaria direto)
+            if (c == null) c = caixa.gameObject.AddComponent<CaixaDoTexto>();
+            c.caixa = caixa; c.texto = t; c.folgaX = folgaX; c.folgaY = folgaY;
+            c.minLargura = minLargura; c.maxLargura = maxLargura; c.minAltura = minAltura > 0f ? minAltura : caixa.sizeDelta.y;
+            c.Ajustar();
+            return c;
+        }
 
         /// <summary>Linha tracejada horizontal (separador das linhas de configuração).</summary>
         public static void LinhaTracejada(Transform pai, float y, float w)
@@ -156,6 +200,46 @@ namespace PipaVerse.UI
                 var d = UIUtil.Painel(linha, "t", Tracejado); d.anchorMin = d.anchorMax = new Vector2(0.5f, 0.5f);
                 d.anchoredPosition = new Vector2(x + 3f, 0); d.sizeDelta = new Vector2(6, 2);
             }
+        }
+    }
+
+    /// <summary>
+    /// 08/12/2026 (pente fino de design): caixa (pílula, balão, aviso) que acompanha o tamanho do texto de dentro, para o texto
+    /// nunca vazar da caixa nem sobrar caixa vazia. Ver <see cref="Pv.AcompanharTexto"/>.
+    /// </summary>
+    public class CaixaDoTexto : MonoBehaviour
+    {
+        public RectTransform caixa; public Text texto;
+        public float folgaX = 16f, folgaY = 6f, minLargura, maxLargura = 560f, minAltura = 30f;
+        string ultimo; int ultimoTam = -1;
+
+        void LateUpdate()
+        {
+            if (texto == null || caixa == null) return;
+            if (texto.text == ultimo && texto.fontSize == ultimoTam) return;
+            Ajustar();
+        }
+
+        public void Ajustar()
+        {
+            if (texto == null || caixa == null) return;
+            ultimo = texto.text; ultimoTam = texto.fontSize;
+            var trt = texto.rectTransform;
+            // margens do texto dentro da caixa (o texto fica esticado nela)
+            float margemX = trt.offsetMin.x - trt.offsetMax.x, margemY = trt.offsetMin.y - trt.offsetMax.y;
+            bool esticado = trt.anchorMin == Vector2.zero && trt.anchorMax == Vector2.one;
+            if (!esticado) { margemX = 0f; margemY = 0f; }
+            var modo = texto.horizontalOverflow;
+            texto.horizontalOverflow = HorizontalWrapMode.Overflow;
+            float umaLinha = Mathf.Ceil(texto.preferredWidth);
+            texto.horizontalOverflow = modo;
+            float w = Mathf.Clamp(umaLinha + 2f * folgaX + margemX, minLargura, Mathf.Max(minLargura, maxLargura));
+            caixa.sizeDelta = new Vector2(w, caixa.sizeDelta.y);
+            if (!esticado) trt.sizeDelta = new Vector2(w - 2f * folgaX, trt.sizeDelta.y);
+            texto.horizontalOverflow = HorizontalWrapMode.Wrap;
+            float h = Mathf.Max(minAltura, Mathf.Ceil(texto.preferredHeight) + 2f * folgaY + margemY);
+            caixa.sizeDelta = new Vector2(w, h);
+            if (!esticado) trt.sizeDelta = new Vector2(w - 2f * folgaX, h - 2f * folgaY);
         }
     }
 

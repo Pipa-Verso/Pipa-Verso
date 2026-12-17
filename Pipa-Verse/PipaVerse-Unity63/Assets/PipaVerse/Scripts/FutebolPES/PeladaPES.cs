@@ -254,8 +254,11 @@ namespace PipaVerse.FutebolPES
             }
             pos = Chao(pos);
             m.Reposicionar(pos, yaw);
-            float nat = p != null ? (p.VelocidadeNatural(a) ?? (a == "correr" ? 3.5f : 1.4f)) : 1.4f;
-            p?.Tocar(rota.Count > 0 ? a : "idle_peso", 0.25f, rota.Count > 0 ? Mathf.Clamp(vel / Mathf.Max(0.3f, nat), 0.6f, 1.6f) : 1f);
+            // 04/12/2026 (ninguém desliza): era o clipe pedido com ritmo preso em 0,6…1,6 — entrando a 3,0 m/s no "correr" o pé ia a
+            // 0,6 × 6,2 = 3,72 m/s (adulto), e saindo a 1,35 m/s no andar_natural (0,88) o teto 1,6 deixava o pé a 1,41 com o corpo a 1,35
+            // só por sorte. Agora o caminho único do Personagem escolhe andar/correr pelo que os clipes cobrem sem escorregar (correr a partir
+            // de 0,6 × v_nat_correr) e o ritmo é vel / v_natural. Quem pede "correr" pede o correr o quanto antes (mínimo 0).
+            if (p != null) { if (rota.Count > 0) p.TocarLocomocao(vel, 0f, "andar", "correr", a == "correr" ? 0f : 3.2f, 0.25f, 0.25f); else p.Tocar("idle_peso", 0.25f); }
             return rota.Count == 0;
         }
 
@@ -328,10 +331,11 @@ namespace PipaVerse.FutebolPES
             {
                 Dica = "";
                 // 22/10/2026: saiu do campo sem responder -> o painel "Bora entrar?" fecha (antes ficava na tela pelo mapa todo)
-                if (!noCampo) { if (painelAberto) { painelAberto = false; CancelarPergunta?.Invoke(); } painelVisto = false; return; }
-                if (!Jogando || painelVisto || painelAberto || Perguntar == null) return;
-                painelVisto = true; painelAberto = true;
-                Perguntar("A rapaziada tá jogando bola. Bora entrar?", new[] { "Jogar com eles", "Só assistir" }, k => { painelAberto = false; if (k == 0) Entrar(); });
+                // 06/12/2026 (Eduardo, item 3): "tira esse modo de jogar bola, deixa só os NPC jogando" -> o painel "Bora entrar?"
+                // não abre mais; a pelada dos moradores segue sozinha. Se um painel antigo estiver aberto, fecha.
+                if (painelAberto) { painelAberto = false; CancelarPergunta?.Invoke(); }
+                if (noCampo && !painelVisto) { painelVisto = true; UnityEngine.Debug.Log("[Pelada] jogador no campinho: modo jogar desligado, só os moradores jogam"); }
+                if (!noCampo) painelVisto = false;
                 return;
             }
             ComandosHumano();
@@ -483,9 +487,12 @@ namespace PipaVerse.FutebolPES
         void OnGUI()
         {
             if (!HumanoAtivo || barraIni < 0f) return;
-            float w = 260f, h = 16f, x = (Screen.width - w) / 2f, y = Screen.height * 0.72f, c = Mathf.Clamp01((UnityEngine.Time.time - barraIni) / 1f);
+            // 08/12/2026 (pente fino de design): medidas em unidades da tela de referência 1280×720, na mesma escala do Canvas
+            // (EscalaResponsiva: largura abaixo de 16:9, altura acima) — em pixels fixos a barra ficava minúscula em 1440p/4K
+            float s = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+            float w = 260f * s, h = 16f * s, b = 3f * s, x = (Screen.width - w) / 2f, y = Screen.height * 0.72f, c = Mathf.Clamp01((UnityEngine.Time.time - barraIni) / 1f);
             var c0 = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.55f); GUI.DrawTexture(new Rect(x - 3, y - 3, w + 6, h + 6), Texture2D.whiteTexture);
+            GUI.color = new Color(0f, 0f, 0f, 0.55f); GUI.DrawTexture(new Rect(x - b, y - b, w + 2f * b, h + 2f * b), Texture2D.whiteTexture);
             GUI.color = new Color(1f, 0.55f, 0.1f, 1f); GUI.DrawTexture(new Rect(x, y, w * c, h), Texture2D.whiteTexture);
             GUI.color = c0;
         }
@@ -593,6 +600,7 @@ namespace PipaVerse.FutebolPES
             if (ag != null) ag.enabled = false;
             if (vi != null) vi.enabled = false;
             if (na != null) { na.Suspender(true); na.enabled = false; }
+            if (v.p != null) v.p.NovoDono();   // 04/12/2026 (N5): TocadorPES no corpo — a guarda do Personagem procura os donos de novo
             if (cc != null) cc.enabled = false;
             m.rotaPropria = true;
             v.toc = m.GetComponent<TocadorPES>() ?? m.gameObject.AddComponent<TocadorPES>();
@@ -832,12 +840,29 @@ namespace PipaVerse.FutebolPES
             }
             // reserva: base atenta parado; senão andar/correr do Personagem
             if (p.vel < 0.35f) { var b = ClipesPES.Pegar(v.j.EhGoleiro ? 0x1A7 : 0x019); if (b != null) { Tocar(v, b, 0f, false); return; } }
-            string a = p.vel > 1.9f ? "correr" : p.vel > 0.35f ? "andar" : "idle_peso";
-            float nat = v.p != null ? (v.p.VelocidadeNatural(a) ?? (a == "correr" ? 3.5f : 1.4f)) : 1.4f;
+            // 04/12/2026 (item 8): o correr começava em 1,9 m/s fixo — no piso 0,6 o pé ia a 0,6 × 6,2 = 3,72 m/s com o corpo a 1,9 (1,8 m/s
+            // de escorregão), e o andar tinha teto 1,8. Agora: em movimento, o caminho único do Personagem (correr com histerese entre
+            // 0,6 × v_nat_correr e 2,2 × v_nat_andar; ritmo = vel / v_natural); o rótulo (para o TocadorPES soltar) sai do clipe que ficou.
+            if (p.vel <= 0.35f || v.p == null)
+            {
+                if (v.animLoco != "idle_peso") { v.toc.Soltar(); v.animLoco = "idle_peso"; }
+                if (v == Humana && jogH != null) { jogH.poseFixa = "idle_peso"; return; }
+                v.p?.Tocar("idle_peso", 0.2f, 1f);
+                return;
+            }
+            if (v == Humana && jogH != null)
+            {
+                // o jogador congelado só toca andar/correr pela pose fixa: o mesmo limiar de entrada do Personagem dele
+                // 04/12/2026 (N4): com a histerese do Personagem (LimitesCorrer): correndo, continua até cair abaixo da saída; andando, só
+                // passa a correr acima da entrada (adulto: sai 3,72 / entra 4,12) — sem tremor andar↔correr no limite
+                v.p.LimitesCorrer("andar", "correr", 0f, out float saiH, out float entraH);
+                string ah = v.animLoco == "correr" ? (p.vel >= saiH ? "correr" : "andar") : (p.vel > entraH ? "correr" : "andar");
+                if (v.animLoco != ah) { v.toc.Soltar(); v.animLoco = ah; }
+                jogH.poseFixa = ah; return;
+            }
+            v.p.TocarLocomocao(p.vel, 0f, "andar", "correr", 0f, 0.2f, 0.2f);
+            string a = v.p.ClipeReal != null && v.p.ClipeReal.StartsWith("corr") ? "correr" : "andar";
             if (v.animLoco != a) { v.toc.Soltar(); v.animLoco = a; }
-            if (v == Humana && jogH != null) { jogH.poseFixa = a; return; }   // o jogador congelado só toca andar/correr pela pose fixa
-            v.p?.Tocar(a, 0.2f, a == "idle_peso" ? 1f : a == "correr" ? Mathf.Clamp(p.vel / Mathf.Max(0.3f, nat), Demo.PersonagemMovel.RITMO_CORRER_MIN, Demo.PersonagemMovel.RITMO_CORRER_MAX)
-                : Mathf.Clamp(p.vel / Mathf.Max(0.3f, nat), Demo.PersonagemMovel.RITMO_MIN, 1.8f));   // 26/11 ANDAR_NPCS: era 0,6…1,8 para os dois
         }
 
         void Animar(Vaga v)

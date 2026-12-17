@@ -28,6 +28,11 @@ namespace PipaVerse
         [System.Serializable] class Arquivo { public Ficha[] fichas; }
         static Dictionary<string, Ficha> porSlug;
 
+        /// <summary>02/12/2026 (item 08): até quando (Time.time) há um morador perto, de frente, que responderia ao "Q falar". A roda a pé
+        /// (JogoManobras, modo "ape") não usa o Q enquanto valer.</summary>
+        static float MoradorOuveQAte = -1f;
+        public static bool MoradorOuveQ => Time.time <= MoradorOuveQAte;
+
         public static Ficha FichaDe(string slug)
         {
             if (porSlug == null)
@@ -121,6 +126,8 @@ namespace PipaVerse
             // ---------- tecla Q (falar com quem está perto): calmo → conversa já; irritado → pedido de desculpa
             // 22/11/2026 (T28): de bike, de skate ou empinando o Q é a vaga 1 das manobras (Entrada.TECLAS_MANOBRAS): o Q falar fica só a pé
             var kb = PipaVerse.Entrada.Digitando ? null : UnityEngine.InputSystem.Keyboard.current;
+            // 02/12/2026 (item 08): a pé, perto de um morador que ouve o Q, a tecla Q é "falar" e não a provocação da roda a pé
+            if (!EsporteTeclas.Ocupadas && dist < 2.8f && jogOlhaParaMim && MaisPertoDoJogador(dist)) MoradorOuveQAte = Time.time + 0.35f;
             if (kb != null && kb.qKey.wasPressedThisFrame && !EsporteTeclas.Ocupadas && !EsporteTeclas.Manobras && dist < 2.8f && jogOlhaParaMim && MaisPertoDoJogador(dist))
             {
                 if (irritacao >= 0.3f) Desculpa();
@@ -189,6 +196,10 @@ namespace PipaVerse
         void Virar(Vector3 d)
         {
             if (d.sqrMagnitude < 1e-4f) return;
+            // 29/11/2026 (i11, foto da menina "sentada no banco fora do lugar"): sentado no banco o corpo NÃO gira para o jogador — girar a
+            // raiz do sentado (que fica atrás do quadril, no referencial do assento) tirava o corpo do banco e punha as pernas no tampo.
+            // Sentado, quem olha é só a cabeça (Olhar → alvoOlhar), como gente sentada conversando.
+            if (m.NoBanco) return;
             float alvo = Tri.YawDe(d);
             float y = Mathf.LerpAngle(m.Yaw * Mathf.Rad2Deg, alvo * Mathf.Rad2Deg, 0.35f) * Mathf.Deg2Rad;
             m.Reposicionar(transform.position, y);

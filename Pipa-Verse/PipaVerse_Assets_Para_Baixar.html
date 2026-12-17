@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assets para baixar</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --tx:#1d2330; --mut:#5b6474; --bd:#dfe3ea;
+  --ac:#1f6feb; --ok:#1a7f37; --warn:#9a6700; --alta:#c62828; --media:#b26a00; --baixa:#4a6a8a;
+  --chip:#eef1f6;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11141a; --card:#1a1f27; --tx:#e6e9ef; --mut:#9aa4b4; --bd:#2c3340;
+    --ac:#58a6ff; --ok:#3fb950; --warn:#d29922; --alta:#ff6b6b; --media:#e3a03c; --baixa:#8fb3d9; --chip:#232a35;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11141a; --card:#1a1f27; --tx:#e6e9ef; --mut:#9aa4b4; --bd:#2c3340;
+  --ac:#58a6ff; --ok:#3fb950; --warn:#d29922; --alta:#ff6b6b; --media:#e3a03c; --baixa:#8fb3d9; --chip:#232a35;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.15rem;margin:32px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--bd)}
+p{margin:6px 0}
+.mut{color:var(--mut)}
+code{font:12.5px/1.4 ui-monospace,Consolas,monospace;background:var(--chip);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere;word-break:break-word}
+.resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 14px}
+.box b{display:block;font-size:1.6rem;line-height:1.1}
+.box span{color:var(--mut);font-size:.85rem}
+.regras{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--warn);border-radius:8px;padding:10px 14px;margin:12px 0}
+.regras ul{margin:4px 0;padding-left:20px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--bd);overflow-wrap:anywhere}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;color:var(--mut);background:var(--chip)}
+tr:last-child td{border-bottom:0}
+.prio{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
+.alta{color:var(--alta)} .media{color:var(--media)} .baixa{color:var(--baixa)}
+.busca{display:inline-block;margin-top:4px;font-weight:600}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);cursor:pointer}
+tr.feito td{opacity:.55}
+tr.feito td.nome{text-decoration:line-through}
+.tag{display:inline-block;font-size:.72rem;padding:1px 7px;border-radius:99px;background:var(--chip);color:var(--mut);margin-left:4px}
+.prog{font-size:.9rem;color:var(--mut);margin:4px 0 10px}
+footer{margin-top:28px;font-size:.85rem;color:var(--mut)}
+/* celular: tabela vira cartões */
+@media (max-width:760px){
+  table,thead,tbody,tr,th,td{display:block;width:100%}
+  thead{display:none}
+  table{border:0;background:transparent}
+  tr{background:var(--card);border:1px solid var(--bd);border-radius:10px;margin-bottom:10px;padding:4px 0}
+  td{border-bottom:0;padding:6px 12px}
+  td[data-r]::before{content:attr(data-r);display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:var(--mut)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Assets para baixar: pendências da extração do GTA IV</h1>
+<p class="mut">Pipa Verse · levantamento de 16/10/2026 · só leitura do projeto (nada foi alterado no Unity nem em <code>Assets</code>)</p>
+
+<div class="resumo">
+  <div class="box"><b>6</b><span>itens para baixar (todos grátis, Unity Asset Store)</span></div>
+  <div class="box"><b>14</b><span>já existem no projeto (não baixar)</span></div>
+  <div class="box"><b>7</b><span>dá para fazer sem baixar (Blender ou ParticleSystem)</span></div>
+  <div class="box"><b>1</b><span>fica para depois (skin de policial Genies)</span></div>
+</div>
+
+<div class="regras">
+  <b>Regras seguidas</b>
+  <ul>
+    <li>Só assets <b>grátis</b> da Unity Asset Store. Quando eu não tinha certeza do nome exato de um asset grátis, a linha traz o <b>termo de busca</b> para colar na Asset Store com o filtro <b>“Free Assets”</b> (Pricing → Free).</li>
+    <li>Nenhuma animação, nada de Mixamo e nenhum personagem ou skin humana: os personagens são Genies.</li>
+    <li>Todo modelo baixado passa primeiro pelo Blender (medidas, capô e porta-malas separados, aprovação ao vivo) e só depois vai para o Unity, com ordem do Eduardo.</li>
+    <li>Importar sempre com o Unity <b>fora do Play</b>.</li>
+  </ul>
+</div>
+
+<h2>1. Baixar (grátis)</h2>
+<p class="prog" id="prog">0 de 6 baixados</p>
+<table>
+<thead><tr><th>✓</th><th>Item</th><th>Asset grátis / busca</th><th>Para que serve</th><th>Prioridade</th><th>Onde importar</th></tr></thead>
+<tbody id="lista">
+<tr data-id="kombi">
+  <td data-r="Baixado"><input type="checkbox" aria-label="Kombi baixada"></td>
+  <td class="nome" data-r="Item"><b>Kombi</b> <span class="tag">VEI-03 / TRA-08</span></td>
+  <td data-r="Asset / busca">Não achei uma Kombi grátis com nome confirmado.<br><span class="busca">Busca: <code>volkswagen bus</code>, depois <code>van 60s</code></span> (filtro Free Assets, categoria 3D › Vehicles)</td>
+  <td data-r="Para que serve">Ficha da Kombi já pronta no <code>TabelaHandling</code>; falta o modelo para o trânsito da Vila e do morro. Uma Kombi furgão também serve de <b>van de entrega</b>.</td>
+  <td data-r="Prioridade"><span class="prio alta">alta</span></td>
+  <td data-r="Onde importar">O pacote cai na pasta do autor em <code>Assets/</code>. Depois do Blender aprovado: <code>Assets/PipaVerse/Resources/Trafego/Veiculos/Kombi.prefab</code> (o catálogo só sorteia o que existe ali).</td>
+</tr>
+<tr data-id="moto">
+  <td data-r="Baixado"><input type="checkbox" aria-label="Moto baixada"></td>
+  <td class="nome" data-r="Item"><b>Moto</b> (popular, tipo 125/150) <span class="tag">VEI-03 / VEI-15</span></td>
+  <td data-r="Asset / busca">Sem nome grátis confirmado.<br><span class="busca">Busca: <code>motorcycle</code>, depois <code>motorbike</code></span> (Free Assets, 3D › Vehicles › Land)</td>
+  <td data-r="Para que serve">Ficha da moto (FAGGIO) e a inclinação de duas rodas (<code>InclinacaoDuasRodas</code>, máx. 32°) já existem; falta o modelo. O som já existe (ver tabela 2).</td>
+  <td data-r="Prioridade"><span class="prio alta">alta</span></td>
+  <td data-r="Onde importar">Pasta do autor em <code>Assets/</code> → Blender (rodas e guidão como peças separadas) → <code>Assets/PipaVerse/Resources/Trafego/Veiculos/Moto.prefab</code></td>
+</tr>
+<tr data-id="van">
+  <td data-r="Baixado"><input type="checkbox" aria-label="Van baixada"></td>
+  <td class="nome" data-r="Item"><b>Van de entrega</b> <span class="tag">TRA-08 (gancho <code>VanEntrega</code>)</span></td>
+  <td data-r="Asset / busca"><span class="busca">Busca: <code>delivery van</code>, depois <code>cargo van</code></span> (Free Assets, 3D › Vehicles)<br><span class="mut">Pular se a Kombi furgão for aceita como van.</span></td>
+  <td data-r="Para que serve">O catálogo já tem o modelo <code>VanEntrega</code> (só em horário comercial, mais no Centro); sem prefab ele não nasce.</td>
+  <td data-r="Prioridade"><span class="prio media">média</span></td>
+  <td data-r="Onde importar">Pasta do autor → Blender → <code>Assets/PipaVerse/Resources/Trafego/Veiculos/VanEntrega.prefab</code></td>
+</tr>
+<tr data-id="particlepack">
+  <td data-r="Baixado"><input type="checkbox" aria-label="Particle Pack baixado"></td>
+  <td class="nome" data-r="Item"><b>Fumaça do motor</b> <span class="tag">VEI-11</span></td>
+  <td data-r="Asset / busca"><b>Particle Pack</b> (Unity Technologies, grátis, URP, compatível com Unity 6000.3). <code>assetstore.unity.com/packages/p/particle-pack-127325</code></td>
+  <td data-r="Para que serve"><b>Opcional:</b> a fumaça do motor já foi feita sem asset (16/10 — o <code>DanoVeiculo</code> monta a fumaça sozinho no capô). Baixe só se quiser uma fumaça mais bonita para o campo <b>Fumaça</b> do <code>DanoVeiculo</code> (liga abaixo de 30% do motor). Fogo e explosões do pacote ficam guardados para depois. O pacote tem ~157 MB: na janela de importação, marcar só a pasta de fumaça e os materiais e texturas que ela usa.</td>
+  <td data-r="Prioridade"><span class="prio baixa">baixa</span></td>
+  <td data-r="Onde importar">Fica na pasta do próprio pacote em <code>Assets/</code>. Copiar o prefab de fumaça para <code>Assets/PipaVerse/Prefabs/Efeitos/</code> e pô-lo como filho no capô de cada prefab de veículo.</td>
+</tr>
+<tr data-id="vidro">
+  <td data-r="Baixado"><input type="checkbox" aria-label="Som de vidro baixado"></td>
+  <td class="nome" data-r="Item"><b>Som de vidro quebrando</b> <span class="tag">VEI-10 / MUN-09</span></td>
+  <td data-r="Asset / busca">Não achei pacote grátis com nome confirmado (os que achei eram pagos).<br><span class="busca">Busca: <code>glass break</code>, depois <code>glass shatter</code>, <code>window break</code></span> (Free Assets, Audio › Sound FX)<br><span class="mut">Se nada grátis aparecer, deixar vazio. Não comprar.</span></td>
+  <td data-r="Para que serve">Para-brisa e vidro de carro na batida, vitrine e objetos de vidro (garrafa e copo do arremesso). Hoje nenhum som de vidro existe no projeto.</td>
+  <td data-r="Prioridade"><span class="prio media">média</span></td>
+  <td data-r="Onde importar">Pasta do autor em <code>Assets/</code>; depois ligar os clipes no <code>BancoSons</code> (<code>Assets/PipaVerse/Resources/BancoSons.asset</code>) e nos campos de clipe da <code>TabelaObjetosRua</code>.</td>
+</tr>
+<tr data-id="sirene">
+  <td data-r="Baixado"><input type="checkbox" aria-label="Sirene baixada"></td>
+  <td class="nome" data-r="Item"><b>Som de sirene de polícia</b> <span class="tag">MUN-10 (polícia, no final)</span></td>
+  <td data-r="Asset / busca">Os pacotes de sirene que achei eram pagos.<br><span class="busca">Busca: <code>police siren</code>, depois <code>siren</code></span> (Free Assets, Audio › Sound FX)<br><span class="mut">Se nada grátis aparecer, deixar vazio. Não comprar.</span></td>
+  <td data-r="Para que serve">Som da viatura junto com a luz vermelho/azul que já existe (<code>LuzesVeiculo</code> → Sirene). Só faz sentido quando a frente da polícia entrar.</td>
+  <td data-r="Prioridade"><span class="prio baixa">baixa</span></td>
+  <td data-r="Onde importar">Pasta do autor em <code>Assets/</code>; ligar depois no <code>BancoSons</code>.</td>
+</tr>
+</tbody>
+</table>
+
+<h2>2. Já existe no projeto (não baixar)</h2>
+<table>
+<thead><tr><th>Pendência</th><th>O que já existe</th><th>Caminho</th></tr></thead>
+<tbody>
+<tr>
+  <td data-r="Pendência"><b>Caminhão do gás</b> <span class="tag">TRA-08 (<code>CaminhaoGas</code>)</span></td>
+  <td data-r="O que existe">Caminhão GAZ-52 de carroceria aberta, já usado como carro estacionado. Basta pôr botijões na carroceria e a pintura do gás no Blender. Não achei nenhum modelo de botijão no projeto, então ele é feito à mão (é um cilindro simples).</td>
+  <td data-r="Caminho"><code>Assets/PipaVerse/Resources/Povoamento/Carros/caminhao.prefab</code> · <code>Assets/PipaVerse/Cenario/caminhao/caminhao.gltf</code> · original <code>Elementos Cenario/Carros/gaz-52_truck_new_version.glb</code></td>
+</tr>
+<tr>
+  <td data-r="Pendência"><b>Viatura de polícia</b> (modelo) <span class="tag">TRA-10 / MUN-10</span></td>
+  <td data-r="O que existe">Base para viatura sem baixar: Voyage, Chevette ou Kia com pintura de polícia e giroflex feitos no Blender. A luz da sirene já está no <code>LuzesVeiculo</code>.</td>
+  <td data-r="Caminho"><code>Assets/PipaVerse/Resources/Povoamento/Carros/voyage.prefab</code> · <code>Elementos Cenario/Carros/voyage_gl_1.8.glb</code> · <code>Resources/Trafego/Veiculos/Chevette.prefab</code>, <code>Kia.prefab</code></td>
+</tr>
+<tr>
+  <td data-r="Pendência">Carros do trânsito atuais</td>
+  <td data-r="O que existe">Chevette, Fusca, Kia e Ônibus no trânsito; Voyage, SUV e caminhão só estacionados.</td>
+  <td data-r="Caminho"><code>Assets/PipaVerse/Resources/Trafego/Veiculos/</code> · <code>Assets/PipaVerse/Resources/Povoamento/Carros/</code></td>
+</tr>
+<tr>
+  <td data-r="Pendência"><b>Som do passo por superfície</b> <span class="tag">JOG-09</span></td>
+  <td data-r="O que existe">O <code>BancoSons</code> já tem andar, correr e pulo para 11 chãos: <b>Rock</b> (usado para asfalto, calçada e laje/concreto), <b>Tile</b> (piso/lajota), <b>Wood</b> (madeira), <b>Metal</b>, <b>Grass</b> (grama), <b>DirtyGround</b> (terra), <b>Mud</b> (barro), <b>Gravel</b> (cascalho), <b>Sand</b> (areia), <b>Water</b> (água/poça) e <b>Leaves</b> (folhas). Cobre todas as 13 superfícies do <code>PegadasMaterial</code>. Só falta ligar o evento <code>AoPasso</code> no <code>SonsCidade</code> (código, não é asset). Não existe gravação própria de asfalto, concreto ou telha: o Rock cobre esses chãos.</td>
+  <td data-r="Caminho"><code>Assets/Footsteps - Essentials/</code> (12 pastas) · <code>Assets/PipaVerse/Resources/BancoSons.asset</code> (campo <code>passos</code>)</td>
+</tr>
+<tr>
+  <td data-r="Pendência">Som do motor do carro e da van</td>
+  <td data-r="O que existe">Motor parado/andando (já no BancoSons), partida, desligar, RPM 1000/2000, van com motor próprio</td>
+  <td data-r="Caminho"><code>Assets/Vehicle_Essentials/Vehicle_Car/Vehicle_Car_Engine/</code> · <code>Assets/Vehicle_Essentials/Vehicle_Van/Vehicle_Van_Engine/</code></td>
+</tr>
+<tr>
+  <td data-r="Pendência">Som da moto</td>
+  <td data-r="O que existe">“Motorcycle engine - Start and drive away”</td>
+  <td data-r="Caminho"><code>Assets/Gregor Quendel - Free General Ambience Sounds/</code></td>
+</tr>
+<tr>
+  <td data-r="Pendência">Som do porta-malas, das portas e da buzina <span class="tag">POP-09 / VEI-21</span></td>
+  <td data-r="O que existe">Porta-malas abrir/fechar (carro e van), portas por dentro e por fora, buzina. O campo <code>buzina</code> do BancoSons já usa o <code>Vehicle_Car_Horn_Exterior.wav</code> (conferido em 16/10).</td>
+  <td data-r="Caminho"><code>Assets/Vehicle_Essentials/Vehicle_Car/Vehicle_Car_Trunk/</code>, <code>…/Vehicle_Car_Doors/</code>, <code>…/Vehicle_Car_Horns/</code> · <code>Assets/Vehicle_Essentials/Vehicle_Van/</code></td>
+</tr>
+<tr>
+  <td data-r="Pendência">Som de batida de carro e de objeto de rua <span class="tag">VEI-11 / MUN-08</span></td>
+  <td data-r="O que existe">O guia 07 diz que não há som de batida. Há, sim: “Metal impact 5”, “Metal Impact 7”, “Heavy Object Impact 4/10” e o Wrench/Metal da Shapeforms. Servem no lugar do <code>acertoCorpo</code> grave. Para madeira quebrando (banco, engradado): <code>wood_bat_finisher</code>.</td>
+  <td data-r="Caminho"><code>Assets/Free Pack/</code> · <code>Assets/Shapeforms Audio Free Sound Effects/Hit and Punch Preview/</code> · <code>Assets/Deadly Kombat Free version/</code></td>
+</tr>
+<tr>
+  <td data-r="Pendência">Som do jato do hidrante</td>
+  <td data-r="O que existe">“Water Stream I…X” (10 variações) e respingos</td>
+  <td data-r="Caminho"><code>Assets/Gregor Quendel - Free General Ambience Sounds/</code> · <code>Assets/Rocklynn Productions - Water Splash Pack/</code></td>
+</tr>
+<tr>
+  <td data-r="Pendência">Som de chuva (para quando a MUN-03 voltar)</td>
+  <td data-r="O que existe">Chuva calma e forte em loop, chuva no telhado de metal e de madeira, trovões</td>
+  <td data-r="Caminho"><code>Assets/Nature - Essentials/</code> · <code>Assets/Gregor Quendel - Free General Ambience Sounds/</code></td>
+</tr>
+<tr>
+  <td data-r="Pendência">Fogo (carro pegando fogo no futuro)</td>
+  <td data-r="O que existe">Prefabs de fogo com ParticleSystem</td>
+  <td data-r="Caminho"><code>Assets/BluBlu Games/Low Poly Forest Mini Pack/FX/Fire.prefab</code>, <code>…/Prefabs/Fire FX.prefab</code></td>
+</tr>
+<tr>
+  <td data-r="Pendência">Objetos de arremesso e de briga <span class="tag">ARM-04</span></td>
+  <td data-r="O que existe">Lata, celular, vassoura (serve de “pedaço de pau”), cadeira; engradados e bancos das lojas</td>
+  <td data-r="Caminho"><code>Assets/PipaVerse/Objetos/lata</code>, <code>celular</code>, <code>vassoura</code>, <code>cadeira</code> · <code>Elementos Lojas/engradado de madeira.glb</code>, <code>engradado de plastico.glb</code></td>
+</tr>
+<tr>
+  <td data-r="Pendência">Sistema de partículas</td>
+  <td data-r="O que existe">Módulo ParticleSystem ligado (o VFX Graph não está instalado e não é preciso). Os scripts já têm os campos: <code>DanoVeiculo.fumaca</code>, <code>PegadasMaterial.poeiraCascalho/folhas/barroMole</code>, partícula na ficha do objeto de rua.</td>
+  <td data-r="Caminho"><code>Packages/manifest.json</code> (<code>com.unity.modules.particlesystem</code>)</td>
+</tr>
+<tr>
+  <td data-r="Pendência">Patinete (não é moto)</td>
+  <td data-r="O que existe">Patinete elétrico com prefab. Registro aqui para ninguém achar que é a moto.</td>
+  <td data-r="Caminho"><code>Assets/ElectricScooter/Prefabs/</code></td>
+</tr>
+</tbody>
+</table>
+
+<h2>3. Dá para fazer sem baixar</h2>
+<table>
+<thead><tr><th>Pendência</th><th>Como fazer</th></tr></thead>
+<tbody>
+<tr>
+  <td data-r="Pendência"><b>Capô e porta-malas que abrem</b> <span class="tag">POP-09 / “olhar o motor”</span></td>
+  <td data-r="Como fazer">Conferi os modelos: <b>nenhum carro tem capô nem porta-malas como peça separada</b>. No Chevette a lataria inteira é uma malha só (<code>Body_ChevetteSL76</code>). O Kia é dividido por material, não por peça. O Fusca só tem ossos nas rodas e no volante. Voyage, ônibus e caminhão são malhas fundidas (<code>Object_N</code>). <b>Solução no Blender, sem baixar:</b> recortar o capô e a tampa do porta-malas da lataria, fechar o vão, pôr o pivô na dobradiça e dar nomes <code>Capo</code> e <code>PortaMalas</code>. Mostrar ao vivo e aprovar antes de exportar. Para o motor aparecer, modelar um bloco simples embaixo do capô.</td>
+</tr>
+<tr>
+  <td data-r="Pendência"><b>Pegadas (decalque seco e molhado)</b> <span class="tag">JOG-09</span></td>
+  <td data-r="Como fazer">Não existe textura de pegada no projeto: procurei por footprint, pegada e decal em <code>Assets</code>. O <code>PegadasMaterial</code> usa quads no chão, então não precisa do Decal do URP. Fazer no Blender: vista de baixo da sola do tênis Genies, render em preto com fundo transparente (PNG 256×512) e uma variante mais fraca para a pegada molhada. Depois, 2 materiais URP Unlit transparentes (seca ~0,24 m, molhada ~0,17 m) nos campos <code>pegadaSeca</code> e <code>pegadaMolhada</code>.</td>
+</tr>
+<tr>
+  <td data-r="Pendência"><b>Faísca de batida</b> <span class="tag">FEITO 16/10 (sem asset)</span></td>
+  <td data-r="Como fazer">ParticleSystem: rajada de 20–40 partículas, Stretched Billboard, vida de 0,2–0,4 s, cor amarelo→laranja, gravidade 1, colisão com o mundo ligada. Material URP Particles/Unlit aditivo. Disparar no evento <code>BatidaCarro</code> quando o Δv for alto.</td>
+</tr>
+<tr>
+  <td data-r="Pendência"><b>Jato do hidrante</b> <span class="tag">FEITO 16/10 (sem asset)</span> <span class="tag">VEI-19 <code>aoQuebrar</code></span></td>
+  <td data-r="Como fazer">ParticleSystem em cone fechado (5°) para cima, velocidade de 12–15 m/s, gravidade 1, tamanho que cresce com a vida, cor branca/azulada translúcida, colisão com respingo (sub-emitter) no chão. Som: Water Stream (já existe). O hidrante em si não existe no projeto (guia 07) e precisa ser modelado no Blender antes.</td>
+</tr>
+<tr>
+  <td data-r="Pendência"><b>Vidro quebrando (visual)</b></td>
+  <td data-r="Como fazer">A <code>FraturaProcedural</code> do guia 07 já fatia malhas. Para vidro de carro e vitrine: rajada de cacos (ParticleSystem com malha de triângulo pequeno, material de vidro já existente, colisão com o chão, some em 3 s).</td>
+</tr>
+<tr>
+  <td data-r="Pendência"><b>Poeira e estilhaço dos objetos de rua</b> <span class="tag">FEITO 16/10 (sem asset)</span> <span class="tag">MUN-09</span></td>
+  <td data-r="Como fazer">ParticleSystem de poeira cinza (rajada de 15, vida de 1 s, tamanho crescendo, alfa caindo) no campo de partícula da ficha. Se o Particle Pack for baixado, a poeira dele também serve.</td>
+</tr>
+<tr>
+  <td data-r="Pendência"><b>Chuva visual</b> <span class="tag">MUN-03 ficou fora</span></td>
+  <td data-r="Como fazer">Quando for reaberta: ParticleSystem preso à câmera (caixa de 30×20×30 m, gotas em Stretched Billboard, 3–6 mil partículas) + respingo por colisão. O som já existe. Por enquanto não fazer nada.</td>
+</tr>
+</tbody>
+</table>
+
+<h2>4. Fica para depois (fora da Asset Store)</h2>
+<table>
+<thead><tr><th>Item</th><th>Situação</th></tr></thead>
+<tbody>
+<tr>
+  <td data-r="Item"><b>Skin de policial (Genies)</b> <span class="tag">TRA-10 / guia 06 <code>prefabPolicial</code></span></td>
+  <td data-r="Situação">É do catálogo Genies, não da Asset Store. Fica para o final, junto com a frente da polícia. Hoje o despacho só dispara <code>AoDespachar</code>, sem prefab de policial.</td>
+</tr>
+<tr>
+  <td data-r="Item">Animações citadas nos guias (entrar/sair do carro, reações, quedas, desarme, pegar e arremessar…)</td>
+  <td data-r="Situação">Não entram nesta lista: são feitas à mão no Blender. Nada de Mixamo nem animação pronta.</td>
+</tr>
+</tbody>
+</table>
+
+<h2>Onde procurei</h2>
+<p class="mut">
+<code>Assets/PipaVerse/Resources/Trafego/Veiculos</code> e <code>Resources/Povoamento/Carros</code> (prefabs) · <code>Assets/PipaVerse/Cenario/</code> (chevette, fusca, suv, voyage, caminhao, onibus: nós e malhas dos .gltf conferidos, procurando capô/hood/trunk/porta/mala) · <code>Assets/PipaVerse/Objetos</code> · <code>Assets/PipaVerse/Resources/BancoSons.asset</code> e <code>Scripts/Audio/SonsCidade.cs</code> · pacotes importados em <code>Assets/</code> (Footsteps - Essentials, Vehicle_Essentials, Free Pack, Gregor Quendel, Nature - Essentials, Rocklynn Water Splash, Shapeforms, Deadly Kombat, Voices - Essentials, ElectricScooter, BluBlu Games, Saritasa, Bublisher, Animals!, NVJOB Boids) · busca por nome em todo o <code>Assets</code> (prefabs com ParticleSystem, .vfx, smoke/spark/dust/rain/glass/footprint/decal, kombi/moto/van/viatura/police/hidrante) · <code>Packages/manifest.json</code> · <code>Pipa-Verse/Elementos Cenario</code> (Carros, Bikes, Postes…) e <code>Elementos Lojas</code> · guias <code>tools/gta4/importar/01..07_*.md</code> e o catálogo <code>CatalogoVeiculosTransito.cs</code>.
+</p>
+
+<footer>As marcações ficam salvas só neste navegador.</footer>
+</main>
+<script>
+(function(){
+  var KEY = "pv_assets_baixar_v1";
+  var estado = {};
+  try { estado = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { estado = {}; }
+  var linhas = document.querySelectorAll("#lista tr[data-id]");
+  var prog = document.getElementById("prog");
+  function atualizar(){
+    var n = 0;
+    linhas.forEach(function(tr){ if (tr.querySelector("input").checked) n++; });
+    prog.textContent = n + " de " + linhas.length + " baixados";
+  }
+  linhas.forEach(function(tr){
+    var id = tr.getAttribute("data-id");
+    var cb = tr.querySelector("input");
+    cb.checked = !!estado[id];
+    tr.classList.toggle("feito", cb.checked);
+    cb.addEventListener("change", function(){
+      estado[id] = cb.checked;
+      tr.classList.toggle("feito", cb.checked);
+      try { localStorage.setItem(KEY, JSON.stringify(estado)); } catch (e) {}
+      atualizar();
+    });
+  });
+  atualizar();
+})();
+</script>
+</body>
+</html>

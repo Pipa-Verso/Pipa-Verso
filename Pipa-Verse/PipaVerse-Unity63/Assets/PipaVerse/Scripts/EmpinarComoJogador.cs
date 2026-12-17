@@ -47,11 +47,13 @@ namespace PipaVerse
         static readonly System.Reflection.FieldInfo fiFonte = typeof(PoseCalculadaGenies).GetField("jogador", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         bool FonteMinha => pose != null && pose.enabled && (fiFonte == null || ReferenceEquals(fiFonte.GetValue(pose), this));
         Camera cam; float fatorDist = 1f, proximaBusca; bool perto;
-        string clipe, trocaDe; float quadro, trocaDeQ, poseT, poseTrocaT = 99f, puxaT = 0.2f, maoVista, peso, escala = -1f;
+        string clipe, trocaDe; float quadro, trocaDeQ, poseT, poseTrocaT = 99f, maoVista, peso, escala = -1f;
+        // 02/12/2026 (lote 29/11, item 14): as mesmas animações das mãos do jogador (CarretelNaMao.Clipe*, 24 q/s), pelo estado da
+        // pipa do NPC: Guardada → Voando = lançamento; Recolhendo → Guardada = chegada (uma vez); Recolhendo = recolher; no ar:
+        // baixar = puxada, pull = girar, senão pinça (em laço). Substituem a varredura empinar_lados, o recolher de manivela e o toque
+        // de 6 cm (APAGADOS).
+        string unica; float unicaT; EstadoPipa estAnt = EstadoPipa.Guardada;
         Animator anMedido;
-
-        /// <summary>Toque na linha agora (0..1), o equivalente do Jogo.PuxadaLinha do jogador.</summary>
-        public float Puxada { get; private set; }
 
         /// <param name="rival">IA que empina (a pipa, os controles e o Personagem dela).</param>
         /// <param name="raizVisivel">Raiz do corpo Genies, quando ele já é o próprio objeto (crianças do Cap. 2). null = espera o
@@ -107,14 +109,35 @@ namespace PipaVerse
             // pernas andando de verdade (o agente saiu do lugar): só aí a caminhada entra por baixo do tronco
             var posAgora = transform.position; var dpos = posAgora - posAnt; dpos.y = 0f; posAnt = posAgora;   // P04 FIX9: velocidade REAL do corpo
             float vReal = dt > 1e-4f ? dpos.magnitude / dt : 0f;
+            // 01/12/2026 (bug 7): com PersonagemMovel vale a velocidade real dele (filtrada: um Warp de 1 quadro não vira passo)
+            if (movel != null && movel.isActiveAndEnabled) vReal = movel.VelocidadeReal;
             float vAnda = Demo.PersonagemMovel.VEL_ANDA;   // 25/11/2026 (ordem do dono): o mesmo limiar do PersonagemMovel (0,15 m/s; era 0,3 e 0,2)
-            bool pernasAndam = andando && ((movel.agente != null && movel.agente.enabled && movel.agente.velocity.sqrMagnitude > vAnda * vAnda) || (vReal > vAnda && vReal < 15f));
+            // 01/12/2026 (bug 7, molecada deslizando na pose da pipa): o corpo saindo do lugar põe as pernas na caminhada MESMO sem caminho do
+            // roteiro (empurrado/carregado parado; o PersonagemMovel toca o andar por baixo — PernasAndando): braços na pose de empinar, pernas
+            // andando. Antes exigia "andando" e a pose de corpo inteiro (pernas com peso 1) ficava por cima do corpo escorregando.
+            // 04/12/2026 (guarda anti-deslize do Personagem): sem PersonagemMovel (ou com ele fora da malha) quem põe o andar por baixo é a
+            // guarda do Personagem (p.PernasNaGuarda). A pose só sai das pernas quando há MESMO um andar por baixo: antes, sem movel, valia
+            // "vReal > 0,15" (cru, 1 quadro) enquanto a guarda só entrava a 0,3 — na faixa do meio as pernas saíam da pose e mostravam o
+            // pipa_parado (pernas paradas) com o corpo andando.
+            bool guardaAnda = p.PernasNaGuarda;
+            bool andarPorBaixo = andando || guardaAnda || (movel != null && movel.PernasAndando);
+            // 07/12/2026 (npcs_passos): pelo deslocamento real (vReal do PersonagemMovel), não pela velocidade do agente — travado no passeio o agente
+            // dizia 0,8 m/s com o corpo parado (Empinador_Léo) e as pernas saíam da pose para a "caminhada" (que agora é a espera parada)
+            // 07/12/2026 (npcs4, medido no Play: Pedro 0,17 m/s, Lara 0,10 m/s "sem troca de pé", pé arrastado 16–20 cm): as pernas saíam da pose só com
+            // vReal > 0,15 neste quadro, sem histerese — mas o PersonagemMovel segue tocando o andar por baixo abaixo disso (ritmo pelo deslocamento,
+            // PARA_S). Entre 0,05 e 0,15 m/s o andar tocava e a pose (pernas paradas, em pé) ia a 1 por cima dele em 0,2 s: pés parados num corpo
+            // que anda. Agora as pernas são do clipe de baixo sempre que ele é de andar/correr (é ele que acompanha o corpo); parado, a pose.
+            string clipeBaixo = p.ClipeReal;
+            bool andarTocando = clipeBaixo != null && (clipeBaixo.StartsWith("andar") || clipeBaixo.StartsWith("correr"));
+            bool pernasAndam = andarTocando && ((andando && movel.agente != null && movel.agente.enabled) || guardaAnda || andarPorBaixo
+                                                || (movel != null && movel.PernasAndando) || (vReal > vAnda && vReal < 15f));
+            bool andandoPeloCorpo = !andando && ((movel != null && movel.PernasAndando) || guardaAnda);   // 01/12: o clipe de andar está por baixo (não troca pelo da pipa); 04/12: ou o da guarda
             // 24/11 (P07, medido no Play): puxando a pipa do fio usa a pose de EMPINAR com as puxadas (a mesma de quem empina: roupa
             // manga×tronco 0,0 mm); a de recolher pôs a manga do moletom 35 mm dentro do tronco do moletom
             bool noAr = k.state == EstadoPipa.Voando || k.state == EstadoPipa.Caida || bot.PuxandoDoFio;
 
             // 1) clipe por baixo, perto e longe: o mesmo mapa do Jogador.Animar (AcaoPipa)
-            if (k.Active && !prioridade && !andando && !p.Ocupado)
+            if (k.Active && !prioridade && !andando && !andandoPeloCorpo && !p.Ocupado)
             {
                 string a = k.state == EstadoPipa.Recolhendo ? "recolher" : bot.controls.pull ? "puxar_linha" : "pipa_parado";
                 if (p.Animacao != a) p.Tocar(a, 0.3f);
@@ -144,41 +167,36 @@ namespace PipaVerse
             // 03/11/2026: andando com a pipa no ar a pose continua (só tronco); recolhendo, só parado (como o jogador)
             bool quer = raiz != null && !prioridade && (!andando || noAr) && (gestos == null || gestos.Livre) && Perto();
             string alvo = null; float q = 0f;
-            if (quer && !andando && k.state == EstadoPipa.Recolhendo && PoseCalculadaGenies.Quadros(CarretelNaMao.ClipeRecolher) > 1)
+            if (estAnt == EstadoPipa.Guardada && k.state == EstadoPipa.Voando) { unica = CarretelNaMao.ClipeLancamento; unicaT = 0f; }
+            else if (estAnt == EstadoPipa.Recolhendo && k.state == EstadoPipa.Guardada) { unica = CarretelNaMao.ClipeChegada; unicaT = 0f; }
+            estAnt = k.state;
+            if (unica != null)
             {
-                alvo = CarretelNaMao.ClipeRecolher;
-                if (clipe != alvo) poseT = 0f;
-                poseT += dt;
-                q = Mathf.Repeat(poseT * 30f, PoseCalculadaGenies.Quadros(alvo) - 1);
+                unicaT += dt;
+                float qq = unicaT * CarretelNaMao.QPS_I14;
+                if (!quer || qq > PoseCalculadaGenies.Quadros(unica) - 1) unica = null;
+                else { alvo = unica; q = qq; }
             }
-            else if (quer && noAr && PoseCalculadaGenies.Quadros(CarretelNaMao.ClipeEmpinar) > 1)
+            if (alvo == null && quer && !andando && k.state == EstadoPipa.Recolhendo) alvo = CarretelNaMao.ClipeRecolher;
+            else if (alvo == null && quer && noAr)
+                alvo = bot.controls.baixar ? CarretelNaMao.ClipePuxada : bot.controls.pull ? CarretelNaMao.ClipeGirar : CarretelNaMao.ClipeEmpinar;
+            if (alvo != null && alvo != unica)
             {
-                alvo = CarretelNaMao.ClipeEmpinar;
-                // andando, a mão vai para o lado da pipa (o corpo vira para onde anda); parado, exatamente como antes
-                float lado = 0f, andar = 1f - pernas;
-                if (andar > 0.001f)
+                if (PoseCalculadaGenies.Quadros(alvo) < 2) alvo = null;
+                else
                 {
-                    var dk = k.position - transform.position; dk.y = 0f;
-                    var fr = transform.forward; fr.y = 0f;
-                    if (dk.sqrMagnitude > 0.01f && fr.sqrMagnitude > 1e-4f)
-                        lado = Mathf.Clamp(Vector3.SignedAngle(fr, dk, Vector3.up) / Mathf.Max(1f, arcoVarredura), -1f, 1f) * andar;
+                    if (clipe != alvo) poseT = 0f;
+                    poseT += dt;
+                    q = Mathf.Repeat(poseT * CarretelNaMao.QPS_I14, PoseCalculadaGenies.Quadros(alvo) - 1);
                 }
-                q = Mathf.Clamp(15f - 15f * Mathf.Clamp(maoVista + lado, -1f, 1f), 0f, PoseCalculadaGenies.Quadros(alvo) - 1);
             }
-            pernas = Mathf.MoveTowards(pernas, alvo == CarretelNaMao.ClipeEmpinar && pernasAndam ? 0f : 1f, dt / Mathf.Max(0.01f, misturaPernas));
+            // 01/12/2026 (bug 7, b20, de volta em 02/12 junto com o item 14): empurrado/carregado (andandoPeloCorpo), as pernas andam mesmo sem pose
+            pernas = Mathf.MoveTowards(pernas, (alvo != null || andandoPeloCorpo) && pernasAndam ? 0f : 1f, dt / Mathf.Max(0.01f, misturaPernas));
             if (alvo != null && !AssumirFonte(raiz)) alvo = null;
-
-            // toques na linha: o ciclo de 2 s do empinar_parado; ao soltar, o toque em curso termina (igual ao jogador)
-            float u = Mathf.Repeat(puxaT / 2f, 1f);
-            float toque = Toque(u, 0.12f) + Toque(u, 0.58f);
-            if (alvo == CarretelNaMao.ClipeEmpinar && (bot.controls.pull || toque > 0.001f)) puxaT += dt;
-            else puxaT = 0.2f;
-            Puxada = alvo == CarretelNaMao.ClipeEmpinar ? toque : 0f;
-            if (carretel != null) carretel.puxadaNpc = Puxada;
 
             if (alvo != null)
             {
-                // troca de pose (empinar <-> recolher): a anterior fica no último quadro e some em 0,3 s
+                // troca de pose: a anterior fica no último quadro e some em 0,3 s
                 if (clipe != null && clipe != alvo && peso > 0.001f) { trocaDe = clipe; trocaDeQ = quadro; poseTrocaT = 0f; }
                 else if (clipe == null) { trocaDe = null; poseTrocaT = 99f; }
                 poseTrocaT += dt;
@@ -195,15 +213,6 @@ namespace PipaVerse
                 peso = Mathf.MoveTowards(peso, 0f, dt / SAIDA);
                 if (peso <= 0.001f) { clipe = null; trocaDe = null; peso = 0f; }
             }
-        }
-
-        /// <summary>Toque na linha do empinar_parado_APROVADA: sobe rápido (0,06 do ciclo) e volta devagar (0,22) — o do Jogo.</summary>
-        static float Toque(float t, float t0)
-        {
-            const float sobe = 0.06f, desce = 0.22f;
-            float x = t - t0;
-            if (x < 0f || x > sobe + desce) return 0f;
-            return x < sobe ? Mathf.SmoothStep(0f, 1f, x / sobe) : 1f - Mathf.SmoothStep(0f, 1f, (x - sobe) / desce);
         }
 
         /// <summary>Raiz do corpo Genies visível (null enquanto ele não montou: aí não há pose calculada).</summary>

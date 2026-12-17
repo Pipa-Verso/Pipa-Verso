@@ -41,6 +41,23 @@ namespace PipaVerse
         /// espaçamento entre pipas não muda; só a linha encurta/alonga com o passeio).
         /// </summary>
         public Vector3? ancoraCeu;
+        /// <summary>09/12/2026 (Demo.CerebroEmpinador): para onde a pipa vai, decidido pelo cérebro da criança (manobra ou relo). null = como
+        /// antes (lugar fixo + vaivém). <see cref="cacaCerebro"/> = a pipa que ela caça agora (o ataque é o alvo acima); <see cref="firmezaCerebro"/>
+        /// ≥ 0 troca a firmeza; <see cref="linhaCerebro"/> +1 dá linha (fugindo), 0 automático; <see cref="bicoNaVelocidade"/> = o bico segue
+        /// o movimento (manobrando a pipa roda de verdade; parada fica em pé, t11).</summary>
+        [System.NonSerialized] public Vector3? alvoCerebro;
+        [System.NonSerialized] public Pipa cacaCerebro;
+        [System.NonSerialized] public float firmezaCerebro = -1f;
+        [System.NonSerialized] public int linhaCerebro;
+        [System.NonSerialized] public bool bicoNaVelocidade;
+        /// <summary>09/12/2026: o lugar dela no céu (sem vaivém): da âncora (ou da mão) a favor do vento, para o lado e na altura.</summary>
+        public Vector3 LugarCeu(Vector3 windDir)
+        {
+            var lado = Tri.Cruz(Vector3.up, windDir).normalized;
+            var baseCeu = ancoraCeu ?? hand;
+            var p = baseCeu + windDir * alcance + lado * desvio; p.y = baseCeu.y + altura;
+            return p;
+        }
 
         float timer, relaunchAt, pullUntil;
         /// <summary>03/11/2026: jeito vivo da molecada (vaivém próprio, embicada, cabeçada, puxadinhas — Demo.EspacoPipas.VIVO_*).</summary>
@@ -97,11 +114,8 @@ namespace PipaVerse
             c.release = false;
             c.steer = 0f;
 
-            if (k.Active && !andando)
-            {
-                var to = k.position - Position;
-                model.transform.rotation = Tri.Rot(Tri.YawDe(new Vector3(to.x, 0f, to.z)));
-            }
+            ConferirPassos(dt);
+            if (k.Active && !andando) VirarPara(k.position);   // 07/12/2026 (npcs_passos): era girar a raiz para a pipa todo quadro
             if (!model.PosicaoMaoDireita(out hand)) hand = Position + Vector3.up * 1.3f;
 
             // 23/11/2026 (P07, Eduardo: "se um NPC deixa a pipa grudar no fio ele precisa tirar ela de lá e voltar a empinar a pipa"):
@@ -120,7 +134,8 @@ namespace PipaVerse
             desenroscando = null;
             if (esperarCeu)
             {
-                if (k.Active) k.Guardar();
+                // 12/12/2026 (T1, lei l.1202): cruzada com outra linha não guarda — o cruzamento termina em corte (CombateLinha)
+                if (k.Active && !CombateLinha.Cruzando(k)) k.Guardar();
                 if (!model.Ocupado) model.Tocar("idle");
                 relaunchAt = timer + 0.5f;
                 return;
@@ -138,7 +153,8 @@ namespace PipaVerse
             }
             if (k.state == EstadoPipa.Cortada || k.state == EstadoPipa.Perdida)
             {
-                if (k.state == EstadoPipa.Perdida && timer >= relaunchAt) k.Pegar();
+                // 06/12/2026 (item 4): a pipa caída só volta para a mão fora da vista (não some na frente do jogador)
+                if (k.state == EstadoPipa.Perdida && timer >= relaunchAt && GTA4.VistaCamera.Escondido(k.position, 25f)) k.Pegar();
                 if (model.Animacao != "frustrado") model.Tocar("frustrado");
                 return;
             }
@@ -167,7 +183,10 @@ namespace PipaVerse
             else
             {
                 bool hunting = false;
-                if (playerKite != null && playerKite.Active && playerKite.lineLength > 18f)
+                // 09/12/2026 (CerebroEmpinador): o relo decidido pelo cérebro (alvo já calculado lá, conferido contra poste/fio)
+                if (cacaCerebro != null && alvoCerebro.HasValue && cacaCerebro.Active) { hunting = true; playerKite = cacaCerebro; target = alvoCerebro.Value; }
+                // 06/12/2026 (item 4, regra do Eduardo): só caça a pipa do jogador com ela acima do mínimo de linha do corte (30 m)
+                else if (playerKite != null && playerKite.Active && CombateLinha.LinhaAcima(playerKite) && CombateLinha.LinhaAcima(k))
                 {
                     bool near = (target - k.position).magnitude < 8f;
                     if (Mathf.FloorToInt(timer) != decisionTick && !(wantsHunt && (near || contact)))
@@ -194,7 +213,9 @@ namespace PipaVerse
                         if (hunting && EvitarFios && ObstaculosPipa.Toca(hand + (target - hand).normalized * 1.5f, target, MARGEM_FIO + 0.5f, out _, out _)) hunting = false;
                     }
                 }
-                if (!hunting)
+                k.cacando = hunting ? playerKite : null;   // 08/12/2026: só quem caça corta a rabiola da outra
+                if (!hunting && alvoCerebro.HasValue) target = alvoCerebro.Value;   // 09/12/2026: a manobra do cérebro
+                else if (!hunting)
                 {
                     // cada empinador tem seu jeito: distância, altura e lado próprios, com um vaivém lento
                     var lado = Tri.Cruz(Vector3.up, windDir).normalized;
@@ -220,8 +241,8 @@ namespace PipaVerse
                 float dist = (target - k.position).magnitude;
                 k.assistActive = true;
                 k.assistTarget = target;
-                k.assistSpeed = assist;
-                k.assistStrength = hunting ? 25f : firmeza;
+                k.assistSpeed = alvoCerebro.HasValue ? Mathf.Max(assist, Demo.CerebroEmpinador.ASSIST) : assist;
+                k.assistStrength = alvoCerebro.HasValue && firmezaCerebro >= 0f ? firmezaCerebro : hunting ? 25f : firmeza;
 
                 float need = Vector3.Distance(target, hand);
                 bool ajusteNoLugar = !TremorAntigo && !hunting && !contact && k.EngateEm == null && k.state == EstadoPipa.Voando;   // 12/11/2026 (t11)
@@ -234,13 +255,17 @@ namespace PipaVerse
                 else if (k.lineLength > need + (hunting ? 3f : sobraLinha)) c.pull = true;
                 if (hunting && dist < 6f && timer < pullUntil) c.pull = true;
                 if (hunting && dist < 6f && timer >= pullUntil + 1.5f) pullUntil = timer + 0.8f;
-                if (vivo && !hunting)
+                if (vivo && !hunting && (!alvoCerebro.HasValue || !bicoNaVelocidade))
                 {
                     // puxadinhas ritmadas: quem empina não fica de braço parado
                     if (timer >= proximaPuxada) { puxadaAte = timer + Demo.EspacoPipas.PUXADA_DUR; proximaPuxada = timer + Random.Range(Demo.EspacoPipas.PUXADA_MIN, Demo.EspacoPipas.PUXADA_MAX); }
                     if (timer < puxadaAte) { c.pull = true; c.release = false; }
                 }
-                if (contact) { c.pull = true; c.release = false; }
+                // 07/12/2026 (combate, Play): a criança com ritmo próprio (Pipa.ritmoAutomatico) serra pelos puxões do ritmo dela
+                // (CombateLinha.PuxoesAgora) e SEGURA a linha no cruzamento; recolhendo sem parar (como antes) a linha dela descia de
+                // 48 m para 29 m em 60 s de briga, abaixo do mínimo de 30 m, e o corte nunca saía
+                if (alvoCerebro.HasValue && linhaCerebro > 0 && !contact) { c.release = true; c.pull = false; }   // 09/12/2026: fugindo, dá linha
+                if (contact) { c.pull = !k.ritmoAutomatico; c.release = false; }
                 if (k.lineLength < 10f) { c.pull = false; c.release = true; }
                 if (k.lineLength > k.maxLine - 1f) c.release = false;
                 if (k.state == EstadoPipa.Caida) c.pull = true;
@@ -250,7 +275,7 @@ namespace PipaVerse
                 var side = Tri.Cruz(lineDir, up).normalized;
                 float vLado = Vector3.Dot(k.velocity, side), vCima = Vector3.Dot(k.velocity, up);
                 float wantHeading;
-                if (hunting || TremorAntigo) { wantHeading = Mathf.Atan2(vLado, vCima); alvoBico = k.heading; }
+                if (hunting || TremorAntigo || (alvoCerebro.HasValue && bicoNaVelocidade)) { wantHeading = Mathf.Atan2(vLado, vCima); alvoBico = k.heading; }
                 else
                 {
                     // 12/11/2026 (t11): bico em pé com a pipa devagar; vira para o lado só com velocidade de verdade, sem pulo
@@ -261,15 +286,87 @@ namespace PipaVerse
                 float diff = wantHeading - k.heading;
                 diff = Mathf.Atan2(Mathf.Sin(diff), Mathf.Cos(diff));
                 c.steer = Mathf.Clamp(diff * 1.5f, -1f, 1f);
-                if (vivo && !hunting) c.steer = Mathf.Clamp(c.steer + Mathf.Sin(timer * Demo.EspacoPipas.CABECADA_FREQ + fase) * Demo.EspacoPipas.CABECADA, -1f, 1f);
+                if (vivo && !hunting && !alvoCerebro.HasValue) c.steer = Mathf.Clamp(c.steer + Mathf.Sin(timer * Demo.EspacoPipas.CABECADA_FREQ + fase) * Demo.EspacoPipas.CABECADA, -1f, 1f);
             }
 
-            if (!model.Ocupado && !andando)
+            if (!model.Ocupado && !andando && !PassoDeGiro)
             {
                 if (c.pull) model.Tocar("puxar_linha");
                 else model.Tocar("pipa_parado");
             }
             model.alvoOlhar = k.position;
+        }
+
+        // ------------------------------------------------------------ 07/12/2026 (npcs_passos): virar para a pipa sem o pé escorregar
+        // Medido no Play (Praça do Vento, 07/12): Empinador_Rafa a 0,06 m/s, pés sem levantar, pé plantado arrastando 11,5/12,2 cm em ~2 s — a raiz
+        // girava para a pipa TODO quadro (o vaivém da pipa) e o pé, a ~0,1 m do eixo, ia junto (arrasto = ângulo × 0,1 m: 60° = 10 cm); no fim de
+        // cada passeio a raiz pulava num quadro para a pipa. Agora (só com PersonagemMovel na malha — a molecada da Missao e as crianças do Cap. 2):
+        //  • até GIRO_LIVRE graus entre o corpo e a pipa o corpo NÃO gira — quem cobre é o tronco/braços (a varredura da mão da linha vai até
+        //    60°, EmpinarComoJogador.arcoVarredura) e o olhar; os pés ficam parados;
+        //  • além disso, dá um passo de verdade: anda PASSO_GIRO m (PersonagemMovel, ritmo pelo deslocamento real) para o lado da pipa, no
+        //    máximo GIRO_PASSO_MAX graus por passo; o corpo gira junto com a caminhada e para virado para a pipa. Sem chão livre para o passo
+        //    (NavMesh.Raycast), espera ESPERA_GIRO s e tenta de novo;
+        //  • passo ou passeio travado (agente andando, corpo parado > PRESO_S s) é encerrado: sem marcha no lugar.
+        // Sem PersonagemMovel (o piloto de teste no corpo do jogador) fica como sempre foi.
+        public const float GIRO_LIVRE = 40f, GIRO_PASSO_MAX = 60f, PASSO_GIRO = 0.4f, VEL_PASSO_GIRO = 0.6f, ESPERA_GIRO = 1.5f, PASSO_MAX_S = 2.5f, PRESO_S = 1f;
+        Demo.PersonagemMovel movelGiro; bool buscouMovel, girandoPasso; float inicioPasso, proximoGiro, presoT;
+        System.Action fimPasso;
+        /// <summary>Medição: passos de giro dados, cancelados (travados/sem chão) e passeios travados encerrados.</summary>
+        public int PassosGiro, PassosGiroCancelados, PasseiosTravados;
+        /// <summary>Dando agora um passo para virar para a pipa (a caminhada é a do PersonagemMovel; o Rival não troca o clipe).</summary>
+        public bool PassoDeGiro => girandoPasso && movelGiro != null && movelGiro.Andando && ReferenceEquals(movelGiro.aoChegar, fimPasso);
+
+        Demo.PersonagemMovel MovelNaMalha()
+        {
+            if (!buscouMovel) { buscouMovel = true; movelGiro = model.GetComponent<Demo.PersonagemMovel>(); fimPasso = () => girandoPasso = false; }
+            var mv = movelGiro;
+            return mv != null && mv.isActiveAndEnabled && mv.agente != null && mv.agente.enabled && mv.agente.isOnNavMesh ? mv : null;
+        }
+
+        /// <summary>Encerra o passo de giro que não anda (ou que outro roteiro substituiu) e o passeio travado (Missao: andando com o agente
+        /// "a caminho" e o corpo parado — as pernas paravam, mas ninguém mais virava a criança para a pipa).</summary>
+        void ConferirPassos(float dt)
+        {
+            var mv = MovelNaMalha();
+            if (girandoPasso && !PassoDeGiro) girandoPasso = false;
+            bool levando = mv != null && mv.Andando && (PassoDeGiro || andando);
+            presoT = levando && mv.VelocidadeReal <= Demo.PersonagemMovel.VEL_ANDA ? presoT + dt : 0f;
+            if (!levando) return;
+            bool estourou = PassoDeGiro && (timer - inicioPasso > PASSO_MAX_S || !kite.Active && desenroscando == null);
+            if (presoT > PRESO_S || estourou)
+            {
+                if (PassoDeGiro) { PassosGiroCancelados++; proximoGiro = timer + ESPERA_GIRO; } else PasseiosTravados++;
+                mv.Parar(); girandoPasso = false; presoT = 0f;
+            }
+        }
+
+        /// <summary>Vira para <paramref name="alvo"/>: dentro de GIRO_LIVRE nada (tronco/braços cobrem); além disso, um passo de verdade.</summary>
+        void VirarPara(Vector3 alvo)
+        {
+            var to = alvo - Position; to.y = 0f;
+            if (to.sqrMagnitude < 0.01f) return;
+            float yawAlvo = Tri.YawDe(to);
+            var mv = MovelNaMalha();
+            if (mv == null) { model.transform.rotation = Tri.Rot(yawAlvo); return; }
+            if (mv.Andando) return;                                   // dando o passo, ou outro roteiro levando o corpo: gira com a caminhada
+            float yaw = Tri.YawDe(model.transform), dif = Tri.Wrap(yawAlvo - yaw);
+            if (Mathf.Abs(dif) * Mathf.Rad2Deg <= GIRO_LIVRE || timer < proximoGiro) return;
+            float lim = GIRO_PASSO_MAX * Mathf.Deg2Rad;
+            float yawPasso = yaw + Mathf.Clamp(dif, -lim, lim);
+            var dir = new Vector3(-Mathf.Sin(yawPasso), 0f, Mathf.Cos(yawPasso));   // inverso de Tri.YawDe (atan2(-x, z))
+            var de = Position; float sd = mv.agente.stoppingDistance;
+            // 07/12/2026 (npcs5): o passo de giro é um ciclo INTEIRO do andar (os dois pés) na velocidade natural do corpo da criança (sem freada:
+            // PersonagemMovel.SEM_FREIO_ATE) — era 0,4 m a 0,6 m/s, devagar e curto (o pé de apoio arrastava 8–26 cm). Até GIRO_LIVRE quem vira é o
+            // tronco/braços, parado.
+            float vNat = Demo.EspacoPipas.VelocidadeNaturalAndar(mv.personagem);
+            float ciclo = mv.personagem != null ? mv.personagem.Duracao("andar") : 0f; if (ciclo < 0.5f || ciclo > 2.5f) ciclo = 1.3333f;
+            float passo = vNat * ciclo;
+            var para = de + dir * (passo + sd);                         // o agente para a stoppingDistance do destino
+            if (UnityEngine.AI.NavMesh.Raycast(de, para, out var hit, UnityEngine.AI.NavMesh.AllAreas)) para = hit.position;
+            var dp = para - de; dp.y = 0f;
+            if (dp.magnitude < sd + passo * 0.9f) { PassosGiroCancelados++; proximoGiro = timer + ESPERA_GIRO; return; }   // sem chão para o passo inteiro: não dá meio passo
+            girandoPasso = true; inicioPasso = timer; presoT = 0f; PassosGiro++;
+            mv.Ir(para, vNat, fimPasso);
         }
 
         // ------------------------------------------------------------ 23/11/2026 (P07): tirar a pipa do fio e não voltar a prender
@@ -306,9 +403,9 @@ namespace PipaVerse
             desenroscoT += dt;
             if (presa.Enroscada)
             {
-                var para = presa.position - Position; para.y = 0f;
-                if (!andando && para.sqrMagnitude > 0.01f) model.transform.rotation = Tri.Rot(Tri.YawDe(para));
+                if (!andando) VirarPara(presa.position);   // 07/12/2026 (npcs_passos): um passo para o lado do fio, não a raiz girando
                 model.alvoOlhar = presa.position;
+                if (PassoDeGiro) return;                    // o lamento e a puxada começam depois do passo (a caminhada é a do PersonagemMovel)
                 if (desenroscoT < LAMENTO)
                 {
                     if (model.Animacao != "frustrado") model.Tocar("frustrado");

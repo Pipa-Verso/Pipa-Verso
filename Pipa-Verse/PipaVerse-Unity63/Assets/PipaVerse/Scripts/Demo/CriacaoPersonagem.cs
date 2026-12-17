@@ -44,7 +44,9 @@ namespace PipaVerse.Demo
             UIUtil.Ancorar(sobre.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -28), new Vector2(600, 18));
             var titulo = Pv.Texto(raiz, "titulo", "Crie seu <color=#ed7e2e>personagem</color>", 36, Pv.Tinta, TextAnchor.MiddleCenter, true);
             UIUtil.Ancorar(titulo.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -48), new Vector2(600, 46));
-            var moldura = Pv.CartaoEm(raiz, "moldura", new Vector2(0.5f, 0.5f), new Vector2(-190, -20), new Vector2(316, 391), Pv.Creme, 24f, 6f);
+            // 08/12/2026 (pente fino de design): moldura (316) e painel (380) tinham posições ±190 — o par ficava 16 un. à direita do
+            // título centrado (margens 292 e 260). Agora -206 / +174: mesmo vão de 32 entre eles e margens iguais (276 e 276)
+            var moldura = Pv.CartaoEm(raiz, "moldura", new Vector2(0.5f, 0.5f), new Vector2(-206, -20), new Vector2(316, 391), Pv.Creme, 24f, 6f);
 
             // pré-visualização 3D
             rt = new RenderTexture(512, 640, 24) { name = "criacao_previa" };   // 05/11 (agente P): nome para o relatório de memória
@@ -68,7 +70,7 @@ namespace PipaVerse.Demo
             camPreview.enabled = false;
 
             // painel de escolhas
-            var painel = Pv.CartaoEm(raiz, "painel", new Vector2(0.5f, 0.5f), new Vector2(190, -20), new Vector2(380, 391), Color.white, 24f, 6f);
+            var painel = Pv.CartaoEm(raiz, "painel", new Vector2(0.5f, 0.5f), new Vector2(174, -20), new Vector2(380, 391), Color.white, 24f, 6f);   // 08/12/2026: 190 → 174 (ver a moldura)
             var ln = Pv.Sobretitulo(painel, "Nome");
             UIUtil.Ancorar(ln.rectTransform, new Vector2(0, 1), new Vector2(22, -18), new Vector2(200, 18));
             var campo = Pv.Arredondado(painel, "campo", Pv.Papel, 12f).rectTransform;
@@ -90,6 +92,7 @@ namespace PipaVerse.Demo
             UIUtil.Ancorar((RectTransform)bm.transform, new Vector2(0, 1), new Vector2(22, -124), new Vector2(46, 42));
             modeloTexto = Pv.Texto(painel, "modelo", "", 20, Pv.Tinta, TextAnchor.MiddleCenter, true);
             UIUtil.Ancorar(modeloTexto.rectTransform, new Vector2(0, 1), new Vector2(76, -124), new Vector2(228, 42));
+            Pv.Caber(modeloTexto, 12);   // 08/12/2026 (pente fino de design): nome de modelo longo encolhe entre o < e o > em vez de vazar da faixa
             var bp = Pv.Botao(painel, "prox", ">", Pv.Papel, () => Trocar(1), 46, 42, 22);
             UIUtil.Ancorar((RectTransform)bp.transform, new Vector2(0, 1), new Vector2(312, -124), new Vector2(46, 42));
             descricao = Pv.Texto(painel, "desc", "Você chega com uma bag pequena nas costas: é o seu inventário. Roupas e cabelo podem mudar depois nas lojas do bairro.", 13, Pv.Mudo, TextAnchor.UpperLeft);

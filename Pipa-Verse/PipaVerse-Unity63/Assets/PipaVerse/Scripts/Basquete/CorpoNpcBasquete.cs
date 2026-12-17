@@ -22,7 +22,38 @@ namespace PipaVerse.Quadras
             ativa = false;
         }
 
-        public void Parar() { ativa = false; }
+        public void Parar() { ativa = false; andandoSemPose = false; }
+
+        // ---- 01/12/2026 (bug 7, ninguém desliza): o Mover desloca o corpo também sem pose de basquete cobrindo o corpo (antes de a fonte
+        // de pose pegar o avatar, na entrada da pose): o Personagem ficava no clipe de espera e o morador escorregava pela quadra. Agora, sem
+        // pose cobrindo, toca andar/correr no ritmo do deslocamento e volta à espera quando para de ser movido.
+        Personagem pers; bool andandoSemPose; int quadroMover = -10;
+        /// <summary>A pose do basquete (corpo inteiro, pernas = 1) está cobrindo o corpo visível.</summary>
+        bool PoseCobre => PoseAtiva && peso > 0.5f;
+        void AnimarSemPose(float v)
+        {
+            if (pers == null) pers = m != null && m.model != null ? m.model : GetComponent<Personagem>();
+            if (pers == null) return;
+            if (!PoseCobre && v > Demo.PersonagemMovel.VEL_ANDA)
+            {
+                // 04/12/2026: caminho único do Personagem — correr com histerese a partir de max(2,8 × escala, 0,6 × v_nat_correr) (com o
+                // limite fixo de 2,8 o correr ficava no piso 0,6: pé a 0,6 × 6,2 = 3,72 m/s com o corpo a 2,8), ritmo = v / v_natural do clipe
+                float esc = pers.Animator != null ? pers.Animator.transform.lossyScale.y : 1f;
+                pers.TocarLocomocao(v, 0f, "andar", "correr", NavegacaoNpc.CORRER_ACIMA * esc, 0.25f, 0.25f);
+                andandoSemPose = true;
+            }
+            else if (andandoSemPose) PararAndarSemPose();
+        }
+        void PararAndarSemPose()
+        {
+            andandoSemPose = false;
+            if (pers != null && !PoseCobre) pers.Tocar("idle_peso", 0.3f);   // a mesma espera que a PartidaBasquete devolve ao soltar
+        }
+        void LateUpdate()
+        {
+            // parou de ser movido (a locomoção parada não chama o Mover): sai da caminhada
+            if (andandoSemPose && Time.frameCount - quadroMover > 1) PararAndarSemPose();
+        }
 
         // ---- ICorpo
         public Transform T => transform;
@@ -32,6 +63,8 @@ namespace PipaVerse.Quadras
             var p = transform.position + new Vector3(vel.x, 0f, vel.z) * dt;
             var Q = QuadraBasquete.Instancia; if (Q != null) p.y = Q.Chao(0f, 0f).y;
             if (m != null) m.Reposicionar(p, Tri.YawDe(rot * Vector3.forward)); else transform.position = p;
+            quadroMover = Time.frameCount;
+            AnimarSemPose(new Vector2(vel.x, vel.z).magnitude);   // 01/12/2026 (bug 7)
         }
         public void Colocar(Vector3 pos, float yaw) { if (m != null) m.Reposicionar(pos, yaw); else transform.position = pos; }
         public void Pose(string c, float q, Vector3 o, Quaternion r, string ant, float qAnt, float pesoAnt, float p)

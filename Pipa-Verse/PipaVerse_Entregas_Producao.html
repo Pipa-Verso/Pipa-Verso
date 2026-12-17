@@ -1,0 +1,429 @@
+<title>Entregas do Pipa Verse</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root {
+    --bg: #f3f7fb;
+    --surface: #ffffff;
+    --ink: #13233a;
+    --muted: #55657a;
+    --line: #d9e2ec;
+    --sky: #1f6fd1;
+    --sun: #f2b705;
+    --kite-red: #e0452b;
+    --leaf: #2e9e5b;
+    --chip-bg: #e8f0fa;
+    --now: #e0452b;
+    --soon: #c98f00;
+    --later: #2e9e5b;
+    --done-ink: #8a98aa;
+    --shadow: 0 1px 2px rgba(19, 35, 58, .06), 0 6px 18px rgba(19, 35, 58, .06);
+    --display: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+    --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0e1724; --surface: #152234; --ink: #e6eef8; --muted: #9fb0c4; --line: #26384f;
+      --sky: #6fa8ff; --sun: #ffd24a; --kite-red: #ff7a5e; --leaf: #5fd08e; --chip-bg: #1d2f47;
+      --now: #ff7a5e; --soon: #ffcc4d; --later: #5fd08e; --done-ink: #6c7d92;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0e1724; --surface: #152234; --ink: #e6eef8; --muted: #9fb0c4; --line: #26384f;
+    --sky: #6fa8ff; --sun: #ffd24a; --kite-red: #ff7a5e; --leaf: #5fd08e; --chip-bg: #1d2f47;
+    --now: #ff7a5e; --soon: #ffcc4d; --later: #5fd08e; --done-ink: #6c7d92;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 400 17px/1.6 var(--body);
+    padding-inline: 20px; padding-block: 0 64px;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+
+  header.top { padding-block: 44px 28px; display: grid; gap: 14px; }
+  .kite { width: 44px; height: 44px; }
+  .eyebrow { font: 600 13px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  h1 { font: 800 clamp(34px, 6vw, 52px)/1.02 var(--display); margin: 0; text-wrap: balance; }
+  h1 span { color: var(--sky); }
+  .lede { margin: 0; max-width: 62ch; color: var(--muted); font-size: 18px; }
+
+  .progress {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px);
+    padding-block: 12px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+  }
+  .bar { flex: 1 1 200px; height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--kite-red), var(--sun), var(--leaf), var(--sky)); transition: width .3s; }
+  .count { font: 600 14px var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .reset { font: 600 13px var(--body); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+  .reset:hover { color: var(--ink); border-color: var(--muted); }
+  .reset[data-armed="1"] { color: var(--kite-red); border-color: var(--kite-red); }
+
+  .note {
+    border-left: 4px solid var(--sun); background: var(--surface); box-shadow: var(--shadow);
+    padding: 16px 20px; border-radius: 0 12px 12px 0; margin-block: 20px 8px;
+  }
+  .note p { margin: 0; }
+  .note p + p { margin-top: 8px; }
+
+  section.phase { margin-top: 44px; }
+  .phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  h2 { font: 800 28px/1.1 var(--display); margin: 0; }
+  .pill { font: 700 12px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; padding: 6px 10px; border-radius: 99px; border: 1.5px solid currentColor; }
+  .pill.now { color: var(--now); } .pill.soon { color: var(--soon); } .pill.later { color: var(--later); }
+  .phase-desc { margin: 0 0 16px; color: var(--muted); max-width: 64ch; }
+
+  .item {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    margin-top: 12px; overflow: hidden;
+  }
+  .item > summary {
+    list-style: none; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start;
+    padding: 16px 18px;
+  }
+  .item > summary::-webkit-details-marker { display: none; }
+  .item > summary:focus-visible { outline: 3px solid var(--sky); outline-offset: -3px; border-radius: 14px; }
+  .check { width: 22px; height: 22px; margin-top: 3px; accent-color: var(--leaf); cursor: pointer; }
+  .item h3 { margin: 0; font: 700 19px/1.3 var(--body); }
+  .item .why { margin: 2px 0 0; color: var(--muted); font-size: 15.5px; }
+  .chev { margin-top: 4px; color: var(--muted); transition: transform .2s; font-size: 14px; }
+  .item[open] .chev { transform: rotate(90deg); }
+  .item.done h3 { color: var(--done-ink); text-decoration: line-through; text-decoration-thickness: 2px; }
+  .body { padding: 0 18px 18px 54px; display: grid; gap: 12px; }
+  .body p { margin: 0; }
+  .body ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .body li::marker { color: var(--sky); }
+  code, .mono { font-family: var(--mono); font-size: .88em; background: var(--chip-bg); padding: 1px 6px; border-radius: 5px; }
+  .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { font: 700 12px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--chip-bg); }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  .tip { font-size: 15px; color: var(--muted); }
+  .tip b { color: var(--ink); }
+  a { color: var(--sky); text-underline-offset: 3px; }
+
+  .tree { font: 13.5px/1.55 var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; overflow-x: auto; white-space: pre; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 16px; }
+
+  @media (max-width: 560px) {
+    .body { padding-left: 18px; }
+    body { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <svg class="kite" viewBox="0 0 44 44" aria-hidden="true">
+      <path d="M22 2 L40 20 L22 38 L4 20 Z" fill="#f2b705"/>
+      <path d="M22 2 L22 20 L4 20 Z" fill="#e0452b"/>
+      <path d="M22 20 L40 20 L22 38 Z" fill="#1f6fd1"/>
+      <path d="M22 20 L4 20 L22 38 Z" fill="#2e9e5b"/>
+      <path d="M22 38 q-3 3 0 6" stroke="#e0452b" stroke-width="2" fill="none"/>
+    </svg>
+    <div class="eyebrow">Pipa Verse · Demo de Reelo City</div>
+    <h1>O que você me entrega para a <span>produção começar</span></h1>
+    <p class="lede">Checklist de tudo que depende de você: decisões, conteúdo, arte e áudio. Os itens estão agrupados pelo momento em que eu preciso deles, para a arte e o código andarem em paralelo.</p>
+  </header>
+
+  <div class="progress" role="status" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+    <span class="count" id="count">0 de 0 entregues</span>
+    <button class="reset" id="reset" type="button">Limpar marcações</button>
+  </div>
+
+  <div class="note">
+    <p><b>Só o grupo "Para começar agora" me impede de começar.</b> Enquanto ele não chega, eu já construo o protótipo com formas simples: o personagem andando, as câmeras em 1ª e 3ª pessoa e o controle da pipa. A arte final entra por cima quando chegar.</p>
+    <p>Decisões já registradas: cidade fictícia com referências de <b>São Paulo e Rio</b>, direitos do Digo resolvidos (ele é sócio), motor <b>Three.js</b>, e o Digo 3D e as poses ficam com você.</p>
+  </div>
+
+  <!-- ============ AGORA ============ -->
+  <section class="phase" aria-labelledby="h-now">
+    <div class="phase-head"><h2 id="h-now">Para começar agora</h2><span class="pill now">Bloqueia o início</span></div>
+    <p class="phase-desc">Decisões e textos. Não precisa de nenhum arquivo 3D. Pode mandar tudo em texto, áudio ou foto de papel.</p>
+
+    <details class="item" data-id="plataforma">
+      <summary><input type="checkbox" class="check" id="c-plataforma" aria-label="Marcar como entregue"><div><h3>Plataforma e aparelhos de teste</h3><p class="why">Define o limite de peso do jogo e quais controles eu faço primeiro.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li>A demo roda primeiro em <b>computador</b>, <b>celular</b> ou <b>os dois desde o início</b>?</li>
+          <li>Modelo do <b>celular mais fraco</b> que precisa rodar bem (ex.: "Galaxy A15"). Ele vira a nossa régua de desempenho.</li>
+          <li>Navegadores obrigatórios: Chrome? Safari/iPhone também?</li>
+          <li>Controle de videogame no PC é importante na demo ou fica para depois?</li>
+        </ul>
+        <p class="tip"><b>Minha sugestão:</b> computador e celular Android intermediário desde o início, com controles de toque na tela logo depois do protótipo da pipa.</p>
+      </div>
+    </details>
+
+    <details class="item" data-id="mapa">
+      <summary><input type="checkbox" class="check" id="c-mapa" aria-label="Marcar como entregue"><div><h3>Rascunho do mapa da área da demo</h3><p class="why">A ordem dos lugares define o ritmo da demo. Vale um desenho à mão fotografado.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <p>Um desenho visto de cima, com setas e nomes, marcando onde fica cada item:</p>
+        <ul>
+          <li>Onde o jogador <b>aparece</b> ao entrar</li>
+          <li>Onde o <b>Digo</b> fica e onde o jogador o encontra pela 1ª vez</li>
+          <li><b>Laje ou praça para empinar</b> (a Praça do Vento?)</li>
+          <li><b>Loja de pipas</b>, <b>loja de roupas</b> e <b>oficina</b> com os armários</li>
+          <li>Onde acontece a <b>missão principal</b> e onde a <b>pipa cortada</b> cai</li>
+          <li>Escadarias, becos, atalhos por telhado e mirantes</li>
+        </ul>
+        <p class="tip"><b>Tamanho que eu recomendo:</b> cerca de 150 × 150 m, o suficiente para uns 2–3 minutos de caminhada de ponta a ponta. É pequeno o bastante para ficar leve no celular e cheio de coisas para fazer.</p>
+      </div>
+    </details>
+
+    <details class="item" data-id="refs">
+      <summary><input type="checkbox" class="check" id="c-refs" aria-label="Marcar como entregue"><div><h3>Painel de referências SP + Rio</h3><p class="why">Define quais elementos de cada cidade entram na Reelo City.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <p>De 15 a 30 fotos ou prints (seus ou da internet, só para consulta), separados em duas pastas: <code>sp/</code> e <code>rio/</code>. Exemplos do que vale incluir:</p>
+        <ul>
+          <li>Lajes, caixas d'água azuis, puxadinhos, tijolo aparente, grades coloridas</li>
+          <li>Escadarias, becos, fios de poste embolados, grafite e pixo</li>
+          <li>Bar, padaria, banca, orelhão, placas pintadas à mão</li>
+          <li>Horizonte: prédios do centro (SP) e morros ao fundo (Rio)</li>
+          <li>Pipas no céu, pipas presas em fios, a cena de "mandar pipa" na laje</li>
+        </ul>
+        <p class="tip">Anote em cada foto <b>o que você quer dela</b>: "a cor", "o formato", "o clima".</p>
+      </div>
+    </details>
+
+    <details class="item" data-id="pipa">
+      <summary><input type="checkbox" class="check" id="c-pipa" aria-label="Marcar como entregue"><div><h3>Como deve ser empinar no jogo</h3><p class="why">É o coração do jogo e a primeira coisa que vou construir.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><b>Vídeos reais de referência</b> (links do YouTube ou Instagram) mostrando empinada, relo, disputa e aparar pipa.</li>
+          <li><b>Glossário</b> das gírias e manobras que devem aparecer no jogo, com o significado de cada uma (ex.: relo, dibicar, lascar, aparar, dar linha).</li>
+          <li><b>Sensação desejada:</b> mais arcade e fácil, ou mais simulação e difícil de dominar?</li>
+          <li><b>Regra do X1 no jogo:</b> como se ganha uma disputa, lembrando que não existe cerol real (atributos fictícios).</li>
+          <li>Tipo de pipa branca inicial: <b>quadrada/losango, raia, capucheta</b>…?</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="item" data-id="roteiro">
+      <summary><input type="checkbox" class="check" id="c-roteiro" aria-label="Marcar como entregue"><div><h3>Roteiro da demo e falas do Digo</h3><p class="why">Diálogos, missão e evento. Sem isso eu teria que inventar a voz do Digo.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <p>Pode ser um documento simples. Cada fala com um código curto (ex.: <code>DIGO_INTRO_01</code>), porque depois o áudio gravado usa o mesmo nome.</p>
+        <div class="tbl"><table>
+          <thead><tr><th>Bloco</th><th>O que escrever</th></tr></thead>
+          <tbody>
+            <tr><td>Apresentação</td><td>Digo conhece o jogador, dá as boas-vindas à Reelo City e ensina a empinar</td></tr>
+            <tr><td>Missão principal</td><td>Passo a passo, o que o Digo pede, onde, e como termina (ganhar a mochila)</td></tr>
+            <tr><td>Evento espontâneo</td><td>A pipa cortada: onde cai, quem pega (cachorro? NPC?), falas de quem ajuda</td></tr>
+            <tr><td>Lojas</td><td>Nome de cada loja, nome e personalidade do vendedor, 3–5 falas cada</td></tr>
+            <tr><td>Bordões</td><td>Frases que o Digo solta ao andar, ao ver uma pipa bonita, ao perder, ao ganhar</td></tr>
+            <tr><td>NPCs</td><td>Nomes e 2–3 falas para 3–4 moradores</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PROTÓTIPO ============ -->
+  <section class="phase" aria-labelledby="h-soon">
+    <div class="phase-head"><h2 id="h-soon">Durante o protótipo</h2><span class="pill soon">Próximas semanas</span></div>
+    <p class="phase-desc">Chegam enquanto eu construo o movimento e a pipa com formas simples. Cada entrega substitui um bloco provisório.</p>
+
+    <details class="item" data-id="cenario">
+      <summary><input type="checkbox" class="check" id="c-cenario" aria-label="Marcar como entregue"><div><h3>Kits de cenário comprados</h3><p class="why">A base visual da Vila do Alto.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <p>Os dois indicados na pesquisa (confira o preço antes de comprar):</p>
+        <ul>
+          <li><a href="https://www.cgtrader.com/3d-models/various/various-models/stylized-favela-kit" target="_blank" rel="noopener">Stylized Favela Kit</a>, CGTrader, arquivo <code>.blend</code></li>
+          <li><a href="https://www.cgtrader.com/3d-models/exterior/house/stylized-slum-house-pack" target="_blank" rel="noopener">Stylized Slum House Pack</a>, CGTrader, <code>.blend</code> + <code>FBX</code></li>
+        </ul>
+        <p>Depois de comprar, me mande o <b>arquivo baixado</b> e o <b>comprovante ou tela da licença</b>. Eu registro tudo num arquivo de créditos do projeto.</p>
+      </div>
+    </details>
+
+    <details class="item" data-id="pipas3d">
+      <summary><input type="checkbox" class="check" id="c-pipas3d" aria-label="Marcar como entregue"><div><h3>Pipas, rabiolas e carretilha</h3><p class="why">O visual do equipamento e o catálogo da loja.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><b>Pipa branca inicial</b> e 5–10 modelos ou estampas para a loja, com nome de cada uma</li>
+          <li><b>Rabiolas</b>: 3–5 estilos</li>
+          <li><b>Carretilha</b>: o modelo das imagens do Digo serve de referência</li>
+        </ul>
+        <p class="tip">Se você mesmo for modelar: todas as pipas do mesmo formato devem usar <b>o mesmo mapa de UV</b>, assim uma estampa nova vira só uma imagem nova. A pipa fica abaixo de 500 triângulos e a carretilha abaixo de 3 mil. Se preferir, eu faço versões provisórias simples.</p>
+      </div>
+    </details>
+
+    <details class="item" data-id="economia">
+      <summary><input type="checkbox" class="check" id="c-economia" aria-label="Marcar como entregue"><div><h3>Números da economia inicial</h3><p class="why">Preços e recompensas. Posso propor valores se preferir.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li>Quantas <b>Pipitas</b> (nome provisório) o jogador tem ao começar</li>
+          <li>Preço de cada item das duas lojas</li>
+          <li>Recompensa da missão principal e do evento espontâneo</li>
+          <li>Linha: começa com 50 m. Quanto custa cada aumento de 10–20 m?</li>
+          <li>Quantos espaços tem o inventário sem mochila e com a mochila básica</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="item" data-id="criacao">
+      <summary><input type="checkbox" class="check" id="c-criacao" aria-label="Marcar como entregue"><div><h3>Opções da criação de personagem</h3><p class="why">O que o jogador escolhe ao criar o personagem na demo.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li>Corpos: quantos tipos (ex.: 2–3 silhuetas)?</li>
+          <li>Tons de pele, 4–6 cabelos, 4–6 camisetas, 3–4 calças/bermudas, 3–4 tênis, 2 bonés</li>
+          <li><b>Quem produz essas peças?</b> Você modela, contratamos alguém, ou compramos um kit modular estilizado e adaptamos?</li>
+        </ul>
+        <p class="tip">Seja qual for a origem, o personagem do jogador deve usar <b>o mesmo esqueleto do Digo</b>. Assim todas as animações servem para os dois.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ ARTE FINAL ============ -->
+  <section class="phase" aria-labelledby="h-later">
+    <div class="phase-head"><h2 id="h-later">Antes da arte final</h2><span class="pill later">Quando estiver pronto</span></div>
+    <p class="phase-desc">Modelos e áudio que substituem os provisórios. As especificações abaixo garantem que o arquivo entre no jogo sem retrabalho.</p>
+
+    <details class="item" data-id="digo3d">
+      <summary><input type="checkbox" class="check" id="c-digo3d" aria-label="Marcar como entregue"><div><h3>Modelo 3D do Digo</h3><p class="why">Você vai produzir. Estas são as especificações para o jogo.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <div class="tbl"><table>
+          <thead><tr><th>Item</th><th>Especificação</th></tr></thead>
+          <tbody>
+            <tr><td>Formato</td><td><code>.glb</code> (glTF 2.0) de preferência. <code>.blend</code> ou <code>.fbx</code> com texturas também servem.</td></tr>
+            <tr><td>Escala</td><td>1 unidade = 1 metro, altura real do Digo. Pés no chão, na origem (0, 0, 0).</td></tr>
+            <tr><td>Pose</td><td>T-pose ou A-pose, olhando para a frente (−Y no Blender).</td></tr>
+            <tr><td>Polígonos</td><td>15 a 30 mil triângulos. Mais que isso pesa no celular.</td></tr>
+            <tr><td>Materiais</td><td>No máximo 3 (ex.: pele, roupa, cabelo/olhos).</td></tr>
+            <tr><td>Texturas</td><td>Entregar em 2048 px. Obrigatório: cor (base color). Opcional: normal. O jogo reduz para 1024 no celular.</td></tr>
+            <tr><td>Esqueleto</td><td>Humanoide com nomes padrão Mixamo, até 65 ossos, no máximo 4 influências por vértice, dedos incluídos.</td></tr>
+            <tr><td>Rosto</td><td>Shape keys (blend shapes): <code>piscar</code>, <code>sorriso</code>, <code>bravo</code>, <code>surpreso</code>, <code>careta_lingua</code> e bocas de fala <code>A E O U M F</code>.</td></tr>
+            <tr><td>Acessórios</td><td>Pipa e carretilha como objetos separados. Um osso ou empty na mão direita para prender a carretilha.</td></tr>
+            <tr><td>Nomes</td><td>Sem acentos e sem espaços: <code>digo_corpo</code>, <code>digo_cabelo</code>.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tip">Me mande uma <b>primeira versão ainda sem acabamento</b> assim que o esqueleto estiver pronto. Eu testo no jogo e aviso de problemas antes de você investir no acabamento.</p>
+      </div>
+    </details>
+
+    <details class="item" data-id="anims">
+      <summary><input type="checkbox" class="check" id="c-anims" aria-label="Marcar como entregue"><div><h3>Animações e poses</h3><p class="why">As básicas podem vir do Mixamo (grátis). As de pipa são exclusivas.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <div class="tbl"><table>
+          <thead><tr><th>Prioridade</th><th>Animações</th></tr></thead>
+          <tbody>
+            <tr><td>1 · Essenciais</td><td>parado, andar, correr, pular (subida/ar/queda), falar gesticulando</td></tr>
+            <tr><td>2 · Pipa</td><td>segurar empinando (parado), puxar linha, dar linha, recolher na carretilha, planar com a pipa</td></tr>
+            <tr><td>3 · Emoção</td><td>comemorar, frustração, acenar, bordões e careta do Digo</td></tr>
+          </tbody>
+        </table></div>
+        <ul>
+          <li>30 quadros por segundo, <b>no lugar</b> (sem andar para a frente na animação, o código move o personagem)</li>
+          <li>Ciclos fechando no mesmo quadro em que começam</li>
+          <li>Um nome por animação: <code>andar</code>, <code>pipa_puxar</code>…</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="item" data-id="npcs">
+      <summary><input type="checkbox" class="check" id="c-npcs" aria-label="Marcar como entregue"><div><h3>NPCs da demo</h3><p class="why">A Bíblia pede poucos tipos de NPC na demo.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <p>3 ou 4 tipos: <b>criança empinando</b>, <b>vendedor da loja</b>, <b>dono da oficina</b> e <b>morador</b>. Mesmas regras do Digo, mas mais leves (8–15 mil triângulos) e com o mesmo esqueleto. Variações de cor e roupa eu faço pelo código.</p>
+      </div>
+    </details>
+
+    <details class="item" data-id="marca">
+      <summary><input type="checkbox" class="check" id="c-marca" aria-label="Marcar como entregue"><div><h3>Marca e interface</h3><p class="why">Menus, telas de carregamento e botões.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><b>Logo</b> em PNG com fundo transparente (mínimo 2000 px) e, se existir, em vetor (<code>.svg</code> ou <code>.ai</code>)</li>
+          <li><b>Imagem de abertura</b> em alta resolução, sem o logo aplicado, para o menu</li>
+          <li>Paleta oficial de cores (códigos hex) e fontes, se houver. A fonte precisa de licença que permita uso em jogo.</li>
+          <li>Ícones de itens: se não houver, eu crio provisórios no mesmo estilo</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="item" data-id="audio">
+      <summary><input type="checkbox" class="check" id="c-audio" aria-label="Marcar como entregue"><div><h3>Áudio</h3><p class="why">Opcional na demo. Eu posso usar sons gratuitos provisórios.</p></div><span class="chev">▶</span></summary>
+      <div class="body">
+        <ul>
+          <li><b>Trilha:</b> 1 tema de menu e 1 ambiente da cidade, que se repete sem emenda</li>
+          <li><b>Falas gravadas do Digo:</b> <code>.wav</code> 48 kHz mono, um arquivo por fala, nomeado com o código do roteiro (<code>DIGO_INTRO_01.wav</code>)</li>
+          <li>Se tiver sons específicos em mente (carretilha real, vento na laje, "ô, lá vai!"), grave ou indique</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <section class="phase" aria-labelledby="h-how">
+    <div class="phase-head"><h2 id="h-how">Como enviar</h2></div>
+    <p class="phase-desc">Uma pasta compartilhada (Google Drive, por exemplo) ou direto na pasta do projeto no seu computador, nesta estrutura. Nomes em minúsculas, sem acentos e sem espaços.</p>
+    <div class="tree">Pipa Verse/entregas/
+├── decisoes.txt          plataforma, aparelhos, sensação da pipa
+├── mapa/                 rascunho da área (foto ou desenho)
+├── referencias/sp/  referencias/rio/
+├── roteiro/              falas e missões (doc ou txt)
+├── cenario/              kits comprados + comprovantes de licença
+├── pipas/
+├── personagens/digo/     .glb ou .blend + texturas
+├── animacoes/
+├── marca/                logo, abertura, paleta, fontes
+└── audio/</div>
+    <p class="tip" style="margin-top:12px">Arquivos grandes (modelos, texturas, áudio) <b>não vão direto para o GitHub</b>. Eu configuro o Git LFS (a extensão do Git para arquivos grandes) quando chegarem os primeiros.</p>
+  </section>
+
+  <footer>Baseado na Bíblia Mestra v1.1 do Pipa Verse · Itens marcados ficam salvos só neste navegador.</footer>
+</div>
+
+<script>
+(function () {
+  const KEY = 'pipaverse-entregas-v1';
+  let state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  const items = Array.from(document.querySelectorAll('.item'));
+  const fill = document.getElementById('barFill');
+  const count = document.getElementById('count');
+
+  function render() {
+    let done = 0;
+    items.forEach(function (it) {
+      const on = !!state[it.dataset.id];
+      it.classList.toggle('done', on);
+      it.querySelector('.check').checked = on;
+      if (on) done++;
+    });
+    fill.style.width = (items.length ? (done / items.length) * 100 : 0) + '%';
+    count.textContent = done + ' de ' + items.length + ' entregues';
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  items.forEach(function (it) {
+    const cb = it.querySelector('.check');
+    cb.addEventListener('click', function (e) { e.stopPropagation(); });
+    cb.addEventListener('change', function () { state[it.dataset.id] = cb.checked; save(); render(); });
+  });
+
+  const reset = document.getElementById('reset');
+  let armTimer;
+  reset.addEventListener('click', function () {
+    if (reset.dataset.armed === '1') {
+      state = {}; save(); render();
+      reset.dataset.armed = '0'; reset.textContent = 'Limpar marcações'; clearTimeout(armTimer);
+      return;
+    }
+    reset.dataset.armed = '1'; reset.textContent = 'Clique de novo para limpar';
+    armTimer = setTimeout(function () { reset.dataset.armed = '0'; reset.textContent = 'Limpar marcações'; }, 3000);
+  });
+
+  render();
+})();
+</script>

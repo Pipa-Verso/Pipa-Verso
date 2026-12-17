@@ -108,6 +108,7 @@ namespace PipaVerse
                 try { falta = it.passos.MoveNext(); }
                 catch (System.Exception e) { Debug.LogException(e); falta = false; }
                 float ms = (Time.realtimeSinceStartup - ti) * 1000f;
+                if (Mundo.CenarioAndroid.Plano != null) Mundo.CenarioAndroid.MaiorPassoMs = Mathf.Max(Mundo.CenarioAndroid.MaiorPassoMs, ms);
                 it.ms += ms;
                 if (it.ultimoQuadro != Time.frameCount) { it.ultimoQuadro = Time.frameCount; it.quadros++; it.msQuadro = 0f; }
                 it.msQuadro += ms; if (it.msQuadro > it.maior) it.maior = it.msQuadro;   // maior pedaço dele num quadro só
@@ -116,7 +117,7 @@ namespace PipaVerse
                     fila.RemoveAt(i); Feitos++;
                     MedidorAtivacao.Adiado(it.nome, it.ms, it.maior, it.quadros);
                 }
-                if ((Time.realtimeSinceStartup - t0) * 1000f >= ORCAMENTO_MS) break;
+                if ((Time.realtimeSinceStartup - t0) * 1000f >= (Mundo.CenarioAndroid.Plano != null ? Mundo.CenarioAndroid.FatiaMs : ORCAMENTO_MS)) break;
                 // fatia de um trabalho em andamento: continua no mesmo item enquanto houver orçamento
             }
         }

@@ -39,6 +39,12 @@ namespace PipaVerse
         Jogador j; CharacterController cc; Skate sk; Skateboard board; Transform mao;
         Estado estado; float tC, yawC; Vector3 origemC; Quaternion rotC; Vector3 maoPos; Quaternion maoRot; bool medirMao;
 
+        /// <summary>
+        /// 02/12/2026 (item 14): chamado no fim do clipe de pegar com o skate que subiu. Devolve true se ele foi guardado na bag (o Jogo
+        /// esconde o skate do jogador e marca o save); false = segue para a mão (skates públicos).
+        /// </summary>
+        public static System.Func<Skateboard, bool> GuardarNaBag;
+
         public bool Carregando => estado == Estado.Carregando;
         public bool Ocupado => estado != Estado.Nada;
 
@@ -94,7 +100,13 @@ namespace PipaVerse
             {
                 case Estado.Pegando:
                     j.PoseCena(cPegar.pose, Mathf.Min(q, cPegar.n - 1), origemC, rotC);
-                    if (q >= cPegar.n - 1) { estado = Estado.Carregando; j.congelado = false; medirMao = true; }
+                    if (q >= cPegar.n - 1)
+                    {
+                        // 02/12/2026 (item 14, Eduardo: "depois q pega o skate quero q ele fique na bag"): o skate do jogador vai para a
+                        // bag no fim do clipe de pegar (aprovado) e o corpo volta ao normal; skate público continua na mão, como antes
+                        if (GuardarNaBag != null && GuardarNaBag(board)) { board.Montar(false); board = null; mao = null; j.FimPoseCena(); j.PesoCena = 1f; j.PesoPernas = 1f; j.congelado = false; estado = Estado.Nada; break; }
+                        estado = Estado.Carregando; j.congelado = false; medirMao = true;
+                    }
                     break;
                 case Estado.Carregando:
                     j.PesoPernas = 0f;                                                 // as pernas e o quadril seguem o andar

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
 using PipaVerse.UI;
 using UnityEngine;
 
@@ -16,8 +17,8 @@ namespace PipaVerse.Demo
         string VagasPipa()
         {
             var sb = new System.Text.StringBuilder("Vagas: ");
-            for (int i = 0; i < PipaManobras.VAGAS; i++) sb.Append(i > 0 ? "  ·  " : "").Append(Entrada.LetraVaga(i)).Append(' ').Append(string.IsNullOrEmpty(Pm.equipadas[i]) ? "vazia" : PipaManobras.De(Pm.equipadas[i]).nome);
-            return sb.ToString() + $"   (trocar é grátis · empinando: teclas {Entrada.LetrasVagas()})";   // 20/10/2026: eram 1–4
+            for (int i = 0; i < PipaManobras.VAGAS; i++) sb.Append(i > 0 ? "  ·  " : "").Append(IdentificadorVaga(i)).Append(' ').Append(string.IsNullOrEmpty(Pm.equipadas[i]) ? "vazia" : PipaManobras.De(Pm.equipadas[i]).nome);
+            return sb.ToString() + (Entrada.ModoToque ? "   (trocar é grátis)" : $"   (trocar é grátis · empinando: teclas {Entrada.LetrasVagas()})");   // 20/10/2026: eram 1–4
         }
 
         List<Catalogo.Item> OfertasManobrasPipa()
@@ -48,29 +49,33 @@ namespace PipaVerse.Demo
                     if (!PipaManobras.Comprar(Pm, mb, ref c, ref rb, out var m)) return (false, m);
                     estado.reeloCoins = c; estado.reeloRubis = rb; if (p > 0) PipaVerse.Audio.SonsCidade.Moedas();
                     return (true, m);
-                }));
+                }, "manobra_comprar", () => ComId(new JObject { ["loja"] = "pipa", ["manobra"] = mb.id }), $"{mb.nome} é sua.", "pipa"));
                 return;
             }
             int vaga = Pm.equipadas.IndexOf(mb.id);
             if (vaga >= 0)
             {
-                estadoSel.text = $"Equipada na tecla {Entrada.LetraVaga(vaga)}"; estadoSel.color = Pv.VerdeTexto;
-                Botao1("Tirar da vaga", Pv.Papel, true, () => Fazer(() => PipaManobras.Desequipar(Pm, mb.id, out var m) ? (true, m) : (false, m)));
+                estadoSel.text = $"Equipada na {NomeVaga} {IdentificadorVaga(vaga)}"; estadoSel.color = Pv.VerdeTexto;
+                Botao1("Tirar da vaga", Pv.Papel, true, () => Fazer(() => PipaManobras.Desequipar(Pm, mb.id, out var m) ? (true, m) : (false, m),
+                    "manobra_desequipar", () => new JObject { ["loja"] = "pipa", ["manobra"] = mb.id }, $"{mb.nome} saiu da vaga (continua na coleção).", "pipa"));
                 return;
             }
             estadoSel.text = "Na sua coleção"; estadoSel.color = Pv.Tinta;
             int livre = Pm.equipadas.IndexOf("");
-            if (livre >= 0) { Botao1($"Equipar (tecla {Entrada.LetraVaga(livre)})", Pv.Verde, true, () => Fazer(() => PipaManobras.Equipar(Pm, mb.id, livre, out var m) ? (true, m) : (false, m))); return; }
+            if (livre >= 0) { Botao1($"Equipar ({NomeVaga} {IdentificadorVaga(livre)})", Pv.Verde, true, () => Fazer(() => PipaManobras.Equipar(Pm, mb.id, livre, out var m) ? (true, m) : (false, m),
+                "manobra_equipar", () => new JObject { ["loja"] = "pipa", ["manobra"] = mb.id, ["vaga"] = livre }, $"{mb.nome} na {NomeVaga} {IdentificadorVaga(livre)}.", "pipa")); return; }
             var sai = PipaManobras.De(Pm.equipadas[vagaTroca]);
-            Botao1($"Trocar por {sai?.nome}", Pv.Verde, true, () => Fazer(() => PipaManobras.Equipar(Pm, mb.id, vagaTroca, out var m) ? (true, m) : (false, m)));
-            Botao2($"Tecla {Entrada.LetraVaga(vagaTroca)} ▸", Pv.Papel, true, () => { vagaTroca = (vagaTroca + 1) % PipaManobras.VAGAS; AtualizarDetalhe(); });
+            int vt = vagaTroca;
+            Botao1($"Trocar por {sai?.nome}", Pv.Verde, true, () => Fazer(() => PipaManobras.Equipar(Pm, mb.id, vagaTroca, out var m) ? (true, m) : (false, m),
+                "manobra_equipar", () => new JObject { ["loja"] = "pipa", ["manobra"] = mb.id, ["vaga"] = vt }, $"{mb.nome} na {NomeVaga} {IdentificadorVaga(vt)}.", "pipa"));
+            Botao2($"{TituloVaga} {IdentificadorVaga(vagaTroca)} ▸", Pv.Papel, true, () => { vagaTroca = (vagaTroca + 1) % PipaManobras.VAGAS; AtualizarDetalhe(); });
         }
 
         /// <summary>Etiqueta do cartão de manobra de pipa.</summary>
         string EtiquetaManobraPipa(Catalogo.Item it)
         {
             int v = Pm.equipadas.IndexOf(it.uid);
-            if (v >= 0) return $"tecla {Entrada.LetraVaga(v)}";
+            if (v >= 0) return $"{NomeVaga} {IdentificadorVaga(v)}";
             if (PipaManobras.Tem(Pm, it.uid)) return "na coleção";
             if (it.nivel >= 2 && !PipaManobras.AvancadasLiberadas(Pm)) return "bloqueada";
             if (it.preco == 0 && it.precoRubis > 0) return $"{it.precoRubis} Rubis";

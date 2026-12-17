@@ -884,7 +884,8 @@ namespace PipaVerse.Avatares
             foreach (var t in cacheNormal.Values) if (t != null) vistas.Add(t);
             foreach (var t in feitas) if (t is Texture2D t2 && t2 != null) vistas.Add(t2);
             if (pretoLiso != null) vistas.Add(pretoLiso);
-            if (Application.isPlaying) foreach (var t in vistas) Destroy(t);
+            // 11/12/2026 (item 2): textura tingida que a roupa do avatar do jogador (vivo no quarto) ainda usa não é destruída
+            if (Application.isPlaying) { var vivas = PipaVerse.AvatarProprio.EmUsoVivo.Texturas(); foreach (var t in vistas) if (!vivas.Contains(t)) Destroy(t); }
             cache.Clear(); cacheFosco.Clear(); cacheNormal.Clear(); cacheEscala.Clear(); feitas.Clear(); esperandoFosco.Clear();
             mantidas.Clear(); texEmUso.Clear(); soltarTmp.Clear();
             pretoLiso = null;

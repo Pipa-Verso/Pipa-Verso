@@ -10,7 +10,7 @@ namespace PipaVerse
     /// <summary>
     /// Vida do jogador (16/10/2026, regra do Eduardo — no modo história há lutas; a não violência da Bíblia fica de fora):
     /// barra de vida no HUD (em cima do minimapa) que cai quando o jogador apanha, cai da bike/skate ou é atropelado.
-    /// Vida zerada: escurece e o jogador volta ao início da última missão, com a vida cheia.
+    /// Vida zerada: escurece e o jogador volta para a frente de casa, com a vida cheia (12/12/2026: sem missão de capítulo).
     /// Depois de um tempo sem se machucar a vida volta devagar.
     /// </summary>
     public partial class Jogo
@@ -43,7 +43,7 @@ namespace PipaVerse
             hud.Vida(1f);
         }
 
-        /// <summary>Tira vida (golpe, queda, atropelamento). Zerou: volta ao início da última missão.</summary>
+        /// <summary>Tira vida (golpe, queda, atropelamento). Zerou: volta para a frente de casa.</summary>
         public void Machucar(float dano, string motivo)
         {
             if (morrendo || dano <= 0f || tela != TelaDemo.Jogo) return;
@@ -64,11 +64,6 @@ namespace PipaVerse
         void AtualizarVida()
         {
             if (!vidaPronta) return;
-            if (historia != null && historia.yawJogador == null)
-            {
-                historia.yawJogador = () => jogador.facing;
-                historia.AoReiniciarMissao += LimparInterativosCap;   // o que os eventos do capítulo deixaram no mundo
-            }
             // liga nas quedas do corpo físico (bike, skate, atropelamento) e na vida da luta GTA, quando existirem
             if (corpoVida == null && jogador != null)
             {
@@ -89,6 +84,7 @@ namespace PipaVerse
             }
 
             AtualizarQuedaAlta();
+            AtualizarGuardaQueda();   // 01/12/2026 (bug 8): caiu pelo chão (furo no colisor) → volta ao último chão firme
             if (!morrendo && vida < VIDA_MAX && Time.time - ultimoDanoVida > VIDA_ESPERA_RECUPERA)
                 vida = Mathf.Min(VIDA_MAX, vida + VIDA_RECUPERA_POR_S * Time.deltaTime);
             hud.Vida(vida / VIDA_MAX);
@@ -157,8 +153,6 @@ namespace PipaVerse
             // 20/10/2026 (T16, retrato vazio = quadrado azul): em primeira pessoa o corpo do jogador fica com os renderers
             // desligados (Jogo.Update → avatarJogador.Visivel(false)) e a foto saía só com o fundo. O corpo é mostrado SÓ durante
             // a foto (Render síncrono, a câmera do jogo não desenha no meio) e volta a ficar escondido logo depois.
-            // Segurando a foto do Prólogo a cabeça está escondida (forceRenderingOff): mantém a última foto boa.
-            if (CorpoNaFoto) return;
             bool genies = avatarJogador != null && avatarJogador.Pronto;
             // 03/11/2026: o avatar Genies fica visível em primeira pessoa (só a cabeça escondida): a foto mostra a cabeça de volta
             bool escondido = !genies && !(cenaLoja != null || !rig.primeiraPessoa || tela == TelaDemo.Criacao);
@@ -200,6 +194,63 @@ namespace PipaVerse
             if (h > QUEDA_ALTURA_MIN) Machucar(DANO_QUEDA_ALTURA_POR_M * (h - QUEDA_ALTURA_MIN), $"queda de {h:0.0} m");
         }
 
+        // ------------------------------------------------------------ guarda de queda (01/12/2026, bug 8: caiu pelo mapa na Pracinha da Vila)
+        // Não havia nada abaixo do mundo: quem atravessava um furo do colisor (triângulo de costas, malha decimada pela Web) caía para
+        // sempre. Agora o jogo guarda o último CHÃO FIRME (em pé há 0,3 s, raio para baixo acha superfície virada para cima a ≤ 1,2 m,
+        // sem corpo rígido embaixo) e, no ar, se o jogador desce mais de GUARDA_DESCIDA abaixo dele SEM chão nenhum embaixo (raio de
+        // 200 m), ou cai livre por mais de GUARDA_QUEDA_LIVRE_S abaixo dele, ou passa de GUARDA_Y_MINIMO, volta para lá (Teleportar).
+        // Queda de verdade não dispara: pular do telhado tem chão embaixo; na água vira nado; bike, skate, planador, escalada,
+        // mergulho, corpo caído (cápsula desligada), cena de loja (congelado), morte e telas fora do jogo ficam de fora.
+        /// <summary>m abaixo do último chão firme a partir dos quais a falta de chão embaixo conta como "caiu do mapa".</summary>
+        public const float GUARDA_DESCIDA = 3f;
+        /// <summary>s de queda livre (descendo a mais de 1 m/s) abaixo do último chão firme: nada na cidade é tão alto.</summary>
+        public const float GUARDA_QUEDA_LIVRE_S = 4f;
+        /// <summary>Altura (m) abaixo da qual não existe chão nenhum na cidade.</summary>
+        public const float GUARDA_Y_MINIMO = -60f;
+        Vector3 chaoFirme, pGuarda; bool temChaoFirme; float tEmPe, tCaindo;
+        Mergulho mergulhoGuarda; Afundar afundarGuarda;
+        /// <summary>Quantas vezes a guarda devolveu o jogador ao chão nesta sessão (log/teste).</summary>
+        public int Resgates { get; private set; }
+
+        void AtualizarGuardaQueda()
+        {
+            if (jogador == null || jogador.cc == null) return;
+            var p = jogador.transform.position;
+            float dt = Time.deltaTime;
+            var d = p - pGuarda;
+            float vy = dt > 0f ? d.y / dt : 0f;
+            pGuarda = p;
+            // teleporte (missão, casa, renascer, troca de cena): o chão guardado não vale mais — o destino passa a ser o ponto de volta
+            // (queda rápida para baixo NÃO conta como teleporte: num quadro lento a queda passa de 6 m)
+            if (new Vector2(d.x, d.z).sqrMagnitude > 20f * 20f || d.y > 6f) { chaoFirme = p; temChaoFirme = true; tEmPe = 0f; tCaindo = 0f; return; }
+            if (mergulhoGuarda == null) mergulhoGuarda = jogador.GetComponent<Mergulho>();
+            if (afundarGuarda == null) afundarGuarda = jogador.GetComponent<Afundar>();
+            bool fora = morrendo || tela != TelaDemo.Jogo || !jogador.cc.enabled || jogador.congelado || jogador.Nadando || jogador.Escalando
+                        || (pedalar != null && pedalar.Ativo) || (skate != null && skate.Ativo) || (planador != null && planador.Ativo)
+                        || (mergulhoGuarda != null && mergulhoGuarda.Ativo) || (afundarGuarda != null && afundarGuarda.Ativo);
+            if (fora) { tEmPe = 0f; tCaindo = 0f; return; }
+            if (jogador.grounded)
+            {
+                tCaindo = 0f; tEmPe += dt;
+                if (tEmPe > 0.3f && (!temChaoFirme || (p - chaoFirme).sqrMagnitude > 0.25f)
+                    && Physics.Raycast(p + Vector3.up * 0.5f, Vector3.down, out var h, 1.7f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)
+                    && h.normal.y > 0.6f && h.collider.attachedRigidbody == null)
+                { chaoFirme = new Vector3(p.x, Mathf.Max(p.y, h.point.y) + 0.05f, p.z); temChaoFirme = true; }
+                return;
+            }
+            tEmPe = 0f;
+            tCaindo = vy < -1f ? tCaindo + dt : 0f;
+            bool abaixo = p.y < GUARDA_Y_MINIMO || (temChaoFirme && p.y < chaoFirme.y - GUARDA_DESCIDA);
+            if (!abaixo) return;
+            bool semChao = !Physics.Raycast(p + Vector3.up * 0.5f, Vector3.down, 200f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore);
+            if (!(semChao || tCaindo > GUARDA_QUEDA_LIVRE_S || p.y < GUARDA_Y_MINIMO)) return;
+            // sem chão guardado (caiu antes de pisar firme): na frente de casa, como no renascer sem missão
+            var volta = temChaoFirme ? chaoFirme : new Vector3(PORTAO_CASA_FORA.x, 0.16f, 57.0f);
+            Debug.LogWarning($"[Vida] caiu pelo chão em {p} ({(semChao ? "sem chão embaixo" : $"{tCaindo:0.0} s caindo")}) → volta ao último chão firme {volta}");
+            jogador.Teleportar(volta);
+            pGuarda = volta; yAnterior = volta.y; noAr = false; tCaindo = 0f; Resgates++;
+        }
+
         void AoCairVida(CorpoAtivo c)
         {
             switch (c.TipoQuedaAtual)
@@ -232,30 +283,24 @@ namespace PipaVerse
             return melhor > 0.5f ? melhor : 10f;   // trânsito cinemático (sem velocidade no corpo rígido): conta como 36 km/h
         }
 
-        /// <summary>Vida zerada: o jogador apaga, a tela escurece e ele volta ao início da última missão.</summary>
+        /// <summary>Vida zerada: o jogador apaga, a tela escurece e ele volta para a frente de casa.</summary>
         IEnumerator Apagar(string motivo)
         {
             morrendo = true;
             // 03/11/2026: cartão "SE DEU MAL" na letra do título Pipa Verso (UI/CartaoSeDeuMal), por cima do escurecer;
             // trava total (queda + escurecer) limitada em CartaoSeDeuMal.travaMaxima (2,5 s)
             if (cartaoMorte == null) cartaoMorte = gameObject.AddComponent<CartaoSeDeuMal>();
-            bool vaiPraCasa = !(historia != null && historia.TemMissao);
-            cartaoMorte.Mostrar(vaiPraCasa);
+            cartaoMorte.Mostrar(true);   // 12/12/2026: sem missão de capítulo, sempre volta para a frente de casa
             yield return new WaitForSeconds(cartaoMorte.EsperaQuedaLimitada);   // o corpo termina de cair
             yield return Transicao(() =>
             {
                 if (corpoVida != null && corpoVida.NoChao) corpoVida.LevantarImediato();
                 if (inventario.Aberto) inventario.Fechar();
                 vida = VIDA_MAX;
-                Vector3 volta = Vector3.zero; float yaw = 0f;
-                bool temMissao = historia != null && historia.PontoDeReinicio(out volta, out yaw);
-                if (temMissao) { }
-                else if (emPrologo) { volta = P("porta_jogador"); yaw = Tri.YawDe(Vector3.forward); }
-                else { volta = new Vector3(PORTAO_CASA_FORA.x, 0.16f, 57.0f); yaw = Tri.YawDe(Vector3.forward); }   // sem missão: na frente de casa
+                var volta = new Vector3(PORTAO_CASA_FORA.x, 0.16f, 57.0f); float yaw = Tri.YawDe(Vector3.forward);   // na frente de casa
                 jogador.Teleportar(volta);
                 jogador.Virar(yaw);
                 rig.yaw = yaw + Mathf.PI;   // câmera atrás do jogador (convenção do rig: atan2(x, −z) da direção olhada)
-                if (temMissao) historia.ReiniciarMissao();   // depois de pôr o jogador no lugar (um passo "ir" perto não conclui sozinho)
                 Debug.Log($"[Vida] apagou ({motivo}) → volta em {volta}");
             });
             morrendo = false;

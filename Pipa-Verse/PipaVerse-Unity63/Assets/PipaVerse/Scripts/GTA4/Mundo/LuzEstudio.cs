@@ -58,7 +58,7 @@ namespace PipaVerse.GTA4
                 l.color = d.cor; l.intensity = d.intensidade * escalaIntensidade; l.range = alcance;
                 l.spotAngle = Mathf.Clamp(d.coneExterno * 2f, 1f, 179f); l.innerSpotAngle = Mathf.Clamp(d.coneInterno * 2f, 0f, l.spotAngle);
                 l.cullingMask = mascara;
-                l.shadows = i == 0 && sombraPrincipal ? LightShadows.Soft : LightShadows.None;
+                l.shadows = LightShadows.None;   // i06 (29/11/2026): nenhuma sombra (era Soft na principal com sombraPrincipal)
                 l.enabled = true;
             }
             Posicionar();

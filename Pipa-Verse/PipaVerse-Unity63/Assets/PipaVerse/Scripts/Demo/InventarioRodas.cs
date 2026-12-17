@@ -1,4 +1,5 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
 using PipaVerse.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,10 +20,12 @@ namespace PipaVerse.Demo
         /// 17/10/2026: a Reelo Pipas também vende manobras. 18/11/2026 (T5, Eduardo: "essa loja deveria estar tudo separada, baú na
         /// opção baú, carretel na opção carretel"): uma aba por categoria em vez de "Pipas e peças" com tudo misturado.
         /// </summary>
-        static readonly string[] AbasPipas = { "pipas", "baus", "carreteis", "linhas", "pecas", "manobras" };
-        static readonly string[] NomesAbasPipas = { "Pipas", "Baús", "Carretéis", "Linhas", "Peças", "Manobras" };
-        /// <summary>18/11/2026 (T5): seis abas na largura do painel da cena (570 px úteis): 88 px cada, 7 px entre elas.</summary>
-        const float LarguraAbaPipas = 88f, PassoAbaPipas = 95f;
+        static readonly string[] AbasPipas = { "pipas", "baus", "carreteis", "linhas", "pecas", "rabiolas", "manobras" };   // 11/12/2026 (item 3): aba Rabiolas
+        static readonly string[] NomesAbasPipas = { "Pipas", "Baús", "Carretéis", "Linhas", "Peças", "Rabiolas", "Manobras" };
+        /// <summary>18/11/2026 (T5): abas na largura do painel da cena (580 px úteis), 8 px entre elas. 11/12/2026 (CQ do item 3): são
+        /// sete com a Rabiolas: 76 px cada (7 × 76 + 6 × 8 = 580), texto 13 — antes 88/96 levava a Manobras para fora do painel.</summary>
+        // 08/12/2026 (pente fino de design): vão 7 → 8, o mesmo das abas da Reelo Wear, Reelo Bikes/Skate, bag e baú
+        const float LarguraAbaPipas = 76f, PassoAbaPipas = 84f;
         /// <summary>
         /// 31/10/2026 (Eduardo: "uma aba masculino e feminino para separar as roupas"): a Reelo Wear separa as roupas em
         /// Masculino e Feminino (peças unissex aparecem nas duas). Abre na aba do corpo do jogador (<see cref="jogadorMasculino"/>).
@@ -68,7 +71,7 @@ namespace PipaVerse.Demo
             for (int i = 0; i < AbasPipas.Length; i++)
             {
                 string a = AbasPipas[i];
-                var b = Pv.Botao(painel, "abaPipas_" + a, NomesAbasPipas[i], Pv.Papel, () => { aba = a; selecionado = null; ultimaMsg = null; Redesenhar(); rolar.verticalNormalizedPosition = 1f; }, (int)LarguraAbaPipas, 34, 14);
+                var b = Pv.Botao(painel, "abaPipas_" + a, NomesAbasPipas[i], Pv.Papel, () => { aba = a; selecionado = null; ultimaMsg = null; Redesenhar(); rolar.verticalNormalizedPosition = 1f; }, (int)LarguraAbaPipas, 34, 13);
                 b.gameObject.SetActive(false);
                 botoesAbaPipas.Add(b);
             }
@@ -80,6 +83,7 @@ namespace PipaVerse.Demo
                 botoesAbaRoupas.Add(b);
             }
             CriarAbasBag();   // 20/10/2026: abas Itens / Manobras bike / skate / pipa da bag (InventarioManobrasBag.cs)
+            CriarAbasBau();   // 02/12/2026 (item 4): abas do baú do quarto (InventarioBau.cs)
         }
 
         /// <summary>Abas logo abaixo do título; devolve quanto a lista desce para dar lugar a elas.</summary>
@@ -114,6 +118,7 @@ namespace PipaVerse.Demo
                 ((Image)b.targetGraphic).color = AbasRoupas[i] == aba ? Pv.Amarelo : Pv.Papel;
             }
             bool bag = PosicionarAbasBag(topo);   // 20/10/2026
+            bag |= PosicionarAbasBau(topo);   // 02/12/2026 (item 4)
             return mostrar || pipas || roupas || bag ? 42f : 0f;
         }
 
@@ -123,6 +128,7 @@ namespace PipaVerse.Demo
             for (int i = 0; i < botoesAbaPipas.Count; i++) ((Image)botoesAbaPipas[i].targetGraphic).color = AbasPipas[i] == aba ? Pv.Amarelo : Pv.Papel;
             for (int i = 0; i < botoesAbaRoupas.Count; i++) ((Image)botoesAbaRoupas[i].targetGraphic).color = AbasRoupas[i] == aba ? Pv.Amarelo : Pv.Papel;
             AtualizarAbasBag();   // 20/10/2026
+            AtualizarAbasBau();   // 02/12/2026 (item 4)
         }
 
         /// <summary>
@@ -142,7 +148,7 @@ namespace PipaVerse.Demo
         string Vagas()
         {
             var sb = new System.Text.StringBuilder("Vagas: ");
-            for (int i = 0; i < Bike.VAGAS; i++) sb.Append(i > 0 ? "  ·  " : "").Append(Entrada.LetraVaga(i)).Append(' ')   // 20/10/2026: letra da tecla (J I K L)
+            for (int i = 0; i < Bike.VAGAS; i++) sb.Append(i > 0 ? "  ·  " : "").Append(IdentificadorVaga(i)).Append(' ')   // 20/10/2026: letra da tecla (J I K L)
                .Append(string.IsNullOrEmpty(Bk.equipadas[i]) ? "vazia" : Bike.De(Bk.equipadas[i]).nome);
             return sb.ToString() + "   (trocar é grátis)";
         }
@@ -225,7 +231,7 @@ namespace PipaVerse.Demo
                     if (!Bike.Servico(Bk, tipo, it.uid, ref c, out var m)) return (false, m);
                     estado.reeloCoins = c; PipaVerse.Audio.SonsCidade.Moedas();
                     return (true, m);
-                }));
+                }, "rodas_visual", () => ComId(new JObject { ["loja"] = "bike", ["tipo"] = tipo, ["valor"] = it.uid }), $"{it.nome}: pronto.", "bike"));
                 return;
             }
             if (it.oferta == "peca")
@@ -246,12 +252,12 @@ namespace PipaVerse.Demo
                     if (!Bike.ComprarPeca(Bk, it.uid, it.nivel, ref c, ref rb, out var m)) return (false, m);
                     estado.reeloCoins = c; estado.reeloRubis = rb; PipaVerse.Audio.SonsCidade.Moedas();
                     return (true, m);
-                }));
+                }, "rodas_peca_comprar", () => ComId(new JObject { ["loja"] = "bike", ["peca"] = it.uid, ["nivel"] = it.nivel }), $"{it.nome} instalada.", "bike"));
                 return;
             }
             var mb = Bike.De(it.uid);
             bool tem = Bike.Tem(Bk, mb.id);
-            string anim = Bike.Executaveis.Contains(mb.id) ? (mb.id == "wheelie" ? " Na bike: segure C ou Ctrl." : "") : " Animação em produção: por enquanto fica na coleção.";
+            string anim = Bike.Executaveis.Contains(mb.id) ? (!Entrada.ModoToque && mb.id == "wheelie" ? " Na bike: segure C ou Ctrl." : "") : " Animação em produção: por enquanto fica na coleção.";
             string pegs = Bike.DePegs.Contains(mb.id) && !Bike.TemPegs(Bk) ? " Precisa de pegs (aba Peças) para ir para uma vaga." : "";
             descSel.text = it.descricao + anim + pegs;
             if (!tem)
@@ -265,14 +271,15 @@ namespace PipaVerse.Demo
                     if (!Bike.Comprar(Bk, mb, ref c, ref rb, out var m)) return (false, m);
                     estado.reeloCoins = c; estado.reeloRubis = rb; if (p > 0) PipaVerse.Audio.SonsCidade.Moedas();
                     return (true, m);
-                }));
+                }, "manobra_comprar", () => ComId(new JObject { ["loja"] = "bike", ["manobra"] = mb.id }), $"{mb.nome} é sua.", "bike"));
                 return;
             }
             int vaga = Bk.equipadas.IndexOf(mb.id);
             if (vaga >= 0)
             {
-                estadoSel.text = $"Equipada na tecla {Entrada.LetraVaga(vaga)}"; estadoSel.color = Pv.VerdeTexto;
-                Botao1("Tirar da vaga", Pv.Papel, true, () => Fazer(() => Bike.Desequipar(Bk, mb.id, out var m) ? (true, m) : (false, m)));
+                estadoSel.text = $"Equipada na {NomeVaga} {IdentificadorVaga(vaga)}"; estadoSel.color = Pv.VerdeTexto;
+                Botao1("Tirar da vaga", Pv.Papel, true, () => Fazer(() => Bike.Desequipar(Bk, mb.id, out var m) ? (true, m) : (false, m),
+                    "manobra_desequipar", () => new JObject { ["loja"] = "bike", ["manobra"] = mb.id }, $"{mb.nome} saiu da vaga (continua na coleção).", "bike"));
                 return;
             }
             estadoSel.text = "Na sua coleção"; estadoSel.color = Pv.Tinta;
@@ -287,28 +294,32 @@ namespace PipaVerse.Demo
                 int pp = Bike.PrecoPeca(1, out bool pr);
                 bool podePegs = Bike.PodeComprarPeca(Bk, "pegs", 1, estado.reeloCoins, estado.reeloRubis, out var faltaPegs);
                 estadoSel.text = "Na sua coleção · precisa de pegs"; estadoSel.color = Pv.Laranja;
-                Botao1(podePegs ? $"Pegs ({pp} {(pr ? "Rubis" : "RC")}) e equipar ({Entrada.LetraVaga(alvo)})" : faltaPegs, Pv.Verde, podePegs, () => Fazer(() =>
+                Botao1(podePegs ? $"Pegs ({pp} {(pr ? "Rubis" : "RC")}) e equipar ({IdentificadorVaga(alvo)})" : faltaPegs, Pv.Verde, podePegs, () => Fazer(() =>
                 {
                     int c = estado.reeloCoins, rb = estado.reeloRubis;
                     if (!Bike.ComprarPeca(Bk, "pegs", 1, ref c, ref rb, out var m1)) return (false, m1);
                     estado.reeloCoins = c; estado.reeloRubis = rb; PipaVerse.Audio.SonsCidade.Moedas();
                     if (Bk.equipadas.Contains(mb.id)) return (true, m1);   // os pegs já puseram a manobra numa vaga livre
                     return Bike.Equipar(Bk, mb.id, alvo, out var m2) ? (true, $"Pegs instalados. {m2}") : (true, m1 + " " + m2);
-                }));
+                }, "rodas_peca_comprar", () => ComId(new JObject { ["loja"] = "bike", ["peca"] = "pegs", ["nivel"] = 1, ["equipar"] = new JObject { ["manobra"] = mb.id, ["vaga"] = alvo } }),
+                    $"Pegs instalados. {mb.nome} na {NomeVaga} {IdentificadorVaga(alvo)}.", "bike"));
                 Botao2("Ver pegs ▸", Pv.Papel, true, () => IrParaAba("pecas", "bk_pc_pegs_1"));
                 return;
             }
-            if (livre >= 0) { Botao1($"Equipar (tecla {Entrada.LetraVaga(livre)})", Pv.Verde, true, () => Fazer(() => Bike.Equipar(Bk, mb.id, livre, out var m) ? (true, m) : (false, m))); return; }
+            if (livre >= 0) { Botao1($"Equipar ({NomeVaga} {IdentificadorVaga(livre)})", Pv.Verde, true, () => Fazer(() => Bike.Equipar(Bk, mb.id, livre, out var m) ? (true, m) : (false, m),
+                "manobra_equipar", () => new JObject { ["loja"] = "bike", ["manobra"] = mb.id, ["vaga"] = livre }, $"{mb.nome} na {NomeVaga} {IdentificadorVaga(livre)}.", "bike")); return; }
             var sai = Bike.De(Bk.equipadas[vagaTroca]);
-            Botao1($"Trocar por {sai?.nome}", Pv.Verde, true, () => Fazer(() => Bike.Equipar(Bk, mb.id, vagaTroca, out var m) ? (true, m) : (false, m)));
-            Botao2($"Tecla {Entrada.LetraVaga(vagaTroca)} ▸", Pv.Papel, true, () => { vagaTroca = (vagaTroca + 1) % Bike.VAGAS; AtualizarDetalhe(); });
+            int vt = vagaTroca;
+            Botao1($"Trocar por {sai?.nome}", Pv.Verde, true, () => Fazer(() => Bike.Equipar(Bk, mb.id, vagaTroca, out var m) ? (true, m) : (false, m),
+                "manobra_equipar", () => new JObject { ["loja"] = "bike", ["manobra"] = mb.id, ["vaga"] = vt }, $"{mb.nome} na {NomeVaga} {IdentificadorVaga(vt)}.", "bike"));
+            Botao2($"{TituloVaga} {IdentificadorVaga(vagaTroca)} ▸", Pv.Papel, true, () => { vagaTroca = (vagaTroca + 1) % Bike.VAGAS; AtualizarDetalhe(); });
         }
 
         // ================================================================ LOJA DE SKATE
         string VagasSkate()
         {
             var sb = new System.Text.StringBuilder("Vagas: ");
-            for (int i = 0; i < SkateLoja.VAGAS; i++) sb.Append(i > 0 ? "  ·  " : "").Append(Entrada.LetraVaga(i)).Append(' ')   // 20/10/2026: letra da tecla
+            for (int i = 0; i < SkateLoja.VAGAS; i++) sb.Append(i > 0 ? "  ·  " : "").Append(IdentificadorVaga(i)).Append(' ')   // 20/10/2026: letra da tecla
                .Append(string.IsNullOrEmpty(Sk.equipadas[i]) ? "vazia" : SkateLoja.De(Sk.equipadas[i]).nome);
             return sb.ToString() + "   (trocar é grátis · Ollie é o pulo, sempre seu)";
         }
@@ -385,7 +396,7 @@ namespace PipaVerse.Demo
                     if (!SkateLoja.Servico(Sk, tipo, it.uid, ref c, out var m)) return (false, m);
                     estado.reeloCoins = c; PipaVerse.Audio.SonsCidade.Moedas();
                     return (true, m);
-                }));
+                }, "rodas_visual", () => ComId(new JObject { ["loja"] = "skate", ["tipo"] = tipo, ["valor"] = it.uid }), $"{it.nome}: pronto.", "skate"));
                 return;
             }
             if (it.oferta == "sk_peca")
@@ -406,7 +417,7 @@ namespace PipaVerse.Demo
                     if (!SkateLoja.ComprarPeca(Sk, it.uid, it.nivel, ref c, ref rb, out var m)) return (false, m);
                     estado.reeloCoins = c; estado.reeloRubis = rb; PipaVerse.Audio.SonsCidade.Moedas();
                     return (true, m);
-                }));
+                }, "rodas_peca_comprar", () => ComId(new JObject { ["loja"] = "skate", ["peca"] = it.uid, ["nivel"] = it.nivel }), $"{it.nome} instalada.", "skate"));
                 return;
             }
             var mb = SkateLoja.De(it.uid);
@@ -423,22 +434,26 @@ namespace PipaVerse.Demo
                     if (!SkateLoja.Comprar(Sk, mb, ref c, ref rb, out var m)) return (false, m);
                     estado.reeloCoins = c; estado.reeloRubis = rb; if (p > 0) PipaVerse.Audio.SonsCidade.Moedas();
                     return (true, m);
-                }));
+                }, "manobra_comprar", () => ComId(new JObject { ["loja"] = "skate", ["manobra"] = mb.id }), $"{mb.nome} é sua.", "skate"));
                 return;
             }
             int vaga = Sk.equipadas.IndexOf(mb.id);
             if (vaga >= 0)
             {
-                estadoSel.text = $"Equipada na tecla {Entrada.LetraVaga(vaga)}"; estadoSel.color = Pv.VerdeTexto;
-                Botao1("Tirar da vaga", Pv.Papel, true, () => Fazer(() => SkateLoja.Desequipar(Sk, mb.id, out var m) ? (true, m) : (false, m)));
+                estadoSel.text = $"Equipada na {NomeVaga} {IdentificadorVaga(vaga)}"; estadoSel.color = Pv.VerdeTexto;
+                Botao1("Tirar da vaga", Pv.Papel, true, () => Fazer(() => SkateLoja.Desequipar(Sk, mb.id, out var m) ? (true, m) : (false, m),
+                    "manobra_desequipar", () => new JObject { ["loja"] = "skate", ["manobra"] = mb.id }, $"{mb.nome} saiu da vaga (continua na coleção).", "skate"));
                 return;
             }
             estadoSel.text = "Na sua coleção"; estadoSel.color = Pv.Tinta;
             int livre = Sk.equipadas.IndexOf("");
-            if (livre >= 0) { Botao1($"Equipar (tecla {Entrada.LetraVaga(livre)})", Pv.Verde, true, () => Fazer(() => SkateLoja.Equipar(Sk, mb.id, livre, out var m) ? (true, m) : (false, m))); return; }
+            if (livre >= 0) { Botao1($"Equipar ({NomeVaga} {IdentificadorVaga(livre)})", Pv.Verde, true, () => Fazer(() => SkateLoja.Equipar(Sk, mb.id, livre, out var m) ? (true, m) : (false, m),
+                "manobra_equipar", () => new JObject { ["loja"] = "skate", ["manobra"] = mb.id, ["vaga"] = livre }, $"{mb.nome} na {NomeVaga} {IdentificadorVaga(livre)}.", "skate")); return; }
             var sai = SkateLoja.De(Sk.equipadas[vagaTroca]);
-            Botao1($"Trocar por {sai?.nome}", Pv.Verde, true, () => Fazer(() => SkateLoja.Equipar(Sk, mb.id, vagaTroca, out var m) ? (true, m) : (false, m)));
-            Botao2($"Tecla {Entrada.LetraVaga(vagaTroca)} ▸", Pv.Papel, true, () => { vagaTroca = (vagaTroca + 1) % SkateLoja.VAGAS; AtualizarDetalhe(); });
+            int vt = vagaTroca;
+            Botao1($"Trocar por {sai?.nome}", Pv.Verde, true, () => Fazer(() => SkateLoja.Equipar(Sk, mb.id, vagaTroca, out var m) ? (true, m) : (false, m),
+                "manobra_equipar", () => new JObject { ["loja"] = "skate", ["manobra"] = mb.id, ["vaga"] = vt }, $"{mb.nome} na {NomeVaga} {IdentificadorVaga(vt)}.", "skate"));
+            Botao2($"{TituloVaga} {IdentificadorVaga(vagaTroca)} ▸", Pv.Papel, true, () => { vagaTroca = (vagaTroca + 1) % SkateLoja.VAGAS; AtualizarDetalhe(); });
         }
 
         // ================================================================ estado dos cartões das duas lojas
@@ -474,7 +489,7 @@ namespace PipaVerse.Demo
                 case "manobra":
                 {
                     int v = Bk.equipadas.IndexOf(it.uid);
-                    if (v >= 0) return $"tecla {Entrada.LetraVaga(v)}";
+                    if (v >= 0) return $"{NomeVaga} {IdentificadorVaga(v)}";
                     if (Bike.Tem(Bk, it.uid)) return "na coleção";
                     if (it.nivel >= 2 && !Bike.AvancadasLiberadas(Bk)) return "bloqueada";
                     break;
@@ -482,7 +497,7 @@ namespace PipaVerse.Demo
                 case "sk_manobra":
                 {
                     int v = Sk.equipadas.IndexOf(it.uid);
-                    if (v >= 0) return $"tecla {Entrada.LetraVaga(v)}";
+                    if (v >= 0) return $"{NomeVaga} {IdentificadorVaga(v)}";
                     if (SkateLoja.Tem(Sk, it.uid)) return "na coleção";
                     if (it.nivel >= 2 && !SkateLoja.AvancadasLiberadas(Sk)) return "bloqueada";
                     break;

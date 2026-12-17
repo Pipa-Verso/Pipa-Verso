@@ -65,23 +65,7 @@ namespace PipaVerse.Demo
                 rf.Cores(new Color(1f, 0.82f, 0.4f), new Color(0.9f, 0.22f, 0.27f));
                 rf.Fixar(caminho, PipaVerse.RabiolaFitas.DirecaoFitas.Tangente, 0.15f);
             }
-            else
-            {
-                // 17/10/2026: tiras de sacola realistas (as da pipa aprovada), deitadas em curva no chão
-                var matA = PipaVerse.Rabiola.MaterialLaco(new Color(1f, 0.82f, 0.4f));
-                var matB = PipaVerse.Rabiola.MaterialLaco(new Color(0.9f, 0.22f, 0.27f));
-                var tira = PipaVerse.Rabiola.MalhaLaco();
-                for (int i = 0; i < 6; i++)
-                {
-                    var b = new GameObject("laco", typeof(MeshFilter), typeof(MeshRenderer));
-                    b.transform.SetParent(go.transform, false);
-                    b.transform.localScale = Vector3.one * 0.55f;
-                    b.transform.localPosition = new Vector3(Mathf.Sin(i * 1.3f) * 0.12f, 0.02f, i * 0.16f - 0.4f);
-                    b.transform.localRotation = Quaternion.Euler(0, i * 25f, 0) * Quaternion.Euler(90f, 0f, 0f);
-                    b.GetComponent<MeshFilter>().sharedMesh = tira;
-                    b.GetComponent<MeshRenderer>().sharedMaterial = i % 2 == 0 ? matA : matB;
-                }
-            }
+            else Debug.LogError("[Rabiola] rabiola no chão sem o modelo de fitas (Rabiola_Fitas sem Read/Write?)");   // 03/12/2026: laços antigos apagados
             var brilho = go.AddComponent<Flutua>();
             var it = go.AddComponent<Interativo>();
             it.rotulo = id.StartsWith("linha") ? "pegar o carretel de linha" : "pegar a rabiola";

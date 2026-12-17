@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Pipa Verso: Termos e Privacidade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;600;700&display=swap">
+<style>
+/* VOICE trabalho: minuta jurídica para revisão de advogado, sóbria
+   IDEA o caderno de minuta que o escritório recebe: contexto, pontos abertos marcados, texto integral
+   PICTURE quadro de pendências no topo: quantas marcas de cada tipo e onde estão
+   COLOUR branco, tinta preta, um azul sóbrio para títulos; amarelo só nas marcas a preencher
+   TYPE Inter para títulos e rótulos + Source Serif 4 para o texto corrido
+   LAYOUT coluna única de leitura (até 760px de texto); no celular tudo empilha */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#e9eaec);--mudo:light-dark(#555b66,#a6abb4);--azul:light-dark(#1f4e8c,#8fb4ea);--linha:light-dark(#d9dce1,#2c3038);--marca:light-dark(#fff1a8,#5a4b00);--marca-ink:light-dark(#3d3200,#fff3c2);--nota:light-dark(#f3f6fb,#1a2230)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.62 "Source Serif 4",Georgia,"Times New Roman",serif;overflow-x:clip}
+.folha{max-width:820px;margin:0 auto;padding-block:44px 80px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,.rot,table,.capa small,.quadro{font-family:Inter,"Segoe UI",system-ui,sans-serif}
+h1{font-size:clamp(30px,5vw,42px);line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;color:var(--azul);margin:46px 0 12px;padding-top:18px;border-top:2px solid var(--ink)}
+h3{font-size:17px;margin:26px 0 6px}
+p,li{max-width:70ch}
+p{margin:0 0 12px}
+ul,ol{padding-left:1.3em;margin:0 0 12px}
+li{margin-bottom:5px}
+a{color:var(--azul)}
+.capa p{font-size:18px}
+.capa small{display:block;color:var(--mudo);font-size:14px;margin-bottom:18px}
+.aviso{background:var(--nota);border-left:3px solid var(--azul);padding:14px 16px;margin:18px 0;font-size:16px}
+.aviso p:last-child{margin:0}
+mark,.m{background:var(--marca);color:var(--marca-ink);padding:0 4px;border-radius:2px;font-family:Inter,system-ui,sans-serif;font-size:.84em;font-weight:600;white-space:normal}
+.novo{border-bottom:2px solid var(--azul)}
+.quadro{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:0;border:1px solid var(--linha);margin:22px 0 8px}
+.quadro div{padding:14px 16px;border-right:1px solid var(--linha);border-bottom:1px solid var(--linha)}
+.quadro b{display:block;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.quadro span{font-size:14px;color:var(--mudo)}
+.rot{font-size:13px;color:var(--mudo);margin:0 0 4px}
+.scroll{overflow-x:auto;margin:10px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--linha)}
+th{font-size:13px;color:var(--mudo);font-weight:600;border-bottom:2px solid var(--ink)}
+.pend li{margin-bottom:9px}
+.pend b{font-family:Inter,system-ui,sans-serif;font-size:14px}
+.doc{border:1px solid var(--linha);padding:26px clamp(16px,4vw,34px);margin-top:14px}
+.doc h3{font-size:17px}
+footer{margin-top:50px;font-size:14px;color:var(--mudo);border-top:1px solid var(--linha);padding-top:14px}
+@media(max-width:600px){.quadro{grid-template-columns:1fr 1fr}.quadro div:last-child:nth-child(odd){grid-column:1/-1}body{font-size:16px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--linha)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-family:Inter,system-ui,sans-serif;font-size:12px;color:var(--mudo)}}
+@media print{body{font-size:11.5pt;background:#fff;color:#000}.folha{padding:0;max-width:none}h2{break-after:avoid}.doc{border:0;padding:0}mark,.m{background:#fff1a8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}a{color:#000}}
+</style>
+</head>
+<body>
+<main class="folha">
+
+<section class="capa">
+  <small>Minuta para revisão jurídica · versão de 01/12/2026 · documento interno, não publicar</small>
+  <h1>Pipa Verso: Termos de Uso e Política de Privacidade</h1>
+  <p>Pedido ao advogado: revisar as duas minutas abaixo, completar os campos marcados em amarelo e responder às questões da seção 2, para publicarmos no site antes de abrir o beta fechado.</p>
+  <div class="quadro" id="quadro" aria-label="Pontos em aberto nas minutas"></div>
+  <p class="rot">Contagem automática das marcas nas minutas desta página.</p>
+  <div class="aviso">
+    <p>As minutas foram escritas pela equipe do jogo, sem assessoria jurídica, em 21/10/2026, e <b>atualizadas em 01/12/2026</b> para refletir como o produto funciona hoje. Os trechos <span class="novo">sublinhados em azul</span> são o que mudou nessa atualização. Nada aqui é parecer jurídico.</p>
+  </div>
+</section>
+
+<h2>1. O produto, em fatos</h2>
+<p>Resumo do que está construído e em funcionamento hoje, para a revisão partir do produto real.</p>
+<div class="scroll">
+<table class="stack">
+  <thead><tr><th>Tema</th><th>Como é hoje</th></tr></thead>
+  <tbody>
+    <tr><td data-l="Tema"><b>O que é</b></td><td data-l="Como é">Jogo para computador (Windows), ambientado numa cidade brasileira fictícia, centrado em soltar pipa. Baixado de graça pelo site e instalado por um programa próprio (launcher).</td></tr>
+    <tr><td data-l="Tema"><b>Dois modos</b></td><td data-l="Como é"><b>Modo História</b>: jogado sozinho, com progresso salvo no computador do jogador. <b>Modo Online</b>: salas com outros jogadores (de 20 a 24 por sala), sem a história, com missões diárias; progresso, moedas e itens ficam no servidor.</td></tr>
+    <tr><td data-l="Tema"><b>Fase atual</b></td><td data-l="Como é">Beta fechado. O jogador se cadastra no site, baixa o launcher e só joga depois de digitar um <b>código de convite</b> pessoal (um por conta), enviado por nós. Podemos encerrar o beta a qualquer momento.</td></tr>
+    <tr><td data-l="Tema"><b>Idade</b></td><td data-l="Como é">Cadastro do beta só para <b>18 anos ou mais</b>, pela data de nascimento informada (sem verificação documental). Para o lançamento, planejamos abrir para menores, com conta ligada ao responsável e salas por faixa de idade.</td></tr>
+    <tr><td data-l="Tema"><b>Cadastro</b></td><td data-l="Como é">E-mail, senha, apelido e data de nascimento, aceite dos Termos e da Política, e um teste anti-robô (Cloudflare Turnstile). O e-mail é confirmado por código de 6 números. Login por Google, Steam e Discord está previsto, ainda não aberto.</td></tr>
+    <tr><td data-l="Tema"><b>Moedas</b></td><td data-l="Como é"><b>Reelo Coin</b>, ganha jogando. <b>Reelo Rubi</b>, comprada com dinheiro em pacotes (100, 550, 1.200 e 2.600 Rubis; preços propostos de R$ 4,90 a R$ 99,90, ainda não confirmados). Rubi vira Coin; Coin nunca vira Rubi. Nenhuma das duas pode ser transferida entre jogadores.</td></tr>
+    <tr><td data-l="Tema"><b>Venda dos Rubis</b></td><td data-l="Como é">Pela plataforma <b>Braip</b>, fora do jogo. A Braip cobra o comprador e avisa nosso servidor quando o pagamento é aprovado ou estornado; o servidor credita ou retira os Rubis. Não recebemos dados de cartão.</td></tr>
+    <tr><td data-l="Tema"><b>Sem sorteio</b></td><td data-l="Como é">Toda compra mostra exatamente o que vem. Não há caixa surpresa nem item aleatório pago.</td></tr>
+    <tr><td data-l="Tema"><b>Troca</b></td><td data-l="Como é">Jogadores podem trocar itens entre si, com confirmação dos dois. Itens comprados com o saldo inicial gratuito não podem ser trocados.</td></tr>
+    <tr><td data-l="Tema"><b>Chat</b></td><td data-l="Como é">Com filtro de palavras, frases prontas, bloqueio e denúncia de jogadores.</td></tr>
+    <tr><td data-l="Tema"><b>Conteúdo</b></td><td data-l="Como é">Briga corporal estilo desenho (mão, taco, objetos, nocaute), sem sangue, sem armas de fogo e sem palavrões. Classificação indicativa ainda não solicitada (nossa proposta interna: 12 anos).</td></tr>
+    <tr><td data-l="Tema"><b>Empresa</b></td><td data-l="Como é">Ainda <b>sem CNPJ</b>. Nota fiscal e enquadramento a definir com o contador.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Onde ficam os dados</h3>
+<div class="scroll">
+<table class="stack">
+  <thead><tr><th>Serviço</th><th>O que faz</th><th>Dados pessoais que passam por ele</th><th>País</th></tr></thead>
+  <tbody>
+    <tr><td data-l="Serviço">Hostinger (VPS)</td><td data-l="O que faz">Servidor do jogo e banco de dados</td><td data-l="Dados">Conta, e-mail, data de nascimento, progresso, carteira, chat, IP</td><td data-l="País">Brasil (Campinas, SP)</td></tr>
+    <tr><td data-l="Serviço">Google Workspace</td><td data-l="O que faz">Envio dos e-mails com código</td><td data-l="Dados">E-mail do jogador e o código</td><td data-l="País">Estados Unidos e outros</td></tr>
+    <tr><td data-l="Serviço">Cloudflare</td><td data-l="O que faz">DNS, anti-robô do cadastro, downloads do jogo</td><td data-l="Dados">IP e dados técnicos do navegador</td><td data-l="País">Estados Unidos e rede global</td></tr>
+    <tr><td data-l="Serviço">Vercel</td><td data-l="O que faz">Hospedagem do site</td><td data-l="Dados">IP e registros de acesso</td><td data-l="País">Estados Unidos</td></tr>
+    <tr><td data-l="Serviço">Braip</td><td data-l="O que faz">Venda dos Rubis</td><td data-l="Dados">Dados do comprador na Braip (nome, e-mail, CPF, pagamento); nós recebemos e-mail, pacote, valor e situação</td><td data-l="País">Brasil</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>2. Questões para o advogado</h2>
+<ol class="pend">
+  <li><b>Empresa e CNPJ.</b> Sem CNPJ, podemos abrir um beta fechado e gratuito em nome de pessoa física? E a venda de Rubis, que só começa com CNPJ?</li>
+  <li><b>Venda pela Braip.</b> Qual o papel jurídico da Braip (intermediadora, revendedora, plataforma) na venda de moeda virtual de jogo? Quem emite a nota e quem responde pelo reembolso e pelo arrependimento do CDC (art. 49)?</li>
+  <li><b>Arrependimento e Rubis gastos.</b> Podemos condicionar o reembolso em 7 dias a os Rubis ainda não terem sido usados?</li>
+  <li><b>Carteira negativa após estorno.</b> Retiramos os Rubis de uma compra estornada; se já foram gastos, a carteira fica negativa. É aceitável?</li>
+  <li><b>Perda de itens e moedas em banimento</b> por trapaça ou fraude: é válido?</li>
+  <li><b>Encerramento do jogo.</b> Prazo de aviso e reembolso de Rubis não gastos.</li>
+  <li><b>Beta fechado.</b> Precisa de cláusula própria (código pessoal e intransferível, encerramento do beta, possível reinício de progresso)? Incluímos uma proposta nas duas minutas.</li>
+  <li><b>Idade.</b> Basta a data de nascimento declarada para o beta 18+? Para o lançamento com menores, o que o ECA Digital (Lei 15.211/2025) exige de verificação de idade, consentimento dos pais e regras para compra dentro do jogo?</li>
+  <li><b>Transferência internacional</b> (Google, Cloudflare, Vercel): como cumprir o art. 33 da LGPD com esses fornecedores.</li>
+  <li><b>Encarregado de dados (DPO).</b> Somos obrigados a nomear agora? Quem pode ser?</li>
+  <li><b>Modo História local.</b> O progresso fica só no computador do jogador. Precisa constar algo sobre isso?</li>
+</ol>
+
+<h2>3. Minuta: Termos de Uso</h2>
+<div class="doc">
+<p class="rot">Versão <mark>[PREENCHER: número]</mark> · em vigor desde <mark>[PREENCHER: data]</mark></p>
+
+<h3>1. Quem somos e aceitação</h3>
+<p>O Pipa Verso é um jogo oferecido por <mark>[PREENCHER: razão social]</mark>, CNPJ <mark>[PREENCHER]</mark>, com sede em <mark>[PREENCHER: endereço]</mark> (“nós”). Ao criar uma conta ou jogar, você aceita estes Termos e a Política de Privacidade.</p>
+<p class="novo">Durante o beta fechado, só pessoas com 18 anos ou mais podem criar conta.</p>
+
+<h3>2. Conta</h3>
+<p><span class="novo">Você cria a conta no site oficial com e-mail, senha, apelido e data de nascimento, e confirma o e-mail com um código. A mesma conta vale no site, no launcher e no jogo.</span> No futuro também poderá entrar com Google, Steam ou Discord.</p>
+<p>Informe sua data de nascimento verdadeira. A conta é pessoal: não venda, empreste nem compartilhe. Você responde pelo que for feito com ela; avise-nos se alguém entrar sem sua permissão.</p>
+
+<h3 class="novo">3. Beta fechado</h3>
+<p class="novo">Durante o beta, o Modo Online só é liberado com um código de convite pessoal, enviado por nós. Cada código vale para uma única conta e não pode ser vendido nem repassado. Podemos revogar o acesso de quem descumprir estes Termos, encerrar o beta a qualquer momento e, ao final dele, <mark>[DECIDIR: manter ou reiniciar]</mark> o progresso, as moedas e os itens das contas.</p>
+
+<h3>4. Modos de jogo</h3>
+<p class="novo">No Modo História você joga sozinho, e o progresso fica salvo no seu computador; se você apagar ou perder esses arquivos, o progresso se perde. No Modo Online você joga em salas com outros jogadores, e o progresso, as moedas e os itens ficam guardados na sua conta. O Modo Online exige internet. Se a conexão cair no meio de uma missão diária, ela recomeça; missões concluídas e recompensas recebidas não se perdem.</p>
+
+<h3>5. Chat e convivência</h3>
+<p>O chat tem filtro automático e frases prontas. Você pode bloquear e denunciar qualquer jogador; as denúncias são analisadas pela nossa moderação. <mark>[ADVOGADO: regras de salas por faixa de idade e chat de menores para o lançamento]</mark></p>
+
+<h3>6. Regras de conduta</h3>
+<p>É proibido:</p>
+<ul>
+  <li>usar trapaça, programas de terceiros, falhas do jogo ou qualquer forma de alterar o jogo, o servidor ou a comunicação com ele;</li>
+  <li>ofender, ameaçar, assediar ou perseguir outros jogadores, e qualquer forma de discriminação ou discurso de ódio;</li>
+  <li>pedir ou enviar dados pessoais, fotos ou contatos fora do jogo;</li>
+  <li>vender, comprar ou anunciar itens, contas, códigos de convite, Reelo Coin ou Reelo Rubi por dinheiro ou fora do jogo;</li>
+  <li>criar contas falsas ou várias contas para fraudar trocas, diárias, torneios ou recompensas;</li>
+  <li>fingir ser outra pessoa, um moderador ou a equipe do Pipa Verso.</li>
+</ul>
+
+<h3>7. Moedas do jogo: Reelo Coin e Reelo Rubi</h3>
+<p>Reelo Coin é ganha jogando. Reelo Rubi é comprada no site oficial e também pode vir como prêmio. As duas são uma licença de uso dentro do jogo: não são dinheiro, não têm valor fora do Pipa Verso e não podem ser trocadas por dinheiro, exceto nos casos de reembolso previstos em lei e na seção 8.</p>
+<p>Rubi pode ser convertido em Coin, na taxa mostrada no jogo. Coin nunca vira Rubi. Coin e Rubi não podem ser transferidos entre contas, nem pela troca entre jogadores.</p>
+
+<h3>8. Compras</h3>
+<p><span class="novo">Rubis são vendidos só pelo site oficial, por meio da plataforma Braip, que processa o pagamento.</span> O preço mostrado já inclui os impostos. Tudo o que se compra no Pipa Verso mostra exatamente o que vem antes da compra; não há caixas com sorteio.</p>
+<p><b>Arrependimento:</b> você pode desistir da compra em até 7 dias e receber o valor de volta, desde que os Rubis daquela compra ainda não tenham sido gastos. Rubis já usados contam como consumidos. <mark>[ADVOGADO: confirmar com o CDC]</mark></p>
+<p>Se o pagamento for estornado ou contestado, os Rubis daquela compra saem da carteira. Se já tiverem sido gastos, a carteira pode ficar negativa até ser regularizada. <mark>[ADVOGADO: confirmar]</mark></p>
+<p>Recibo e nota fiscal são enviados ao e-mail da compra. <mark>[CONTADOR: forma de emissão]</mark></p>
+
+<h3>9. Troca entre jogadores</h3>
+<p>Só se trocam itens do jogo, nunca Reelo Coin nem Reelo Rubi. A troca acontece pelo servidor e só vale quando os dois confirmam. Troca feita não se desfaz, exceto em caso de fraude, roubo de conta ou erro do jogo. <span class="novo">Itens obtidos com o saldo inicial gratuito não podem ser trocados.</span> A troca pode ter limites de tempo de conta e de quantidade.</p>
+
+<h3>10. Manutenção e mudanças no jogo</h3>
+<p>Podemos parar o serviço para manutenção e mudar, equilibrar ou retirar conteúdos do jogo. Mudanças grandes são avisadas antes.</p>
+
+<h3>11. Moderação, suspensão e banimento</h3>
+<p>Quem descumprir estes Termos pode receber aviso, silêncio no chat, suspensão ou banimento, conforme a gravidade. Em caso de banimento por trapaça ou fraude, os itens, Coins e Rubis da conta são perdidos. <mark>[ADVOGADO: confirmar]</mark> Você pode recorrer de uma punição pelo e-mail de contato. Respondemos em até <mark>[PREENCHER: dias]</mark> dias.</p>
+
+<h3>12. Fim do serviço ou da conta</h3>
+<p>Você pode pedir a exclusão da sua conta a qualquer momento. Rubis não gastos dentro do prazo de arrependimento podem ser reembolsados; fora dele, são perdidos com a exclusão.</p>
+<p>Se o Pipa Verso for encerrado, avisaremos com pelo menos <mark>[PREENCHER: ex. 90]</mark> dias e paramos de vender Rubis no mesmo dia do aviso. <mark>[ADVOGADO: reembolso de Rubis não gastos no encerramento]</mark></p>
+
+<h3>13. Propriedade do jogo</h3>
+<p>O jogo, a cidade, os personagens, as músicas, os textos e as marcas Pipa Verso, Reelo Coin e Reelo Rubi pertencem a nós. Você recebe uma licença pessoal, gratuita e não exclusiva para jogar. Não é permitido copiar, modificar, vender ou distribuir o jogo. Vídeos e transmissões jogando o Pipa Verso são permitidos, inclusive com monetização, desde que não usem trapaça.</p>
+
+<h3>14. Responsabilidade</h3>
+<p>Fazemos o possível para o jogo funcionar sempre, mas falhas de internet, de servidor ou do seu computador podem acontecer. Nada aqui limita os direitos que você tem pelo Código de Defesa do Consumidor.</p>
+
+<h3>15. Mudanças nestes Termos</h3>
+<p>Podemos atualizar estes Termos. Mudanças importantes são avisadas no jogo e por e-mail com antecedência, e pedimos um novo aceite.</p>
+
+<h3>16. Lei e foro</h3>
+<p>Estes Termos seguem as leis do Brasil. Qualquer disputa pode ser levada ao foro da cidade onde você mora.</p>
+
+<h3>17. Contato</h3>
+<p>Dúvidas, recursos e pedidos: <mark>[PREENCHER: e-mail de suporte]</mark>.</p>
+</div>
+
+<h2>4. Minuta: Política de Privacidade</h2>
+<div class="doc">
+<p class="rot">Versão <mark>[PREENCHER: número]</mark> · em vigor desde <mark>[PREENCHER: data]</mark></p>
+
+<h3>1. Quem cuida dos seus dados</h3>
+<p>O controlador é <mark>[PREENCHER: razão social]</mark>, CNPJ <mark>[PREENCHER]</mark>, <mark>[PREENCHER: endereço]</mark>. O encarregado de dados é <mark>[PREENCHER: nome]</mark>, no e-mail <mark>[PREENCHER: privacidade@...]</mark>.</p>
+
+<h3>2. Quais dados coletamos</h3>
+<div class="scroll">
+<table class="stack">
+  <thead><tr><th>Dado</th><th>Para quê</th><th>Base legal (LGPD)</th></tr></thead>
+  <tbody>
+    <tr><td data-l="Dado">E-mail, senha (guardada cifrada), apelido, data de nascimento</td><td data-l="Para quê">Criar e proteger a conta; conferir a idade mínima</td><td data-l="Base legal">Execução do contrato (art. 7º, V)</td></tr>
+    <tr class="novo"><td data-l="Dado">Código de confirmação do e-mail e código de convite do beta</td><td data-l="Para quê">Confirmar o e-mail e liberar o beta</td><td data-l="Base legal">Execução do contrato</td></tr>
+    <tr class="novo"><td data-l="Dado">Resultado do teste anti-robô do cadastro (Cloudflare Turnstile)</td><td data-l="Para quê">Impedir cadastros automáticos</td><td data-l="Base legal">Legítimo interesse (art. 7º, IX)</td></tr>
+    <tr><td data-l="Dado">Progresso do Modo Online, inventário, carteira de Coin e Rubi, trocas, diárias</td><td data-l="Para quê">Fazer o jogo funcionar e evitar fraude</td><td data-l="Base legal">Execução do contrato</td></tr>
+    <tr><td data-l="Dado">Mensagens do chat e denúncias</td><td data-l="Para quê">Moderação e segurança dos jogadores</td><td data-l="Base legal">Legítimo interesse</td></tr>
+    <tr><td data-l="Dado">IP, tipo de computador, versão do jogo, registros de conexão e de jogo</td><td data-l="Para quê">Conexão, anti-trapaça, correção de erros; guarda exigida pelo Marco Civil</td><td data-l="Base legal">Obrigação legal; legítimo interesse</td></tr>
+    <tr class="novo"><td data-l="Dado">Compras: e-mail do comprador, pacote, valor, data, situação do pagamento e código da transação, recebidos da Braip</td><td data-l="Para quê">Entregar os Rubis, reembolsos, nota fiscal</td><td data-l="Base legal">Execução do contrato; obrigação legal</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="novo">O Modo História guarda o progresso só no seu computador; não recebemos esses dados.</p>
+<p><b>Não recebemos</b> o número do seu cartão nem os dados do seu banco: o pagamento é feito direto na Braip, que trata os dados da compra conforme a política dela.</p>
+
+<h3>3. Idade e menores</h3>
+<p class="novo">Durante o beta, o cadastro é só para maiores de 18 anos e não coletamos dados de menores de propósito. Se descobrirmos uma conta de menor, ela é excluída.</p>
+<p><mark>[ADVOGADO: regras para o lançamento com menores: consentimento dos pais, verificação de idade, ECA Digital]</mark></p>
+
+<h3>4. Com quem compartilhamos</h3>
+<ul class="novo">
+  <li><b>Hostinger</b>: servidor onde o jogo e os dados da conta ficam, no Brasil.</li>
+  <li><b>Google (Workspace)</b>: envio dos e-mails com códigos.</li>
+  <li><b>Cloudflare</b>: anti-robô do cadastro, DNS e entrega dos arquivos do jogo.</li>
+  <li><b>Vercel</b>: hospedagem do site.</li>
+  <li><b>Braip</b>: venda dos Rubis.</li>
+  <li>Autoridades, quando a lei ou uma ordem judicial exigir.</li>
+</ul>
+<p>Não vendemos dados de ninguém e não usamos seus dados para publicidade direcionada.</p>
+
+<h3>5. Dados fora do Brasil</h3>
+<p><span class="novo">O banco de dados do jogo fica no Brasil. Google, Cloudflare e Vercel podem tratar dados (e-mail, IP e dados técnicos) fora do país, principalmente nos Estados Unidos.</span> Essa transferência internacional segue o art. 33 da LGPD. <mark>[ADVOGADO: mecanismo de transferência com cada fornecedor]</mark></p>
+
+<h3>6. Por quanto tempo guardamos</h3>
+<div class="scroll">
+<table class="stack">
+  <thead><tr><th>Dado</th><th>Prazo</th></tr></thead>
+  <tbody>
+    <tr><td data-l="Dado">Conta, progresso e inventário</td><td data-l="Prazo">Enquanto a conta existir; apagados em até 30 dias depois da exclusão</td></tr>
+    <tr><td data-l="Dado">Registros de conexão (IP, data e hora)</td><td data-l="Prazo">6 meses (Marco Civil da Internet, art. 15)</td></tr>
+    <tr><td data-l="Dado">Compras e notas fiscais</td><td data-l="Prazo">5 anos (obrigação fiscal) <mark>[CONTADOR: confirmar]</mark></td></tr>
+    <tr><td data-l="Dado">Mensagens do chat</td><td data-l="Prazo"><mark>[DECIDIR: ex. 90 dias]</mark>; mensagens denunciadas, até o fim da análise</td></tr>
+    <tr class="novo"><td data-l="Dado">Códigos de confirmação de e-mail</td><td data-l="Prazo">30 minutos (depois perdem a validade)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>7. Segurança</h3>
+<p>Conexões cifradas (HTTPS), senhas guardadas com hash, <span class="novo">códigos de convite guardados só em forma cifrada</span>, acesso aos servidores só por chave, cópias de segurança diárias e acesso aos dados restrito a quem precisa. Se houver um incidente que possa causar dano, avisamos você e a ANPD.</p>
+
+<h3>8. Seus direitos</h3>
+<p>Pela LGPD (art. 18) você pode saber quais dados temos, receber uma cópia, corrigir, pedir a exclusão, revogar consentimentos e levar seus dados para outro serviço. Peça pelo e-mail do encarregado. Respondemos em até 15 dias. Você também pode reclamar na ANPD.</p>
+
+<h3>9. Cookies no site</h3>
+<p>O site usa só o necessário para manter você conectado e o teste anti-robô do cadastro. <span class="novo">A sessão do site fica guardada no próprio navegador e some ao fechar a aba.</span> <mark>[DECIDIR: se usar estatísticas de visita, pedir consentimento e listar aqui]</mark></p>
+
+<h3>10. Mudanças nesta Política</h3>
+<p>Mudanças importantes são avisadas no jogo e por e-mail antes de valerem.</p>
+</div>
+
+<footer>
+  <p>Pipa Verso · minuta interna de 01/12/2026, baseada nos rascunhos de 21/10/2026 e no funcionamento do servidor e do site nesta data. Contato do projeto: administrador@pipa-verso.com.</p>
+</footer>
+</main>
+<script>
+{
+  const tipos = [["PREENCHER","campos a preencher"],["ADVOGADO","pontos para o advogado"],["DECIDIR","decisões da equipe"],["CONTADOR","pontos para o contador"]];
+  const marcas = [...document.querySelectorAll("mark")].map(m => m.textContent);
+  const q = document.getElementById("quadro");
+  tipos.forEach(([chave, nome]) => {
+    const n = marcas.filter(t => t.includes("[" + chave)).length;
+    const d = document.createElement("div");
+    const b = document.createElement("b"); b.textContent = String(n);
+    const s = document.createElement("span"); s.textContent = nome;
+    d.append(b, s); q.append(d);
+  });
+  const d = document.createElement("div");
+  const b = document.createElement("b"); b.textContent = String(document.querySelectorAll(".pend > li").length);
+  const s = document.createElement("span"); s.textContent = "questões na seção 2";
+  d.append(b, s); q.append(d);
+}
+</script>
+</body>
+</html>

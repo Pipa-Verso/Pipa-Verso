@@ -107,9 +107,9 @@ namespace PipaVerse.Mundo
         public static float DistanciaCamada(int camada, float padrao)
         {
             if (!Ligado) return padrao;
-            if (camada == Tri.CamadaMoradores) return MORADORES[N];
-            if (camada == DistanciaDeCorte.Camada) return MIUDOS[N];
-            if (camada == DistanciaDeCorte.CamadaWeb) return MIUDOS_WEB[N];
+            if (camada == Tri.CamadaMoradores) return OrcamentoVideo.AndroidLeve ? 35f : MORADORES[N];
+            if (camada == DistanciaDeCorte.Camada) return OrcamentoVideo.AndroidLeve ? 22.5f : MIUDOS[N];
+            if (camada == DistanciaDeCorte.CamadaWeb) return OrcamentoVideo.AndroidLeve ? 20f : MIUDOS_WEB[N];
             return padrao;
         }
 

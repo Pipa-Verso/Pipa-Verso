@@ -27,9 +27,75 @@ namespace PipaVerse.Mundo
         public static float MediaCargaS => TotalCargas > 0 ? (float)(somaCargaS / TotalCargas) : 0f;
 
         enum Fase { Carregando, Carregada, Descarregando, Falhou }
-        class Estado { public AsyncOperationHandle<SceneInstance> h; public Fase fase; public bool sairDepois; public float t0; }
+        class Estado { public AsyncOperationHandle<SceneInstance> h; public Fase fase; public bool sairDepois, obsoleta; public float t0, tentarEm; }
         static readonly Dictionary<string, Estado> cenas = new Dictionary<string, Estado>();
         static int emAndamento;
+        static readonly HashSet<string> visitadas = new HashSet<string>();
+
+        static readonly Dictionary<Scene, Estado> ativando = new Dictionary<Scene, Estado>();
+        internal static bool AtivacaoDescartada(Scene cena) =>
+            ativando.TryGetValue(cena, out var e) && e.obsoleta;
+
+        internal static void Desejar(string endereco, bool precisa)
+        {
+            if (!cenas.TryGetValue(endereco, out var e)) return;
+            if (e.fase == Fase.Carregando) e.sairDepois = !precisa;
+            if (precisa && e.fase == Fase.Falhou && Time.unscaledTime >= e.tentarEm)
+                cenas.Remove(endereco);
+        }
+
+        internal static bool Aceitar(string endereco, Scene cena)
+        {
+            return cenas.TryGetValue(endereco, out var e) && e.h.IsValid() &&
+                   e.h.Result.Scene == cena && !e.sairDepois;
+        }
+
+        // A operação com ativação suspensa bloqueia a fila do Unity. Mesmo uma
+        // rota cancelada deve ativar, sem registrar consumidores, e descarregar.
+        internal static void CarregarAndroid(string endereco, int prioridade)
+        {
+            var e = new Estado { fase = Fase.Carregando, t0 = Time.realtimeSinceStartup };
+            cenas.Add(endereco, e);
+            cargasEmAndamento++;
+            e.h = Addressables.LoadSceneAsync(endereco, LoadSceneMode.Additive, false, prioridade);
+            e.h.Completed += h =>
+            {
+                if (h.Status != AsyncOperationStatus.Succeeded)
+                {
+                    if (h.IsValid()) Addressables.Release(h);
+                    if (!cenas.TryGetValue(endereco, out var atual) || atual != e) return;
+                    cargasEmAndamento--;
+                    e.fase = Fase.Falhou;
+                    e.tentarEm = Time.unscaledTime + 5f;
+                    Debug.LogWarning($"[Setores] falha em {endereco}, nova tentativa em 5 s");
+                    return;
+                }
+                var cena = h.Result.Scene;
+                ativando[cena] = e;
+                h.Result.ActivateAsync().completed += _ =>
+                {
+                    ativando.Remove(cena);
+                    if (!cenas.TryGetValue(endereco, out var atual) || atual != e)
+                    {
+                        if (h.IsValid() && h.Result.Scene.isLoaded) Addressables.UnloadSceneAsync(h);
+                        return;
+                    }
+                    cargasEmAndamento--;
+                    e.fase = Fase.Carregada;
+                    if (e.sairDepois || !StreamingSetores.SetorAtivo(endereco))
+                    {
+                        Descarregar(endereco);
+                        return;
+                    }
+                    if (!visitadas.Add(endereco)) CenarioAndroid.Recargas++;
+                    TotalCargas++;
+                    UltimaCargaS = Time.realtimeSinceStartup - e.t0;
+                    somaCargaS += UltimaCargaS;
+                    CenarioAndroid.Plano.Utilizavel(UltimaCargaS);
+                    if (UltimaCargaS > MaiorCargaS) { MaiorCargaS = UltimaCargaS; MaiorCena = endereco; }
+                };
+            };
+        }
 
         /// <summary>Cenas carregadas agora (para o relatório do percurso).</summary>
         public static int Carregadas { get { int n = 0; foreach (var e in cenas.Values) if (e.fase == Fase.Carregada) n++; return n; } }
@@ -57,7 +123,7 @@ namespace PipaVerse.Mundo
         {
             if (string.IsNullOrEmpty(endereco)) return false;
             if (cenas.TryGetValue(endereco, out var e)) { if (e.fase == Fase.Carregando) e.sairDepois = false; return false; }
-            if (cargasEmAndamento >= MAX_CARGAS) return false;
+            if (cargasEmAndamento >= (OrcamentoVideo.AndroidLeve ? 1 : MAX_CARGAS)) return false;
             e = new Estado { fase = Fase.Carregando, t0 = Time.realtimeSinceStartup };
             cenas[endereco] = e; cargasEmAndamento++;
             e.h = Addressables.LoadSceneAsync(endereco, LoadSceneMode.Additive, true, prioridade);
@@ -82,11 +148,29 @@ namespace PipaVerse.Mundo
             if (emAndamento >= MAX_SIMULTANEAS) return false;
             e.fase = Fase.Descarregando; emAndamento++;
             var op = Addressables.UnloadSceneAsync(e.h, UnloadSceneOptions.UnloadAllEmbeddedSceneObjects, true);
-            op.Completed += _ => { emAndamento--; cenas.Remove(endereco); TotalDescargas++; };
+            bool android = CenarioAndroid.Plano != null;
+            op.Completed += resultado =>
+            {
+                if (android && (!cenas.TryGetValue(endereco, out var atual) || atual != e)) return;
+                emAndamento--;
+                if (android && resultado.Status != AsyncOperationStatus.Succeeded)
+                {
+                    Debug.LogWarning($"[Setores] falha na descarga de {endereco}");
+                    if (e.h.IsValid() && e.h.Result.Scene.isLoaded) { e.fase = Fase.Carregada; return; }
+                }
+                cenas.Remove(endereco);
+                TotalDescargas++;
+            };
             return true;
         }
 
         /// <summary>Esquece o estado (troca de cena principal: o Unity já descarregou as aditivas).</summary>
-        public static void Zerar() { cenas.Clear(); emAndamento = 0; cargasEmAndamento = 0; }
+        public static void Zerar()
+        {
+            foreach (var e in cenas.Values) e.obsoleta = true;
+            visitadas.Clear();
+            cenas.Clear();
+            emAndamento = cargasEmAndamento = 0;
+        }
     }
 }

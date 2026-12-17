@@ -196,6 +196,21 @@ namespace PipaVerse
                         yield return new WaitForSecondsRealtime(0.4f);
                         break;
                     }
+                    // 08/12/2026 (pente fino de design, Claude): "ui ALVO [arg]" abre uma tela para conferir o layout e
+                    // "tela NOME [espera_s=1.5]" fotografa sem mexer no jogador nem na câmera (ver AbrirTela)
+                    case "ui":
+                        log.AppendLine(AbrirTela(p));
+                        break;
+                    case "tela":
+                    {
+                        string nome = p.Length > 1 ? p[1] : "tela_" + n;
+                        for (float t = 0, s = F(p, 2, 1.5f); t < s; t += Time.unscaledDeltaTime) yield return null;
+                        yield return new WaitForEndOfFrame();
+                        ScreenCapture.CaptureScreenshot(Path.Combine(dir, nome + ".png"));
+                        log.AppendLine($"{nome} | tela {Screen.width}x{Screen.height} | t {Time.realtimeSinceStartup:F0} s");
+                        yield return new WaitForSecondsRealtime(0.4f);
+                        break;
+                    }
                     case "censo":
                         log.AppendLine(Censo(p.Length > 1 ? p[1] : "censo", j.PercursoPosicao, F(p, 2, 60f)));
                         break;
@@ -208,6 +223,69 @@ namespace PipaVerse
             try { File.WriteAllText(Path.Combine(dir, "conferir.txt"), log.ToString()); } catch (System.Exception e) { Debug.LogWarning("[Conferir] " + e.Message); }
             linhas.Append(log);
             Debug.Log("[Conferir] fotos em " + dir + "\n" + log);
+        }
+
+        /// <summary>
+        /// 08/12/2026 (pente fino de design, Claude): <c>ui ALVO [arg]</c> no roteiro do -conferir (save só lido) abre uma tela para a
+        /// foto <c>tela</c>. ALVO: <c>loja pipas|roupas|bicicletaria|skate|barbearia|bau</c>, <c>bag</c>, <c>mapa</c>,
+        /// <c>menu pausa|inicio</c>, <c>config</c>, <c>dialogo</c>, <c>pergunta</c>, <c>escolha</c>, <c>fechar</c> (fecha todas).
+        /// </summary>
+        static string AbrirTela(string[] p)
+        {
+            string alvo = p.Length > 1 ? p[1] : "", arg = p.Length > 2 ? p[2] : null;
+            var inv = FindFirstObjectByType<Demo.Inventario>();
+            var mapa = FindFirstObjectByType<UI.GpsMapa>();
+            var menu = FindFirstObjectByType<Demo.MenuInicial>();
+            var dlg = FindFirstObjectByType<Demo.Dialogo>();
+            var esc = FindFirstObjectByType<Historia.EscolhaUI>();
+            switch (alvo)
+            {
+                case "loja":
+                    if (inv == null) return "ui loja: sem Inventario";
+                    inv.Abrir(arg); return "ui loja " + arg;
+                case "bag":
+                    if (inv == null) return "ui bag: sem Inventario";
+                    inv.Abrir(); return "ui bag";
+                case "mapa":
+                    if (mapa == null) return "ui mapa: sem GpsMapa";
+                    mapa.Abrir(true); return "ui mapa";
+                case "menu":
+                    if (menu == null) return "ui menu: sem MenuInicial";
+                    menu.Mostrar(true, arg != "inicio", true); return "ui menu " + (arg ?? "pausa");
+                case "config":
+                {
+                    if (menu == null) return "ui config: sem MenuInicial";
+                    if (!menu.Aberto) menu.Mostrar(true, true, true);
+                    var abrir = typeof(Demo.MenuInicial).GetMethod("AbrirConfig", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    if (abrir == null) return "ui config: sem AbrirConfig";
+                    abrir.Invoke(menu, new object[] { true }); return "ui config";
+                }
+                case "dialogo":
+                    if (dlg == null) return "ui dialogo: sem Dialogo";
+                    dlg.Falar(null, Demo.Dialogo.F("Digo", "Fala aí! Essa é uma fala comprida de teste, para ver se o texto quebra a linha certinho dentro do balão e não encosta na borda nem no botão de continuar."));
+                    return "ui dialogo";
+                case "pergunta":
+                    if (dlg == null) return "ui pergunta: sem Dialogo";
+                    dlg.Perguntar("Digo", "Pergunta de teste com duas respostas: as duas cabem nos botões?", "Bora, partiu!", null, "Agora não, depois", null);
+                    return "ui pergunta";
+                case "escolha":
+                    if (esc == null) return "ui escolha: sem EscolhaUI";
+                    esc.Perguntar("Digo", "Escolha de teste com três respostas de tamanhos diferentes:", new[] { "Curta", "Uma resposta de tamanho médio", "Uma resposta bem mais comprida que as outras para ver a quebra" }, null);
+                    return "ui escolha";
+                case "fechar":
+                    if (inv != null && inv.Aberto) inv.Fechar();
+                    if (mapa != null && mapa.open) mapa.Abrir(false);
+                    if (menu != null)
+                    {
+                        typeof(Demo.MenuInicial).GetMethod("AbrirConfig", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(menu, new object[] { false });
+                        if (menu.Aberto) menu.Mostrar(false);
+                    }
+                    if (dlg != null) dlg.Cancelar();
+                    if (esc != null) esc.Cancelar();
+                    return "ui fechar";
+                default:
+                    return "ui: alvo não entendido: " + alvo;
+            }
         }
 
         /// <summary>

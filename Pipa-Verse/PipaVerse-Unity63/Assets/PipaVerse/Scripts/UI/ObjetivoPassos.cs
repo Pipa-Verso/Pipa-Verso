@@ -16,7 +16,9 @@ namespace PipaVerse.UI
     public class ObjetivoPassos : MonoBehaviour
     {
         // ---------------- medidas (unidades do HUD 1280×720)
-        const float LARGURA = 540f, ALTURA = 70f, TOPO = -18f;
+        // 08/12/2026 (pente fino de design): TOPO −18 → −71 — a −18 o cartão cobria inteiro o Réelo Rubi do status (170×42 a −21 no alto
+        // do meio, sempre na tela); agora começa 8 un. abaixo dele (o mesmo lugar do InstrucaoEnredo)
+        const float LARGURA = 540f, ALTURA = 70f, TOPO = -71f;
         const float FEITO_S = 0.8f, FADE_S = 0.22f, APARECER_S = 0.25f;
         const float SETA_TAM = 30f, SETA_PULO = 9f, SETA_HZ = 2.2f, SETA_BORDA = 40f;
 
@@ -55,7 +57,10 @@ namespace PipaVerse.UI
             UIUtil.Ancorar(sobre.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -9f), new Vector2(LARGURA - 40f, 16f));
             linha = Pv.Texto(cartao, "t", "", 20, Pv.Tinta, TextAnchor.MiddleCenter, true);
             UIUtil.Ancorar(linha.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(LARGURA - 90f, 34f));
-            linha.resizeTextForBestFit = true; linha.resizeTextMinSize = 12; linha.resizeTextMaxSize = 20;
+            // 08/12/2026 (pente fino de design): "Olhe no espelho e monte o seu visual e a sua roupa (E)" (454 un. a 20; 522 com "(Interagir)") não cabe nos 450 e,
+            // com o estouro vertical, o melhor-encaixe não encolhia — quebrava em 2 linhas (46) na caixa de 34, por cima do "PASSO 1 DE 4";
+            // agora encolhe (até 12) e cabe
+            Pv.Caber(linha, 12, 20);
             // visto do passo concluído: bolinha verde com o ✓ desenhado (a Lilita One não tem o caractere)
             var bola = UIUtil.Imagem(cartao, "visto", UIUtil.Circulo(), Pv.Verde);
             visto = bola.rectTransform;

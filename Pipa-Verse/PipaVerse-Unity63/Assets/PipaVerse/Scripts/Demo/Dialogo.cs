@@ -24,7 +24,33 @@ namespace PipaVerse.Demo
         System.Action aoTerminar;
         string textoCompleto = "";
         float letras;
-        bool mostrando;
+        RectTransform camada;
+        bool mostrando, modoToque;
+        string respostaUm, respostaDois;
+
+        void MostrarCamada(bool ativa)
+        {
+            mostrando = ativa;
+            if (camada == null) return;
+            camada.gameObject.SetActive(ativa);
+            if (!ativa) return;
+            AtualizarModo();
+        }
+
+        void AtualizarModo()
+        {
+            modoToque = Entrada.ModoToque;
+            camada.GetComponent<Image>().raycastTarget = modoToque;
+            if (perguntando)
+            {
+                opcao1.GetComponentInChildren<Text>(true).text = modoToque ? respostaUm : "1  " + respostaUm;
+                opcao2.GetComponentInChildren<Text>(true).text = modoToque ? respostaDois : "2  " + respostaDois;
+            }
+            dicaEl.text = modoToque ? "Toque em Continuar" : "E  continuar";
+            cantoDica.text = modoToque ? "Toque para continuar" : dicaEl.text;
+            CamadaToque.Elevar(camada, 15);
+        }
+
         Entrada entrada;
         Button botao;
         int quadroAberto;
@@ -56,14 +82,12 @@ namespace PipaVerse.Demo
         /// <summary>29/10/2026 (item 2): o jogador usou a tecla/botão de seguir a fala (E, Espaço, Enter, A, Continuar).</summary>
         public static event System.Action AoAvancar;
         Text cantoDica;
-        /// <summary>29/10/2026 (item 2): a dica do cartão diz a tecla da plataforma (no celular é o botão Continuar).</summary>
-        string DicaContinuar() => entrada != null && entrada.touchMode ? "toque em Continuar" : "E  continuar";
 
         /// <summary>Fecha a fala sem chamar o fim (a missão foi reiniciada — vida zerada).</summary>
         public void Cancelar()
         {
             fila.Clear(); aoTerminar = null; aoPular = null; aoOpcao1 = aoOpcao2 = null; perguntando = false;
-            mostrando = false;
+            MostrarCamada(false);
             if (painel != null) painel.gameObject.SetActive(false);
             if (balao != null) { balao.Esconder(); balao = null; }
             EsconderCanto();
@@ -84,8 +108,10 @@ namespace PipaVerse.Demo
         public void Configurar(Canvas canvas, Entrada entrada)
         {
             this.entrada = entrada;
+            camada = UIUtil.Painel(canvas.transform, "camadaDialogo", Color.clear);
+            UIUtil.Esticar(camada);
             // visual Pipaverso (08/10): cartão de papel embaixo, nome numa etiqueta laranja, texto em tinta, botão gordinho
-            painel = Pv.CartaoEm(canvas.transform, "dialogo", new Vector2(0.5f, 0f), new Vector2(0, 74), new Vector2(680, 134), null, 22f, 6f);
+            painel = Pv.CartaoEm(camada, "dialogo", new Vector2(0.5f, 0f), new Vector2(0, 74), new Vector2(680, 134), null, 22f, 6f);
             tagNome = Pv.Arredondado(painel, "nome", Pv.Laranja, 14f).rectTransform;
             UIUtil.Ancorar(tagNome, new Vector2(0, 1), new Vector2(20, 14), new Vector2(150, 30));
             quemEl = Pv.Texto(tagNome, "quem", "", 17, Pv.Tinta, TextAnchor.MiddleCenter, true);   // 18/11/2026: nome em tinta (7,2:1; branco dava 2,1:1)
@@ -97,7 +123,8 @@ namespace PipaVerse.Demo
             textoEl.rectTransform.offsetMin = new Vector2(22, 60);
             textoEl.rectTransform.offsetMax = new Vector2(-22, -26);
             dicaEl = Pv.Texto(painel, "dica", "E  continuar", 12, Pv.Mudo, TextAnchor.MiddleRight);
-            UIUtil.Ancorar(dicaEl.rectTransform, new Vector2(1, 0), new Vector2(-172, 22), new Vector2(160, 24));
+            // 08/12/2026 (pente fino de design): centro da dica na altura do rótulo do "Continuar" (38 un.; estava 4 un. abaixo)
+            UIUtil.Ancorar(dicaEl.rectTransform, new Vector2(1, 0), new Vector2(-172, 26), new Vector2(160, 24));
             botao = Pv.Botao(painel, "continuar", "Continuar", Pv.Laranja, Avancar, 140, 40, 18);
             UIUtil.Ancorar((RectTransform)botao.transform, new Vector2(1, 0), new Vector2(-18, 18), new Vector2(140, 40));
             opcao1 = Pv.Botao(painel, "opcao1", "", Pv.Laranja, () => Escolher(1), 300, 40, 16);
@@ -108,7 +135,7 @@ namespace PipaVerse.Demo
             opcao2.gameObject.SetActive(false);
             painel.gameObject.SetActive(false);
             // cartão de fala embaixo, no meio da tela, centro na altura do centro do GPS (18/11/2026; era no alto à esquerda do "Vento")
-            canto = Pv.CartaoEm(canvas.transform, "fala_canto", new Vector2(0.5f, 0f), new Vector2(0f, HudUI.BaseFalaNoGps(92f)), new Vector2(CANTO_L, 92f), null, 18f, 4f);
+            canto = Pv.CartaoEm(camada, "fala_canto", new Vector2(0.5f, 0f), new Vector2(0f, HudUI.BaseFalaNoGps(92f)), new Vector2(CANTO_L, 92f), null, 18f, 4f);
             cantoTag = Pv.Arredondado(canto, "nome", Pv.Laranja, 12f).rectTransform;
             UIUtil.Ancorar(cantoTag, new Vector2(0, 1), new Vector2(16, 10), new Vector2(120, 26));
             cantoQuem = Pv.Texto(cantoTag, "quem", "", 15, Pv.Tinta, TextAnchor.MiddleCenter, true);   // 18/11/2026: nome em tinta (7,2:1)
@@ -122,6 +149,7 @@ namespace PipaVerse.Demo
             UIUtil.Ancorar(dica.rectTransform, new Vector2(1, 0), new Vector2(-16, 8), new Vector2(160, 20));
             var b = canto.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.AddListener(Avancar);
             canto.gameObject.SetActive(false);
+            camada.gameObject.SetActive(false);
         }
 
         /// <summary>Mostra a fala no cartão do alto (altura cresce com o texto completo, para não pular enquanto as letras aparecem).</summary>
@@ -141,6 +169,20 @@ namespace PipaVerse.Demo
         void EsconderCanto() { noCanto = false; if (canto != null) canto.gameObject.SetActive(false); }
 
         /// <summary>
+        /// 08/12/2026 (pente fino de design): o cartão de baixo cresce para cima com a fala longa (3 linhas ou mais: aviso da
+        /// moderação, falas do tutorial de 140+ letras) em vez de o texto passar por baixo do "E  continuar"/"Continuar" (a faixa do
+        /// texto tinha 48 un. fixas = 2 linhas). A altura sai do texto completo, então o cartão não pula enquanto as letras aparecem.
+        /// <paramref name="baseTexto"/> = margem de baixo do texto (60 com o Continuar, 64 com as respostas).
+        /// </summary>
+        void AjustarAlturaPainel(string texto, float baseTexto)
+        {
+            const float ALT_MIN = 134f, TOPO = 26f;
+            var cfg = textoEl.GetGenerationSettings(new Vector2(painel.sizeDelta.x - 44f, 0f));
+            float h = textoEl.cachedTextGeneratorForLayout.GetPreferredHeight(texto ?? "", cfg) / textoEl.pixelsPerUnit;
+            painel.sizeDelta = new Vector2(painel.sizeDelta.x, Mathf.Max(ALT_MIN, Mathf.Ceil(h) + baseTexto + TOPO));
+        }
+
+        /// <summary>
         /// Pergunta de quem fala com duas respostas (1 e 2, ou clique). O cartão de baixo mostra a pergunta e os botões; o mouse
         /// fica solto até a escolha.
         /// </summary>
@@ -154,20 +196,22 @@ namespace PipaVerse.Demo
             var quemOrador = Orador(quem);
             Focar(quemOrador != null && EmMissao() && Perto(quemOrador) ? quemOrador : null);
             quemEl.text = quem;
+            tagNome.gameObject.SetActive(!string.IsNullOrEmpty(quem));   // 08/12/2026 (pente fino de design): sem etiqueta laranja vazia
             tagNome.sizeDelta = new Vector2(Mathf.Max(90f, quemEl.preferredWidth + 34f), 30f);
             textoCompleto = texto;
             letras = texto.Length;
             textoEl.text = texto;
             textoEl.rectTransform.offsetMin = new Vector2(22, 64);
-            opcao1.GetComponentInChildren<Text>().text = "1  " + resposta1;
-            opcao2.GetComponentInChildren<Text>().text = "2  " + resposta2;
+            AjustarAlturaPainel(texto, 64f);   // 08/12/2026 (pente fino de design): pergunta longa não desce sobre as respostas
+            respostaUm = resposta1;
+            respostaDois = resposta2;
             aoOpcao1 = ao1; aoOpcao2 = ao2;
             opcao1.gameObject.SetActive(true);
             opcao2.gameObject.SetActive(true);
             botao.gameObject.SetActive(false);
             dicaEl.gameObject.SetActive(false);
             perguntando = true;
-            mostrando = true;
+            MostrarCamada(true);
             quadroAberto = Time.frameCount;
             painel.gameObject.SetActive(true);
             entrada?.SoltarMouse();
@@ -177,7 +221,7 @@ namespace PipaVerse.Demo
         {
             if (!perguntando) return;
             perguntando = false;
-            mostrando = false;
+            MostrarCamada(false);
             opcao1.gameObject.SetActive(false);
             opcao2.gameObject.SetActive(false);
             botao.gameObject.SetActive(true);
@@ -202,22 +246,12 @@ namespace PipaVerse.Demo
 
         public static Fala F(string quem, string texto) => new Fala { quem = quem, texto = texto };
 
-        /// <summary>Voz gravada do Digo da missão (null fora da missão).</summary>
-        static VozDigo VozDoDigo()
-        {
-            if (missaoCache == null) missaoCache = FindFirstObjectByType<Missao>();
-            var m = missaoCache;
-            return m != null && m.digoP != null ? VozDigo.Em(m.digoP.gameObject) : null;
-        }
-
-        /// <param name="avancou">O jogador apertou para passar a fala (E): o áudio da fala anterior é cortado na hora (15/10/2026).</param>
-        void Proxima(bool avancou = false)
+        void Proxima()
         {
             if (fila.Count == 0)
             {
-                if (avancou) VozDoDigo()?.PararFala();
                 aoPular = null;
-                mostrando = false;
+                MostrarCamada(false);
                 painel.gameObject.SetActive(false);
                 if (balao != null) { balao.Esconder(); balao = null; }
                 EsconderCanto();
@@ -229,13 +263,15 @@ namespace PipaVerse.Demo
             }
             var f = fila.Dequeue();
             quemEl.text = f.quem;
+            // 08/12/2026 (pente fino de design): narração (quem = "", Prólogo) não mostra a etiqueta laranja vazia de 90 un.
+            tagNome.gameObject.SetActive(!string.IsNullOrEmpty(f.quem));
             tagNome.sizeDelta = new Vector2(Mathf.Max(90f, quemEl.preferredWidth + 34f), 30f);
             textoCompleto = f.texto;
+            AjustarAlturaPainel(f.texto, 60f);   // 08/12/2026 (pente fino de design): fala longa cresce o cartão (ver AjustarAlturaPainel)
             letras = 0f;
             textoEl.text = "";
-            mostrando = true;
+            MostrarCamada(true);
             quadroAberto = Time.frameCount;
-            dicaEl.text = DicaContinuar(); if (cantoDica != null) cantoDica.text = dicaEl.text;   // 29/10/2026 (item 2)
             // quem fala está na cena: balão em cima da cabeça; senão, o cartão de baixo (como antes)
             var orador = Orador(f.quem);
             // 17/10/2026: troca de quem fala esconde o balão de quem falou antes (ficava a fala velha do Digo na tela)
@@ -246,9 +282,6 @@ namespace PipaVerse.Demo
             if (alto) MostrarCanto(f.quem, f.texto); else EsconderCanto();
             painel.gameObject.SetActive(!alto);
             Focar(cinema ? orador : null);
-            // 15/10/2026: voz gravada do Digo — cada fala toca o áudio dela; passar com E troca de um áudio para o outro
-            if (f.quem == "Digo") VozDoDigo()?.FalaDoDialogo(f.texto, avancou);
-            else if (avancou) VozDoDigo()?.PararFala();
         }
 
         void Avancar()
@@ -256,12 +289,14 @@ namespace PipaVerse.Demo
             if (!mostrando || perguntando) return;
             AoAvancar?.Invoke();   // 29/10/2026 (item 2): a instrução do começo some quando o jogador já usou a tecla
             if (letras < textoCompleto.Length) { letras = textoCompleto.Length; textoEl.text = textoCompleto; if (noCanto) cantoTexto.text = textoCompleto; return; }
-            Proxima(true);
+            Proxima();
         }
 
         void Update()
         {
-            if (!mostrando || perguntando) return;
+            if (!mostrando) return;
+            if (modoToque != Entrada.ModoToque) AtualizarModo();
+            if (perguntando) return;
             letras = Mathf.Min(textoCompleto.Length, letras + Time.deltaTime * 45f);
             textoEl.text = textoCompleto.Substring(0, Mathf.FloorToInt(letras));
             if (noCanto) cantoTexto.text = textoEl.text;
@@ -285,7 +320,7 @@ namespace PipaVerse.Demo
             return go != null && go.activeInHierarchy ? go.transform : null;
         }
 
-        static bool EmMissao() => PipaVerse.Historia.MotorHistoria.EmMissao;
+        static bool EmMissao() => Jogo.EmCena;
 
         static PipaVerse.Jogador jogadorCache;
         /// <summary>Quem fala está perto do jogador (a câmera pode ainda estar vindo de longe).</summary>
@@ -389,8 +424,7 @@ namespace PipaVerse.Demo
             if (aoPular != null && entrada != null && entrada.TeclaPressionada(UnityEngine.InputSystem.Key.P))
             {
                 var p = aoPular; aoPular = null;
-                VozDoDigo()?.PararFala();
-                fila.Clear(); aoTerminar = null; mostrando = false;
+                fila.Clear(); aoTerminar = null; MostrarCamada(false);
                 painel.gameObject.SetActive(false);
                 if (balao != null) { balao.Esconder(); balao = null; }
                 EsconderCanto();
@@ -401,6 +435,39 @@ namespace PipaVerse.Demo
             // 28/11/2026 (Eduardo: "Espaço nunca deveria ser usado pra avançar nada, é uma tecla exclusiva para o pulo"): só E, Enter ou o botão do controle
             if (entrada != null && (entrada.acoes.interact || entrada.PadPressionado(0) || entrada.TeclaPressionada(UnityEngine.InputSystem.Key.Enter)))
                 Avancar();
+        }
+    }
+
+    // Mesmo padrão do mapa (13), abaixo da pausa (30). O Canvas filho e seu
+    // raycaster precisam acompanhar a HUD quando o menu a desliga.
+    sealed class CamadaToque : MonoBehaviour
+    {
+        Canvas hud, camada;
+        GraphicRaycaster cliques;
+
+        public static void Elevar(RectTransform raiz, int ordem)
+        {
+            bool toque = Entrada.ModoToque;
+            if (!raiz.TryGetComponent<CamadaToque>(out var controle))
+            {
+                if (!toque) return;
+                controle = raiz.gameObject.AddComponent<CamadaToque>();
+                controle.hud = raiz.parent.GetComponentInParent<Canvas>();
+                controle.camada = raiz.gameObject.AddComponent<Canvas>();
+                controle.cliques = raiz.gameObject.AddComponent<GraphicRaycaster>();
+            }
+            controle.camada.overrideSorting = toque;
+            if (toque) controle.camada.sortingOrder = ordem;
+            controle.Sincronizar();
+        }
+
+        void LateUpdate() => Sincronizar();
+
+        void Sincronizar()
+        {
+            if (hud == null) return;
+            if (camada.enabled != hud.enabled) camada.enabled = hud.enabled;
+            if (cliques.enabled != hud.enabled) cliques.enabled = hud.enabled;
         }
     }
 }

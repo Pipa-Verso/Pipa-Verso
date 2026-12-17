@@ -136,7 +136,7 @@ namespace PipaVerse.Mundo
             urp.upscalingFilter = UpscalingFilterSelection.FSR;
             // Sombras: a câmera fica a 5,5 m (até 10 m) do jogador; a primeira cascata cobre 12 m para ele estar sempre na mais
             // nítida. 20/10/2026 (60 fps): cada cascata redesenha todos os objetos com sombra; alta 4→2 cascatas (90→70 m), média 3→2
-            urp.shadowDistance = q == 0 ? 35f : q == 1 ? 50f : 70f;
+            urp.shadowDistance = 0f;   // i06 (29/11/2026): nenhuma sombra no jogo (era 35/50/70 m por nível)
             urp.shadowCascadeCount = q == 0 ? 1 : 2;
             urp.cascade2Split = 15f / (q == 1 ? 50f : 70f);
             urp.cascade3Split = new Vector2(12f / 60f, 30f / 60f);

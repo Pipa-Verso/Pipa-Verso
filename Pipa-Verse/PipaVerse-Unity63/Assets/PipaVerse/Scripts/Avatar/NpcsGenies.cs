@@ -452,8 +452,13 @@ namespace PipaVerse.Avatares
         /// <summary>O morador tem visual Genies próprio (então dispensa os adereços do modelo antigo).</summary>
         public static bool TemVisual(string nomeMorador) => Ativo && Resources.Load<TextAsset>("GeniesNpcs/" + Slug(nomeMorador)) != null;
 
+        void OnEnable() { inst = this; PipaVerse.Jogador.AoTeleportar += AoTeleportar; }
+        void OnDisable() { PipaVerse.Jogador.AoTeleportar -= AoTeleportar; if (inst == this) inst = null; }
+        void AoTeleportar(Vector3 de, Vector3 para) => Preparar(para, RAIO_DESTINO_M);
+
         void Start()
         {
+            if (PipaVerse.Mundo.OrcamentoVideo.AndroidLeve) simultaneos = 1;
             // 06/11/2026 (agente VV): A/B — com -sem-desmontar ninguém é desmontado (como antes)
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-sem-desmontar") >= 0) Desmontar = false;
             RemoverMeshyDeTodos();
@@ -565,25 +570,221 @@ namespace PipaVerse.Avatares
                 int perto = 0, prontosPerto = 0;
                 float RAIO = Raio;   // 06/11 (RR): perfil mínimo monta só até 70 m
                 foreach (var m in montados) if (m != null && (m.transform.position - olho).sqrMagnitude < RAIO * RAIO) { perto++; prontosPerto++; }
-                int melhor = -1; float d2Melhor = RAIO * RAIO;
+                // 07/12/2026 (npcs_passos2): a fila escolhe pela Prioridade (na tela/à frente e no caminho do jogador primeiro; na tela até
+                // RAIO + HISTERESE_M), não mais só o mais perto (que podia estar atrás da câmera). Total/Prontos contam o raio como antes.
+                MedirReferencia(); var camFila = Camera.main;
+                int melhor = -1; float pMelhor = float.MaxValue;
                 for (int i = 0; i < pendentes.Count; i++)
                 {
                     var m = pendentes[i].m; if (m == null) continue;
                     float d2 = (m.transform.position - olho).sqrMagnitude;
-                    if (d2 < RAIO * RAIO) { perto++; if (d2 < d2Melhor) { d2Melhor = d2; melhor = i; } }
+                    if (d2 < RAIO * RAIO) perto++;
+                    float pr = PrioridadeFila(m.gameObject, m.transform.position, olho, camFila, RAIO);
+                    if (pr < pMelhor) { pMelhor = pr; melhor = i; }
                 }
                 foreach (var m in montando) if (m != null && (m.transform.position - olho).sqrMagnitude < RAIO * RAIO) perto++;
                 Total = perto; Prontos = prontosPerto;
-                if (melhor >= 0 && rodando < simultaneos)
+                // 07/12/2026 (teleporte): as vagas a mais (VagasDestino) são só dos corpos em volta do destino (urgentes)
+                if (melhor >= 0 && (rodando < simultaneos || (rodando < VagasDestinoAgora(simultaneos, VagasDestino) && UrgenteMorador(pendentes[melhor].m.gameObject))))
                 {
-                    var (m, def, vis) = pendentes[melhor]; pendentes.RemoveAt(melhor);
-                    rodando++; montando.Add(m);
-                    UmPersonagem(m.gameObject, def, vis, () => { rodando--; montando.Remove(m); montados.Add(m); }).Forget();
+                    IniciarMorador(melhor);
                     continue;   // o próximo na mesma volta (até o limite de simultâneos)
                 }
+                // 07/12/2026 (teleporte): com corpos do destino faltando, a fila anda a cada quadro (e não desmonta ninguém nesse instante)
+                if (DestinoUrgente) { yield return null; continue; }
                 DesmontarLonge(olho, RAIO);
                 DesmontarEmpinadoresLonge(olho);   // 12/11/2026 (o12b): as crianças que empinam seguem a mesma regra
                 yield return new WaitForSeconds(0.5f);
+            }
+        }
+
+        /// <summary>Tira o morador <paramref name="i"/> dos pendentes e começa a montagem dele.</summary>
+        void IniciarMorador(int i)
+        {
+            var (m, def, vis) = pendentes[i]; pendentes.RemoveAt(i);
+            var go = m.gameObject;
+            rodando++; montando.Add(m);
+            UmPersonagem(go, def, vis, () => { rodando--; montando.Remove(m); montados.Add(m); }).Forget();
+        }
+
+        // ------------------------------------------------------------ 07/12/2026 (teleporte): corpos do destino montam já
+        // Medido no Play: levado de repente para outro lugar (loja, Hall, elevador, missão, renascer...), o jogador via moradores a 16–59 m
+        // na tela aparecerem do nada — a fila (2 vagas, uma passada a cada 0,5 s, prioridade pela câmera que ainda estava no lugar
+        // antigo) não tinha chegado neles. Agora o Jogador.Teleportar (salto > Jogador.SALTO_AVISO_M) avisa no mesmo quadro: os corpos
+        // pendentes a até RAIO_DESTINO_M do destino passam na frente de todos, ganham vagas a mais (só eles) e a fila anda a cada quadro
+        // até ficarem prontos. Quem tem escurecimento de tela (Jogo.Transicao, escuro do salto, tela de carregamento) segura a volta da
+        // tela até DestinoPronto, no limite de cada tela.
+        // 07/12/2026 (teleporte3, medido no Play: salto de 832 m para a Laje Nova, a tela clareou em ~2 s com DestinoPronto já true em 1,7 s,
+        // mas 9 crianças "Empinador_* 2" a 19–34 m apareceram entre 2,4 e 4,5 s; o log dizia "33 corpos ... prontos em 9558 ms"):
+        //  • DestinoPronto era uma foto tirada no quadro do salto (as crianças que entram na lista depois não contavam) e expirava pelo
+        //    relógio (4 s de tempo real a partir do quadro do salto — com o editor a ~10 fps e o quadro do salto travado, já tinha
+        //    passado). Agora é CONTADO AO VIVO, a cada quadro: moradores pendentes/montando e crianças de todas as praças sem corpo
+        //    (lista refeita a cada 0,5 s enquanto o destino espera) a até o raio do destino. Só fica true com zero faltando (ou depois
+        //    de DESTINO_MAX_S contando quadros travados como 0,1 s, segurança da prioridade).
+        //  • Tempo: 33 corpos levaram 9,6 s com 6 + 4 vagas. As vagas do destino passam a 12 + 8 (perfil mínimo 4 + 3): as leituras de
+        //    disco (NpcsGeniesPreCarga.Garantir, LoadAsync) correm juntas; a montagem continua UMA por quadro (NpcsGeniesPreCarga.Vez),
+        //    então o custo de CPU de um quadro não muda — só deixa de haver quadros parados esperando o disco.
+        // Conta do custo (o que o código já limita/mede):
+        //  • CPU por quadro: uma montagem começando por quadro (Vez). O tempo de vestir cada peça sai no log "[Roupa] ... N ms"
+        //    (AvatarMontado) e o total do destino em "[Moradores] teleporte: ... prontos em N ms".
+        //  • Memória: nenhum corpo a mais — os do destino são os mesmos que a fila montaria segundos depois (dentro do Raio do jogador,
+        //    que já está lá); RAIO_DESTINO_M ≤ Raio. O pico é o lugar antigo ainda montado + o novo durante ESPERA_DESMONTAR_S (10 s),
+        //    igual a andar rápido de um bairro a outro; as peças repetidas já estão na PreCarga.
+        /// <summary>Raio (m) em volta do destino do teleporte cujos corpos montam já (limitado ao <see cref="Raio"/>).</summary>
+        public const float RAIO_DESTINO_M = 70f;
+        /// <summary>Segurança: segundos (quadro travado conta no máximo 0,1 s) em que o destino mantém a prioridade sem ficar pronto.</summary>
+        public const float DESTINO_MAX_S = 20f;
+        /// <summary>Segundos, no máximo, que a tela escura de uma transição de loja/Hall/renascer espera os corpos do destino.</summary>
+        public const float ESPERA_TELA_S = 1.5f;
+        /// <summary>Montagens de moradores em andamento juntas enquanto há corpos do destino faltando (as acima de
+        /// <see cref="simultaneos"/> só para eles).</summary>
+        public static int VagasDestino => PipaVerse.Mundo.OrcamentoVideo.AndroidLeve ? 1 : PipaVerse.Mundo.OrcamentoVideo.Minimo ? 4 : 12;
+        /// <summary>O mesmo para as crianças que empinam (acima de <see cref="SimultaneosEmpinadores"/> só para as do destino).</summary>
+        public static int VagasDestinoEmp => PipaVerse.Mundo.OrcamentoVideo.AndroidLeve ? 1 : PipaVerse.Mundo.OrcamentoVideo.Minimo ? 3 : 8;
+
+        static NpcsGenies inst;
+        bool destinoAtivo;
+        Vector3 destinoUrg;
+        float raioUrgM, raioUrgEmpM, tUrg, tempoDestino, proximaListaDestino;
+        int urgTotal, faltamCache, quadroFaltam = -1;
+        /// <summary>Crianças sem ficha Genies (nunca montam): não contam como faltando nem voltam à fila a cada lista.</summary>
+        readonly HashSet<GameObject> empSemFicha = new HashSet<GameObject>();
+
+        /// <summary>Há corpos do destino de um teleporte faltando.</summary>
+        bool DestinoUrgente => destinoAtivo;
+        int VagasDestinoAgora(int normal, int destino) => destinoAtivo ? Mathf.Max(normal, destino) : normal;
+        bool NoDestino(Vector3 pos, float raio) => destinoAtivo && (pos - destinoUrg).sqrMagnitude < raio * raio;
+        bool UrgenteMorador(GameObject go) => go != null && NoDestino(go.transform.position, raioUrgM);
+        bool UrgenteEmp(GameObject go) => go != null && NoDestino(go.transform.position, raioUrgEmpM);
+
+        /// <summary>
+        /// Teleporte para <paramref name="destino"/>: os corpos pendentes (moradores e crianças que empinam) a até <paramref name="raio"/> m
+        /// montam já, na frente da fila e com vagas a mais. O <see cref="PipaVerse.Jogador.Teleportar"/> já chama sozinho (salto grande);
+        /// chamar à mão só para preparar ANTES de levar o jogador (ex.: durante a viagem do elevador).
+        /// </summary>
+        public static void PrepararDestino(Vector3 destino, float raio = RAIO_DESTINO_M) { if (Ativo && inst != null) inst.Preparar(destino, raio); }
+
+        /// <summary>true quando não falta NENHUM corpo a até o raio do último destino (contado ao vivo), ou se não houve teleporte.</summary>
+        public static bool DestinoPronto => inst == null || inst.Faltando() == 0;
+
+        /// <summary>Corpos do último destino ainda sem montar (diagnóstico, contado ao vivo).</summary>
+        public static int FaltamNoDestino => inst == null ? 0 : inst.Faltando();
+
+        /// <summary>Conta ao vivo (uma vez por quadro) os corpos sem montar a até o raio do destino; zero encerra o destino.</summary>
+        int Faltando()
+        {
+            if (!destinoAtivo) return 0;
+            if (quadroFaltam == Time.frameCount) return faltamCache;
+            quadroFaltam = Time.frameCount;
+            float r2 = raioUrgM * raioUrgM, rE2 = raioUrgEmpM * raioUrgEmpM;
+            int n = 0;
+            if (pendentes != null)
+                foreach (var p in pendentes) if (p.m != null && (p.m.transform.position - destinoUrg).sqrMagnitude < r2) n++;
+            foreach (var m in montando) if (m != null && (m.transform.position - destinoUrg).sqrMagnitude < r2) n++;
+            // crianças de todas as praças: a lista é refeita a cada 0,5 s enquanto o destino espera (as que nascem ou voltam depois do salto contam)
+            if (Time.unscaledTime >= proximaListaDestino) { ListarEmpinadores(); proximaListaDestino = Time.unscaledTime + 0.5f; }
+            foreach (var p in empLista)
+                if (p != null && p.Animator != null && p.gameObject.activeInHierarchy && EmpinadorPendente(p.gameObject)
+                    && (p.transform.position - destinoUrg).sqrMagnitude < rE2) n++;
+            foreach (var g in empMontando) if (g != null && (g.transform.position - destinoUrg).sqrMagnitude < rE2) n++;
+            faltamCache = n;
+            if (n == 0)
+            {
+                if (urgTotal > 0) Debug.Log($"[Moradores] teleporte: {urgTotal} corpos do destino prontos em {(Time.unscaledTime - tUrg) * 1000f:F0} ms");
+                destinoAtivo = false; urgTotal = 0;
+            }
+            return n;
+        }
+
+        void Preparar(Vector3 destino, float raio)
+        {
+            if (pendentes == null) return;   // a fila ainda não existe (começo da cidade): a tela de carregamento já espera os de perto
+            destinoUrg = destino; tUrg = Time.unscaledTime; tempoDestino = 0f;
+            raioUrgM = Mathf.Min(raio, Raio); raioUrgEmpM = Mathf.Min(raio, RaioEmpinadores);
+            destinoAtivo = true; urgTotal = 0; quadroFaltam = -1; proximaListaDestino = 0f;
+            int total = Faltando();
+            if (!destinoAtivo) return;
+            urgTotal = total;
+            // começa já, neste quadro (as peças vêm do disco em segundo plano; a montagem em si é uma por quadro, NpcsGeniesPreCarga.Vez)
+            int ini = 0;
+            while (rodando < VagasDestinoAgora(simultaneos, VagasDestino))
+            {
+                int melhor = -1; float pMelhor = float.MaxValue;
+                for (int i = 0; i < pendentes.Count; i++)
+                {
+                    var m = pendentes[i].m; if (m == null || !UrgenteMorador(m.gameObject)) continue;
+                    float d = (m.transform.position - destino).sqrMagnitude;
+                    if (d < pMelhor) { pMelhor = d; melhor = i; }
+                }
+                if (melhor < 0) break;
+                IniciarMorador(melhor); ini++;
+            }
+            ini += EncherEmpinadores(destino, Camera.main);
+            quadroFaltam = -1;
+            Debug.Log($"[Moradores] teleporte para {destino.ToString("F0")}: {urgTotal} corpos a até {raioUrgM:F0} m do destino a montar já ({ini} começaram neste quadro)");
+        }
+
+        /// <summary>Prioridade da fila: corpo do destino de um teleporte antes de todos (pela distância ao destino); senão <see cref="Prioridade"/>.</summary>
+        float PrioridadeFila(GameObject go, Vector3 pos, Vector3 olho, Camera cam, float raio)
+        {
+            if (NoDestino(pos, Mathf.Max(raioUrgM, raioUrgEmpM))) return -1e6f + Vector3.Distance(pos, destinoUrg);
+            return Prioridade(pos, olho, cam, raio);
+        }
+
+        // ------------------------------------------------------------ 07/12/2026 (teleporte3): garantia final — nada aparece do nada na tela
+        // Com ou sem teleporte: um corpo que termina de montar NA TELA a até OCULTAR_NA_TELA_M m da câmera nasce escondido
+        // (Renderer.forceRenderingOff, que nenhum outro sistema de NPC usa — o enabled continua com agenda/grupo/população) e só aparece
+        // quando sai da tela ou passa dessa distância — o mesmo critério do ReguladorPedestres ("só volta fora da tela"). A decisão é
+        // uma vez por corpo, no fim da montagem (antes disso ele não tinha nada desenhado, então ninguém que já estava visível some).
+        // Não esconde com a tela coberta (escuro/carregando: TelaCoberta, dado pelo Jogo — aparece por trás dela) nem quem está em uso
+        // (missão/conversa/briga/balão: EmUso). Se a tela escurecer, os escondidos aparecem por trás do escuro.
+        /// <summary>Distância (m) da câmera até a qual um corpo que termina de montar na tela nasce escondido.</summary>
+        public const float OCULTAR_NA_TELA_M = 60f;
+        /// <summary>Folga (fração da tela) do "na tela" desta garantia (a mesma para esconder e para soltar: sem vaivém).</summary>
+        public const float FOLGA_TELA = 0.1f;
+        /// <summary>A tela está coberta (escuro de transição/salto, tela de carregamento): dado pelo Jogo.</summary>
+        public static Func<bool> TelaCoberta;
+        /// <summary>Corpos que nasceram escondidos por terminar de montar na tela (diagnóstico).</summary>
+        public static int OcultadosNaTela;
+        readonly List<(GameObject go, AvatarJogador av, List<Renderer> rs)> ocultosVista = new List<(GameObject, AvatarJogador, List<Renderer>)>();
+
+        static bool Coberta() { try { return TelaCoberta != null && TelaCoberta(); } catch { return false; } }
+
+        static bool NaTelaPerto(Camera cam, Vector3 pos)
+        {
+            if (cam == null) return false;
+            var p = pos + Vector3.up;
+            if ((p - cam.transform.position).sqrMagnitude > OCULTAR_NA_TELA_M * OCULTAR_NA_TELA_M) return false;
+            var vp = cam.WorldToViewportPoint(p);
+            return vp.z > 0f && vp.x > -FOLGA_TELA && vp.x < 1f + FOLGA_TELA && vp.y > -FOLGA_TELA && vp.y < 1f + FOLGA_TELA;
+        }
+
+        /// <summary>Fim da montagem: na tela e perto (tela clara, fora de uso) → nasce escondido até sair da tela ou passar de 60 m.</summary>
+        void OcultarSeNaTela(GameObject go, AvatarJogador av)
+        {
+            if (go == null || av == null || av.Raiz == null || Coberta() || EmUso(go, null)) return;
+            var cam = Camera.main;
+            if (!NaTelaPerto(cam, go.transform.position)) return;
+            var rs = new List<Renderer>();
+            foreach (var r in av.Raiz.GetComponentsInChildren<Renderer>(true))
+                if (r != null && !r.forceRenderingOff) { r.forceRenderingOff = true; rs.Add(r); }
+            if (rs.Count == 0) return;
+            ocultosVista.Add((go, av, rs)); OcultadosNaTela++;
+            if (OcultadosNaTela <= 10 || OcultadosNaTela % 25 == 0)
+                Debug.Log($"[Moradores] {go.name} terminou de montar na tela a {Vector3.Distance(go.transform.position, cam.transform.position):F0} m: escondido até sair da tela (total {OcultadosNaTela})");
+        }
+
+        /// <summary>A cada quadro: quem saiu da tela, passou de 60 m, entrou em uso ou ficou atrás de tela coberta aparece.</summary>
+        void SoltarOcultosVista()
+        {
+            if (ocultosVista.Count == 0) return;
+            var cam = Camera.main; bool coberta = Coberta();
+            for (int i = ocultosVista.Count - 1; i >= 0; i--)
+            {
+                var (go, av, rs) = ocultosVista[i];
+                if (go != null && av != null && av.Raiz != null && !coberta && NaTelaPerto(cam, go.transform.position) && !EmUso(go, null)) continue;
+                foreach (var r in rs) if (r != null) r.forceRenderingOff = false;
+                ocultosVista.RemoveAt(i);
             }
         }
 
@@ -592,9 +793,12 @@ namespace PipaVerse.Avatares
         public static bool Desmontar = true;
         /// <summary>Histerese (m): monta a <see cref="Raio"/>, desmonta só além de Raio + isto.</summary>
         public const float HISTERESE_M = 30f;
+        static float MargemVisual => PipaVerse.Mundo.OrcamentoVideo.AndroidLeve ? 11f : HISTERESE_M;
+        static float EsperaVisual => PipaVerse.Mundo.OrcamentoVideo.AndroidLeve ? 2f : ESPERA_DESMONTAR_S;
         /// <summary>Segundos seguidos além do raio de desmontagem antes de desmontar.</summary>
         public const float ESPERA_DESMONTAR_S = 10f;
-        /// <summary>Quem está na tela a menos disto (m) da câmera nunca desmonta.</summary>
+        /// <summary>Era: quem está na tela a menos disto (m) da câmera nunca desmonta. 07/12/2026: sem uso — quem está na tela não desmonta
+        /// a qualquer distância (<see cref="EmUso(GameObject, Camera)"/>); fica a constante para quem a lê.</summary>
         public const float PROTEGE_VISTO_M = 40f;
         /// <summary>No máximo esta quantidade de desmontagens por passada (uma passada a cada 0,5 s): sem pico.</summary>
         public const int DESMONTAR_POR_PASSADA = 1;
@@ -630,11 +834,12 @@ namespace PipaVerse.Avatares
             if (cam != null)
             {
                 var pos = m.position + Vector3.up;
-                if ((pos - cam.transform.position).sqrMagnitude < PROTEGE_VISTO_M * PROTEGE_VISTO_M)
-                {
-                    var vp = cam.WorldToViewportPoint(pos);
-                    if (vp.z > 0f && vp.x > -0.1f && vp.x < 1.1f && vp.y > -0.1f && vp.y < 1.1f) return true;
-                }
+                // 07/12/2026 (Eduardo: "aparecendo e sumindo"): a proteção "na tela" só valia a menos de PROTEGE_VISTO_M (40 m), mas a
+                // desmontagem só acontece além de raio + HISTERESE_M (210 m; 75 m no perfil mínimo; 130 m nas crianças em máquina fraca)
+                // — 40 < 75, então ela nunca protegia ninguém e o corpo era destruído NA FRENTE do jogador. Agora quem está na tela não
+                // desmonta, a qualquer distância; desmonta quando sai da tela (continua longe por ESPERA_DESMONTAR_S s seguidos).
+                var vp = cam.WorldToViewportPoint(pos);
+                if (vp.z > 0f && vp.x > -0.1f && vp.x < 1.1f && vp.y > -0.1f && vp.y < 1.1f) return true;
             }
             return false;
         }
@@ -658,7 +863,7 @@ namespace PipaVerse.Avatares
         {
             if (!Desmontar || pendentes == null) return;
             protegidos.RemoveWhere(g => g == null);
-            float sai = raio + HISTERESE_M, sai2 = sai * sai, agora = Time.time;
+            float sai = raio + MargemVisual, sai2 = sai * sai, agora = Time.time;
             var cam = Camera.main;
             int feitos = 0;
             for (int i = montados.Count - 1; i >= 0; i--)
@@ -667,7 +872,7 @@ namespace PipaVerse.Avatares
                 if (m == null) { montados.RemoveAt(i); continue; }
                 if ((m.transform.position - olho).sqrMagnitude < sai2 || EmUso(m, cam)) { foraDesde.Remove(m); continue; }
                 if (!foraDesde.TryGetValue(m, out var t0)) { foraDesde[m] = agora; continue; }
-                if (agora - t0 < ESPERA_DESMONTAR_S || feitos >= DESMONTAR_POR_PASSADA) continue;
+                if (agora - t0 < EsperaVisual || feitos >= DESMONTAR_POR_PASSADA) continue;
                 if (!fichaDe.TryGetValue(m, out var ficha) || !Desmontavel(m.gameObject)) continue;
                 var av = m.GetComponent<AvatarJogador>();
                 if (av == null || !av.DesmontarNpc()) continue;
@@ -708,7 +913,7 @@ namespace PipaVerse.Avatares
         void DesmontarEmpinadoresLonge(Vector3 olho)
         {
             if (!Desmontar || !DesmontarEmpinadores || empMontados.Count == 0) return;
-            float sai = RaioEmpinadores + HISTERESE_M, sai2 = sai * sai, agora = Time.time;
+            float sai = RaioEmpinadores + MargemVisual, sai2 = sai * sai, agora = Time.time;
             var cam = Camera.main;
             int feitos = 0;
             empTmp.Clear(); empTmp.AddRange(empMontados.Keys);
@@ -718,7 +923,7 @@ namespace PipaVerse.Avatares
                 // escondida pela chuva (Missao: SetActive false) ou dentro do raio/em uso: espera
                 if (!go.activeInHierarchy || (go.transform.position - olho).sqrMagnitude < sai2 || EmUso(go, cam)) { empForaDesde.Remove(go); continue; }
                 if (!empForaDesde.TryGetValue(go, out var t0)) { empForaDesde[go] = agora; continue; }
-                if (agora - t0 < ESPERA_DESMONTAR_S || feitos >= DESMONTAR_POR_PASSADA || !EmpinadorDesmontavel(go)) continue;
+                if (agora - t0 < EsperaVisual || feitos >= DESMONTAR_POR_PASSADA || !EmpinadorDesmontavel(go)) continue;
                 var av = go.GetComponent<AvatarJogador>();
                 if (av == null || !av.DesmontarNpc()) continue;
                 empMontados.Remove(go); empForaDesde.Remove(go); empDesmontados.Add(go);
@@ -757,40 +962,142 @@ namespace PipaVerse.Avatares
             { "jogador_menina_2", "empinadora_menina_2" },
             { "jogador_menina_3", "moca_no_mirante" },
         };
-        float proximaBusca;
+        float proximaBusca, proximaLista;
+        /// <summary>07/12/2026 (npcs_passos2): crianças que empinam conhecidas (a lista de FindObjectsByType, refeita a cada
+        /// <see cref="LISTA_EMP_S"/> s; antes a busca inteira rodava a cada 1,5 s e era a própria passada de montagem).</summary>
+        readonly List<Personagem> empLista = new List<Personagem>();
+        public const float LISTA_EMP_S = 3f, PASSADA_EMP_S = 0.25f;
 
         void Update()
         {
-            if (!Ativo || Time.time < proximaBusca) return;
-            proximaBusca = Time.time + 1.5f;
-            var olho = Referencia();
-            foreach (var p in FindObjectsByType<Personagem>(FindObjectsSortMode.None))
+            // 07/12/2026 (teleporte3): o destino conta ao vivo a cada quadro (encerra com zero faltando ou em DESTINO_MAX_S)
+            if (destinoAtivo)
             {
-                if (!p.name.StartsWith("Empinador_") || p.Animator == null) continue;
-                // 12/11/2026 (o12b): já montada ou montando não entra; desmontada longe (empDesmontados) monta de novo. Quem tem o
-                // AvatarJogador por outro caminho (ou cuja 1ª carga falhou) fica como antes: nunca é montado de novo aqui.
-                var go = p.gameObject;
-                if (empMontando.Contains(go) || (p.TryGetComponent<AvatarJogador>(out _) && !empDesmontados.Contains(go))) continue;
-                // 13/10: empinadores dos bairros (Vila, Arena, Laje Nova, praça) montam o Genies quando o jogador chega a RAIO m, como os moradores
-                if ((p.transform.position - olho).sqrMagnitude > RaioEmpinadores * RaioEmpinadores || rodando >= simultaneos) continue;
+                tempoDestino += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+                if (tempoDestino > DESTINO_MAX_S) { Debug.Log($"[Moradores] teleporte: prioridade do destino encerrada em {DESTINO_MAX_S:F0} s com {Faltando()} corpos faltando"); destinoAtivo = false; urgTotal = 0; }
+                else Faltando();
+            }
+            SoltarOcultosVista();   // 07/12/2026 (teleporte3): corpos que nasceram escondidos na tela
+            // 07/12/2026 (teleporte): com corpos do destino faltando, a passada é a cada quadro
+            if (!Ativo || (Time.time < proximaBusca && !DestinoUrgente)) return;
+            proximaBusca = Time.time + PASSADA_EMP_S;
+            MedirReferencia();
+            if (Time.time >= proximaLista) ListarEmpinadores();
+            EncherEmpinadores(Referencia(), Camera.main);
+        }
+
+        /// <summary>Refaz a lista das crianças que empinam (FindObjectsByType).</summary>
+        void ListarEmpinadores()
+        {
+            proximaLista = Time.time + LISTA_EMP_S;
+            empLista.Clear();
+            foreach (var p in FindObjectsByType<Personagem>(FindObjectsSortMode.None))
+                if (p.name.StartsWith("Empinador_")) empLista.Add(p);
+        }
+
+        /// <summary>Criança que empina sem corpo montado (nunca montada, ou desmontada longe) e que não está montando.</summary>
+        bool EmpinadorPendente(GameObject g) => !empMontando.Contains(g) && !empSemFicha.Contains(g) && (!g.TryGetComponent<AvatarJogador>(out _) || empDesmontados.Contains(g));
+
+        /// <summary>Enche as vagas das crianças que empinam pela prioridade (07/12: tirado do Update; devolve quantas começaram).</summary>
+        int EncherEmpinadores(Vector3 olho, Camera cam)
+        {
+            int ini = 0;
+            // 07/12/2026 (npcs_passos2, medido: 6 crianças aparecendo sem corpo a 27–53 m com o jogador a 8 m/s — Biel, Gael, Heitor, Arthur,
+            // Lara 2, a Moça no mirante): a passada era a cada 1,5 s, na ordem do FindObjectsByType, e dividia as 2 vagas com os moradores (o
+            // Carregar enche as 2 a cada 0,5 s) — a criança só achava vaga quando uma montagem de morador acabava bem antes da passada. Agora tem
+            // vagas próprias (SimultaneosEmpinadores), passada a cada 0,25 s e escolhe a de melhor Prioridade (na tela/à frente e no caminho
+            // do jogador primeiro; na tela monta até o raio + HISTERESE_M).
+            while (rodandoEmp < VagasDestinoAgora(SimultaneosEmpinadores, VagasDestinoEmp))
+            {
+                Personagem melhor = null; float pMelhor = float.MaxValue;
+                for (int i = empLista.Count - 1; i >= 0; i--)
+                {
+                    var p = empLista[i];
+                    if (p == null) { empLista.RemoveAt(i); continue; }
+                    if (p.Animator == null || !p.gameObject.activeInHierarchy) continue;
+                    // 12/11/2026 (o12b): já montada ou montando não entra; desmontada longe (empDesmontados) monta de novo. Quem tem o
+                    // AvatarJogador por outro caminho (ou cuja 1ª carga falhou) fica como antes: nunca é montado de novo aqui.
+                    var g = p.gameObject;
+                    if (!EmpinadorPendente(g)) continue;
+                    // 07/12/2026 (teleporte): acima das vagas normais, só as crianças do destino
+                    if (rodandoEmp >= SimultaneosEmpinadores && !UrgenteEmp(g)) continue;
+                    // 13/10: empinadores dos bairros (Vila, Arena, Laje Nova, praça) montam o Genies quando o jogador chega a RAIO m, como os moradores
+                    float pr = PrioridadeFila(g, p.transform.position, olho, cam, RaioEmpinadores);
+                    if (pr < pMelhor) { pMelhor = pr; melhor = p; }
+                }
+                if (melhor == null) break;
+                var go = melhor.gameObject;
                 string slug = null;
-                for (var t = p.Animator.transform; t != null && t != p.transform.parent && slug == null; t = t.parent)
+                for (var t = melhor.Animator.transform; t != null && t != melhor.transform.parent && slug == null; t = t.parent)
                     foreach (var kv in Empinadores) if (t.name.StartsWith(kv.Key)) { slug = kv.Value; break; }
-                if (slug == null) continue;
-                var ta = Resources.Load<TextAsset>("GeniesNpcs/" + slug);
-                if (ta == null) continue;
-                rodando++;
+                var ta = slug != null ? Resources.Load<TextAsset>("GeniesNpcs/" + slug) : null;
+                if (ta == null) { empLista.Remove(melhor); empSemFicha.Add(go); continue; }   // sem ficha: nunca monta (como antes); sai da lista até a próxima
+                rodandoEmp++; ini++;
                 var vis = LerVisual(slug); var def = ta.text;
                 bool remonta = empDesmontados.Remove(go);
                 empMontando.Add(go);
                 UmPersonagem(go, def, vis, () =>
                 {
-                    rodando--; empMontando.Remove(go);
+                    rodandoEmp--; empMontando.Remove(go);
                     if (go == null) return;
                     var avE = go.GetComponent<AvatarJogador>();
                     if (avE != null && avE.Raiz != null) { empMontados[go] = (def, vis); if (remonta) EmpRemontados++; }
                 }).Forget();
             }
+            return ini;
+        }
+
+        // ------------------------------------------------------------ 07/12/2026 (npcs_passos2): ordem da fila de montagem
+        // Conta do orçamento (o que o código já limita):
+        //  • CPU por quadro: NpcsGeniesPreCarga.Vez() deixa começar UMA montagem por quadro, e as peças vêm do disco em segundo plano
+        //    (Garantir, LoadAsync) — o número de montagens EM ANDAMENTO não muda o custo de um quadro, só quantas esperam o disco juntas.
+        //  • Memória (RAM e placa): quantos corpos ficam montados é decidido pelo RAIO (180 m; 45 m no perfil mínimo, OrcamentoVideo
+        //    .RaioMoradores) e pela desmontagem além de raio + 30 m; as texturas pelo teto do streaming (OrcamentoVideo.TetoMb). As peças
+        //    carregadas ficam guardadas na PreCarga de qualquer jogo (prontas). Montar mais por vez só enche o MESMO raio mais cedo: o pico
+        //    a mais são as peças de (vagas novas) avatares que seriam lidas segundos depois de qualquer jeito.
+        //  Por isso: moradores continuam com 2 vagas (nenhum dos 6 que apareceram era morador) e as crianças ganham 2 vagas próprias
+        //  (total 4 em andamento; no perfil mínimo 1 vaga para elas, total 3: lá o raio de 45 m é o limite da memória e a carga do disco é mais lenta).
+        //  Tempo: o jogador a 20 m/s anda de 180 m (o raio) a 60 m em 6 s; a criança na tela à frente entra na fila antes de qualquer outra
+        //  e, com a previsão de PREVER_S s, já conta pela distância de onde o jogador vai estar.
+        /// <summary>Montagens de crianças que empinam em andamento ao mesmo tempo (vagas próprias, fora das dos moradores).</summary>
+        public static int SimultaneosEmpinadores => PipaVerse.Mundo.OrcamentoVideo.Minimo ? 1 : 2;
+        int rodandoEmp;
+        /// <summary>Segundos à frente em que a posição do jogador é prevista (velocidade medida) para ordenar a fila.</summary>
+        public const float PREVER_S = 3f;
+        /// <summary>Peso da distância de quem está fora da tela/atrás da câmera (na tela = 1).</summary>
+        public const float PESO_FORA_TELA = 2.5f;
+        Vector3 velRef, refAnt; float tRefAnt = -1f;
+
+        /// <summary>Velocidade horizontal do jogador (m/s) entre passadas, suavizada; saltos (teleporte, &gt; 40 m/s) contam 0.</summary>
+        void MedirReferencia()
+        {
+            var o = Referencia(); float t = Time.time;
+            if (tRefAnt < 0f) { refAnt = o; tRefAnt = t; return; }
+            float dt = t - tRefAnt; if (dt < 0.05f) return;
+            var v = (o - refAnt) / dt; v.y = 0f;
+            if (v.sqrMagnitude > 40f * 40f) v = Vector3.zero;
+            velRef = Vector3.Lerp(velRef, v, 0.6f); refAnt = o; tRefAnt = t;
+        }
+
+        /// <summary>
+        /// Prioridade na fila de montagem (menor = antes): a menor distância entre a de agora e a da posição prevista do jogador daqui a
+        /// <see cref="PREVER_S"/> s; fora da tela vale × <see cref="PESO_FORA_TELA"/>. Na tela (à frente da câmera, com folga nas bordas
+        /// para quem vai entrar ao girar) monta até <paramref name="raio"/> + <see cref="HISTERESE_M"/> — a desmontagem só tira além disso
+        /// e nunca quem está na tela (EmUso), então não há vaivém. float.MaxValue = fora do alcance.
+        /// </summary>
+        float Prioridade(Vector3 pos, Vector3 olho, Camera cam, float raio)
+        {
+            float d = Vector3.Distance(pos, olho);
+            bool tela = false;
+            if (cam != null)
+            {
+                var vp = cam.WorldToViewportPoint(pos + Vector3.up);
+                tela = vp.z > 0f && vp.x > -0.3f && vp.x < 1.3f && vp.y > -0.3f && vp.y < 1.3f;
+            }
+            if (d > (tela ? raio + MargemVisual : raio)) return float.MaxValue;
+            float dp = Vector3.Distance(pos, olho + velRef * PREVER_S);
+            float m = Mathf.Min(d, dp);
+            return tela ? m : m * PESO_FORA_TELA;
         }
 
         /// <summary>Põe o avatar Genies num personagem do jogo (morador ou criança da praça).</summary>
@@ -864,6 +1171,7 @@ namespace PipaVerse.Avatares
                                   || PipaVerse.GTA4.ControleMorador.EstaRecolhido(go);
                     if (oculto) foreach (var r in av.Raiz.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
                 }
+                OcultarSeNaTela(go, av);   // 07/12/2026 (teleporte3): terminou de montar na tela a ≤ 60 m → só aparece fora da tela
             }
             catch (Exception e) { Debug.LogWarning("Genies NPC " + (go != null ? go.name : "?") + ": " + e.Message); }
             finally { fim(); }

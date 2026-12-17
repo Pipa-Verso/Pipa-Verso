@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montar Servidor Hetzner</title>
+<style>
+  :root {
+    --papel: #faf6ee; --cartao: #ffffff; --tinta: #26253a; --mudo: #6f6c82;
+    --laranja: #e07a12; --laranja-claro: #fde9d4; --verde: #2e9d5b; --verde-claro: #dff3e6;
+    --vermelho: #c8372d; --vermelho-claro: #fbe3e0; --azul: #2f6fe0; --azul-claro: #e2ecfd; --linha: #e6e0d4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --papel: #1d1c27; --cartao: #282736; --tinta: #f1eee6; --mudo: #a6a3b5;
+      --laranja: #f39a3d; --laranja-claro: #4a3420; --verde-claro: #1f3a2a; --vermelho-claro: #4a2321; --azul-claro: #1f2c4a; --linha: #3a3948;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papel); color: var(--tinta); font: 16px/1.6 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 28px 16px 72px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 40px 0 8px; padding-top: 10px; border-top: 2px solid var(--linha); }
+  h2 .n { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--laranja); color: #fff; font-size: 16px; margin-right: 8px; vertical-align: 2px; }
+  .sub { color: var(--mudo); margin: 0 0 18px; }
+  .caixa { border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
+  .laranja { background: var(--laranja-claro); } .vermelha { background: var(--vermelho-claro); } .azul { background: var(--azul-claro); } .verde { background: var(--verde-claro); }
+  .caixa ul, .caixa ol { margin: 6px 0 0; padding-left: 20px; }
+  .progresso { position: sticky; top: 0; z-index: 2; background: var(--papel); padding: 8px 0; border-bottom: 1px solid var(--linha); font-weight: 600; }
+  .barra { height: 6px; background: var(--linha); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--verde); transition: width .2s; }
+  ol.passos { counter-reset: p; list-style: none; padding: 0; margin: 8px 0; }
+  ol.passos > li { counter-increment: p; position: relative; background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 11px 14px 11px 52px; margin: 8px 0; }
+  ol.passos > li::before { content: counter(p); position: absolute; left: 14px; top: 11px; width: 26px; height: 26px; border-radius: 50%; background: var(--azul); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+  ol.passos > li.ok { background: var(--verde-claro); border-color: transparent; }
+  ol.passos > li.ok::before { content: "✓"; background: var(--verde); }
+  label.marca { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; color: var(--mudo); margin-top: 6px; cursor: pointer; }
+  label.marca input { width: 18px; height: 18px; accent-color: var(--verde); }
+  b.btn { background: var(--papel); border: 1px solid var(--linha); border-radius: 6px; padding: 0 6px; white-space: nowrap; }
+  code, .chave { font-family: Consolas, monospace; font-size: 14px; background: var(--papel); border: 1px solid var(--linha); padding: 1px 6px; border-radius: 5px; }
+  .chave { display: block; padding: 10px 12px; word-break: break-all; margin: 6px 0; user-select: all; }
+  .tabela { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--cartao); margin: 10px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { background: var(--laranja-claro); }
+  tr.escolha td { background: var(--verde-claro); font-weight: 600; }
+  @media (max-width: 560px) { h1 { font-size: 25px; } ol.passos > li { padding-left: 46px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Montar o servidor do Pipa Verse na Hetzner</h1>
+  <p class="sub">Tutorial exclusivo do servidor de testes · 26/10/2026 · preços conferidos na página Regular Performance da Hetzner hoje (sem impostos)</p>
+
+  <div class="caixa laranja"><strong>Resumo da escolha:</strong> linha <b>Regular Performance</b>, plano <b>CPX21</b> (3 vCPU AMD, 4 GB de RAM, 80 GB, 2 TB de tráfego),
+  local <b>Ashburn, VA (ASH1)</b>, <b>Ubuntu 24.04</b>, com <b>IPv4</b> e <b>Backups</b>. Cerca de <b>€ 32,49 por mês + uns € 6,50 de backup ≈ € 39/mês</b>.
+  Cobrança por hora: se apagar o servidor antes do fim do mês, paga só as horas usadas.</div>
+
+  <div class="progresso"><span id="conta">0 de 0 passos feitos</span><div class="barra"><i id="barra"></i></div></div>
+
+  <h2><span class="n">1</span>Por que o CPX21 (e não o CPX22)</h2>
+  <p>A Hetzner tem dois grupos de planos na linha Regular Performance, e cada um só existe em alguns lugares:</p>
+  <div class="tabela"><table>
+    <tr><th>Plano</th><th>vCPU</th><th>RAM</th><th>Disco</th><th>Tráfego</th><th>Onde existe</th><th>Por mês</th></tr>
+    <tr><td>CPX22</td><td>2</td><td>4 GB</td><td>80 GB</td><td>20 TB</td><td>Alemanha e Finlândia</td><td>€ 19,99</td></tr>
+    <tr><td>CPX11</td><td>2</td><td>2 GB</td><td>40 GB</td><td>1 TB</td><td>EUA (Ashburn e Hillsboro)</td><td>€ 17,99</td></tr>
+    <tr class="escolha"><td>CPX21 ← este</td><td>3</td><td>4 GB</td><td>80 GB</td><td>2 TB</td><td>EUA (Ashburn e Hillsboro)</td><td>€ 32,49</td></tr>
+    <tr><td>CPX31</td><td>4</td><td>8 GB</td><td>160 GB</td><td>3 TB</td><td>EUA (Ashburn e Hillsboro)</td><td>€ 62,99</td></tr>
+  </table></div>
+  <ul>
+    <li><b>Ashburn</b> é o mais perto do Brasil (ping estimado de 120–150 ms). Na Alemanha passa de 200 ms, ruim para os testes de pipa com o grupo.</li>
+    <li>Nos EUA, o menor com <b>4 GB</b> é o CPX21. Os 4 GB cabem o banco, o Nakama, o HTTPS e depois um servidor de cidade para os testes. O CPX11 (2 GB) fica apertado.</li>
+    <li>Dá para <b>aumentar depois</b> (Rescale) sem reinstalar, se o teste com o grupo pedir mais.</li>
+  </ul>
+  <div class="caixa azul"><strong>Opção mais barata (se preferir economizar agora):</strong> CPX22 em <b>Nuremberg (NBG1)</b> por € 19,99. Serve bem para a fase 1 (contas,
+  moedas, save na nuvem), mas para testar a cidade e a pipa com o grupo vai ser preciso outro servidor mais perto. Minha recomendação é Ashburn.</div>
+
+  <h2><span class="n">2</span>Antes de começar</h2>
+  <ol class="passos">
+    <li>Tenha a conta da Hetzner criada e <b>aprovada</b> (tutorial geral, passo 4a). Conta nova pode pedir foto do documento e levar algumas horas para liberar.</li>
+    <li>Tenha a <b>verificação em 2 etapas</b> ligada na conta da Hetzner.</li>
+    <li>Entre em <b>console.hetzner.cloud</b> (às vezes aparece como “Hetzner Console”).</li>
+  </ol>
+
+  <h2><span class="n">3</span>Projeto e a minha chave de acesso</h2>
+  <ol class="passos">
+    <li>Clique em <b class="btn">+ New project</b> e dê o nome <code>Pipa Verse</code>. Abra o projeto.</li>
+    <li>No menu da esquerda, abra <b>Security</b> → aba <b>SSH keys</b> → <b class="btn">Add SSH key</b>.</li>
+    <li>Cole o texto inteiro abaixo (é a parte pública da chave que gerei no seu PC; não é segredo). Nome: <code>claude-pipaverse</code>. Marque
+      <b>Set as default key</b> se aparecer. Salve.
+      <code class="chave">ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOkqG69b+4E/yUDRm88AHbMnK7AAFjscR1G6rlzTYY1S pipaverse-servidor</code></li>
+  </ol>
+  <div class="caixa vermelha"><strong>Importante:</strong> a chave precisa estar no projeto <b>antes</b> de criar o servidor. Pela documentação da Hetzner, depois de criado não dá para
+  colocar a chave pelo painel.</div>
+
+  <h2><span class="n">4</span>Criar o servidor</h2>
+  <p>Menu da esquerda → <b>Servers</b> → <b class="btn">Add server</b> (ou <b class="btn">Create server</b>). A ordem dos campos pode variar um pouco; o que importa são as escolhas.</p>
+  <ol class="passos">
+    <li><b>Location:</b> <b>Ashburn, VA</b> (aparece como <code>ash</code> / <code>ASH1</code>, “US East”).</li>
+    <li><b>Image:</b> aba <b>OS Images</b> → <b>Ubuntu</b> → versão <b>24.04</b>. Não escolha “Apps”.</li>
+    <li><b>Type:</b> <b>Shared vCPU</b> (Regular Performance) → <b>x86 (AMD)</b> → <b>CPX21</b> (3 vCPU, 4 GB, 80 GB). Confira na tela o preço por mês.
+      Se o CPX21 aparecer como indisponível em Ashburn, veja o quadro do fim.</li>
+    <li><b>Networking:</b> deixe marcados <b>Public IPv4</b> e <b>Public IPv6</b>. Não precisa de Private network.</li>
+    <li><b>SSH keys:</b> marque <code>claude-pipaverse</code>. Assim a Hetzner não cria senha de root.</li>
+    <li><b>Volumes:</b> nenhum.</li>
+    <li><b>Firewalls:</b> nenhum (eu configuro o firewall dentro do servidor).</li>
+    <li><b>Backups:</b> <b>ligue</b>. Guarda 7 cópias diárias do disco inteiro (cerca de 20% do preço do servidor). Atenção: se apagar o servidor, os backups somem junto.</li>
+    <li><b>Placement groups</b>, <b>Labels</b> e <b>Cloud config:</b> deixe vazios.</li>
+    <li><b>Name:</b> <code>pipaverse-teste-1</code>.</li>
+    <li>Confira o total na lateral e clique em <b class="btn">Create &amp; Buy now</b>.</li>
+    <li>Em menos de um minuto o servidor aparece com um <b>IPv4</b> (quatro números separados por ponto, ex.: 5.161.x.x). <b>Me mande esse IPv4 no chat.</b>
+      O IP não é segredo. Não precisa mandar senha nem nada do painel.</li>
+  </ol>
+
+  <h2><span class="n">5</span>O que eu faço depois que você mandar o IP</h2>
+  <div class="caixa verde"><ol>
+    <li>Entro com a chave e rodo a instalação: atualizações automáticas, acesso só por chave, firewall, 4 GB de swap, Docker.</li>
+    <li>Gero os segredos dentro do servidor e trago uma cópia para <code>tools/online/segredos/servidor_env.txt</code> no seu PC.</li>
+    <li>Ligo o banco, o Nakama e o HTTPS (endereço provisório <code>&lt;ip&gt;.sslip.io</code> até o domínio existir) e o backup do banco todo dia às 3h.</li>
+    <li>Rodo as mesmas 130 conferências do teste no servidor de verdade e te mando o resultado.</li>
+  </ol>
+  Para isso preciso também do <b>e-mail do Pipa Verse</b> (tutorial geral, passo 3): ele recebe os avisos do certificado HTTPS.</div>
+
+  <h2><span class="n">6</span>Cuidados com o custo</h2>
+  <ul>
+    <li>A conta nunca passa do <b>preço máximo do mês</b> do plano (a Hetzner garante o teto). Apagar o servidor para de cobrar na hora.</li>
+    <li><b>Desligar</b> o servidor não para a cobrança: só <b>apagar</b> para. Não apague sem falar comigo (os dados e backups somem).</li>
+    <li>Tráfego: 2 TB por mês incluídos no CPX21. Os testes usam bem menos. Passando, cobra € 1,00 por TB extra (conferir na fatura).</li>
+    <li>Preços sem impostos; o cartão ainda cobra o IOF de compra internacional.</li>
+  </ul>
+
+  <div class="caixa laranja"><strong>Se aparecer “currently unavailable” (indisponível):</strong> hoje a página da Hetzner mostra esse aviso em todos os botões de compra da linha Regular
+  Performance; pode ser falta de máquina naquele local ou só na página. Tente no painel. Se o CPX21 não estiver disponível em Ashburn, tente nesta ordem e me diga qual conseguiu:
+  <ol>
+    <li><b>Hillsboro, OR (HIL1)</b>, mesmo plano CPX21 (EUA, costa oeste: ping um pouco maior).</li>
+    <li>Esperar algumas horas e tentar Ashburn de novo.</li>
+    <li>CPX22 em <b>Nuremberg</b> só para a fase 1 (ver o quadro azul acima).</li>
+  </ol></div>
+
+  <p class="sub">Fonte: hetzner.com/cloud/regular-performance e docs.hetzner.com (criar servidor), consultados em 26/10/2026. Preços e disponibilidade mudam: vale o que aparecer na tela.</p>
+</main>
+<script>
+  (function () {
+    var CHAVE = "pipaverse.tutorial_hetzner";
+    var feitos = {};
+    try { feitos = JSON.parse(localStorage.getItem(CHAVE) || "{}"); } catch (e) { feitos = {}; }
+    var itens = Array.prototype.slice.call(document.querySelectorAll("ol.passos > li"));
+    function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(feitos)); } catch (e) {} }
+    function contar() {
+      var n = itens.filter(function (li) { return li.classList.contains("ok"); }).length;
+      document.getElementById("conta").textContent = n + " de " + itens.length + " passos feitos";
+      document.getElementById("barra").style.width = (itens.length ? 100 * n / itens.length : 0) + "%";
+    }
+    itens.forEach(function (li, i) {
+      var id = "p" + i;
+      var rot = document.createElement("label"); rot.className = "marca";
+      var cx = document.createElement("input"); cx.type = "checkbox"; cx.checked = !!feitos[id];
+      rot.appendChild(cx); rot.appendChild(document.createTextNode("feito"));
+      li.appendChild(rot);
+      if (cx.checked) li.classList.add("ok");
+      cx.addEventListener("change", function () { feitos[id] = cx.checked; li.classList.toggle("ok", cx.checked); salvar(); contar(); });
+    });
+    contar();
+  })();
+</script>
+</body>
+</html>

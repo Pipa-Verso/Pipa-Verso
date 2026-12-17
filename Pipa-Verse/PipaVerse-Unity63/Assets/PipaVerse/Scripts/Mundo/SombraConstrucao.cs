@@ -91,10 +91,13 @@ namespace PipaVerse.Mundo
             foreach (var r in raiz.GetComponentsInChildren<Renderer>(true)) Desligar(r);
         }
 
+        /// <summary>i06 (29/11/2026): sem sombra no jogo, a varredura periódica não sobe (só gastava CPU). EhConstrucao continua.</summary>
+        public static bool VarreduraLigada = false;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Subir()
         {
-            if (inst != null) return;
+            if (inst != null || !VarreduraLigada) return;
             var go = new GameObject("SombraConstrucao_T04") { hideFlags = HideFlags.HideInHierarchy };
             DontDestroyOnLoad(go);
             inst = go.AddComponent<SombraConstrucao>();

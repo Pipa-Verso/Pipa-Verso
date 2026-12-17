@@ -32,7 +32,7 @@ namespace PipaVerse.Audio
             UltimoPonto = ponto; UltimoComJogador = comJogador;
             if (!Application.isPlaying) return;
             aj ??= AjustesCorteLinha.Atual;
-            if (Time.time - ultimoToque < aj.somIntervaloMin) return;
+            if (!comJogador && Time.time - ultimoToque < aj.somIntervaloMin) return;
             var ouvinte = Object.FindAnyObjectByType<AudioListener>();
             var ouvido = ouvinte != null ? ouvinte.transform.position : (Camera.main != null ? Camera.main.transform.position : ponto);
             if (!comJogador && (ponto - ouvido).sqrMagnitude > aj.somDistMax * aj.somDistMax) return;

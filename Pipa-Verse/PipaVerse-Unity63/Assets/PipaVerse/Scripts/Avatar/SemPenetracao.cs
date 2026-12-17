@@ -34,8 +34,45 @@ namespace PipaVerse.Avatares
         bool pronto;
         float escalaMedida; // o perfil é em metros: se o avatar muda de tamanho (criança), mede de novo
         int tentativas;
+        bool doJogador;          // 01/12/2026: o Personagem que anima este corpo é o do jogador
+        float proximaBusca;      // 01/12/2026: busca do Personagem sem achar, no máximo 1×/s
+        float medirApos;         // 01/12/2026: roupa trocada — mede de novo depois disto (as peças novas já montadas)
 
         public void Configurar(Animator a) { anim = a; pronto = false; }
+
+        /// <summary>
+        /// 01/12/2026 (Eduardo, vídeo do andar, "braço de avião"): o perfil do corpo era medido uma vez só, com a roupa daquele momento
+        /// — depois de vestir um casaco/saia e tirar, o braço continuava sendo aberto pelo contorno da roupa velha. Chamado pelo
+        /// AvatarJogador ao trocar peça (AoRemontar): mede de novo daqui a 0,3 s, com o personagem parado.
+        /// </summary>
+        public void Remedir() { pronto = false; tentativas = 0; medirApos = Time.time + 0.3f; }
+
+        /// <summary>O Personagem que anima este corpo: NPC antigo pelo espelho; jogador e NPC Genies, o do pai (o avatar é filho dele).</summary>
+        Personagem Fonte()
+        {
+            if (personagemFonte != null) return personagemFonte;
+            if (Time.time < proximaBusca) return null;
+            proximaBusca = Time.time + 1f;
+            if (espelho == null) espelho = GetComponent<EspelhoHumanoide>();
+            personagemFonte = espelho != null && espelho.Fonte != null ? espelho.Fonte.GetComponentInChildren<Personagem>(true) : GetComponentInParent<Personagem>();
+            doJogador = personagemFonte != null && personagemFonte.GetComponent<Jogador>() != null;
+            return personagemFonte;
+        }
+
+        /// <summary>
+        /// 01/12/2026 (Eduardo, vídeo do andar: braços abertos "de avião" andando): andando/correndo o braço fica com a animação. O andar
+        /// novo (andar_natural, Walk_Loop da Quaternius) balança o braço rente ao corpo, e o perfil medido COM a roupa empurrava o braço
+        /// para fora no ombro a cada quadro. Jogador: nada de ajuste em andar*/correr*/pular_correndo. NPC: como antes (correr e
+        /// pular_correndo — antes só valia para o NPC antigo com espelho; o Genies não achava o Personagem) e também no andar_natural.
+        /// </summary>
+        bool Locomovendo()
+        {
+            var p = Fonte();
+            if (p == null) return false;
+            string a = p.Animacao, c = p.ClipeReal;
+            if (a == "correr" || a == "pular_correndo" || c == "correr" || c == "pular_correndo" || c == Jogador.ANDAR_NATURAL) return true;
+            return doJogador && a != null && (a.StartsWith("andar") || a.StartsWith("correr"));
+        }
 
         void Start() { if (!pronto && MedirAgora()) Medir(); }
 
@@ -171,13 +208,12 @@ namespace PipaVerse.Avatares
 
         void LateUpdate()
         {
-            if (!pronto) { if (MedirAgora()) Medir(); return; }
+            // 01/12/2026: andando/correndo não mede (as coxas fora do repouso alargavam o perfil) nem empurra o braço (Locomovendo)
+            bool locomovendo = Locomovendo();
+            if (!pronto) { if (!locomovendo && Time.time >= medirApos && MedirAgora()) Medir(); return; }
             if (quadril == null || mao[0] == null || mao[1] == null) { pronto = false; tentativas = 0; return; } // esqueleto trocado
             if (Mathf.Abs(transform.lossyScale.y - escalaMedida) > 0.01f) { pronto = false; tentativas = 0; return; }
-            if (espelho == null) espelho = GetComponent<EspelhoHumanoide>();
-            if (personagemFonte == null && espelho != null && espelho.Fonte != null)
-                personagemFonte = espelho.Fonte.GetComponentInChildren<Personagem>(true);
-            if (personagemFonte != null && (personagemFonte.Animacao == "correr" || personagemFonte.Animacao == "pular_correndo")) return;
+            if (locomovendo) return;
             if (!Referencial(out var o, out var ex, out var ey, out var ez)) return;
             for (int lado = 0; lado < 2; lado++)
             {

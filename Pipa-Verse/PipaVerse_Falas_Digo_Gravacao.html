@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Falas do Digo</title>
+<style>
+  :root {
+    --papel: #faf6ee; --cartao: #ffffff; --tinta: #26253a; --mudo: #77748a;
+    --laranja: #f08a24; --laranja-claro: #fde9d4; --verde: #2e9d5b; --verde-claro: #dff3e6; --linha: #e6e0d4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --papel: #1d1c27; --cartao: #282736; --tinta: #f1eee6; --mudo: #a6a3b5;
+      --laranja-claro: #4a3420; --verde-claro: #1f3a2a; --linha: #3a3948;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papel); color: var(--tinta); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 32px 0 4px; }
+  .sub { color: var(--mudo); margin: 0 0 20px; }
+  .quando { color: var(--mudo); font-size: 14px; margin: 0 0 10px; }
+  .caixa { background: var(--cartao); border: 1px solid var(--linha); border-radius: 14px; padding: 16px 18px; margin: 12px 0; }
+  .caixa.dica { background: var(--laranja-claro); border-color: transparent; }
+  .caixa ul { margin: 6px 0 0; padding-left: 20px; }
+  .fala { display: grid; grid-template-columns: 28px 120px 1fr; gap: 10px; align-items: start;
+          background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; margin: 8px 0; }
+  .fala input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--verde); }
+  .arquivo { font: 600 14px/1.4 Consolas, monospace; color: var(--laranja); word-break: break-all; padding-top: 2px; }
+  .texto { font-size: 18px; }
+  .obs { display: block; color: var(--mudo); font-size: 13px; margin-top: 4px; }
+  .fala.gravada { background: var(--verde-claro); border-color: transparent; }
+  .selo { display: inline-block; background: var(--verde); color: #fff; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 1px 9px; margin-left: 6px; vertical-align: 2px; }
+  .total { font-weight: 600; }
+  @media (max-width: 560px) {
+    .fala { grid-template-columns: 26px 1fr; }
+    .arquivo { grid-column: 2; }
+    .texto { grid-column: 2; }
+  }
+  @media print {
+    body { background: #fff; color: #000; }
+    .fala, .caixa { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Falas do Digo para gravar</h1>
+  <p class="sub">Pipa Verse · Reelo City · roteiro de 09/10/2026 · <span class="total">24 falas novas</span> + 9 já gravadas</p>
+
+  <div class="caixa dica">
+    <strong>Como gravar</strong>
+    <ul>
+      <li>Um arquivo por fala, com o nome da coluna laranja (ex.: <code>m1_1</code>). Pode ser áudio de WhatsApp ou gravador do celular.</li>
+      <li>Fala do jeito que tu fala, igual aos áudios que já gravou ("E aí, cagonete!"). Pode trocar uma palavra ou outra pra ficar mais natural, só avisa qual mudou que a gente arruma o texto no jogo.</li>
+      <li>Lugar quieto, celular a um palmo da boca, 1 segundo de silêncio antes e depois.</li>
+      <li>Se errar, grava de novo a fala inteira no mesmo arquivo.</li>
+    </ul>
+  </div>
+
+  <h2>Chegada na Vila (começo do jogo)</h2>
+  <p class="quando">O Digo vem ao encontro do jogador, acena e toca uma das saudações que tu já gravou. A primeira fala abaixo toca logo depois da saudação, como a continuação da frase.</p>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m1_1</div><div class="texto">Chegou agora em Reelo City? Eu sou o Digo, o cara das pipas por aqui.<span class="obs">Vem logo depois de "E aí, cagonete!" ou "E aí, ô cara de linguiça!". Não precisa repetir o "E aí".</span></div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m1_2</div><div class="texto">Tenho umas paradas pra te mostrar pela cidade. Pega aquela BMX vermelha ali e vai até a Arena.</div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m1_3</div><div class="texto">Me espera embaixo da minha estátua, não tem como errar. Marquei no teu GPS. Já já eu chego lá.</div></div>
+
+  <h2>Missão 2: na estátua, na Arena</h2>
+  <p class="quando">O Digo chega de bike na estátua dele, onde o jogador está esperando.</p>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m2_1</div><div class="texto">Chegou antes de mim, hein! Curtiu a estátua? Um dia vai ter uma tua aqui também.</div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m2_2</div><div class="texto">Agora é o seguinte: tem uma pipa presa lá no alto do Centro, em cima do prédio mais alto.</div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m2_3</div><div class="texto">Entra na torre, pega o elevador até o topo e resgata ela pra mim. Marquei no teu GPS.</div></div>
+
+  <h2>Missão 3: entrada da Laje Nova</h2>
+  <p class="quando">Depois que o jogador resgata a pipa no topo da torre e desce planando.</p>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m3_1</div><div class="texto">Aí sim! Resgatou a pipa lá do alto da torre e ainda desceu planando. Tá ficando bom nisso.</div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m3_2</div><div class="texto">Agora me ajuda com outra: eu tava testando linha na beira do lago e o meu carretel escorregou da mão.</div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m3_3</div><div class="texto">Ele afundou no lago grande, lá depois da Vila. Marquei no teu GPS. Mergulha até o fundo e traz ele pra mim!</div></div>
+
+  <h2>Missão 4: portão do Parque Solto</h2>
+  <p class="quando">Depois que o jogador traz o carretel do fundo do lago.</p>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m4_1</div><div class="texto">Achou o carretel no fundo do lago? Brabo demais! Valeu, era o meu preferido.</div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m4_2</div><div class="texto">Só falta uma coisa: hoje cedo o vento levou uma rabiola minha e ela caiu em algum canto aqui do Parque Solto.</div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m4_3</div><div class="texto">Sem rabiola a pipa fica rodando, não dá pra empinar direito. Marquei no teu GPS onde ela caiu. Vai lá buscar!</div></div>
+
+  <h2>Missão 5: Praça do Vento</h2>
+  <p class="quando">O jogador chega com a rabiola. A galera já está empinando no Campão.</p>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m5_1</div><div class="texto">Trouxe a rabiola! Agora sim. Bem-vindo à Praça do Vento: aqui é onde a gente empina de verdade.</div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">m5_2</div><div class="texto">Chegou a hora do treinamento. Vou te ensinar a empinar e a cortar: primeiro a minha pipa, depois a do pessoal.</div></div>
+
+  <h2>Treinamento de pipa</h2>
+  <p class="quando">O Digo ensina passo a passo a soltar, dar linha, puxar e virar o bico.</p>
+  <div class="fala"><input type="checkbox"><div class="arquivo">tut_1</div><div class="texto">Viu o pessoal? Agora é a sua vez. Pega a tua pipa branca e joga ela pro vento.</div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">tut_2</div><div class="texto">A regra é simples: linha esticada ela obedece, linha frouxa ela gira. Vou te mostrar passo a passo.</div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">tut_3</div><div class="texto">Boa! Já pegou o jeito. Agora vamos ver quem corta quem.<span class="obs">Quando o jogador termina os passos do tutorial.</span></div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">tut_4</div><div class="texto">Dá bastante linha, cruza a tua linha na minha e puxa firme: quem corre a linha mais rápido serra a do outro. Se a tua cair, a gente vai buscar.</div></div>
+
+  <h2>Disputa e final</h2>
+  <div class="fala"><input type="checkbox"><div class="arquivo">morador_1</div><div class="texto">Cortou a minha, hein! Agora mostra pro pessoal: escolhe uma pipa aí no céu e vai pra cima dela.<span class="obs">Quando o jogador corta a pipa do Digo.</span></div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">fim_1</div><div class="texto">Cortou a minha e ainda a do pessoal! Tá vendo? Agora você é da Praça do Vento.<span class="obs">Quando o jogador corta a pipa de um morador: fim do treinamento.</span></div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">fim_2</div><div class="texto">Toma 100 Relo Coins pelo treinamento. Gasta nas lojas e na barbearia, e volta aqui pra empinar quando quiser.<span class="obs">"100" se fala "cem".</span></div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">fim_3</div><div class="texto">Ah, e fica de olho no chão: sempre tem carretel e rabiola caídos por aí.</div></div>
+
+  <h2>Chamados curtos</h2>
+  <p class="quando">Aparecem quando o jogador fica para trás andando com o Digo até a praça.</p>
+  <div class="fala"><input type="checkbox"><div class="arquivo">aviso_vem</div><div class="texto">Vem, é logo ali!</div></div>
+  <div class="fala"><input type="checkbox"><div class="arquivo">aviso_praca</div><div class="texto">Chega aqui na praça!</div></div>
+
+  <h2>Já gravados <span class="selo">no jogo</span></h2>
+  <p class="quando">Estes 9 áudios que tu já mandou continuam no jogo, não precisa gravar de novo. O texto é o que deu pra entender no áudio.</p>
+  <div class="fala gravada"><input type="checkbox" checked disabled><div class="arquivo">saudacao_1</div><div class="texto">E aí, cagonete!<span class="obs">Saudação da chegada (alterna com a de baixo a cada partida).</span></div></div>
+  <div class="fala gravada"><input type="checkbox" checked disabled><div class="arquivo">saudacao_2</div><div class="texto">E aí, ô cara de linguiça!</div></div>
+  <div class="fala gravada"><input type="checkbox" checked disabled><div class="arquivo">chamando_tutorial</div><div class="texto">Ô, vem, fi, tá com medo?<span class="obs">Quando o Digo chega na praça.</span></div></div>
+  <div class="fala gravada"><input type="checkbox" checked disabled><div class="arquivo">corte_de_pipa</div><div class="texto">(corte de pipa: grito com "cagonete")<span class="obs">Quando alguém corta uma pipa.</span></div></div>
+  <div class="fala gravada"><input type="checkbox" checked disabled><div class="arquivo">pipa_cortada</div><div class="texto">Nossa, mano, tomei!<span class="obs">Quando cortam a pipa do Digo.</span></div></div>
+  <div class="fala gravada"><input type="checkbox" checked disabled><div class="arquivo">aleatoria_1 a 4</div><div class="texto">"…cagonete, cara de chiclete!" · "Vai, ô, manda a linha!" · "Nossa, essa … tá da hora, hein?" · "Ô, deixa eu mandar mais linha, ô cagonete."<span class="obs">Falas soltas quando o jogador está perto dele na praça.</span></div></div>
+</main>
+</body>
+</html>

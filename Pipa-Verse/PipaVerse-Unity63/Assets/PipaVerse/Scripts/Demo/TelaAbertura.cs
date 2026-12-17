@@ -36,8 +36,10 @@ namespace PipaVerse.Demo
 
         /// <summary>O que o jogador escolheu no menu leve (a cidade lê uma vez em JogoDemo.IniciarDemo).</summary>
         public enum Escolha { Nenhuma, Continuar, Comecar, ComecarDeNovo, MenuNaCidade,
-            /// <summary>06/11/2026 (PP): veio do quarto do Prólogo pela porta — a cidade continua o Prólogo na calçada (reencontro).</summary>
-            PrologoNaRua }
+            /// <summary>01/12/2026: "Modo Online" no menu — a cidade sem a história (<see cref="ModoJogo.Online"/>).</summary>
+            Online,
+            /// <summary>02/12/2026 (item 4): saiu pela porta do quarto do jogador (fora do Prólogo) — a cidade continua o save na calçada da G131.</summary>
+            SaiuDoQuarto }
 
         static Escolha pedido;
         static float progressoEntregue;
@@ -55,9 +57,21 @@ namespace PipaVerse.Demo
         GameObject eventos;
         bool indo;
 
+        static bool retomarLobby;
+        internal static void RetomarLobby()
+        {
+            // Manter a sessão em memória. O bilhete do launcher é de uso único.
+            retomarLobby = true;
+            Time.timeScale = 1f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            SceneManager.LoadScene(CENA);
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Zerar()   // Play sem recarregar o domínio
         {
+            retomarLobby = false;
             pedido = Escolha.Nenhuma; progressoEntregue = 0f; atual = null; jaAbriu = false; iniciadores = null; raizesMenu = null; cenaMenu = default;
             cenaPassagem = null; pedidoPassagem = Escolha.Nenhuma; alvoCarga = CIDADE;
             // 05/11/2026 (agente HH): inscrito o mais cedo possível (antes da CargaCidade e dos instaladores) — com a cidade
@@ -128,19 +142,32 @@ namespace PipaVerse.Demo
         }
 
         /// <summary>
-        /// 06/11/2026 (PP): para onde vai a escolha do menu. Jogo novo e Continuar com o Prólogo por fazer vão para o quarto (sem a
-        /// cidade); o resto (e o percurso de teste, que mede a cidade) vai para a cidade.
+        /// 06/11/2026 (PP): para onde vai a escolha do menu. Jogo novo vai para o quarto (sem a cidade); o resto (e o percurso de
+        /// teste, que mede a cidade) vai para a cidade. 02/12/2026 (Eduardo, item 4: "todo save vai levar ele ao quarto dele"):
+        /// Continuar SEMPRE abre o quarto — com o Prólogo por fazer recomeça o Prólogo, com ele feito o jogador começa no quarto
+        /// (Jogo.ComecarNoQuarto) e a cidade só carrega quando ele sai pela porta.
         /// </summary>
         static string CenaDaEscolha(Escolha e)
         {
             if (!QuartoNoBuild) return CIDADE;
-            if (e == Escolha.Comecar || e == Escolha.ComecarDeNovo) return QUARTO;
-            if (e == Escolha.Continuar && !PercursoTeste.Pedido)
-            {
-                var s = EstadoDemo.Carregar();
-                if (s.campanha == null || !s.campanha.prologoConcluido) return QUARTO;
-            }
+            // 02/12/2026 (item 4, "todo save"): o save do online com personagem também começa no quarto; sem personagem a criação
+            // continua na cidade (o Jogo.EntrarOnline do quarto também manda para a cidade se faltar o personagem)
+            if (e == Escolha.Online) return !PercursoTeste.Pedido && OnlineComPersonagem() ? QUARTO : CIDADE;
+            // 12/12/2026 (Eduardo: "tudo o que tiver de capítulo é pra tirar fora"): não há Prólogo; jogo novo cria o personagem na cidade
+            if (e == Escolha.Comecar || e == Escolha.ComecarDeNovo) return CIDADE;
+            if (e == Escolha.Continuar && !PercursoTeste.Pedido) return QUARTO;
             return CIDADE;
+        }
+
+        /// <summary>02/12/2026 (item 4): o save do online já tem personagem (nome e, no PC, o avatar)?</summary>
+        static bool OnlineComPersonagem()
+        {
+            var s = EstadoDemo.CarregarOnline();
+            if (string.IsNullOrEmpty(s.nome)) return false;
+#if GENIES_SDK
+            if (string.IsNullOrEmpty(s.avatarGenies)) return false;
+#endif
+            return true;
         }
 
         string TextoAbrindo => alvo == QUARTO ? "Abrindo o quarto..." : "Abrindo a Reelo City...";
@@ -150,6 +177,10 @@ namespace PipaVerse.Demo
             atual = this;
             SceneManager.sceneLoaded -= AoCarregar; SceneManager.sceneLoaded += AoCarregar;
             if (cenaPassagem != null) { ComecarPassagem(); return; }
+            // 01/12/2026: o menu inicial sempre abre no Modo História (o save lido abaixo e o "Continuar" são da história); o Modo
+            // Online só vale depois do botão dele (no editor, voltar ao menu a partir do online não leva o modo junto)
+            _ = PipaVerse.Online.GrupoOnline.VoltarAoLobby();
+            ModoJogo.Atual = ModoJogo.Tipo.Historia;
             if (PercursoTeste.Pedido) PercursoTeste.Comecar(false);
 
             var canvas = CameraECanvas();
@@ -163,9 +194,16 @@ namespace PipaVerse.Demo
             menu.aoContinuar = () => Ir(Escolha.Continuar);
             menu.aoComecar = () => Ir(Escolha.Comecar);
             menu.aoReiniciar = () => Ir(Escolha.ComecarDeNovo);
+            menu.aoOnline = AbrirLobby;
             menu.aoMudarQualidade = q => Mundo.PerfilGrafico.AplicarUrp(q);   // na cidade o JogoDemo.Qualidade aplica o resto
             menu.AplicarSalvas();
-            menu.Mostrar(true, false, !string.IsNullOrEmpty(EstadoDemo.Carregar().nome));
+            MostrarModos();
+            if (retomarLobby)
+            {
+                retomarLobby = false;
+                Debug.Log("[Lobby] Reserva encerrada. Escolha uma nova sala.");
+                AbrirLobby();
+            }
 
             // medições automáticas antigas (-medir, -revisao) entram pelo menu da cidade, como antes
             // (05/11/2026, agente N: não depois de um reinício — o processo novo veio da volta ao menu, fica no menu)
@@ -230,11 +268,37 @@ namespace PipaVerse.Demo
         // "recuperado" → Baixa), porque quem confirmava era só o Jogo da cidade
         void OnApplicationQuit() => QualidadeAuto.Confirmar();
 
+        Lobby.LobbyOnline lobby;
+
+        void MostrarModos()
+        {
+            if (indo) return;
+            if (lobby != null)
+            {
+                Destroy(lobby.gameObject);
+                lobby = null;
+            }
+            ModoJogo.Atual = ModoJogo.Tipo.Historia;
+            menu.Mostrar(true, false, !string.IsNullOrEmpty(EstadoDemo.Carregar().nome));
+        }
+
+        void AbrirLobby()
+        {
+            if (indo || lobby != null) return;
+            menu.Mostrar(false);
+            lobby = Lobby.LobbyOnline.Criar();
+            lobby.aoMenuInicial = MostrarModos;
+            lobby.aoEntrarNoMundo = () => { ModoJogo.Atual = ModoJogo.Tipo.Online; Ir(Escolha.Online); };
+            lobby.aoMaisOpcoes = () => menu.SoConfiguracoes();
+            lobby.Conectar();
+        }
+
         /// <summary>Escolheu Continuar/Começar: tela de carregamento e a ReeloCity carregando (o menu leve some com ela).</summary>
         void Ir(Escolha e, string cena = null)
         {
             if (indo) return;
             indo = true;
+            if (lobby != null) { Destroy(lobby.gameObject); lobby = null; }   // 12/12/2026 (T3): o lobby (palco, retratos) sai antes da carga
             // "Começar de novo" apaga o save (como o Reiniciar de JogoDemo) — nunca num teste (SemGravar/SemGravarTeste)
             if (e == Escolha.ComecarDeNovo && !EstadoDemo.SemGravar && !EstadoDemo.SemGravarTeste) EstadoDemo.Apagar();
             alvo = cena ?? CenaDaEscolha(e);   // 06/11/2026 (PP): jogo novo → só o quarto do Prólogo

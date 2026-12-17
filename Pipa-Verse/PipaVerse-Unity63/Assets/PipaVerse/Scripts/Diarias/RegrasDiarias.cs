@@ -12,12 +12,11 @@ namespace PipaVerse.Diarias
     ///  - Dona Cida em semana fixa de segunda a domingo, uma tarefa por dia da semana; a tarefa expira à meia-noite de Brasília.
     ///  - Prévia da peça do dia; a pipa de domingo é surpresa e só sai se as 7 tarefas da mesma semana foram feitas.
     ///  - Estágio sobe só ao RECEBER a pipa semanal; depois do estágio 5, nível sorteado (20% cada, de 1 a 5) e fixo.
-    ///  - Entrega integral: o pacote inteiro só sai se couber na bag; sem espaço, a fala aprovada e o presente espera até a meia-noite.
+    ///  - Entrega: o pacote inteiro sai sempre; 02/12/2026 (Eduardo, item 4) sem espaço na bag a pipa vai para o baú do quarto.
     /// </summary>
     public static class RegrasDiarias
     {
         public const int CortesPorDia = 10, BonusCortes = 100, EstagiosFixos = 5, NivelMaximo = 5;
-        public const string FalaSemEspaco = "Libere espaço na bag e volte para pegar seu presente.";
 
         public class Tarefa { public string id, diaSemana, titulo, objetivo, peca, nomePeca; }
 
@@ -92,21 +91,24 @@ namespace PipaVerse.Diarias
         // ------------------------------------------------------------ Dona Cida
         public static bool PodeAceitar(EstadoDiarias d) => !d.entregue;
 
-        public class Entrega { public bool pago, semEspaco, pipaSemanal; public string fala = ""; public List<ItemEq> recebidos = new List<ItemEq>(); }
+        /// <summary>02/12/2026 (item 4): <see cref="noBau"/> = a pipa semanal não coube na bag e foi para o baú do quarto.</summary>
+        public class Entrega { public bool pago, pipaSemanal, noBau; public List<ItemEq> recebidos = new List<ItemEq>(); }
 
         /// <summary>
         /// Entrega da tarefa de hoje (a ação já foi feita). Dá a peça do dia e, no domingo de semana completa, também a pipa extra,
-        /// tudo de uma vez. Sem espaço na bag não entrega nada. Repetir depois de entregue não dá de novo.
+        /// tudo de uma vez. Sem espaço na bag a pipa vai para o baú do quarto. Repetir depois de entregue não dá de novo.
         /// </summary>
         public static Entrega Entregar(EstadoDiarias d, EstadoEquipamento e)
         {
             var r = new Entrega();
             if (!d.aceita || !d.feita || d.entregue) return r;
             bool comPipa = GanhaPipaSemanal(d);
-            if (comPipa && !Equip.CabeNaBag(e, "pipa")) { r.semEspaco = true; r.fala = FalaSemEspaco; return r; }
+            // 02/12/2026 (Eduardo, item 4): sem espaço na bag a pipa semanal vai para o baú do quarto (sem limite) — antes não entregava
+            string localPipa = comPipa ? Equip.LocalParaNovo(e, "pipa") : "bag";
             var t = TarefaDe(d.dia);
             r.recebidos.Add(Equip.CriarItem(e, t.peca, NivelPeca(d), "diaria"));
-            if (comPipa) r.recebidos.Add(Equip.CriarPipa(e, NivelPipa(d), "diaria", nome: "Pipa da Dona Cida"));
+            if (comPipa) r.recebidos.Add(Equip.CriarPipa(e, NivelPipa(d), "diaria", localPipa, "Pipa da Dona Cida"));
+            r.noBau = localPipa == "bau";
             d.entregue = true;
             d.feitasSemana[DiaDaSemana(d.dia)] = true;
             if (comPipa && d.estagio <= EstagiosFixos) d.estagio++;   // só sobe ao RECEBER a pipa semanal

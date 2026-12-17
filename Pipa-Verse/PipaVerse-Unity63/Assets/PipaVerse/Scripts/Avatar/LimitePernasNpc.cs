@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace PipaVerse.Avatares
@@ -44,6 +44,29 @@ namespace PipaVerse.Avatares
                 return c == "correr" || c == Personagem.ANDAR_NOVO_NPC;
             }
         }
+
+        /// <summary>
+        /// 07/12/2026 (sessão 0f182f76, crianças da pipa correndo com o pé preso arrastando 24 cm): este limitador roda DEPOIS da trava do pé
+        /// (PesNoChaoNpc, 10050) e gira coxa/canela quando a pose passa da lei — o pé preso andava junto. Aqui a MESMA conta do limitador é
+        /// simulada na pose atual, mede-se quanto o pé desta perna andaria e tudo volta como estava. A trava usa isto como juiz da lei.
+        /// </summary>
+        public bool MoveriaPe(bool esquerda, float tolerancia = 0.002f)
+        {
+            if (!Agir || !PrepararNpc()) return false;
+            int b = esquerda ? 5 : 1; var pe = osso[b + 2]; var q = osso[0]; if (pe == null || q == null) return false;
+            simT.Clear(); simP.Clear(); simR.Clear();
+            void Guarda(Transform t) { if (t == null) return; simT.Add(t); simP.Add(t.localPosition); simR.Add(t.localRotation); }
+            Guarda(q); for (int i = 0; i < q.childCount; i++) Guarda(q.GetChild(i));
+            for (int i = 1; i <= 8; i++) Guarda(osso[i]);
+            int c1 = CorrecoesPelve, c2 = CorrecoesAbd, c3 = CorrecoesJoelho, c4 = CorrecoesQuadrilExt, c5 = CorrecoesQuadrilRot, c6 = CorrecoesComCruDentro;
+            var antes = pe.position;
+            LimitarPernas(true);
+            float mov = (pe.position - antes).magnitude;
+            for (int i = 0; i < simT.Count; i++) simT[i].SetLocalPositionAndRotation(simP[i], simR[i]);
+            CorrecoesPelve = c1; CorrecoesAbd = c2; CorrecoesJoelho = c3; CorrecoesQuadrilExt = c4; CorrecoesQuadrilRot = c5; CorrecoesComCruDentro = c6;
+            return mov > tolerancia;
+        }
+        readonly List<Transform> simT = new List<Transform>(); readonly List<Vector3> simP = new List<Vector3>(); readonly List<Quaternion> simR = new List<Quaternion>();
 
         bool PrepararNpc()
         {

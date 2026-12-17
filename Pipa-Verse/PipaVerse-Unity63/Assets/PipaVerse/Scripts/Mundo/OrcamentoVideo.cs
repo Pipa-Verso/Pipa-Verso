@@ -30,7 +30,17 @@ namespace PipaVerse.Mundo
         /// <summary>RAM da máquina em MB (real, ou a de <c>-ram N</c> num teste).</summary>
         public static int RamMb { get { Decidir(); return ram; } }
         /// <summary>Máquina do perfil mínimo (placa ≤ 1 GB ou RAM ≤ 6 GB).</summary>
-        public static bool Minimo => VramMb <= VRAM_MINIMO || (RamMb > 0 && RamMb <= RAM_MINIMO);
+        // O Android compartilha memória. Usar o orçamento leve também quando
+        // o driver reporta mais VRAM que a faixa das placas integradas de PC.
+#if UNITY_ANDROID && !UNITY_EDITOR
+        static bool Celular => true;
+#else
+        static bool Celular => false;
+#endif
+        // A RAM abaixo de 4 GiB inclui a faixa do Redmi MT6833 (3606 MiB).
+        // 300/600 em cada eixo equivale a 1/4 dos pixels no mesmo aspecto.
+        public static bool AndroidLeve => Celular && (RamMb <= 4096 || VramMb <= 1024);
+        public static bool Minimo => Celular || VramMb <= VRAM_MINIMO || (RamMb > 0 && RamMb <= RAM_MINIMO);
         /// <summary>O teto adaptativo das texturas age nesta máquina (placa até 4,6 GB).</summary>
         public static bool Adaptativo => VramMb <= 4600;
         /// <summary>Piso do orçamento das texturas acima do que não faz streaming (MB).</summary>
@@ -61,7 +71,8 @@ namespace PipaVerse.Mundo
         }
 
         /// <summary>Orçamento de streaming <paramref name="desejado"/> (MB) limitado pelo teto adaptativo.</summary>
-        public static float Limitar(float desejado) => Mathf.Min(desejado, TetoMb);
+        public static float Limitar(float desejado) => Mathf.Min(desejado, CenarioAndroid.Plano != null && CenarioAndroid.Plano.Pressao ? 64f :
+            AndroidLeve ? Mathf.Min(TetoMb, RamMb <= 2048 ? 64f : 96f) : TetoMb);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Iniciar()
@@ -87,7 +98,15 @@ namespace PipaVerse.Mundo
             urp.msaaSampleCount = 1;
             // 06/11 (noite, meta 512 MB): render interno até 600 px de altura; HDR e GPU Resident Drawer desligados (A/B:
             // -hdr-on / -grd-on religam para medir); o GRD guarda buffers de instância de toda a cidade carregada na placa
-            if (Screen.height > 0) urp.renderScale = Mathf.Min(urp.renderScale, 600f / Screen.height);
+            if (Screen.height > 0) urp.renderScale = Mathf.Min(urp.renderScale, (AndroidLeve ? 300f : Celular ? 480f : 600f) / Screen.height);
+            // Reconstrução da cena sem o passe FSR. O Canvas de sobreposição mantém a resolução.
+            if (AndroidLeve)
+            {
+                QualitySettings.lodBias = Mathf.Min(QualitySettings.lodBias, 0.35f);
+                QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
+                QualitySettings.softParticles = false;
+            }
+            if (Celular) urp.upscalingFilter = UpscalingFilterSelection.Linear;
             if (!Arg("-hdr-on")) urp.supportsHDR = false;
             if (!Arg("-grd-on")) urp.gpuResidentDrawerMode = UnityEngine.Rendering.GPUResidentDrawerMode.Disabled;
         }
@@ -100,9 +119,9 @@ namespace PipaVerse.Mundo
         /// histerese do VV continua (NpcsGenies: desmonta só além de Raio + 30 m).
         /// </summary>
         public const float RAIO_MORADORES_MINIMO = 45f;
-        public static float RaioMoradores(float normal) => Minimo ? Mathf.Min(normal, RAIO_MORADORES_MINIMO) : normal;
+        public static float RaioMoradores(float normal) => Minimo ? Mathf.Min(normal, AndroidLeve ? 24f : Celular ? 32f : RAIO_MORADORES_MINIMO) : normal;
         /// <summary>Quantos moradores extras a cidade espalha no perfil mínimo (fora dele, o de sempre).</summary>
-        public static int MoradoresExtras(int normal) => Minimo ? Mathf.Min(normal, 30) : normal;
+        public static int MoradoresExtras(int normal) => Minimo ? Mathf.Min(normal, AndroidLeve ? 8 : Celular ? 15 : 30) : normal;
 
         int altas, baixas;
 

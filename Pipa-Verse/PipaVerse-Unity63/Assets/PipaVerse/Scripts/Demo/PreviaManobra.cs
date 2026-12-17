@@ -292,9 +292,10 @@ namespace PipaVerse.Demo
             if (pipaVis != null)
             {
                 float qs = Mathf.Clamp(q, 0f, ppN - 1); int a = (int)qs;
-                // 03/11/2026: corpo próprio da manobra no mesmo tempo do caminho; senão o empinar de lado a lado pela mão gravada
+                // 03/11/2026: corpo próprio da manobra no mesmo tempo do caminho; senão (02/12, item 14) a pinça aprovada em laço —
+                // a varredura de lado a lado (empinar_lados) foi substituída pelas animações das mãos e APAGADA
                 qPose = clipeProprio ? qs * (quadrosClipe - 1) / Mathf.Max(1f, ppN - 1)
-                                     : 15f - 15f * Mathf.Lerp(ppMao[a], ppMao[Mathf.Min(a + 1, ppN - 1)], qs - a);
+                                     : Mathf.Repeat(t * CarretelNaMao.QPS_I14, quadrosClipe - 1);
             }
             else Colocar();
         }

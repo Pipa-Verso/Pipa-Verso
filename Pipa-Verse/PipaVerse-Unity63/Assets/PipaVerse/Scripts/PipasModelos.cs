@@ -62,6 +62,12 @@ namespace PipaVerse
             public int preco;
             public float largura, altura;
             public bool cauda;
+            /// <summary>
+            /// 07/12/2026: 2 = lote 2 (as 237 pipas de "Desktop\Pipas para 3D", Pipas_Lote2.blend feito à mão no Blender): vela curva com a
+            /// textura do desenho, exportada em glTF para Resources/PipasModelos/Lote2 (modelo = "Lote2/&lt;nome&gt;"). Origem no CENTRO da vela
+            /// (as 49 de 28/10 têm na ponta de baixo), sem cauda própria (o jogo põe a rabiola de fitas) e fora dos NPCs.
+            /// </summary>
+            public int lote;
             /// <summary>Material da vela no jogo (chuva: plástico e nylon são impermeáveis).</summary>
             public MaterialPipa Material => material == "Plastico" ? MaterialPipa.Plastico : material == "Tecido" ? MaterialPipa.Tecido : MaterialPipa.Papel;
             public Color CorA => ColorUtility.TryParseHtmlString(corA, out var c) ? c : Color.white;
@@ -77,6 +83,8 @@ namespace PipaVerse
         const float ALTURA_CLASSICA = 0.608f;
         /// <summary>Maior medida da vela no "Corpo" (os deltas de 1,4–1,8 m ficam com no máximo 1,6 × a altura da clássica).</summary>
         const float MAIOR_CORPO = 1.6f;
+        /// <summary>Lote 2: altura da imagem no Corpo e onde fica a borda de baixo dela (a rabiola sai em −0,45: a ponta do desenho, com a margem da imagem).</summary>
+        const float ALTURA_LOTE2 = 1.1f, BAIXO_LOTE2 = -0.5f;
 
         /// <summary>As 49 pipas (vazio se o catálogo não carregou).</summary>
         public static Info[] Todas
@@ -101,6 +109,8 @@ namespace PipaVerse
         {
             float s = 1f / ALTURA_CLASSICA;
             if (i == null) return s;
+            // 07/12/2026 (lote 2): a vela fica com 1,1 de altura no Corpo (a clássica tem 1) e no máximo 1,6 de largura (as de asa aberta)
+            if (i.lote == 2) return Mathf.Min(ALTURA_LOTE2 / Mathf.Max(0.01f, i.altura), MAIOR_CORPO / Mathf.Max(0.01f, i.largura));
             float maior = Mathf.Max(i.largura, i.altura);
             return Mathf.Min(s, MAIOR_CORPO / Mathf.Max(0.01f, maior));
         }
@@ -125,8 +135,12 @@ namespace PipaVerse
             mod.name = "Modelo";
             float s = EscalaModelo(info);
             mod.transform.localScale = Vector3.one * s;
-            mod.transform.localPosition = new Vector3(0f, -0.45f, 0f);
+            // 07/12/2026 lote 2: origem no centro da imagem; a borda de baixo dela fica em −0,5 (a rabiola sai em −0,45, na ponta do desenho).
+            // Quadradas: centro em +0,05, como a clássica (vela de −0,45 a +0,55); as de asa aberta ficam com a linha acima do centro.
+            mod.transform.localPosition = new Vector3(0f, info != null && info.lote == 2 ? BAIXO_LOTE2 + info.altura * s * 0.5f : -0.45f, 0f);
             foreach (var t in mod.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Tri.CamadaPipa;
+            // 08/12/2026 (pipa do lote 2 escura no céu): a seda acende contra o sol, como no ícone (ver BrilhoSedaLote2)
+            if (!vitrine && info != null && info.lote == 2) g.AddComponent<BrilhoSedaLote2>();
             // 28/10/2026 (Eduardo: "faça a física pra elas"): a cauda do modelo balança, cai e segue o vento
             if (mod.GetComponentInChildren<SkinnedMeshRenderer>(true) != null)
             {
@@ -269,8 +283,26 @@ namespace PipaVerse
         public static bool EhQuadrada(string modelo) => !string.IsNullOrEmpty(modelo) && Array.IndexOf(Distribuicao.quadradas, modelo) >= 0;
         /// <summary>A quadrada tem vela lisa (pode sair em qualquer cor)?</summary>
         public static bool EhTingivel(string modelo) => !string.IsNullOrEmpty(modelo) && Array.IndexOf(Distribuicao.tingiveis, modelo) >= 0;
-        /// <summary>A pipa-modelo está fora dos NPCs?</summary>
-        public static bool ForaDosNpc(string modelo) => !string.IsNullOrEmpty(modelo) && Array.IndexOf(Distribuicao.excluirNpc, modelo) >= 0;
+        /// <summary>A pipa-modelo está fora dos NPCs? (07/12/2026: o lote 2 inteiro fica só na loja; a cidade continua como estava.)</summary>
+        public static bool ForaDosNpc(string modelo) => !string.IsNullOrEmpty(modelo) && (Array.IndexOf(Distribuicao.excluirNpc, modelo) >= 0 || (De(modelo)?.lote ?? 0) == 2);
+
+        /// <summary>
+        /// 07/12/2026: a vitrine acabou de fotografar o ícone de uma pipa do lote 2 (<paramref name="copia"/>, que ela vai destruir). Se
+        /// nenhuma pipa sob demanda usa o modelo, o prefab sai do cache e a limpeza seguinte (Resources.UnloadUnusedAssets, via
+        /// <see cref="PipaVerse.Mundo.StreamingSetores.PedirLimpeza"/>) solta a textura do desenho se ninguém mais a usa. Abrir a aba
+        /// Pipas fotografa as 237 sem deixar 237 texturas presas no cache.
+        /// 08/12/2026 (Eduardo, vídeo 08/12: "quando tento empinar as pipas novas elas ficam invisíveis"): antes a textura era solta na
+        /// hora com Resources.UnloadAsset — e é o MESMO asset que a pipa do jogador, a da mão e a vitrine grande usam. Com a textura
+        /// solta o material (alphaMode BLEND do glTF) desenhava alfa 0: a pipa comprada sumia no voo e na mão. Nada é solto à força:
+        /// o UnloadUnusedAssets só tira o que nenhum objeto vivo referencia.
+        /// </summary>
+        public static void SoltarIcone(string modelo, GameObject copia)
+        {
+            var i = De(modelo);
+            if (i == null || i.lote != 2 || usos.ContainsKey(modelo)) return;
+            prefabs.Remove(modelo);
+            PipaVerse.Mundo.StreamingSetores.PedirLimpeza();
+        }
         /// <summary>O modelo já traz cauda (rabo, fitas, biruta, rabiola) com física própria?</summary>
         public static bool TemCauda(string modelo) { var i = De(modelo); return i != null && i.cauda; }
 
@@ -433,6 +465,74 @@ namespace PipaVerse
                     id = p.id, nome = p.nome, tipo = "skin", preco = p.preco, cor = Color.white, material = p.Material, modeloRef = p.modelo,
                     descricao = p.descricao
                 });
+        }
+    }
+
+    /// <summary>
+    /// 08/12/2026 (Eduardo: "arruma essas coisas que tu viu também" — a pipa do lote 2 no céu bem mais escura que o ícone da loja):
+    /// a vela do lote 2 é uma folha só com o PBR do glTF; no voo ela fica de frente para o jogador, lá embaixo, e a face vista quase
+    /// não pega sol (só a luz ambiente: no Play de 08/12 a "Charuto do Tubarão Ciano" saiu com 37 % da cor do desenho). Papel de
+    /// seda de verdade acende contra o sol. Aqui a cor do desenho sobe (até 2,2×) quando a face vista não pega sol, e volta a 1× com
+    /// o sol batendo de frente, à noite e perto da câmera (na mão, na loja). Vai no baseColorFactor de uma cópia do material desta
+    /// pipa — sem palavra-chave de shader (o _EMISSIVE do glTF é shader_feature e não iria para a build, porque nenhum material do
+    /// lote 2 o usa) e sem bloco de propriedades (que tira a pipa do GPU Resident Drawer).
+    /// </summary>
+    public class BrilhoSedaLote2 : MonoBehaviour
+    {
+        const float GANHO = 1.2f;          // 1 + 1,2 = 2,2× na face que não pega sol nenhum
+        const float PERTO = 3f, LONGE = 8f; // distância da câmera: 1× até 3 m (na mão), cheio a partir de 8 m (no ar)
+        static readonly int idCor = Shader.PropertyToID("baseColorFactor");
+        Material[] copias; Vector4[] bases;
+        float atual = 1f;
+
+        void Start()
+        {
+            var lista = new List<Material>(); var bs = new List<Vector4>();
+            foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var mats = r.sharedMaterials; bool mudou = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m == null || !m.HasProperty(idCor)) continue;
+                    var c = new Material(m) { name = m.name + "_brilho" };
+                    mats[i] = c; mudou = true;
+                    lista.Add(c); bs.Add(m.GetVector(idCor));
+                }
+                if (mudou) r.sharedMaterials = mats;
+            }
+            copias = lista.ToArray(); bases = bs.ToArray();
+            if (copias.Length == 0) enabled = false;
+        }
+
+        void LateUpdate()
+        {
+            float alvo = 1f;
+            var sol = RenderSettings.sun; var cam = Camera.main;
+            if (sol != null && sol.isActiveAndEnabled && cam != null)
+            {
+                Vector3 p = transform.position, n = transform.forward;               // frente da vela (+Z do Corpo)
+                Vector3 paraCam = cam.transform.position - p;
+                if (Vector3.Dot(n, paraCam) < 0f) n = -n;                             // a face que a câmera está vendo
+                float luz = Mathf.Max(0f, Vector3.Dot(n, -sol.transform.forward));    // quanto sol bate nela (0 = nenhum)
+                float noAr = Mathf.InverseLerp(PERTO, LONGE, paraCam.magnitude);
+                float dia = Mathf.Clamp01(sol.intensity);
+                alvo = 1f + GANHO * (1f - luz) * noAr * dia;
+            }
+            if (Mathf.Abs(alvo - atual) < 0.005f) return;
+            atual = Mathf.MoveTowards(atual, alvo, Time.deltaTime * 2f);
+            for (int i = 0; i < copias.Length; i++)
+            {
+                if (copias[i] == null) continue;
+                var b = bases[i];
+                copias[i].SetVector(idCor, new Vector4(b.x * atual, b.y * atual, b.z * atual, b.w));
+            }
+        }
+
+        void OnDestroy()
+        {
+            if (copias == null) return;
+            foreach (var c in copias) if (c != null) Destroy(c);
         }
     }
 }

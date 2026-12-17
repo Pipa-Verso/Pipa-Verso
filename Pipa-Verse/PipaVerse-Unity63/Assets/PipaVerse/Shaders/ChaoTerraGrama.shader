@@ -128,9 +128,43 @@ Shader "PipaVerse/ChaoTerraGrama"
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/SHADOWCASTER"
-        UsePass "Universal Render Pipeline/Lit/DEPTHONLY"
-        UsePass "Universal Render Pipeline/Lit/DEPTHNORMALS"
+        // 06/12/2026 (Eduardo: "o mapa todo sem a textura de terra e grama" na compilação): os UsePass do Lit (SHADOWCASTER/DEPTHONLY/
+        // DEPTHNORMALS) invalidavam este shader no jogo compilado — o ShadowCaster do Lit sai com 0 variantes no Direct3D 11 (sombras
+        // desligadas) e o Unity caía no FallBack Lit SEM textura (chão branco iluminado = bege). Passadas próprias, como o ChaoNatural
+        // e o PisoPraca, que aparecem certos no jogo compilado. Sem ShadowCaster (o do Lit nem existe na build; o chão não projeta sombra).
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On ColorMask R
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            struct A { float4 pos : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 pos : SV_POSITION; };
+            V vert(A e) { V s; UNITY_SETUP_INSTANCE_ID(e); s.pos = TransformObjectToHClip(e.pos.xyz); return s; }
+            half frag(V e) : SV_Target { return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            struct A { float4 pos : POSITION; float3 normal : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 pos : SV_POSITION; float3 nw : TEXCOORD0; };
+            V vert(A e) { V s; UNITY_SETUP_INSTANCE_ID(e); s.pos = TransformObjectToHClip(e.pos.xyz); s.nw = TransformObjectToWorldNormal(e.normal); return s; }
+            half4 frag(V e) : SV_Target { return half4(normalize(e.nw), 0); }
+            ENDHLSL
+        }
     }
     FallBack "Universal Render Pipeline/Lit"
 }

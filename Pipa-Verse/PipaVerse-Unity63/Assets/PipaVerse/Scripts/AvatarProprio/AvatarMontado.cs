@@ -60,9 +60,14 @@ namespace PipaVerse.AvatarProprio
         /// <summary>Destrói as cópias recortadas e zera os caches estáticos (a cidade saiu: nenhum avatar vivo).</summary>
         public static void SoltarCaches()
         {
-            if (Application.isPlaying) foreach (var m in recortadas.Values) if (m != null) Destroy(m);
+            // 11/12/2026 (item 2): a recortada que o avatar do jogador (vivo no quarto) ainda veste fica — destruída, o corpo sumia
+            var vivas = Application.isPlaying ? EmUsoVivo.Malhas() : new HashSet<Mesh>();
+            var ficam = recortadas.Where(kv => kv.Value != null && vivas.Contains(kv.Value)).ToList();
+            if (Application.isPlaying) foreach (var m in recortadas.Values) if (m != null && !vivas.Contains(m)) Destroy(m);
             recortadas.Clear();
+            foreach (var kv in ficam) recortadas[kv.Key] = kv.Value;
             mascarasLoja.Clear();
+            mascarasCima.Clear();
             centrosCranio.Clear();
             CabeloSobChapeu.Soltar();
         }
@@ -217,6 +222,7 @@ namespace PipaVerse.AvatarProprio
             var go = new GameObject("medir_corpo_base") { hideFlags = HideFlags.HideAndDontSave };
             go.transform.SetParent(modelo, false);
             var r = go.AddComponent<SkinnedMeshRenderer>(); r.enabled = false;
+            var pelesV = new List<Vector3[]>(); var pelesT = new List<int[]>(); var pelesIp = new List<int>();
             for (int ip = 0; ip < partes.Count; ip++)
             {
                 var parte = partes[ip];
@@ -228,6 +234,15 @@ namespace PipaVerse.AvatarProprio
                 var m = go.transform.localToWorldMatrix;
                 var v = tmp.vertices; var tri = parte.malha.triangles;
                 bool roupaDeBaixo = parte.papel == "roupa";
+                // 06/12/2026 (item 6, manchas na camisa na bike): a pele vai para a medida da pele coberta (com folga e
+                // borda, mais abaixo); aqui só a regata/cueca do corpo base
+                if (!roupaDeBaixo)
+                {
+                    var vm = new Vector3[v.Length];
+                    for (int i = 0; i < v.Length; i++) vm[i] = m.MultiplyPoint3x4(v[i]);
+                    pelesV.Add(vm); pelesT.Add(tri); pelesIp.Add(ip);
+                    continue;
+                }
                 int nt = tri.Length / 3, cobertos = 0;
                 var atravessa = new List<int>();
                 for (int t = 0; t < nt; t++)
@@ -245,8 +260,137 @@ namespace PipaVerse.AvatarProprio
             }
             DestroyImmediate(go);
             DestroyImmediate(tmp);
+            int pele = PeleCoberta(pelesV, pelesT, pelesIp, grade, tv, tn, C, AjustesPeleSobRoupa.Atual, res);
             mascarasLoja[chave] = res;
-            Debug.Log($"AvatarMontado: recorte do corpo base sob {roupa.name}: {res.Count} triângulos em {relogio.ElapsedMilliseconds} ms");
+            Debug.Log($"[Roupa] pele escondida={pele} tris peça={roupa.name} (loja; corpo base total {res.Count} tris, {relogio.ElapsedMilliseconds} ms)");
+            return res;
+        }
+
+        // ------------------------------------------------------------------ pele coberta pela roupa de cima (06/12/2026)
+        // Item 6 do Eduardo (manchas na camisa andando de bike). O recorte gravado nas peças (escondeBase) e o da loja só
+        // tiravam a pele que JÁ atravessava o tecido parado (janela de 6 mm dentro / 4 mm fora). A pele que ficava 0,5–3 cm
+        // debaixo do tecido continuava inteira; na pose da bike (tronco a ~30°, braços esticados para o guidão, ombro para a
+        // frente) pele e tecido têm pesos diferentes e a distância cai a zero nas costas e na manga: a pele fura o tecido.
+        // Agora sai TODA pele que tem tecido da peça de cima por fora (até AjustesPeleSobRoupa.fora), menos uma borda de
+        // AjustesPeleSobRoupa.borda junto da pele descoberta (pescoço, punhos, cintura), para nunca abrir buraco na gola,
+        // no punho nem na barra. Vale para qualquer pose porque não há mais pele debaixo do tecido para furar.
+        static readonly Dictionary<string, HashSet<int>> mascarasCima = new Dictionary<string, HashSet<int>>();
+
+        /// <summary>
+        /// Triângulos de pele (chave parte*1000000+triângulo) cobertos pelo tecido (grade/tv/tn como em <see cref="Mascara"/>):
+        /// o raio pela normal acerta tecido virado para o mesmo lado entre <c>dentro</c> m para dentro e <c>fora</c> m para fora,
+        /// e nenhum vértice do triângulo está a menos de <c>borda</c> m de pele descoberta. Soma em <paramref name="res"/> e
+        /// devolve quantos triângulos de pele entraram.
+        /// </summary>
+        static int PeleCoberta(List<Vector3[]> pelesV, List<int[]> pelesT, List<int> pelesIp, Dictionary<Vector3Int, List<int>> grade,
+                               List<Vector3> tv, List<Vector3> tn, float C, AjustesPeleSobRoupa aj, HashSet<int> res)
+        {
+            if (aj == null || !aj.ativo || tv.Count == 0 || pelesV.Count == 0) return 0;
+            float borda = Mathf.Max(0.015f, aj.borda), dentro = Mathf.Max(0f, aj.dentro), fora = Mathf.Max(0.015f, aj.fora);
+            var cobertos = new List<bool[]>();
+            // pele descoberta (vértice com algum triângulo fora do tecido), numa grade do tamanho da borda
+            var desc = new Dictionary<Vector3Int, List<Vector3>>();
+            for (int k = 0; k < pelesV.Count; k++)
+            {
+                var v = pelesV[k]; var tri = pelesT[k]; int nt = tri.Length / 3;
+                var cob = new bool[nt]; var descV = new bool[v.Length];
+                for (int t = 0; t < nt; t++)
+                {
+                    Vector3 a = v[tri[t * 3]], b = v[tri[t * 3 + 1]], c = v[tri[t * 3 + 2]];
+                    var n = Vector3.Cross(b - a, c - a); if (n.sqrMagnitude < 1e-14f) continue; n.Normalize();
+                    cob[t] = Debaixo((a + b + c) / 3f, n, grade, tv, tn, C, dentro, fora);
+                    if (!cob[t]) { descV[tri[t * 3]] = true; descV[tri[t * 3 + 1]] = true; descV[tri[t * 3 + 2]] = true; }
+                }
+                cobertos.Add(cob);
+                for (int i = 0; i < v.Length; i++)
+                    if (descV[i])
+                    {
+                        var g = Vector3Int.FloorToInt(v[i] / borda);
+                        if (!desc.TryGetValue(g, out var l)) desc[g] = l = new List<Vector3>();
+                        l.Add(v[i]);
+                    }
+            }
+            float b2 = borda * borda; int n0 = res.Count;
+            bool PertoDaBorda(Vector3 p)
+            {
+                var g = Vector3Int.FloorToInt(p / borda);
+                for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++)
+                            if (desc.TryGetValue(new Vector3Int(g.x + x, g.y + y, g.z + z), out var l))
+                                foreach (var q in l) if ((q - p).sqrMagnitude < b2) return true;
+                return false;
+            }
+            for (int k = 0; k < pelesV.Count; k++)
+            {
+                var v = pelesV[k]; var tri = pelesT[k]; var cob = cobertos[k];
+                for (int t = 0; t < cob.Length; t++)
+                    if (cob[t] && !PertoDaBorda(v[tri[t * 3]]) && !PertoDaBorda(v[tri[t * 3 + 1]]) && !PertoDaBorda(v[tri[t * 3 + 2]]))
+                        res.Add(pelesIp[k] * 1000000 + t);
+            }
+            return res.Count - n0;
+        }
+
+        /// <summary>
+        /// Pele do corpo base coberta por uma peça de cima/vestido DO CATÁLOGO (06/12/2026, item 6): mede as malhas da peça e a
+        /// pele (com a forma do menino/menina) assadas nos mesmos ossos, na pose atual, e devolve os triângulos de pele a
+        /// esconder (<see cref="PeleCoberta"/>). Medido uma vez por peça/corpo e reaproveitado.
+        /// </summary>
+        HashSet<int> MascaraCima(PecaAvatar peca, PecaAvatar basePeca, bool masc, CatalogoAvatar cat)
+        {
+            var aj = AjustesPeleSobRoupa.Atual;
+            if (peca == null || basePeca == null || aj == null || !aj.ativo) return Vazio;
+            var forma = Forma;
+            var chave = peca.id + "|" + basePeca.id + "|" + masc + "|" + forma + "|" + tamanho + "|" + baixo;
+            if (mascarasCima.TryGetValue(chave, out var pronta)) return pronta;
+            var relogio = System.Diagnostics.Stopwatch.StartNew();
+            const float C = 0.04f;
+            var grade = new Dictionary<Vector3Int, List<int>>();
+            var tv = new List<Vector3>(); var tn = new List<Vector3>();
+            var tmp = new Mesh();
+            var go = new GameObject("medir_pele_sob_cima") { hideFlags = HideFlags.HideAndDontSave };
+            go.transform.SetParent(modelo, false);
+            var r = go.AddComponent<SkinnedMeshRenderer>(); r.enabled = false;
+            var res = new HashSet<int>();
+            try
+            {
+                foreach (var parte in PartesDe(peca, masc))
+                {
+                    if (parte.malha == null) continue;
+                    r.bones = OssosDe(parte);
+                    r.sharedMesh = FormaCorpo.Malha(parte.malha, r.bones, forma, cat);
+                    r.rootBone = parte.ossoRaiz != null && ossos.TryGetValue(parte.ossoRaiz, out var rb) ? rb : null;
+                    r.BakeMesh(tmp, true);
+                    var m = go.transform.localToWorldMatrix;
+                    var v0 = tmp.vertices; var n0 = tmp.normals; var t0 = r.sharedMesh.triangles;
+                    if (n0.Length != v0.Length) continue;
+                    for (int i = 0; i < t0.Length; i += 3)
+                    {
+                        Vector3 a = m.MultiplyPoint3x4(v0[t0[i]]), b = m.MultiplyPoint3x4(v0[t0[i + 1]]), c = m.MultiplyPoint3x4(v0[t0[i + 2]]);
+                        var k = Vector3Int.FloorToInt((a + b + c) / 3f / C);
+                        if (!grade.TryGetValue(k, out var l)) grade[k] = l = new List<int>();
+                        l.Add(tv.Count); tv.Add(a); tv.Add(b); tv.Add(c);
+                        tn.Add(m.MultiplyVector(n0[t0[i]] + n0[t0[i + 1]] + n0[t0[i + 2]]).normalized);
+                    }
+                }
+                var pelesV = new List<Vector3[]>(); var pelesT = new List<int[]>(); var pelesIp = new List<int>();
+                var partes = PartesDe(basePeca, masc);
+                for (int ip = 0; ip < partes.Count; ip++)
+                {
+                    var parte = partes[ip];
+                    if (parte.malha == null || parte.papel != "pele") continue;
+                    r.bones = OssosDe(parte);
+                    r.sharedMesh = FormaCorpo.Malha(parte.malha, r.bones, forma, cat);
+                    r.rootBone = parte.ossoRaiz != null && ossos.TryGetValue(parte.ossoRaiz, out var rb) ? rb : null;
+                    r.BakeMesh(tmp, true);
+                    var m = go.transform.localToWorldMatrix;
+                    var v = tmp.vertices; var vm = new Vector3[v.Length];
+                    for (int i = 0; i < v.Length; i++) vm[i] = m.MultiplyPoint3x4(v[i]);
+                    pelesV.Add(vm); pelesT.Add(parte.malha.triangles); pelesIp.Add(ip);
+                }
+                int n = PeleCoberta(pelesV, pelesT, pelesIp, grade, tv, tn, C, aj, res);
+                Debug.Log($"[Roupa] pele escondida={n} tris peça={peca.nome} ({peca.id}, {(masc ? "masc" : "fem")}{(baixo ? ", baixa" : "")}, {relogio.ElapsedMilliseconds} ms)");
+            }
+            finally { DestroyImmediate(go); DestroyImmediate(tmp); }
+            mascarasCima[chave] = res;
             return res;
         }
 
@@ -406,6 +550,11 @@ namespace PipaVerse.AvatarProprio
             foreach (var p in lista)
                 if (p.tipo != TipoPeca.Base)
                     foreach (var k in masc && p.partesMasculino.Count > 0 ? p.escondeBaseMasculino : p.escondeBase) escondidos.Add(k);
+            // 06/12/2026 (item 6): pele coberta pela peça de cima/vestido do catálogo sai inteira (com borda), em qualquer pose
+            var baseLista = lista.FirstOrDefault(x => x.tipo == TipoPeca.Base);
+            foreach (var p in lista)
+                if (p.tipo == TipoPeca.Roupa && (Vaga(p.categoria) == "cima" || Vaga(p.categoria) == "inteira"))
+                    escondidos.UnionWith(MascaraCima(p, baseLista, masc, cat));
             // 20/10/2026 (T4): corpo base debaixo das roupas da loja (a de cima sai junto na capa da barbearia: o recorte também)
             if (ocultaCima && !semCima) escondidos.UnionWith(sobCima);
             if (ocultaBaixo) escondidos.UnionWith(sobBaixo);
@@ -654,31 +803,50 @@ namespace PipaVerse.AvatarProprio
         }
 
         /// <summary>Tipo de corpo + traços, sobre a pose de repouso (como o SkeletonModifier do Genies).</summary>
+        /// <remarks>T5 (12/12/2026, Eduardo: "ta bugando quando tento arrumar ali ele fica vibrando"): antes, cada chamada (uma por
+        /// movimento do controle no espelho) zerava TODA Transform ao repouso, inclusive a raiz do avatar (posição/escala dela são do
+        /// jogador/morador: a sonda t5 mediu a raiz subindo 2 cm durante o arraste e o quadril compensando 2 cm, com volta em degrau ao
+        /// soltar) e o quadril, que o Animator reescreve no mesmo quadro. Agora os valores finais são calculados à parte e gravados uma
+        /// vez; a raiz não é tocada; a posição do quadril só é gravada quando nenhuma animação a escreve.
+        /// O resultado final dos ossos depois do Animator e do <see cref="FormaCorpoOssosLote"/> é o mesmo de antes.</remarks>
         public void AplicarCorpo()
         {
-            foreach (var kv in repouso) if (kv.Key) { kv.Key.localPosition = kv.Value.p; kv.Key.localScale = kv.Value.s; }
+            var pos = new Dictionary<Transform, Vector3>(); var esc = new Dictionary<Transform, Vector3>();
+            foreach (var kv in repouso) if (kv.Key && kv.Key != transform) { pos[kv.Key] = kv.Value.p; esc[kv.Key] = kv.Value.s; }
+            void Garantir(Transform t) { if (!pos.ContainsKey(t)) { pos[t] = t.localPosition; esc[t] = t.localScale; } }
             var cat = CatalogoAvatar.Instancia;
             var preset = string.IsNullOrEmpty(tamanho) ? null : cat.corpos.FirstOrDefault(c => c.genero == genero && c.tamanho == tamanho);
             if (preset != null)
                 foreach (var a in preset.ossos)
-                    if (ossos.TryGetValue(a.osso, out var t) && t && repouso.ContainsKey(t)) { t.localPosition = repouso[t].p + a.posicao; t.localScale = a.escala; }
+                    if (ossos.TryGetValue(a.osso, out var t) && t && t != transform && repouso.ContainsKey(t)) { pos[t] = repouso[t].p + a.posicao; esc[t] = a.escala; }
             // 29/10/2026: juntas na forma do menino/menina (ombro largo/estreito, dedos da mão maior/menor, pé) — ver FormaCorpo
             var deltas = FormaCorpo.DeltasLocais(Forma, CatPecas);
             if (deltas != null)
                 foreach (var kv in deltas)
-                    if (ossos.TryGetValue(kv.Key, out var t) && t && repouso.ContainsKey(t)) t.localPosition += kv.Value;
+                    if (ossos.TryGetValue(kv.Key, out var t) && t && t != transform && repouso.ContainsKey(t)) pos[t] += kv.Value;
             foreach (var kv in atributos)
             {
                 var at = cat.atributos.FirstOrDefault(x => x.id == kv.Key);
                 if (at == null || Mathf.Approximately(kv.Value, 0f)) continue;
                 var lista = kv.Value < 0 ? at.menos : at.mais; float peso = Mathf.Abs(Mathf.Clamp(kv.Value, -1f, 1f));
                 foreach (var a in lista)
-                    if (ossos.TryGetValue(a.osso, out var t) && t)
+                    if (ossos.TryGetValue(a.osso, out var t) && t && t != transform)
                     {
+                        Garantir(t);
                         float w = peso * (OssosRosto.Any(k => a.osso.EndsWith(k)) ? realceRosto : 1f);
-                        t.localPosition += a.posicao * w; t.localScale += a.escala * w;
+                        pos[t] += a.posicao * w; esc[t] += a.escala * w;
                     }
             }
+            // o quadril: a animação reescreve a posição dele em todo quadro (sonda t5: gravado 0,769, o Animator devolve 0,723 no mesmo
+            // quadro). Com animação ligada ele não é gravado — o valor de repouso ficava valendo no meio do quadro para quem lê antes.
+            Transform quadril = null;
+            var anim = GetComponentInChildren<Animator>();
+            if (anim != null && anim.isActiveAndEnabled && anim.isHuman && (anim.runtimeAnimatorController != null || anim.hasBoundPlayables))
+                quadril = anim.GetBoneTransform(HumanBodyBones.Hips);
+            foreach (var kv in pos)
+                if (kv.Key != quadril && kv.Key.localPosition != kv.Value) kv.Key.localPosition = kv.Value;
+            foreach (var kv in esc)
+                if (kv.Key.localScale != kv.Value) kv.Key.localScale = kv.Value;
             foreach (var kv in orbitas)
                 if (kv.Key) kv.Key.localRotation = Quaternion.AngleAxis(olhoInclina, kv.Value.eixo) * kv.Value.r;
             // o Animator humanoide devolve os ossos à posição do Avatar: as juntas da forma são repostas depois dele
@@ -688,7 +856,7 @@ namespace PipaVerse.AvatarProprio
                 var lt = new List<Transform>(); var lp = new List<Vector3>();
                 if (deltas != null)
                     foreach (var kv in deltas)
-                        if (kv.Key != "Hips" && kv.Value.sqrMagnitude > 1e-8f && ossos.TryGetValue(kv.Key, out var t) && t) { lt.Add(t); lp.Add(t.localPosition); }
+                        if (kv.Key != "Hips" && kv.Value.sqrMagnitude > 1e-8f && ossos.TryGetValue(kv.Key, out var t) && t && pos.TryGetValue(t, out var p)) { lt.Add(t); lp.Add(p); }
                 if (fixos == null && lt.Count > 0) fixos = gameObject.AddComponent<FormaCorpoOssos>();
                 if (fixos != null) fixos.Definir(lt, lp);
             }
@@ -731,6 +899,41 @@ namespace PipaVerse.AvatarProprio
                     if (inst == null) inst = r.material;   // cópia própria deste avatar
                     foreach (var p in alvo.props) if (inst.HasProperty(p)) inst.SetColor(p, c.Value);
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 06/12/2026 (item 6, manchas na camisa na bike): quanto da pele debaixo da roupa de cima o <see cref="AvatarMontado"/>
+    /// esconde. Lido de Resources/AvatarProprio/pele_sob_roupa.json (JsonUtility); sem o arquivo valem os padrões abaixo.
+    /// </summary>
+    [System.Serializable]
+    public class AjustesPeleSobRoupa
+    {
+        /// <summary>Liga a medida (desligado = só o escondeBase gravado na peça, como antes).</summary>
+        public bool ativo = true;
+        /// <summary>Tecido até esta distância (m) para DENTRO da pele também cobre (pele que já atravessa).</summary>
+        public float dentro = 0.006f;
+        /// <summary>Tecido até esta distância (m) por FORA da pele = pele coberta (mínimo 1,5 cm).</summary>
+        public float fora = 0.05f;
+        /// <summary>Pele a menos disso (m) de pele descoberta fica (gola, punho, barra; mínimo 1,5 cm).</summary>
+        public float borda = 0.02f;
+
+        static AjustesPeleSobRoupa atual;
+        /// <summary>Ajustes em uso (lidos uma vez).</summary>
+        public static AjustesPeleSobRoupa Atual
+        {
+            get
+            {
+                if (atual != null) return atual;
+                atual = new AjustesPeleSobRoupa();
+                var txt = Resources.Load<TextAsset>("AvatarProprio/pele_sob_roupa");
+                if (txt != null)
+                {
+                    try { JsonUtility.FromJsonOverwrite(txt.text, atual); }
+                    catch (System.Exception e) { Debug.LogWarning("[Roupa] pele_sob_roupa.json inválido: " + e.Message); }
+                }
+                return atual;
             }
         }
     }

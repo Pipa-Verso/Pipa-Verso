@@ -91,7 +91,10 @@ namespace PipaVerse
         /// <summary>12/11/2026 (o12d, otimização — auditoria de sombras §5 ganho 1): quantas luzes de poste podem fazer sombra ao
         /// mesmo tempo neste perfil: <see cref="SOMBRAS_PERTO"/> na Média/Alta, 0 na Baixa/Mínimo (posto por Mundo.PerfilGrafico.AplicarUrp).
         /// Sem sombra, a lâmpada que alcança uma sala de dentro não acende enquanto a câmera está numa sala (a luz não vaza pelo teto).</summary>
-        public static int SombrasPostesMax { get; set; } = SOMBRAS_PERTO;
+        // i06 (29/11/2026, Eduardo: "não precisa mais de sombra nesse jogo"): sempre 0 — nenhum poste faz sombra; o PerfilGrafico
+        // ainda escreve 4/0 aqui e é ignorado. Com 0 vale a regra que já existia: lâmpada que alcança uma sala de dentro não acende
+        // com a câmera na sala (a luz não vaza pelo teto).
+        public static int SombrasPostesMax { get => 0; set { } }
         /// <summary>13/11/2026 (o12d, aprovado pelo Eduardo): força máxima da sombra do sol de dia (era 1,0). À noite continua 0,4.</summary>
         public const float SOMBRA_DIA = 0.8f;
         static readonly Color COR_LED = new Color(1f, 0.86f, 0.72f);     // LED ~4000 K (rede elétrica nova, LuzLED)
@@ -218,6 +221,7 @@ namespace PipaVerse
             sol = RenderSettings.sun;
             if (sol == null) foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) { sol = l; break; }
             if (sol != null) { solCor0 = sol.color; solForca0 = sol.intensity; solYaw0 = sol.transform.eulerAngles.y; }
+            if (sol != null) sol.shadows = LightShadows.None;   // i06 (29/11/2026): sol e lua (a mesma luz) sem sombra
             if (RenderSettings.skybox != null)
             {
                 ceu = new Material(RenderSettings.skybox) { name = RenderSettings.skybox.name + "_ciclo" };   // cópia: não altera o asset
@@ -607,8 +611,7 @@ namespace PipaVerse
                 float s0 = luzSombra[k];
                 luzSombra[k] = Mathf.MoveTowards(s0, querSombra ? 1f : 0f, passo);
                 if (s0 <= 0f && luzSombra[k] > 0f) comSombra++; else if (s0 > 0f && luzSombra[k] <= 0f) comSombra--;
-                if (luzSombra[k] > 0f) { if (l.shadows != LightShadows.Soft) l.shadows = LightShadows.Soft; l.shadowStrength = Mathf.SmoothStep(0f, 1f, luzSombra[k]); }
-                else if (l.shadows != LightShadows.None) l.shadows = LightShadows.None;
+                if (l.shadows != LightShadows.None) l.shadows = LightShadows.None;   // i06 (29/11/2026): poste nunca faz sombra (era Soft)
                 if (luzSaindo[k] && luzAcesa[k] <= 0f && luzSombra[k] <= 0f) { luzDaLampada[k] = -1; luzSaindo[k] = false; l.intensity = 0f; l.enabled = false; continue; }
                 // força: sobe com a noite, acende/apaga aos poucos e esmaece perto do corte
                 float borda = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(corteLuzes * 0.78f, corteLuzes, Nota(lampadas[i], c, fw)));
@@ -676,6 +679,9 @@ namespace PipaVerse
             go.transform.SetParent(transform, false);
             var cv = go.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 11;
             var sc = go.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1280, 720); sc.matchWidthOrHeight = 0.5f;
+            // 08/12/2026 (pente fino de design): a mesma escala do HUD (vento logo acima) em qualquer proporção — com o match fixo em 0,5,
+            // em 4:3/16:10 e ultralarga o relógio ficava 5–15 % maior que o cartão do vento e fora da coluna/margem dele
+            go.AddComponent<EscalaResponsiva>();
             var cartao = Pv.CartaoEm(go.transform, "relogio", new Vector2(1, 1), new Vector2(-16, -64), new Vector2(112, 34), null, 17f, 4f);
             relogioIcone = Pv.Arredondado(cartao, "icone", Pv.Amarelo, 9f);
             UIUtil.Ancorar(relogioIcone.rectTransform, new Vector2(0, 0.5f), new Vector2(12, 0), new Vector2(18, 18));

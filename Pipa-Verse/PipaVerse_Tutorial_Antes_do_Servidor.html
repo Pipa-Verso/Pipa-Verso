@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial Antes do Servidor</title>
+<style>
+  :root {
+    --papel: #faf6ee; --cartao: #ffffff; --tinta: #26253a; --mudo: #6f6c82;
+    --laranja: #e07a12; --laranja-claro: #fde9d4; --verde: #2e9d5b; --verde-claro: #dff3e6;
+    --vermelho: #c8372d; --vermelho-claro: #fbe3e0; --azul: #2f6fe0; --azul-claro: #e2ecfd; --linha: #e6e0d4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --papel: #1d1c27; --cartao: #282736; --tinta: #f1eee6; --mudo: #a6a3b5;
+      --laranja: #f39a3d; --laranja-claro: #4a3420; --verde-claro: #1f3a2a; --vermelho-claro: #4a2321; --azul-claro: #1f2c4a; --linha: #3a3948;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papel); color: var(--tinta); font: 16px/1.6 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 940px; margin: 0 auto; padding: 28px 16px 80px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 23px; margin: 46px 0 8px; padding-top: 12px; border-top: 2px solid var(--linha); }
+  h2 .n { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--laranja); color: #fff; font-size: 17px; margin-right: 8px; vertical-align: 2px; }
+  h3 { font-size: 17px; margin: 18px 0 4px; }
+  .sub { color: var(--mudo); margin: 0 0 18px; }
+  .indice { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+  .indice a { background: var(--cartao); border: 1px solid var(--linha); border-radius: 99px; padding: 4px 12px; color: var(--tinta); text-decoration: none; font-size: 14px; font-weight: 600; }
+  .caixa { border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
+  .caixa.laranja { background: var(--laranja-claro); }
+  .caixa.vermelha { background: var(--vermelho-claro); }
+  .caixa.azul { background: var(--azul-claro); }
+  .caixa.verde { background: var(--verde-claro); }
+  .caixa ul, .caixa ol { margin: 6px 0 0; padding-left: 20px; }
+  .ficha { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+  .ficha span { font-size: 13px; font-weight: 600; border-radius: 99px; padding: 2px 11px; background: var(--cartao); border: 1px solid var(--linha); color: var(--mudo); }
+  .ficha span.b { background: var(--vermelho); color: #fff; border-color: transparent; }
+  .progresso { position: sticky; top: 0; z-index: 2; background: var(--papel); padding: 8px 0; border-bottom: 1px solid var(--linha); font-weight: 600; }
+  .barra { height: 6px; background: var(--linha); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--verde); transition: width .2s; }
+  ol.passos { counter-reset: p; list-style: none; padding: 0; margin: 8px 0; }
+  ol.passos > li { counter-increment: p; position: relative; background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 11px 14px 11px 52px; margin: 8px 0; }
+  ol.passos > li::before { content: counter(p); position: absolute; left: 14px; top: 11px; width: 26px; height: 26px; border-radius: 50%; background: var(--azul); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+  ol.passos > li.ok { background: var(--verde-claro); border-color: transparent; }
+  ol.passos > li.ok::before { content: "✓"; background: var(--verde); }
+  label.marca { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; color: var(--mudo); margin-top: 6px; cursor: pointer; }
+  label.marca input { width: 18px; height: 18px; accent-color: var(--verde); }
+  code, .chave { font-family: Consolas, monospace; font-size: 14px; background: var(--papel); border: 1px solid var(--linha); padding: 1px 6px; border-radius: 5px; }
+  .chave { display: block; padding: 10px 12px; word-break: break-all; margin: 6px 0; user-select: all; }
+  b.btn { background: var(--papel); border: 1px solid var(--linha); border-radius: 6px; padding: 0 6px; white-space: nowrap; }
+  .tabela { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--cartao); margin: 10px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { background: var(--laranja-claro); }
+  @media (max-width: 560px) { h1 { font-size: 25px; } ol.passos > li { padding-left: 46px; } }
+  @media print { body { background: #fff; } .progresso { position: static; } ol.passos > li, .caixa { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>O que só você pode fazer antes do servidor</h1>
+  <p class="sub">Pipa Verse Online · tutorial de 21/10/2026 · cada passo tem uma caixinha; o que você marca fica salvo neste navegador</p>
+
+  <div class="caixa laranja">
+    <strong>Por que isto é só seu:</strong> são coisas que pedem seu nome, CPF, cartão, assinatura ou uma decisão de dono.
+    Eu não posso criar contas em seu nome nem assinar nada. Todo o resto (instalar o servidor, programar o online, ligar o login, a loja e os e-mails)
+    eu faço depois que você me entregar o que está na <a href="#entregar">tabela do fim</a>.
+  </div>
+
+  <nav class="indice">
+    <a href="#ordem">0. Ordem</a>
+    <a href="#seguranca">1. Segurança</a>
+    <a href="#decisoes">2. Decisões</a>
+    <a href="#email">3. E-mail</a>
+    <a href="#hetzner">4. Hetzner</a>
+    <a href="#unity">5. Unity</a>
+    <a href="#backup">6. Cópia e janela</a>
+    <a href="#github">7. GitHub</a>
+    <a href="#dominio">8. Domínio</a>
+    <a href="#cnpj">9. CNPJ</a>
+    <a href="#advogado">10. Advogado</a>
+    <a href="#pagamento">11. Pagamentos</a>
+    <a href="#logins">12. Logins</a>
+    <a href="#envio">13. E-mails do jogo</a>
+    <a href="#idade">14. Verificação de idade</a>
+    <a href="#classind">15. Classificação</a>
+    <a href="#testes">16. Testadores</a>
+    <a href="#moderacao">17. Moderação</a>
+    <a href="#entregar">18. O que me entregar</a>
+  </nav>
+
+  <div class="progresso"><span id="conta">0 de 0 passos feitos</span><div class="barra"><i id="barra"></i></div></div>
+
+  <!-- ===================================================== 0 -->
+  <h2 id="ordem"><span class="n">0</span>A ordem certa</h2>
+  <p>Algumas coisas demoram dias (CNPJ, advogado), então comece por elas e faça as rápidas enquanto espera.</p>
+  <div class="tabela"><table>
+    <tr><th>Quando</th><th>O quê</th><th>Libera</th></tr>
+    <tr><td><b>Hoje</b> (1 a 2 horas)</td><td>1 Segurança · 2 Decisões · 3 E-mail · 4 Hetzner · 5 Unity · 7 GitHub · 8 Domínio</td><td>Eu já começo a <b>fase 1</b> (contas e save na nuvem) e a <b>fase 2</b> (cidade online)</td></tr>
+    <tr><td><b>Esta semana</b> (começar já, terminam depois)</td><td>9 Contador e CNPJ · 10 Advogado · 16 Testadores</td><td>Termos revisados; testes com gente de verdade</td></tr>
+    <tr><td><b>Antes da fase 1 ir para o grupo</b></td><td>6 Cópia completa e janela sem outras sessões · 12 Logins · 13 E-mails do jogo · 17 Moderação</td><td>Testadores criando conta</td></tr>
+    <tr><td><b>Depois do CNPJ</b></td><td>11 Pagamentos · 14 Verificação de idade · 15 Classificação</td><td>Loja de Rubis e lançamento</td></tr>
+  </table></div>
+
+  <!-- ===================================================== 1 -->
+  <h2 id="seguranca"><span class="n">1</span>Segurança das contas</h2>
+  <div class="ficha"><span>20 minutos</span><span>grátis</span><span class="b">faça antes de tudo</span></div>
+  <p>Você vai criar umas dez contas que mexem com dinheiro e com dados de jogadores. Se uma delas for invadida, o jogo inteiro fica em risco.</p>
+  <ol class="passos">
+    <li><b>Instale um gerenciador de senhas.</b> Sugestão grátis: <b>Bitwarden</b> (bitwarden.com). Crie a conta com uma senha-mestra longa
+      (uma frase de 5 ou mais palavras que só você sabe) e anote essa frase num papel guardado em casa. Instale a extensão no Chrome e o app no celular.
+      A partir daqui, toda senha nova é gerada pelo Bitwarden (botão <b class="btn">Gerar senha</b>), nunca repetida.</li>
+    <li><b>Instale um app de código de 2 etapas no celular:</b> Google Authenticator ou Microsoft Authenticator. Em todo serviço deste tutorial,
+      procure “Verificação em duas etapas”, “2FA” ou “Autenticação de dois fatores” e ligue com esse app. Quando o site mostrar
+      <b>códigos de recuperação</b>, salve no Bitwarden (anotação segura) e imprima uma cópia.</li>
+    <li><b>Conheça a pasta de segredos.</b> Eu já criei <code>Pipa-Verse/tools/online/segredos/</code>. Quando um serviço te der uma chave, token
+      ou “secret”, crie ali um arquivo <code>.txt</code> com o nome que este tutorial indica, cole a chave dentro e salve.
+      No chat você escreve só: <i>“salvei em tools/online/segredos/xxx.txt”</i>. <b>Nunca cole a chave no chat.</b></li>
+  </ol>
+
+  <!-- ===================================================== 2 -->
+  <h2 id="decisoes"><span class="n">2</span>Decisões que faltam</h2>
+  <div class="ficha"><span>15 minutos</span><span>responda no chat</span></div>
+  <ol class="passos">
+    <li><b>Classificação indicativa:</b> fechamos em <b>12 anos</b>, com as salas 18+ só separando adultos e com o mesmo conteúdo? (motivo no plano online, seção 2)</li>
+    <li><b>Preços dos Rubis:</b> R$ 4,90 (100) · R$ 24,90 (550) · R$ 49,90 (1.200) · R$ 99,90 (2.600)? Pode mudar qualquer valor.</li>
+    <li><b>Taxa Rubi → Coin:</b> quantas Coins vale 1 Rubi? Se não souber, eu proponho uma a partir dos preços das lojas do jogo.</li>
+    <li><b>Idade mínima para criar conta</b> (sempre com responsável abaixo de 16): 6 anos? 9? 13?</li>
+    <li><b>Quanto tempo guardar as mensagens do chat</b> para a moderação: sugiro 90 dias.</li>
+    <li><b>Nome do jogo no endereço do site:</b> <code>pipaverse.com.br</code>? Outro? (você confere se está livre no passo 8)</li>
+  </ol>
+
+  <!-- ===================================================== 3 -->
+  <h2 id="email"><span class="n">3</span>Um e-mail só do Pipa Verse</h2>
+  <div class="ficha"><span>10 minutos</span><span>grátis</span></div>
+  <p>Todas as contas devem ficar num e-mail da empresa, não no seu pessoal. Assim, se um dia alguém da equipe precisar acessar, ou se você vender o jogo,
+  as contas vão junto. Quando tivermos o domínio (passo 8), dá para trocar para <code>contato@pipaverse.com.br</code>.</p>
+  <ol class="passos">
+    <li>Crie um Gmail novo, por exemplo <code>pipaverse.oficial@gmail.com</code> (ou o nome que estiver livre). Senha gerada no Bitwarden.</li>
+    <li>Ligue a verificação em duas etapas desse Gmail (Conta Google → Segurança → Verificação em duas etapas) com o app do passo 1.</li>
+    <li>Cadastre seu celular e seu e-mail pessoal como recuperação.</li>
+    <li>Use esse e-mail em <b>todos</b> os cadastros abaixo.</li>
+  </ol>
+
+  <!-- ===================================================== 4 -->
+  <h2 id="hetzner"><span class="n">4</span>Hetzner: conta e o primeiro servidor</h2>
+  <div class="ficha"><span>30 minutos + aprovação da conta (horas a 1 dia)</span><span>perto de €20/mês</span><span class="b">bloqueia a fase 1</span></div>
+
+  <h3>4a. Criar a conta</h3>
+  <ol class="passos">
+    <li>Abra <b>hetzner.com</b>. No canto de cima, clique em <b class="btn">Login</b> e depois em <b class="btn">Register</b> (cadastro). Se o site estiver em alemão,
+      troque o idioma para English no rodapé.</li>
+    <li>Preencha com o e-mail do passo 3 e uma senha do Bitwarden. Confirme o e-mail que eles mandam.</li>
+    <li>Complete os dados: nome completo, endereço no Brasil, telefone. <b>Tipo de cliente: pessoa física (Private)</b> por enquanto. Quando tiver CNPJ
+      dá para mudar para empresa e passar a receber fatura no nome dela.</li>
+    <li>Forma de pagamento: <b>cartão de crédito</b>. A Hetzner cobra em euro (€), por mês, e o cartão cobra IOF de compra internacional.</li>
+    <li>A Hetzner pode pedir uma <b>verificação de identidade</b> (foto do documento ou do rosto). É normal para clientes de fora da Europa. Faça e espere
+      o e-mail de aprovação, que pode levar algumas horas ou um dia.</li>
+    <li>Ligue a verificação em 2 etapas: no painel da conta, procure <b>Security</b> → <b>Two-factor authentication</b>.</li>
+  </ol>
+
+  <h3>4b. Colocar a minha chave de acesso</h3>
+  <p>É como eu entro no servidor sem senha. Eu gerei esta chave aqui no seu PC (a parte secreta fica em <code>C:\Users\Usuário\.ssh\pipaverse_hetzner</code> e
+  nunca sai daí). O texto abaixo é a parte <b>pública</b>: pode copiar sem medo, ela não é segredo.</p>
+  <code class="chave">ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOkqG69b+4E/yUDRm88AHbMnK7AAFjscR1G6rlzTYY1S pipaverse-servidor</code>
+  <ol class="passos">
+    <li>Entre em <b>console.hetzner.cloud</b> (o painel do Cloud).</li>
+    <li>Clique em <b class="btn">+ New project</b>, dê o nome <code>Pipa Verse</code> e abra o projeto.</li>
+    <li>No menu da esquerda, abra <b>Security</b> → aba <b>SSH keys</b> → <b class="btn">Add SSH key</b>.</li>
+    <li>Cole o texto inteiro da caixa acima (começa com <code>ssh-ed25519</code> e termina com <code>pipaverse-servidor</code>). Nome: <code>claude-pipaverse</code>.
+      Marque <b>Set as default key</b> se aparecer. Salve.</li>
+  </ol>
+
+  <h3>4c. Criar o servidor de testes</h3>
+  <p>Os nomes dos botões podem mudar um pouco; o que importa são as escolhas.</p>
+  <ol class="passos">
+    <li>Dentro do projeto, clique em <b class="btn">Create server</b> (ou <b class="btn">Add server</b>).</li>
+    <li><b>Location:</b> <b>Ashburn, VA</b> (Estados Unidos, leste). É o mais perto do Brasil.</li>
+    <li><b>Image:</b> <b>Ubuntu 24.04</b>.</li>
+    <li><b>Type:</b> <b>Shared vCPU</b> → <b>x86 (AMD)</b> → <b>CPX21</b> (3 vCPU, 4 GB de RAM; o CPX22 não existe nos EUA — detalhes em <code>PipaVerse_Tutorial_Servidor_Hetzner.html</code>). Se o CPX22 não aparecer ou estiver indisponível,
+      escolha o próximo com <b>pelo menos 2 vCPU e 4 GB</b> e me diga qual foi. <b>Confira o preço por mês na tela</b> antes de continuar.</li>
+    <li><b>Networking:</b> deixe marcados <b>Public IPv4</b> e <b>Public IPv6</b>.</li>
+    <li><b>SSH keys:</b> marque a <code>claude-pipaverse</code>. Assim a Hetzner não cria senha de root, o que é mais seguro.</li>
+    <li><b>Volumes</b>, <b>Firewalls</b>, <b>Placement groups</b>, <b>Labels</b> e <b>Cloud config:</b> deixe tudo vazio. O firewall eu configuro.</li>
+    <li><b>Backups:</b> <b>ligue</b>. Custa mais uns 20% do valor do servidor e guarda 7 cópias diárias.</li>
+    <li><b>Name:</b> <code>pipaverse-teste-1</code>.</li>
+    <li>Clique em <b class="btn">Create &amp; Buy now</b>. Em menos de um minuto o servidor aparece com um <b>IPv4</b> (quatro números separados por ponto).</li>
+    <li><b>Me mande esse IPv4 no chat.</b> O IP não é segredo. Não precisa me passar a senha da Hetzner nem nenhuma chave do painel.</li>
+  </ol>
+  <div class="caixa azul"><strong>Depois disso eu faço:</strong> firewall, atualizações automáticas, acesso só por chave, Docker, Nakama, banco PostgreSQL,
+  HTTPS e o backup diário do banco. Te mando um resumo do que ficou instalado.</div>
+
+  <!-- ===================================================== 5 -->
+  <h2 id="unity"><span class="n">5</span>Unity: módulos para compilar o servidor</h2>
+  <div class="ficha"><span>15 minutos + download (2 a 3 GB)</span><span>grátis</span><span class="b">bloqueia a fase 2</span></div>
+  <div class="caixa vermelha"><strong>Antes:</strong> avise no chat que vai instalar, para eu combinar com a pipa-verse-31 e as outras sessões. Feche o editor do Unity
+  só depois que elas confirmarem que soltaram a trava. Instalar módulo não mexe no projeto, mas o Hub pode pedir para fechar o editor.</div>
+  <ol class="passos">
+    <li>Abra o <b>Unity Hub</b>.</li>
+    <li>Na esquerda, clique em <b>Installs</b>.</li>
+    <li>Na linha do <b>Unity 6000.3.25f1</b>, clique na <b>engrenagem</b> (⚙) e depois em <b class="btn">Add modules</b>.</li>
+    <li>Na lista de plataformas, marque:
+      <ul>
+        <li><b>Linux Build Support (IL2CPP)</b></li>
+        <li><b>Linux Build Support (Mono)</b></li>
+        <li><b>Linux Dedicated Server Build Support</b></li>
+      </ul>
+      Não desmarque nada que já esteja instalado.</li>
+    <li>Clique em <b class="btn">Continue</b>/<b class="btn">Install</b>, aceite os termos se pedir e espere terminar.</li>
+    <li>Me avise. Eu confiro se o Unity enxerga a plataforma <b>Dedicated Server → Linux</b>. Compilar o servidor só com ordem sua, como sempre.</li>
+  </ol>
+
+  <!-- ===================================================== 6 -->
+  <h2 id="backup"><span class="n">6</span>Cópia completa do projeto e a janela sem outras sessões</h2>
+  <div class="ficha"><span>1 a 3 horas de cópia</span><span>HD externo</span><span class="b">antes de eu mexer no save, nas moedas, no jogador e na pipa</span></div>
+  <p>Para ligar o online eu troco peças que todo o jogo usa. Antes disso, precisamos de uma cópia inteira e de alguns dias sem outras sessões gravando nesses scripts.</p>
+  <ol class="passos">
+    <li>Separe um <b>HD externo ou SSD</b> com espaço livre maior que a pasta <code>Documents\Pipa Verse\Pipa-Verse</code> (clique com o botão direito na pasta →
+      <b>Propriedades</b> mostra o tamanho; o projeto tem dezenas de GB).</li>
+    <li>Combine comigo um horário: eu peço às outras sessões para pararem e o Unity é fechado.</li>
+    <li>Com o Unity fechado, copie a pasta <code>Pipa-Verse</code> inteira para o HD, numa pasta chamada <code>PipaVerse_antes_online_AAAA-MM-DD</code>.</li>
+    <li>Copie também o save: a pasta <code>%USERPROFILE%\AppData\LocalLow</code> do Pipa Verse (eu te digo o caminho exato na hora).</li>
+    <li>Desconecte o HD e guarde. Não use esse HD para outra coisa até o online estar estável.</li>
+    <li>Defina a <b>janela</b>: quantos dias as outras sessões ficam longe de <code>save</code>, moedas, jogador e pipa. Sugestão: 3 a 5 dias por fase.</li>
+  </ol>
+
+  <!-- ===================================================== 7 -->
+  <h2 id="github"><span class="n">7</span>GitHub: o histórico de versões</h2>
+  <div class="ficha"><span>10 minutos</span><span>grátis para começar</span></div>
+  <p>O seu PC já está conectado ao GitHub na conta <b>iMagik367</b>. O online junta jogo, servidor e site, e precisa de histórico para voltar atrás se algo quebrar.</p>
+  <ol class="passos">
+    <li>Confirme no chat se <b>iMagik367</b> é a conta que deve ser dona do código do Pipa Verse. Se preferir uma conta da empresa, crie com o e-mail do passo 3.</li>
+    <li>Ligue a verificação em duas etapas no GitHub: foto do perfil → <b>Settings</b> → <b>Password and authentication</b> → <b>Two-factor authentication</b>.</li>
+    <li>Opcional: crie uma <b>organização</b> grátis chamada <code>pipaverse</code> (foto do perfil → <b>Your organizations</b> → <b>New organization</b> → plano Free).
+      Fica mais fácil dar acesso ao seu devops depois.</li>
+    <li>Não precisa criar o repositório: eu crio <b>privado</b>, primeiro só com o código do servidor e do site. O projeto Unity inteiro é grande demais para o espaço grátis
+      de arquivos grandes do GitHub; para ele eu te trago uma proposta com custo antes de subir qualquer coisa.</li>
+  </ol>
+
+  <!-- ===================================================== 8 -->
+  <h2 id="dominio"><span class="n">8</span>Domínio do site</h2>
+  <div class="ficha"><span>15 minutos</span><span>cerca de R$ 40/ano no .com.br (confira)</span><span class="b">bloqueia login, e-mails e loja</span></div>
+  <ol class="passos">
+    <li>Abra <b>registro.br</b> (é o oficial para <code>.com.br</code>). Digite <code>pipaverse</code> (ou o nome do passo 2) na busca e veja se está livre.</li>
+    <li>Se estiver, clique em <b class="btn">Registrar</b>. Ele pede para criar uma conta com <b>seu CPF</b>. Quando tiver CNPJ, dá para transferir o domínio para a empresa.</li>
+    <li>Pague (Pix ou boleto). Escolha o prazo de <b>pelo menos 2 anos</b> para não correr risco de esquecer de renovar.</li>
+    <li>Ligue a verificação em duas etapas no registro.br (menu da conta → Segurança).</li>
+    <li>Na parte de <b>DNS</b>, não mexa em nada. Eu te digo exatamente o que colocar quando o servidor e o site estiverem prontos.</li>
+    <li>Opcional: registre também <code>pipaverse.com</code> (em outro registrador, ex.: Cloudflare Registrar) para ninguém pegar o nome. Me diga onde comprou.</li>
+  </ol>
+
+  <!-- ===================================================== 9 -->
+  <h2 id="cnpj"><span class="n">9</span>CNPJ com um contador</h2>
+  <div class="ficha"><span>1 a 4 semanas</span><span>abertura + mensalidade do contador</span><span class="b">bloqueia a loja de Rubis</span></div>
+  <p>Sem empresa não dá para abrir conta de pagamento para vender Rubis nem emitir nota fiscal. O resto do online não espera por isso.</p>
+  <h3>9a. Escolher o contador</h3>
+  <ol class="passos">
+    <li>Procure 2 ou 3 contadores ou contabilidades online que já atendam <b>empresas de software ou jogos</b>. Peça orçamento de abertura e de mensalidade.</li>
+    <li>Faça a eles estas perguntas (pode mandar este trecho por mensagem):
+      <ul>
+        <li>Qual o tipo de empresa e o regime de imposto para um jogo online que vende moeda virtual pelo site (Pix e cartão)? MEI serve? (provavelmente não)</li>
+        <li>Quais códigos de atividade (CNAE) entram? (desenvolvimento e licenciamento de programas de computador, venda de itens digitais)</li>
+        <li>Quanto imposto sai de cada venda de Rubis, para colocar no preço?</li>
+        <li>Como emitir a nota fiscal de cada compra automaticamente (nota de serviço da prefeitura)? Precisa de certificado digital e-CNPJ A1?</li>
+        <li>A venda para jogadores de fora do Brasil muda alguma coisa?</li>
+        <li>O endereço da empresa pode ser o da minha casa ou um endereço fiscal?</li>
+      </ul></li>
+  </ol>
+  <h3>9b. Abrir a empresa</h3>
+  <ol class="passos">
+    <li>Separe: RG e CPF, comprovante de residência, título de eleitor ou recibo do Imposto de Renda, e-mail e telefone.</li>
+    <li>Escolha o <b>nome empresarial</b> (ex.: “Pipa Verse Jogos Ltda”) e o <b>nome fantasia</b> (“Pipa Verse”). O contador confere se está livre.</li>
+    <li>Defina se a empresa será só sua ou com sócios, e o capital social (o contador sugere o valor).</li>
+    <li>Assine o que o contador mandar (geralmente pelo gov.br, com a conta nível prata ou ouro: confira o seu nível no app gov.br).</li>
+    <li>Quando sair o CNPJ, peça ao contador: <b>inscrição municipal</b>, <b>certificado digital e-CNPJ A1</b> e o acesso ao emissor de nota da prefeitura.</li>
+    <li>Abra uma <b>conta bancária PJ</b> (bancos digitais costumam ser grátis). É nela que o dinheiro das vendas cai.</li>
+    <li>Me mande no chat: razão social, CNPJ e endereço da sede. Não são segredo: vão nos Termos e na Política de Privacidade.</li>
+  </ol>
+
+  <!-- ===================================================== 10 -->
+  <h2 id="advogado"><span class="n">10</span>Advogado: revisar Termos, Privacidade e o ECA Digital</h2>
+  <div class="ficha"><span>1 a 3 semanas</span><span>honorários</span><span class="b">bloqueia os testadores criarem conta</span></div>
+  <ol class="passos">
+    <li>Procure um advogado de <b>direito digital</b> (LGPD, ECA Digital, consumidor). Experiência com jogos ou aplicativos para crianças é um grande diferencial.</li>
+    <li>Mande para ele estes 3 arquivos da pasta <code>Pipa-Verse</code>:
+      <code>PipaVerse_Termos_de_Uso.html</code>, <code>PipaVerse_Politica_Privacidade.html</code> e <code>PipaVerse_Plano_Online.html</code>
+      (abra no Chrome → Ctrl+P → <b>Salvar como PDF</b> para mandar em PDF).</li>
+    <li>Peça que ele responda:
+      <ul>
+        <li>Os Termos e a Política estão de acordo com a LGPD, o CDC, o ECA Digital (Lei 15.211/2025) e o Decreto 12.880/2026?</li>
+        <li>Reembolso: em 7 dias só os Rubis <b>não gastos</b>. Pode?</li>
+        <li>Banido por trapaça perde os Rubis. Pode?</li>
+        <li>Se o jogo for encerrado, o que é devido aos jogadores com Rubis guardados?</li>
+        <li>Contas até 16 anos ligadas ao responsável: como comprovar que a pessoa é mesmo o responsável?</li>
+        <li>Verificação de idade para as salas 18+: que tipo de serviço atende a lei? (ver passo 14)</li>
+        <li>Servidores nos EUA (Hetzner): o que é preciso para a transferência internacional de dados?</li>
+        <li>Classificação 12 anos com briga, chat e compras: ele concorda? Como fazer a autoclassificação?</li>
+        <li>Quem será o <b>encarregado de dados (DPO)</b>? Pode ser você no começo?</li>
+        <li>Registrar a marca “Pipa Verse” no INPI: vale a pena agora?</li>
+      </ul></li>
+    <li>Quando ele devolver os documentos revisados, salve na pasta <code>Pipa-Verse</code> e me avise. Eu passo para o site e para a tela de criação de conta.</li>
+  </ol>
+
+  <!-- ===================================================== 11 -->
+  <h2 id="pagamento"><span class="n">11</span>Pagamentos (depois do CNPJ)</h2>
+  <div class="ficha"><span>30 minutos + aprovação</span><span>porcentagem de cada venda</span><span class="b">bloqueia a loja</span></div>
+  <p>Escolha <b>um</b> dos dois. Os dois aceitam Pix e cartão no Brasil. Mercado Pago é mais conhecido do público; Stripe tem a melhor ferramenta técnica.
+  Compare as taxas atuais de Pix e cartão nos sites antes de escolher.</p>
+  <h3>Se for Mercado Pago</h3>
+  <ol class="passos">
+    <li>Em <b>mercadopago.com.br</b>, crie uma conta <b>de empresa</b> com o CNPJ (ou converta uma conta com o CNPJ), com o e-mail do passo 3. Ligue a verificação em 2 etapas.</li>
+    <li>Ligue a conta bancária PJ para os saques.</li>
+    <li>Abra <b>mercadopago.com.br/developers</b> → <b class="btn">Suas integrações</b> → <b class="btn">Criar aplicação</b>. Nome: <code>Pipa Verse Loja</code>.
+      Tipo: pagamentos online / Checkout Pro (o nome pode variar).</li>
+    <li>Dentro da aplicação, abra <b>Credenciais de teste</b>. Copie a <b>Public Key</b> e o <b>Access Token</b> de teste para o arquivo
+      <code>tools/online/segredos/mercadopago_teste.txt</code>.</li>
+    <li><b>Não</b> me passe as credenciais de produção ainda. Só quando a loja estiver testada e o advogado tiver liberado.</li>
+  </ol>
+  <h3>Se for Stripe</h3>
+  <ol class="passos">
+    <li>Em <b>stripe.com</b>, crie a conta com o e-mail do passo 3, país <b>Brasil</b>, e ative a conta com os dados do CNPJ e da conta PJ. Ligue a verificação em 2 etapas.</li>
+    <li>Em <b>Settings → Payment methods</b>, ligue <b>Pix</b> e <b>cartões</b>.</li>
+    <li>Ligue o botão <b>Test mode</b> (modo de teste). Em <b>Developers → API keys</b>, copie a <b>Publishable key</b> (<code>pk_test_…</code>) e a
+      <b>Secret key</b> (<code>sk_test_…</code>) para <code>tools/online/segredos/stripe_teste.txt</code>.</li>
+    <li>As chaves de produção (<code>pk_live</code>/<code>sk_live</code>) só depois, como no Mercado Pago.</li>
+  </ol>
+
+  <!-- ===================================================== 12 -->
+  <h2 id="logins"><span class="n">12</span>Login com Google, Discord e Steam</h2>
+  <div class="ficha"><span>40 minutos</span><span>grátis</span><span>precisa do domínio (passo 8) e dos Termos (passo 10)</span></div>
+  <p>Cada um gera um par “ID do cliente” + “segredo”. Os endereços de retorno (redirect) eu te passo quando o servidor estiver no ar; deixe em branco se o site deixar.</p>
+  <h3>Google</h3>
+  <ol class="passos">
+    <li>Entre em <b>console.cloud.google.com</b> com o e-mail do passo 3.</li>
+    <li>Em cima, no seletor de projeto, clique em <b class="btn">Novo projeto</b>. Nome: <code>Pipa Verse</code>. Criar.</li>
+    <li>Menu → <b>APIs e serviços</b> → <b>Tela de consentimento OAuth</b> (ou <b>Google Auth Platform</b>). Tipo de usuário: <b>Externo</b>.
+      Preencha: nome do app <code>Pipa Verse</code>, e-mail de suporte, logo (opcional), domínio <code>pipaverse.com.br</code>, links dos Termos e da Privacidade
+      (eu te passo quando o site estiver no ar). Escopos: só <b>e-mail</b>, <b>perfil</b> e <b>openid</b>.</li>
+    <li>Em <b>Credenciais</b> → <b class="btn">Criar credenciais</b> → <b>ID do cliente OAuth</b>. Tipo: <b>Aplicativo da Web</b>. Nome: <code>Pipa Verse Login</code>. Criar.</li>
+    <li>Copie o <b>ID do cliente</b> e a <b>Chave secreta do cliente</b> para <code>tools/online/segredos/google_login.txt</code>.</li>
+  </ol>
+  <h3>Discord</h3>
+  <ol class="passos">
+    <li>Entre em <b>discord.com/developers/applications</b> (com a sua conta do Discord, de preferência com verificação em 2 etapas ligada).</li>
+    <li><b class="btn">New Application</b> → nome <code>Pipa Verse</code> → aceite os termos.</li>
+    <li>No menu <b>OAuth2</b>, copie o <b>Client ID</b>. Clique em <b class="btn">Reset Secret</b> e copie o <b>Client Secret</b>.</li>
+    <li>Cole os dois em <code>tools/online/segredos/discord_login.txt</code>.</li>
+  </ol>
+  <h3>Steam</h3>
+  <ol class="passos">
+    <li>Entre em <b>steamcommunity.com/dev/apikey</b> com a sua conta Steam. A Steam só libera a chave para contas que já gastaram um valor mínimo na loja e
+      que têm o Steam Guard ligado.</li>
+    <li>Em <b>Domain name</b>, escreva <code>pipaverse.com.br</code>. Aceite os termos e clique em <b class="btn">Register</b>.</li>
+    <li>Copie a chave para <code>tools/online/segredos/steam_api.txt</code>. Login com Steam funciona mesmo sem vender o jogo na Steam.</li>
+  </ol>
+
+  <!-- ===================================================== 13 -->
+  <h2 id="envio"><span class="n">13</span>Serviço que envia os e-mails do jogo</h2>
+  <div class="ficha"><span>10 minutos</span><span>plano grátis para começar</span><span>precisa do domínio</span></div>
+  <p>Confirmação de conta, “esqueci minha senha”, aviso ao responsável e recibo de compra.</p>
+  <ol class="passos">
+    <li>Crie uma conta em <b>resend.com</b> com o e-mail do passo 3 (tem plano grátis com um limite de e-mails por mês; confira o limite atual).</li>
+    <li>Em <b>API Keys</b> → <b class="btn">Create API Key</b>, nome <code>pipaverse-servidor</code>, permissão <b>Sending access</b>.</li>
+    <li>Copie a chave (ela só aparece uma vez) para <code>tools/online/segredos/resend.txt</code>.</li>
+    <li>Não precisa adicionar o domínio: eu faço e te passo os registros de DNS para colocar no registro.br.</li>
+  </ol>
+
+  <!-- ===================================================== 14 -->
+  <h2 id="idade"><span class="n">14</span>Verificação de idade (para as salas 18+ e os responsáveis)</h2>
+  <div class="ficha"><span>decisão com o advogado</span><span>custo por verificação</span><span class="b">bloqueia o lançamento</span></div>
+  <p>O ECA Digital não aceita só “digite sua idade”. Precisamos de um serviço que confira a idade por documento ou por estimativa pelo rosto e devolva só o resultado.</p>
+  <ol class="passos">
+    <li>Com o advogado, defina o que conta como verificação suficiente para: (a) entrar nas salas 18+; (b) provar que alguém é o responsável por um menor.</li>
+    <li>Peça orçamento a 2 ou 3 empresas de verificação de identidade que atendam o Brasil. Pergunte: preço por verificação, se guardam a foto/documento
+      (o ideal é que não guardem), onde ficam os dados, se tem integração por API para jogo/site.</li>
+    <li>Me passe o nome das finalistas que eu confiro a parte técnica (integração com o Nakama e com o site) antes de você fechar contrato.</li>
+  </ol>
+
+  <!-- ===================================================== 15 -->
+  <h2 id="classind"><span class="n">15</span>Classificação indicativa</h2>
+  <div class="ficha"><span>com o advogado</span><span>antes de lançar</span></div>
+  <ol class="passos">
+    <li>Confirme no passo 2 a faixa (proposta: 12 anos).</li>
+    <li>Com o advogado, faça a <b>autoclassificação</b> do jogo no Ministério da Justiça (ClassInd), informando: briga a mão com objetos e nocaute,
+      sem sangue nem armas; chat com filtro; compras com controle do responsável; sem itens aleatórios.</li>
+    <li>Guarde o comprovante. Eu coloco o símbolo da faixa na tela inicial do jogo e no site.</li>
+  </ol>
+
+  <!-- ===================================================== 16 -->
+  <h2 id="testes"><span class="n">16</span>Grupo de testadores</h2>
+  <div class="ficha"><span>1 semana para juntar</span><span>grátis</span><span class="b">online só se testa com gente de verdade</span></div>
+  <ol class="passos">
+    <li>Chame de <b>5 a 10 pessoas</b> (amigos, equipe) com PC que roda o Pipa Verse hoje e internet estável. Para os primeiros testes, só maiores de 18
+      (até a parte de responsável e idade estar pronta).</li>
+    <li>Crie um <b>servidor no Discord</b> “Pipa Verse Testes” com os canais: <code>avisos</code>, <code>bugs</code>, <code>ping</code>, <code>conversa</code>.</li>
+    <li>Combine 2 horários fixos por semana (ex.: terça e quinta às 20h), de 1 hora cada.</li>
+    <li>Peça para cada um avisar a cidade e o provedor de internet (ajuda a medir o ping até Ashburn).</li>
+    <li>Explique que é teste: o progresso pode ser apagado entre as fases e não vale dinheiro.</li>
+  </ol>
+
+  <!-- ===================================================== 17 -->
+  <h2 id="moderacao"><span class="n">17</span>Quem modera</h2>
+  <div class="ficha"><span>decisão</span><span>antes dos testadores</span></div>
+  <ol class="passos">
+    <li>Defina quem vai ler as denúncias e aplicar silêncio, suspensão e banimento (no começo, você e 1 ou 2 pessoas de confiança).</li>
+    <li>Defina em quanto tempo uma denúncia é respondida (os Termos pedem esse número) e o e-mail de suporte.</li>
+    <li>Me passe os nomes e e-mails: eu crio as contas de moderador no painel do Nakama, cada uma com o próprio login.</li>
+  </ol>
+
+  <!-- ===================================================== 18 -->
+  <h2 id="entregar"><span class="n">18</span>O que me entregar</h2>
+  <p>Segredos vão na pasta <code>tools/online/segredos/</code>; o resto pode ir direto no chat.</p>
+  <div class="tabela"><table>
+    <tr><th>Passo</th><th>O que eu preciso</th><th>Como me entregar</th></tr>
+    <tr><td>2</td><td>Respostas das 6 decisões</td><td>no chat</td></tr>
+    <tr><td>4</td><td>IPv4 do servidor <code>pipaverse-teste-1</code> e o plano escolhido</td><td>no chat</td></tr>
+    <tr><td>5</td><td>“Módulos Linux instalados”</td><td>no chat</td></tr>
+    <tr><td>6</td><td>Cópia feita e os dias da janela</td><td>no chat</td></tr>
+    <tr><td>7</td><td>Qual conta do GitHub é a dona</td><td>no chat</td></tr>
+    <tr><td>8</td><td>Domínio comprado e onde</td><td>no chat</td></tr>
+    <tr><td>9</td><td>Razão social, CNPJ, endereço da sede</td><td>no chat</td></tr>
+    <tr><td>10</td><td>Termos e Privacidade revisados; nome do encarregado de dados</td><td>arquivos na pasta <code>Pipa-Verse</code></td></tr>
+    <tr><td>11</td><td>Chaves de <b>teste</b> do pagamento</td><td><code>segredos/mercadopago_teste.txt</code> ou <code>segredos/stripe_teste.txt</code></td></tr>
+    <tr><td>12</td><td>Google, Discord, Steam</td><td><code>segredos/google_login.txt</code>, <code>discord_login.txt</code>, <code>steam_api.txt</code></td></tr>
+    <tr><td>13</td><td>Chave do Resend</td><td><code>segredos/resend.txt</code></td></tr>
+    <tr><td>14</td><td>Empresas finalistas de verificação de idade</td><td>no chat</td></tr>
+    <tr><td>16</td><td>Link do Discord de testes e os horários</td><td>no chat</td></tr>
+    <tr><td>17</td><td>Nomes e e-mails dos moderadores</td><td>no chat</td></tr>
+  </table></div>
+
+  <div class="caixa verde"><strong>Com só os passos 1 a 5 e 7 feitos, eu já começo.</strong> Instalo o servidor na Hetzner e preparo a fase 1 (contas e save na nuvem) fora do
+  Unity, sem mexer no jogo até a janela do passo 6.</div>
+</main>
+<script>
+  (function () {
+    var CHAVE = "pipaverse.tutorial_servidor";
+    var feitos = {};
+    try { feitos = JSON.parse(localStorage.getItem(CHAVE) || "{}"); } catch (e) { feitos = {}; }
+    var itens = Array.prototype.slice.call(document.querySelectorAll("ol.passos > li"));
+    function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(feitos)); } catch (e) {} }
+    function contar() {
+      var n = itens.filter(function (li) { return li.classList.contains("ok"); }).length;
+      document.getElementById("conta").textContent = n + " de " + itens.length + " passos feitos";
+      document.getElementById("barra").style.width = (itens.length ? 100 * n / itens.length : 0) + "%";
+    }
+    itens.forEach(function (li, i) {
+      var id = "p" + i;
+      var rot = document.createElement("label"); rot.className = "marca";
+      var cx = document.createElement("input"); cx.type = "checkbox"; cx.checked = !!feitos[id];
+      rot.appendChild(cx); rot.appendChild(document.createTextNode("feito"));
+      li.appendChild(rot);
+      if (cx.checked) li.classList.add("ok");
+      cx.addEventListener("change", function () {
+        feitos[id] = cx.checked; li.classList.toggle("ok", cx.checked); salvar(); contar();
+      });
+    });
+    contar();
+  })();
+</script>
+</body>
+</html>

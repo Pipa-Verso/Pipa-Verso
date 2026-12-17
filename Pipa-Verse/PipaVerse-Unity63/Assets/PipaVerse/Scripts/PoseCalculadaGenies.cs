@@ -31,6 +31,13 @@ namespace PipaVerse
     public interface IFontePosePernas { float PosePesoPernas { get; } }
 
     /// <summary>
+    /// 02/12/2026 (lote 02/12, item 10 — Eduardo: "nao da de socar quando to em cima do skate"): golpe só no TRONCO e nos BRAÇOS por
+    /// cima da pose de cena que já está tocando (o skate). Quadril e pernas ficam com a pose do skate; da coluna para cima cada osso
+    /// recebe a rotação do golpe aprovado RELATIVA ao osso pai do mesmo golpe (as juntas ficam como no clipe aprovado). Peso 0 = desligado.
+    /// </summary>
+    public interface IFontePoseTronco { string TroncoClipe { get; } float TroncoQuadro { get; } float TroncoPeso { get; } }
+
+    /// <summary>
     /// 19/10/2026: componente no mesmo objeto da fonte que ajusta o corpo logo DEPOIS da pose aplicada nos ossos, no mesmo quadro
     /// (o Skate encosta a sola na lixa medindo os ossos já posados — sem atraso de um quadro).
     /// </summary>
@@ -54,6 +61,7 @@ namespace PipaVerse
             public int quadros; public Transform[] alvo; public Quaternion[] repouso;
             public Quaternion[] rot; public Vector3[] quadril; public int nOssos;
             public bool[] perna;   // quadril e pernas (máscara do "só tronco")
+            public int[] ancestral;   // 02/12 item 10: índice do osso-pai mais próximo que está no clipe (-1 = nenhum)
         }
 
         IFontePose jogador;
@@ -166,7 +174,7 @@ namespace PipaVerse
 
         public void Configurar(IFontePose j, Transform raizGenies)
         {
-            jogador = j; raiz = raizGenies; cache.Clear(); pontasMedidas.Clear(); pesMedidos.Clear(); repousoRaiz = null; localRepouso = null; temSnapshot = false;
+            jogador = j; raiz = raizGenies; ossoCabeca = null; ossoPeito = null; temRepPeito = false; bracos[0] = bracos[1] = null; cache.Clear(); pontasMedidas.Clear(); pesMedidos.Clear(); repousoRaiz = null; localRepouso = null; temSnapshot = false;
         }
 
         /// <summary>Rotação de repouso (pose de ligação da pele) de cada osso, no espaço da raiz do Genies.</summary>
@@ -243,6 +251,8 @@ namespace PipaVerse
         }
 
         void Update() => RestaurarPoseAnimada();
+        // 04/12/2026 (ep. 6): o LOD desliga este componente no meio de um gesto; sem restaurar, o snapshot velho voltava ao religar.
+        void OnDisable() => RestaurarPoseAnimada();
 
         void LateUpdate()
         {
@@ -250,6 +260,7 @@ namespace PipaVerse
             if (!jogador.PoseAtiva || string.IsNullOrEmpty(jogador.PoseClipe))
             {
                 RestaurarPoseAnimada();
+                RestaurarTronco();   // 02/12 item 10: a pose de cena acabou com o golpe no tronco ligado
                 return;
             }
             var c = Carregar(jogador.PoseClipe);
@@ -290,10 +301,19 @@ namespace PipaVerse
                     var r2 = R2 * Quaternion.Slerp(c2.rot[a2 * c.nOssos + i], c2.rot[b2 * c.nOssos + i], w2) * c.repouso[i];
                     c.alvo[i].rotation = Quaternion.Slerp(r1, r2, m2);
                 }
-                AplicarPeso(c, peso, quadrilAnim);
+                // 07/12/2026 (npcs4): na troca de pose (pinça ↔ girar ↔ puxada, 0,3 s, a cada comando da pipa) o peso das pernas não era passado
+                // (= 1): a criança andando ficava com as pernas PARADAS da pose por 0,3 s e o corpo arrastava os pés. Agora vale o mesmo da pose única.
+                float ppT = jogador is IFontePosePernas fpT ? Mathf.Clamp01(fpT.PosePesoPernas) : 1f;
+                AplicarPeso(c, peso, quadrilAnim, ppT);
+                AplicarTronco(c);   // 02/12 item 10: soco no skate (antes do ajuste da sola)
+            AfastarPunhosDoRosto();   // 02/12 item 10: punho da guarda fora do rosto (a pé e no skate)
                 DepoisDaPose(c);
                 return;
             }
+            // 07/12/2026 (teste do .exe 1.1.18, 22× IndexOutOfRange aqui): com PoseTransicao ligada e a 2ª pose de outro tamanho
+            // (as poses têm 52, 58, 70… ossos), o bloco da transição acima é pulado e a 2ª pose era usada com os índices da 1ª
+            // (c2.rot[a * c.nOssos + i], c2.quadril[a]) — fora do vetor. Sem o mesmo tamanho, vale só a pose principal.
+            if (c2 != null && (c2.nOssos != c.nOssos || c2.quadros != c.quadros)) c2 = null;
             var quadril = Vector3.Lerp(c.quadril[a], c.quadril[b], w);
             if (c2 != null) quadril = Vector3.Lerp(quadril, Vector3.Lerp(c2.quadril[a], c2.quadril[b], w), m2);
             // na escada o lado do corpo segue o jogador: o quadril fica na linha dele (os pés vão junto, no mesmo degrau)
@@ -312,6 +332,8 @@ namespace PipaVerse
             }
             float pp = jogador is IFontePosePernas fp ? Mathf.Clamp01(fp.PosePesoPernas) : 1f;
             AplicarPeso(c, peso, quadrilAnim, pp);
+            AplicarTronco(c);   // 02/12 item 10: soco no skate (antes do ajuste da sola)
+            AfastarPunhosDoRosto();   // 02/12 item 10: punho da guarda fora do rosto (a pé e no skate)
             DepoisDaPose(c);
         }
 
@@ -325,21 +347,251 @@ namespace PipaVerse
             for (int i = 0; i < ajustes.Count; i++) ajustes[i].AjustarDepoisDaPose(c.alvo[0]);
         }
 
+        /// <summary>
+        /// 02/12/2026 (item 10): golpe por cima da pose de cena, só da coluna para cima (<see cref="IFontePoseTronco"/>). Para cada osso
+        /// do golpe que não é quadril nem perna, a rotação de mundo vira (osso-pai já posado) × (rotação dele relativa ao pai NO GOLPE):
+        /// entre um osso e o pai fica exatamente o ângulo do clipe aprovado (cotovelo, punho, torção nos Twist, pescoço), e o tronco
+        /// sai do quadril do skate como saía do quadril do golpe. Ossos na ordem do clipe (pai antes do filho).
+        /// </summary>
+        void AplicarTronco(Clipe c)
+        {
+            if (!(jogador is IFontePoseTronco ft)) { RestaurarTronco(); return; }
+            float p = Mathf.Clamp01(ft.TroncoPeso);
+            if (p <= 0.001f || string.IsNullOrEmpty(ft.TroncoClipe)) { RestaurarTronco(); return; }
+            var g = Carregar(ft.TroncoClipe);
+            if (g == null || g.quadros < 1) { RestaurarTronco(); return; }
+            MascaraPernas(g);
+            // ossos do golpe que a pose de cena NÃO escreve (os ForeArmTwist*Bind: os clipes do skate não os têm e o Animator não os
+            // move): guarda a rotação local de antes do golpe, parte dela a cada quadro e devolve no fim (senão a torção do soco
+            // ficaria presa no antebraço depois que o soco acaba)
+            if (troncoGolpe != g) { RestaurarTronco(); troncoGolpe = g; }
+            for (int i = 1; i < g.nOssos; i++)
+            {
+                var t = g.alvo[i];
+                if (t == null || g.perna[i] || System.Array.IndexOf(c.alvo, t) >= 0) continue;
+                if (troncoBase.TryGetValue(t, out var b0)) t.localRotation = b0; else troncoBase[t] = t.localRotation;
+            }
+            if (g.ancestral == null)
+            {
+                g.ancestral = new int[g.nOssos];
+                for (int i = 0; i < g.nOssos; i++)
+                {
+                    g.ancestral[i] = -1;
+                    if (g.alvo[i] == null) continue;
+                    for (var t = g.alvo[i].parent; t != null && g.ancestral[i] < 0; t = t.parent)
+                        for (int k = 0; k < i; k++) if (g.alvo[k] == t) { g.ancestral[i] = k; break; }
+                }
+            }
+            float q = Mathf.Clamp(ft.TroncoQuadro, 0f, g.quadros - 1);
+            int a = Mathf.FloorToInt(q), b = Mathf.Min(a + 1, g.quadros - 1); float w = q - a;
+            for (int i = 1; i < g.nOssos; i++)
+            {
+                int k = g.ancestral[i];
+                if (g.perna[i] || g.alvo[i] == null || k < 0 || g.alvo[k] == null) continue;
+                var Wi = Quaternion.Slerp(g.rot[a * g.nOssos + i], g.rot[b * g.nOssos + i], w) * g.repouso[i];
+                var Wk = Quaternion.Slerp(g.rot[a * g.nOssos + k], g.rot[b * g.nOssos + k], w) * g.repouso[k];
+                var alvoRot = g.alvo[k].rotation * (Quaternion.Inverse(Wk) * Wi);
+                g.alvo[i].rotation = p >= 0.999f ? alvoRot : Quaternion.Slerp(g.alvo[i].rotation, alvoRot, p);
+            }
+            RepartirTorcao(g, Mathf.Clamp01(p * 4f));
+        }
+
+        /// <summary>
+        /// 02/12/2026 (item 10, lei: torção do antebraço repartida nos Twist, cada pedaço ≤ 36°): na mistura skate × soco a mão vem
+        /// meio do skate (cujos clipes não têm os ForeArmTwist: a torção inteira ficava entre o último Twist e a mão, até 55° com peso 0,25)
+        /// e meio do golpe. Depois da mistura, a torção REAL mão × antebraço (em volta do eixo do antebraço, descontado o repouso) é
+        /// repartida em ¼, ½, ¾ nos ForeArmTwist1/2/3, como no exportador dos golpes aprovados. 'f' (0..1) entra junto com o peso do golpe.
+        /// </summary>
+        void RepartirTorcao(Clipe g, float f)
+        {
+            if (f <= 0.001f || raiz == null) return;
+            var rr = raiz.rotation;
+            for (int lado = 0; lado < 2; lado++)
+            {
+                string l = lado == 0 ? "Left" : "Right";
+                int iA = -1, iM = -1; int[] iT = { -1, -1, -1 };
+                for (int i = 0; i < g.nOssos; i++)
+                {
+                    var t = g.alvo[i]; if (t == null) continue;
+                    if (t.name == l + "ForeArm") iA = i; else if (t.name == l + "Hand") iM = i;
+                    else for (int k = 0; k < 3; k++) if (t.name == l + "ForeArmTwist" + (k + 1) + "Bind") iT[k] = i;
+                }
+                if (iA < 0 || iM < 0 || iT[0] < 0 || iT[1] < 0 || iT[2] < 0) continue;
+                Transform A = g.alvo[iA], M = g.alvo[iM];
+                var devA = A.rotation * Quaternion.Inverse(rr * g.repouso[iA]);
+                var devM = M.rotation * Quaternion.Inverse(rr * g.repouso[iM]);
+                var eixo = (M.position - A.position); if (eixo.sqrMagnitude < 1e-8f) continue; eixo.Normalize();
+                var q = devM * Quaternion.Inverse(devA);                       // giro da mão além do antebraço (mundo)
+                var v = Vector3.Project(new Vector3(q.x, q.y, q.z), eixo);
+                var tw = new Quaternion(v.x, v.y, v.z, q.w); float n = Mathf.Sqrt(v.sqrMagnitude + q.w * q.w);
+                if (n < 1e-6f) continue;
+                tw = new Quaternion(tw.x / n, tw.y / n, tw.z / n, tw.w / n);
+                tw.ToAngleAxis(out float ang, out var ax); if (ang > 180f) ang -= 360f;
+                for (int k = 0; k < 3; k++)
+                {
+                    var alvo = Quaternion.AngleAxis(ang * (k + 1) / 4f, ax) * devA * rr * g.repouso[iT[k]];
+                    var t = g.alvo[iT[k]];
+                    t.rotation = f >= 0.999f ? alvo : Quaternion.Slerp(t.rotation, alvo, f);
+                }
+            }
+        }
+
+        // ------------------------------------------------ 02/12/2026 (item 10): punho da guarda fora do rosto (lei do corpo, item 4)
+        /// <summary>Liga a folga punho × rosto nos golpes do jogador (pose_kb_*, a pé e no skate).</summary>
+        public static bool PUNHO_LONGE_DO_ROSTO = true;
+        /// <summary>Rosto do avatar do jogador (Digo_genies2, malha Digo2_cabeca medida no repouso, tools/ue/rs/i10_cabeca_digo.cs):
+        /// centro e semieixos de um elipsoide no referencial do osso Head (m). Semieixos = meia caixa da malha × 1,15: o elipsoide CONTÉM a
+        /// cabeça inteira (com 1,10 o queixo e a bochecha ainda passavam dele e o punho encostava na boca nos prints).</summary>
+        public static Vector3 ROSTO_CENTRO = new Vector3(0.001f, 0.088f, -0.015f), ROSTO_SEMI = new Vector3(0.180f, 0.204f, 0.205f);
+        /// <summary>Raio (m) em volta dos pontos do punho (nós dos dedos, polegar) e do antebraço que fica fora do rosto.</summary>
+        /// 02/12 (coordenador: "folga visível, uns 4–6 cm à frente do queixo"): o punho fica a 5 cm FORA do elipsoide (que já contém a cabeça).
+        public static float FOLGA_PUNHO = 0.05f, FOLGA_ANTEBRACO = 0.045f;
+        /// <summary>Quanto do empurrão vai na direção do olhar (frente do rosto) além da normal do elipsoide.</summary>
+        public static float EMPURRA_FRENTE = 0.8f;
+        /// <summary>Pontos do antebraço conferidos contra o rosto (0 = cotovelo, 1 = punho).</summary>
+        static readonly float[] AMOSTRAS_ANTEBRACO = { 0.15f, 0.35f, 0.55f, 0.75f, 0.9f };
+        /// <summary>Flexão máxima do cotovelo na correção (lei: 0–145°).</summary>
+        const float COTOVELO_MAX = 145f;
+        Transform ossoCabeca; readonly Transform[][] bracos = new Transform[2][];
+        static readonly string[] PONTOS_PUNHO = { "HandIndex1", "HandIndex2", "HandIndex3", "HandMiddle1", "HandMiddle2", "HandMiddle3",
+            "HandRing1", "HandRing2", "HandRing3", "HandPinky1", "HandPinky2", "HandPinky3", "HandThumb2", "HandThumb3" };
+
+        /// <summary>
+        /// 02/12/2026 (item 10): nos golpes aprovados (pose_kb_*) do jogador, a guarda punha o punho dentro do rosto do Digo (cabeça maior que
+        /// a do corpo em que o golpe foi aprovado). Depois da pose, cada braço é conferido contra o elipsoide do rosto: se um ponto do punho
+        /// ou do antebraço entra, o punho é levado para fora (ombro e cotovelo por IK de dois ossos, a mão mantém o giro de mundo; flexão do
+        /// cotovelo ≤ 145°). O clipe aprovado não muda: é uma correção por cima, só onde encosta.
+        /// </summary>
+        void AfastarPunhosDoRosto()
+        {
+            if (!PUNHO_LONGE_DO_ROSTO || !(jogador is IFontePoseTronco ft) || raiz == null) return;
+            bool golpe = (jogador.PoseClipe != null && jogador.PoseClipe.StartsWith("pose_kb_"))
+                         || (ft.TroncoPeso > 0.001f && ft.TroncoClipe != null && ft.TroncoClipe.StartsWith("pose_kb_"));
+            if (!golpe) return;
+            if (ossoCabeca == null) ossoCabeca = Achar("Head");
+            if (ossoCabeca == null) return;
+            for (int lado = 0; lado < 2; lado++)
+            {
+                string l = lado == 0 ? "Left" : "Right";
+                if (bracos[lado] == null || bracos[lado][0] == null)
+                {
+                    var t = new Transform[3 + PONTOS_PUNHO.Length];
+                    t[0] = Achar(l + "Arm"); t[1] = Achar(l + "ForeArm"); t[2] = Achar(l + "Hand");
+                    for (int k = 0; k < PONTOS_PUNHO.Length; k++) t[3 + k] = Achar(l + PONTOS_PUNHO[k]);
+                    bracos[lado] = t;
+                }
+                var b = bracos[lado];
+                if (b[0] == null || b[1] == null || b[2] == null) continue;
+                LimitarAducaoOmbro(b[0], b[1], lado == 0);
+                for (int it = 0; it < 8; it++)
+                {
+                    var empurra = Vector3.zero;
+                    for (int k = 3; k < b.Length; k++) if (b[k] != null) Maior(ref empurra, ForaDoRosto(b[k].position, FOLGA_PUNHO));
+                    Maior(ref empurra, ForaDoRosto(b[2].position, FOLGA_PUNHO));
+                    foreach (float f in AMOSTRAS_ANTEBRACO) Maior(ref empurra, ForaDoRosto(Vector3.Lerp(b[1].position, b[2].position, f), FOLGA_ANTEBRACO));
+                    if (empurra.sqrMagnitude < 1e-8f) break;
+                    GiroUmeroECotovelo(b[0], b[1], b[2], b[2].position + empurra * 1.05f);
+                }
+            }
+        }
+
+        static void Maior(ref Vector3 atual, Vector3 novo) { if (novo.sqrMagnitude > atual.sqrMagnitude) atual = novo; }
+
+        /// <summary>Quanto (mundo) o ponto com raio r precisa andar para ficar fora do elipsoide do rosto (zero se já está fora).</summary>
+        Vector3 ForaDoRosto(Vector3 p, float r)
+        {
+            var q = ossoCabeca.InverseTransformPoint(p) - ROSTO_CENTRO;
+            var A = ROSTO_SEMI + Vector3.one * r;
+            var n = new Vector3(q.x / A.x, q.y / A.y, q.z / A.z);
+            float s = n.magnitude;
+            if (s >= 1f || s < 1e-4f) return Vector3.zero;
+            // para fora pela normal e para a FRENTE do rosto (direção do olhar = +z do osso Head): a guarda fica à frente do queixo
+            var sai = q / s - q; float m = sai.magnitude; if (m < 1e-6f) return Vector3.zero;
+            var dir = (sai / m + Vector3.forward * EMPURRA_FRENTE).normalized;
+            return ossoCabeca.TransformVector(dir * m * 1.2f);
+        }
+
+        /// <summary>Adução máxima do ombro (braço cruzando o corpo, Biomecanica "ombro_abd" ≥ −30°).</summary>
+        const float OMBRO_ADUCAO_MAX = 30f;
+        Transform ossoPeito; Quaternion repPeito; bool temRepPeito;
+
+        /// <summary>
+        /// 02/12/2026 (item 10, conferência de juntas): no direto (q6–q8) o braço da guarda cruzava o corpo até −34,5° de abdução, além do
+        /// limite da Biomecanica (−30°). Se o braço passa do limite, gira o braço inteiro (o antebraço e a mão vão junto, sem mudar cotovelo,
+        /// punho nem torção) para fora até −30°, no referencial do peito como na Biomecanica (direita do peito = Spine2 descontado o repouso).
+        /// </summary>
+        void LimitarAducaoOmbro(Transform braco, Transform ante, bool esquerdo)
+        {
+            if (ossoPeito == null) { ossoPeito = Achar("Spine2"); temRepPeito = ossoPeito != null && Repouso(ossoPeito, out repPeito); }
+            if (!temRepPeito) return;
+            var dev = ossoPeito.rotation * Quaternion.Inverse(raiz.rotation * repPeito);
+            var fora = dev * (esquerdo ? Vector3.left : Vector3.right);
+            var a = ante.position - braco.position; if (a.sqrMagnitude < 1e-8f) return; a.Normalize();
+            float abd = Mathf.Asin(Mathf.Clamp(Vector3.Dot(a, fora), -1f, 1f)) * Mathf.Rad2Deg;
+            if (abd >= -OMBRO_ADUCAO_MAX) return;
+            var eixo = Vector3.Cross(a, fora); if (eixo.sqrMagnitude < 1e-8f) return;
+            braco.rotation = Quaternion.AngleAxis(-OMBRO_ADUCAO_MAX - abd, eixo.normalized) * braco.rotation;
+        }
+
+        /// <summary>Giro máximo do úmero em volta do próprio eixo (rotação interna/externa do ombro) usado na correção.</summary>
+        const float UMERO_GIRO_MAX = 45f;
+
+        /// <summary>
+        /// Leva o punho em direção a 'alvo' SEM mudar a direção do braço (ombro: flexão e abdução ficam as do clipe aprovado):
+        /// gira o úmero em volta do próprio eixo até o plano de dobra do cotovelo passar pelo alvo (≤ <see cref="UMERO_GIRO_MAX"/>) e dobra o
+        /// cotovelo nesse plano (dobradiça, só para o lado da palma; flexão 0…<see cref="COTOVELO_MAX"/>). A mão vai junto com o antebraço:
+        /// punho e torção nos Twist não mudam.
+        /// </summary>
+        static void GiroUmeroECotovelo(Transform braco, Transform ante, Transform mao, Vector3 alvo)
+        {
+            Vector3 S = braco.position, E = ante.position, W = mao.position;
+            var a = E - S; if (a.sqrMagnitude < 1e-8f) return; a.Normalize();
+            var c = W - E; var d = alvo - E; if (c.sqrMagnitude < 1e-8f || d.sqrMagnitude < 1e-8f) return;
+            var pc = Vector3.ProjectOnPlane(c, a); var pd = Vector3.ProjectOnPlane(d, a);
+            if (pc.sqrMagnitude > 1e-8f && pd.sqrMagnitude > 1e-8f)
+            {
+                float phi = Mathf.Clamp(Vector3.SignedAngle(pc, pd, a), -UMERO_GIRO_MAX, UMERO_GIRO_MAX);
+                braco.rotation = Quaternion.AngleAxis(phi, a) * braco.rotation;       // o cotovelo fica no lugar (está no eixo)
+            }
+            var c2 = (mao.position - ante.position).normalized;
+            var n = Vector3.Cross(a, c2); if (n.sqrMagnitude < 1e-8f) return; n.Normalize();   // eixo da dobradiça
+            var dPlano = Vector3.ProjectOnPlane(d, n); if (dPlano.sqrMagnitude < 1e-8f) return;
+            float flexAlvo = Vector3.SignedAngle(a, dPlano.normalized, n);            // flexão no plano, mesmo sentido da atual
+            float flexAtual = Vector3.SignedAngle(a, c2, n);
+            float flex = Mathf.Clamp(flexAlvo, 0f, COTOVELO_MAX);
+            if (flexAtual > COTOVELO_MAX) flex = Mathf.Min(flex, flexAtual);           // nunca piora o que o clipe já tinha
+            ante.rotation = Quaternion.AngleAxis(flex - flexAtual, n) * ante.rotation;
+        }
+
+        Clipe troncoGolpe;
+        readonly Dictionary<Transform, Quaternion> troncoBase = new Dictionary<Transform, Quaternion>();
+        /// <summary>02/12/2026 (item 10): golpe no tronco desligado — os ossos que só o golpe mexia voltam à rotação de antes dele.</summary>
+        void RestaurarTronco()
+        {
+            if (troncoBase.Count == 0) { troncoGolpe = null; return; }
+            foreach (var kv in troncoBase) if (kv.Key != null) kv.Key.localRotation = kv.Value;
+            troncoBase.Clear(); troncoGolpe = null;
+        }
+
+        /// <summary>Quadril e pernas do clipe (máscara do "só tronco").</summary>
+        static void MascaraPernas(Clipe c)
+        {
+            if (c.perna != null) return;
+            c.perna = new bool[c.nOssos];
+            for (int i = 0; i < c.nOssos; i++)
+            {
+                var n = c.alvo[i] != null ? c.alvo[i].name : "";
+                c.perna[i] = i == 0 || n.Contains("UpLeg") || n.EndsWith("Leg") || n.Contains("Foot") || n.Contains("Toe");
+            }
+        }
+
         Quaternion[] rotAnim;
         /// <summary>Peso &lt; 1: volta parte do caminho para a pose da animação normal (rotações de pai para filho).</summary>
         /// <param name="pesoPernas">Fração da pose no quadril e nas pernas (só tronco = 0: as pernas seguem andando).</param>
         void AplicarPeso(Clipe c, float peso, Vector3 quadrilAnim, float pesoPernas = 1f)
         {
             if (peso >= 0.999f && pesoPernas >= 0.999f) return;
-            if (c.perna == null)
-            {
-                c.perna = new bool[c.nOssos];
-                for (int i = 0; i < c.nOssos; i++)
-                {
-                    var n = c.alvo[i] != null ? c.alvo[i].name : "";
-                    c.perna[i] = i == 0 || n.Contains("UpLeg") || n.EndsWith("Leg") || n.Contains("Foot") || n.Contains("Toe");
-                }
-            }
+            MascaraPernas(c);
             var alvoRot = new Quaternion[c.nOssos];
             for (int i = 0; i < c.nOssos; i++) if (c.alvo[i] != null) alvoRot[i] = c.alvo[i].rotation;
             if (c.alvo[0] != null) c.alvo[0].position = Vector3.Lerp(quadrilAnim, c.alvo[0].position, peso * pesoPernas);

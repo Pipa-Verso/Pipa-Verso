@@ -10,7 +10,12 @@ namespace PipaVerse
     {
         /// <summary>Direção desejada no mundo (plano XZ), comprimento 0..1.</summary>
         public Vector3 dir;
+        /// <summary>01/12/2026: eixo frente/trás do comando (W/S, analógico) sem a câmera, −1..1. Escada de agarrar: W sobe e S desce
+        /// sempre (pela direção da câmera, vindo da laje a câmera olha para fora e W descia; de lado não andava).</summary>
+        public float frente;
         public bool run, jump, rolar, soco, chute;
+        /// <summary>09/12/2026: Espaço (A do controle, "pular" no toque) apertado agora — segurar o 2º toque no ar abre o planador.</summary>
+        public bool pularSegurando;
         /// <summary>Mergulhar (afundar) nadando: clique esquerdo do mouse / botão 1 do controle.</summary>
         public bool mergulhar;
         /// <summary>Se definido, o personagem olha para este ângulo (yaw do Three) em vez da direção do movimento.</summary>
@@ -22,7 +27,7 @@ namespace PipaVerse
     /// subida na laje (pular e agarrar, pendurado, subir), poses de espera e a
     /// escolha da animação pelo estado.
     /// </summary>
-    public class Jogador : MonoBehaviour, IFontePose, IFontePosePernas
+    public class Jogador : MonoBehaviour, IFontePose, IFontePosePernas, IFontePoseTronco
     {
         /// <summary>
         /// 29/10/2026 (60 fps no PC fraco): o jogador da cena, guardado. FindFirstObjectByType varre os ~170 mil objetos da cidade
@@ -231,18 +236,39 @@ namespace PipaVerse
         // 12/11/2026 (Eduardo, vídeo "Andar devagar": "o andar ser metade dessa velocidade que ele está correndo atualmente" e o correr
         // "um pouco mais rápido"): andar 2,0 → 2,6 (metade do correr antigo de 5,2) e correr 5,2 → 6,2 (+19 %). Valem no quarto; na cidade
         // quem escreve aqui a cada quadro é o GTA4.AplicadorMovimento (ParametrosMovimento, os mesmos números).
-        public float andar = 2.6f, correr = 6.2f, pulo = 6.5f, gravidade = 22f;
+        // 01/12/2026 (Eduardo, vídeo do andar: passo curto e rápido, braço de avião): andar 2,6 → 1,6 com o andar_natural (Walk_Loop da
+        // Quaternius, ANDAR_NOVO): a 2,6 m/s o ciclo tocava a ~212 passos/min (marcha atlética). O correr fica 6,2.
+        public float andar = 1.6f, correr = 6.2f, pulo = 6.5f, gravidade = 22f;
         /// <summary>12/11/2026: velocidade (m/s) em que os ciclos aprovados "andar"/"correr" (Resources/AnimacoesJogadorGenies) foram
         /// gravados — passada a 1×, medida no Play com o pé parado no apoio (tools/agentes_12-11/t17_andar). A animação toca a
         /// speed / esta (antes usava andar/correr: mudar a velocidade do jogador fazia o pé patinar).</summary>
-        public const float VEL_CLIPE_ANDAR = 2.0f, VEL_CLIPE_CORRER = 5.2f;
+        public const float VEL_CLIPE_ANDAR = 2.0f, VEL_CLIPE_CORRER = 6.2f;   // 04/12/2026 (item 11): correr 5,2 → 6,2, a constante usada em todo lugar (Personagem.NaturalGenies["correr"]); aqui só serve de reserva
         /// <summary>13/11/2026 (t17 rodada6, Eduardo: "Sim, pode fazer o andar"): ciclo de andar NOVO do jogador, feito no Blender para
         /// 2,6 m/s (genies_andar_2m6_APROVAR_2026-11-13.blend, ação andar_2m6) — o pé de apoio fica parado no chão. O "andar" antigo
-        /// (1,21 m/s) continua sendo o dos moradores.</summary>
-        public const string ANDAR_NOVO = "andar_jogador";
-        public const float VEL_CLIPE_ANDAR_NOVO = 2.6f;
-        static int andarNovo = -1;
+        /// (1,21 m/s) continua sendo o dos moradores.
+        /// 01/12/2026: agora é o andar em uso — o <see cref="ANDAR_NATURAL"/> quando o clipe existe em Resources; sem ele, o
+        /// <see cref="ANDAR_JOGADOR"/> de 2,6 m/s exatamente como antes. Também é o andar dos NPCs (Personagem.ANDAR_NOVO_NPC).</summary>
+        public static string ANDAR_NOVO => TemAndarNatural ? ANDAR_NATURAL : ANDAR_JOGADOR;
+        public static float VEL_CLIPE_ANDAR_NOVO => TemAndarNatural ? VEL_CLIPE_ANDAR_NATURAL : VEL_CLIPE_ANDAR_JOGADOR;
+        public const string ANDAR_JOGADOR = "andar_jogador";
+        public const float VEL_CLIPE_ANDAR_JOGADOR = 2.6f;
+        /// <summary>
+        /// 01/12/2026 (Eduardo, vídeo do andar: braços abertos "de avião", quase sem balanço, passo curto e rápido — "procura no unity
+        /// assets essa animação base e use o que temos no unity pra esse andar"): Walk_Loop da Quaternius (Quaternius_UAL.fbx), copiado
+        /// para Resources/AnimacoesJogadorGenies pelo ExtrairAndarQuaternius (editor). Ciclo de 1,333 s (30 fps, 40 quadros) = 90
+        /// passos/min a 1×, braço solto rente ao corpo.
+        /// Velocidade natural ESTIMADA no FBX (sem Unity aberto): tornozelo do pé de apoio, chapado no chão, recua a 1,05 (E) / 1,13 (D)
+        /// m/s no manequim da Quaternius (perna 0,830 m, quadril a 0,92 m) → 1,09 m/s; no Genies (perna 0,668 m, quadril 0,745 m) a
+        /// passada encolhe ×0,80 → 0,88 m/s. 04/12/2026 (item 11): CONFIRMADO pelas curvas do clipe — pé no apoio recua 1,20 u/s × humanScale
+        /// 0,745 = 0,89 m/s. O correr usado é 6,2 m/s (VEL_CLIPE_CORRER, NaturalGenies["correr"]). A 1,6 m/s (andar) toca a 1,8× (~164
+        /// passos/min, pé parado no apoio).
+        /// </summary>
+        public const string ANDAR_NATURAL = "andar_natural";
+        public const float VEL_CLIPE_ANDAR_NATURAL = 0.88f;
+        static int andarNovo = -1, andarNatural = -1;
         static bool TemAndarNovo { get { if (andarNovo < 0) andarNovo = Resources.Load<AnimationClip>("AnimacoesJogadorGenies/" + ANDAR_NOVO) != null ? 1 : 0; return andarNovo == 1; } }
+        /// <summary>01/12/2026: o andar_natural está em Resources (o ExtrairAndarQuaternius já rodou no editor).</summary>
+        public static bool TemAndarNatural { get { if (andarNatural < 0) andarNatural = Resources.Load<AnimationClip>("AnimacoesJogadorGenies/" + ANDAR_NATURAL) != null ? 1 : 0; return andarNatural == 1; } }
         /// <summary>Velocidade na escada ao longo do lance (m/s). Correndo: 1,35 (5 passos/s, o máximo real degrau a degrau);
         /// andando: 0,6 (2,2 passos/s). A passada aprovada acelera junto (roda no ritmo da velocidade), sem escorregar.
         /// Na diagonal a passada é mais longa: divide por cos(ângulo).</summary>
@@ -446,6 +472,13 @@ namespace PipaVerse
         /// <summary>Fração da pose de cena no quadril e nas pernas (08/10/2026: soco andando = 0, as pernas seguem a caminhada).</summary>
         public float PesoPernas = 1f;
         public float PosePesoPernas => PesoPernas;
+        /// <summary>02/12/2026 (lote 02/12, item 10): golpe só no tronco e nos braços por cima da pose de cena (soco em cima do skate;
+        /// quadril e pernas ficam na pose do skate). Comandado pelo Golpes quadro a quadro; peso 0 = desligado.</summary>
+        public string TroncoClipe { get; private set; }
+        public float TroncoQuadro { get; private set; }
+        public float TroncoPeso { get; private set; }
+        public void PoseTronco(string clipe, float quadro, float peso) { TroncoClipe = clipe; TroncoQuadro = quadro; TroncoPeso = Mathf.Clamp01(peso); }
+        public void FimPoseTronco() { TroncoClipe = null; TroncoPeso = 0f; }
         /// <summary>Velocidade horizontal com inércia (m/s): acelera e freia em vez de mudar no ato.</summary>
         Vector3 velH;
 
@@ -522,6 +555,8 @@ namespace PipaVerse
         const float CONTROLE_AR = 3.5f;
         public float aceleracao = 14f, frenagem = 20f, respostaGiro = 12f;   // GTA4 JOG-01: AplicadorMovimento escreve aqui
         bool jumpRunning;
+        /// <summary>09/12/2026: pulo duplo agora — o Animar recomeça o clipe do pulo (mesma animação aprovada, do impulso).</summary>
+        bool recomecarPulo;
         float idleTime, nextFidget = 8f, fidgetTime;
         string fidget;
 
@@ -575,7 +610,21 @@ namespace PipaVerse
             // Espaço virava travessia de degrau alto. Na escada o Espaço é sempre pulo.
             if (intent.jump && grounded && escada == null && TentarEscalar()) return;
             // no ar: salto duplo ou queda de alto → tira a pipa e plana (Planador, aprovado no Blender em 05/10)
-            if (!grounded && GetComponent<Planador>() is Planador pl && pl.TentarComecar(intent, velH, verticalSpeed)) return;
+            // 09/12/2026 (Eduardo): o 2º toque no ar é o pulo duplo; o planador só abre segurando o Espaço desse 2º toque (ou caindo de alto)
+            if (GetComponent<Planador>() is Planador pl)
+            {
+                if (grounded) pl.puloDuplo.NoChao();
+                else
+                {
+                    if (pl.TentarComecar(intent, velH, verticalSpeed, dt, out bool puloDuploAgora)) return;
+                    if (puloDuploAgora)
+                    {
+                        verticalSpeed = Mathf.Max(verticalSpeed, pl.ImpulsoPuloDuplo);
+                        jumpRunning = (intent.run && speed > 0.3f) || speed > andar + 0.5f;
+                        recomecarPulo = true;   // Animar: o clipe do pulo volta ao começo (2º impulso)
+                    }
+                }
+            }
             // rolar (botão): cambalhota de parkour para onde está indo
             if (intent.rolar && grounded && GetComponent<Rolamento>() is Rolamento rb && rb.Comecar(intent.dir, speed)) return;
             // soco (botão): direto, e o segundo toque vira cruzado (Golpes)
@@ -720,7 +769,9 @@ namespace PipaVerse
                 return;
             }            if (emote != null)
             {
-                bool done = m.Animacao == emote && m.Terminou();
+                // 02/12/2026 (item 08): a provocação da roda a pé (Demo.RodaApe, clipe AnimacoesJogadorGenies/prov_*) toca UMA vez e acaba no
+                // fim do clipe; sem o clipe de verdade (o Personagem cairia em idle_peso) acaba na hora — nada de gesto "fantasma"
+                bool done = m.Animacao == emote && (m.Terminou() || m.ClipeReal != emote || m.Progresso >= 0.999f);
                 if (speed > 0.3f || !grounded || kite != AcaoPipa.Nenhuma || done)
                 {
                     emote = null;
@@ -763,7 +814,7 @@ namespace PipaVerse
             else if (speed > 0.3f) a = "andar";
             else a = AnimParado(dt, m);
 
-            if (a == "andar" && TemAndarNovo) a = ANDAR_NOVO;   // 13/11 (t17 rodada6): ciclo novo de 2,6 m/s só do jogador
+            if (a == "andar" && TemAndarNovo) a = ANDAR_NOVO;   // 13/11 (t17 rodada6): ciclo novo de 2,6 m/s só do jogador; 01/12: andar_natural (Quaternius, 0,88 m/s) quando existe
             float scale = 1f;
             if (a == "andar" || a == ANDAR_NOVO || a == "correr")
             {
@@ -772,6 +823,7 @@ namespace PipaVerse
             }
             bool quick = a == "pular" || a == "pular_correndo";
             m.Tocar(a, quick ? 0.08f : 0.3f, scale);
+            if (recomecarPulo) { recomecarPulo = false; if (quick) m.DefinirTempo(0f); }
             m.alvoOlhar = lookAt;
         }
 
@@ -1454,7 +1506,14 @@ namespace PipaVerse
         /// <summary>Posição da mão que segura a linha.</summary>
         public Vector3 PosicaoMao()
         {
-            if (personagem != null && personagem.PosicaoMaoDireita(out var h)) return h;
+            if (personagem != null && personagem.PosicaoMaoDireita(out var h))
+            {
+                // O ponto do rig é o centro da mão; a linha sai dos dedos, fora do eixo do tronco.
+                var paraFora = h - transform.position;
+                paraFora.y = 0f;
+                if (paraFora.sqrMagnitude < 1e-6f) paraFora = Tri.Frente(facing);
+                return h + paraFora.normalized * 0.35f;
+            }
             var p = transform.position;
             return p + Tri.Frente(facing) * 0.4f + Tri.Direita(facing) * 0.25f + Vector3.up * 1.3f;
         }
@@ -1467,17 +1526,29 @@ namespace PipaVerse
             transform.rotation = Tri.Rot(yaw);
         }
 
+        /// <summary>
+        /// 07/12/2026 (teleporte, medido no Play: moradores a 16–59 m na tela apareciam do nada depois de o jogador ser levado de
+        /// repente para outro lugar — o corpo Genies deles ainda não estava montado). Avisado a cada <see cref="Teleportar"/> com salto
+        /// maior que <see cref="SALTO_AVISO_M"/> (de, para), no mesmo quadro, já com o jogador no destino: a fila de montagem dos NPCs
+        /// (Avatares.NpcsGenies) monta na hora, com prioridade, os corpos em volta do destino.
+        /// </summary>
+        public static event System.Action<Vector3, Vector3> AoTeleportar;
+        /// <summary>Salto (m) a partir do qual o <see cref="Teleportar"/> avisa <see cref="AoTeleportar"/> (descer da bike, escada etc. não avisam).</summary>
+        public const float SALTO_AVISO_M = 40f;
+
         public void Teleportar(Vector3 pes)
         {
             // montado na bike: desce antes (a bike fica estacionada onde estava; a missão não leva a bike junto)
             if (GetComponent<Pedalar>() is Pedalar pd && pd.Ativo) pd.Desmontar();
             if (GetComponent<Skate>() is Skate sk && sk.Ativo) sk.Desmontar();
+            var de = transform.position;
             bool on = cc.enabled;
             cc.enabled = false;
             transform.position = pes;
             velH = Vector3.zero;
             cc.enabled = on;
             verticalSpeed = 0f;
+            if ((pes - de).sqrMagnitude > SALTO_AVISO_M * SALTO_AVISO_M) AoTeleportar?.Invoke(de, pes);
         }
 
         public void Visivel(bool v)

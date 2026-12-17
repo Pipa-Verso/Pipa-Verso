@@ -27,12 +27,19 @@ namespace PipaVerse
         readonly List<Luz> luzes = new List<Luz>();
         Material[] acesos, apagados;            // vermelho, amarelo, verde
 
+        /// <summary>06/12/2026: false = não instancia o poste do semáforo (pedido "todos os postes, sem exceção"); a regra das fases continua.</summary>
+        public static bool Visual = false;
+
         void Awake() { Instancia = this; }
 
         public void Carregar(TrafegoCidade.NoJ[] nos, TrafegoCidade.PosteJ[] postes)
         {
             var rnd = new System.Random(5);
             foreach (var n in nos) if (n.semaforo) fase[n.id] = (float)rnd.NextDouble() * Ciclo;
+            // 06/12/2026 (Eduardo: "pode tirar todos os postes, sem exceção"): o semáforo não cria mais o poste (nem a caixa dos
+            // focos presa nele). Fica só a regra — as fases acima, que o TrafegoCidade/RegrasTransito/VeiculosGTA4 perguntam em
+            // Estado() para os carros pararem. Sem visual, Update() e LuzesVeiculo.Coletar() não acham focos e não fazem nada.
+            if (!Visual) { Debug.Log($"[Semaforos] {fase.Count} cruzamentos, sem poste (só a regra)"); return; }
             var pf = Resources.Load<GameObject>("Trafego/Semaforo");
             if (pf == null || postes == null) return;
             int i = 0;

@@ -80,7 +80,7 @@ namespace PipaVerse
             return NavMesh.SamplePosition(q, out var n, 1.5f, NavMesh.AllAreas) ? n.position : q;
         }
 
-        bool DiariasLiberadas => estado?.campanha != null && cfgDiarias.requer.TrueForAll(Feito) && tela == TelaDemo.Jogo && !emPrologo;
+        bool DiariasLiberadas => estado != null && cfgDiarias.requer.TrueForAll(Feito) && tela == TelaDemo.Jogo;
 
         IEnumerator LacoDiarias()
         {
@@ -97,10 +97,11 @@ namespace PipaVerse
                 if (!DiariasLiberadas) { if (donaCida != null) donaCida.gameObject.SetActive(false); gps?.RemoverMarcador(MARCA_ALVO); continue; }
                 if (donaCida == null) CriarDonaCida();
                 else if (!donaCida.gameObject.activeSelf) donaCida.gameObject.SetActive(true);
-                if (falarCida != null) falarCida.ativo = !MotorHistoria.EmMissao && !DentroDeLoja && !conversandoCida;
+                if (falarCida != null) falarCida.ativo = !EmCena && !DentroDeLoja && !conversandoCida;
                 // tarefa aceita e ainda não entregue: monta os objetos dela (também ao voltar ao jogo depois de sair)
                 if (D.aceita && !D.entregue && tarefaMontada == "") MontarTarefaDiaria();
                 AtualizarTarefaDiaria();
+                AtualizarBoasVindas();   // 01/12/2026 (Modo Online): missão de boas-vindas da mochila (JogoBoasVindas.cs)
             }
         }
 
@@ -109,7 +110,7 @@ namespace PipaVerse
         // ------------------------------------------------------------ cortes
         void CorteNoMundoAberto()
         {
-            if (estado?.diarias == null || MotorHistoria.EmMissao || DentroDeLoja) return;
+            if (estado?.diarias == null || EmCena || DentroDeLoja) return;
             RegrasDiarias.Virar(D, RegrasDiarias.Hoje());
             int bonus = RegrasDiarias.ContarCorte(D, true);
             if (bonus > 0)
@@ -127,6 +128,7 @@ namespace PipaVerse
         {
             var l = new List<string>();
             if (estado?.diarias == null || cfgDiarias == null || !cfgDiarias.requer.TrueForAll(Feito)) return l;
+            if (BoasVindasPendente) l.Add(LinhaBoasVindas());   // 01/12/2026 (Modo Online)
             int c = Mathf.Min(D.dia == RegrasDiarias.Hoje() ? D.cortes : 0, RegrasDiarias.CortesPorDia);
             l.Add(c >= RegrasDiarias.CortesPorDia ? "Cortes no mundo aberto — 10/10 · concluído" : $"Cortes no mundo aberto — {c}/{RegrasDiarias.CortesPorDia}");
             int feitas = 0; foreach (var f in D.feitasSemana) if (f) feitas++;
@@ -176,6 +178,7 @@ namespace PipaVerse
             donaCida?.OlharPara(jogador.Posicao);
             conversandoCida = true;
             System.Action fim = () => conversandoCida = false;
+            if (BoasVindasPendente) { FalarBoasVindas(fim); return; }   // 01/12/2026 (Modo Online): primeiro a missão de boas-vindas
             if (D.entregue) { dialogo.Falar(fim, Dialogo.F("Dona Cida", "Obrigada pela ajuda de hoje! Amanhã tenho outro pedido.")); return; }
             if (D.aceita && D.feita) { EntregarParaCida(fim); return; }
             if (D.aceita) { dialogo.Falar(fim, Dialogo.F("Dona Cida", LembreteTarefa(t.id))); return; }
@@ -268,7 +271,6 @@ namespace PipaVerse
             string falta = FaltaNaEntrega(t.id);
             if (falta != "") { dialogo.Falar(fim, Dialogo.F("Dona Cida", falta)); return; }
             var r = RegrasDiarias.Entregar(D, estado.equip);
-            if (r.semEspaco) { dialogo.Falar(fim, Dialogo.F("Dona Cida", r.fala)); return; }   // Bíblia: só esta fala
             if (!r.pago) { fim(); return; }
             estado.itens.Remove(ITEM_ROUPA); estado.itens.Remove(ITEM_CHAVE);   // a roupa e a chave saem da bag na entrega
             estado.Salvar();
@@ -276,7 +278,8 @@ namespace PipaVerse
             {
                 var nomes = new List<string>();
                 foreach (var it in r.recebidos) nomes.Add(it.tipo == "pipa" ? $"{it.nome} (nível {it.nivel})" : NomePeca(it.tipo, it.nivel));
-                hud.Toast("Recebido: " + string.Join(" + ", nomes) + " · próxima ajuda amanhã", "bom", 5f);
+                // 02/12/2026 (item 4): bag cheia = a pipa semanal foi para o baú do quarto
+                hud.Toast("Recebido: " + string.Join(" + ", nomes) + (r.noBau ? ". " + Equip.MsgMochilaCheia : "") + " · próxima ajuda amanhã", "bom", 5f);
                 LimparTarefaDiaria();
                 fim();
             }, Dialogo.F("Dona Cida", FalaEntrega(t.id, r.pipaSemanal)));
@@ -599,7 +602,7 @@ namespace PipaVerse
             LimparObjetosDiaria();
             bool mudou = estado.itens.Remove(ITEM_ROUPA) | estado.itens.Remove(ITEM_CHAVE);
             if (mudou) estado.Salvar();
-            if (!MotorHistoria.EmMissao) { hud.Objetivo("", false); gps.Limpar(); }
+            if (!EmCena) { hud.Objetivo("", false); gps.Limpar(); }
         }
     }
 }

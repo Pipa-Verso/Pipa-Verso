@@ -320,10 +320,13 @@ namespace PipaVerse
         {
             if (!Submerso) return;
             if (branco == null) { branco = new Texture2D(1, 1); branco.SetPixel(0, 0, Color.white); branco.Apply(); }
-            float w = 220f, h = 10f, x = (Screen.width - w) * 0.5f, y = Screen.height * 0.12f;
+            // 08/12/2026 (pente fino de design): medidas em unidades da tela de referência 1280×720, na mesma escala do Canvas
+            // (EscalaResponsiva: largura abaixo de 16:9, altura acima) — em pixels fixos a barra ficava um fio em 1440p/4K
+            float s = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+            float w = 220f * s, h = 10f * s, b = 2f * s, x = (Screen.width - w) * 0.5f, y = Screen.height * 0.12f;
             float f = Mathf.Clamp01(folego / FolegoMax);
             var c0 = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.45f); GUI.DrawTexture(new Rect(x - 2f, y - 2f, w + 4f, h + 4f), branco);
+            GUI.color = new Color(0f, 0f, 0f, 0.45f); GUI.DrawTexture(new Rect(x - b, y - b, w + 2f * b, h + 2f * b), branco);
             GUI.color = Color.Lerp(new Color(0.95f, 0.3f, 0.25f), new Color(0.45f, 0.85f, 1f), Mathf.InverseLerp(0.15f, 0.5f, f));
             GUI.DrawTexture(new Rect(x, y, w * f, h), branco);
             GUI.color = c0;

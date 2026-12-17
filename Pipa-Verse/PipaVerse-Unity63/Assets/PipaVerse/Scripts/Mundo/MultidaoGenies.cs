@@ -95,8 +95,10 @@ namespace PipaVerse
                 var m = kv.Value; int k = kv.Key;
                 if (m.go == null || m.p == null) continue;
                 m.go.transform.SetPositionAndRotation(pos[k], Tri.Rot(yaw[k]));
-                float nat = m.p.VelocidadeNatural("andar") ?? 1.4f;
-                m.p.Tocar("andar", 0.25f, Mathf.Clamp(vel[k] / Mathf.Max(0.3f, nat), PipaVerse.Demo.PersonagemMovel.RITMO_MIN, PipaVerse.Demo.PersonagemMovel.RITMO_CORRER_MAX));   // 26/11/2026 (deslize): ritmo = v/natural com os limites do jogador (o piso 0,6 fazia o pé andar mais que o corpo)
+                // 04/12/2026 (item 8): parado (abaixo de 0,15 m/s, o VEL_ANDA de todos) toca a espera — antes tocava o andar a 0,08 de ritmo
+                // com o corpo parado (pé a 0,08 × 0,88 ≈ 0,07 m/s). Andando, o caminho único do Personagem (ritmo = vel / v_natural).
+                if (vel[k] <= PipaVerse.Demo.PersonagemMovel.VEL_ANDA) { m.p.Tocar("idle_peso", 0.25f); continue; }
+                m.p.TocarLocomocao(vel[k], 0f, "andar", "correr", 3.2f, 0.25f, 0.25f);
             }
         }
 

@@ -225,6 +225,7 @@ namespace PipaVerse.AvatarProprio
         /// <summary>Caminho em Resources (sem extensão).</summary>
         public string caminho;
         public Texture2D icone;
+        public string miniaturaAndroid;
         /// <summary>Aparece nas listas da criação/loja (peças que só os NPCs usam ficam fora).</summary>
         public bool noCatalogo = true;
         /// <summary>

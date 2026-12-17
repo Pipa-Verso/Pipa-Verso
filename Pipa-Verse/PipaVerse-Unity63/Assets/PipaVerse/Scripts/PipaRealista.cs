@@ -87,7 +87,6 @@ namespace PipaVerse
         static readonly Dictionary<Color32, Material> sedas = new Dictionary<Color32, Material>();
         /// <summary>Malhas da folha de cima (o Tingir separa as duas folhas por aqui).</summary>
         static readonly HashSet<Mesh> folhaCima = new HashSet<Mesh>();
-        static Mesh tira;
         static bool carregado;
 
         static void Carregar()
@@ -101,13 +100,7 @@ namespace PipaVerse
             linha = Resources.Load<Material>("PipaRealista/mat/Pipa_linha");
             sacola = Resources.Load<Material>("PipaRealista/mat/Pipa_sacola");
             sedaRasgada = Resources.Load<Material>("PipaRealista/mat/Pipa_seda_rasgada_quadrada");
-            var t = Resources.Load<GameObject>("PipaRealista/Pipa_Tira");
-            if (t != null)
-                foreach (var mf in t.GetComponentsInChildren<MeshFilter>(true))
-                {
-                    var mr = mf.GetComponent<MeshRenderer>();
-                    if (mr != null && mr.sharedMaterial != null && mr.sharedMaterial.name.StartsWith("Pipa_rabiola")) tira = mf.sharedMesh;
-                }
+            // 04/12/2026 (Eduardo: "troque todas as rabiolas de tudo onde as de laço aparecem"): a malha do laço (Pipa_Tira) foi apagada
         }
 
         /// <summary>"&lt;formato&gt;_&lt;vareta&gt;" (vazio ou formato que saiu = quadrada).</summary>
@@ -271,9 +264,6 @@ namespace PipaVerse
             return m;
         }
 
-        /// <summary>Uma tira de sacola franzida no nó (13 cm no modelo), atravessada em X, ao longo da linha em Y.</summary>
-        public static Mesh MalhaTira() { Carregar(); return tira; }
-
         /// <summary>
         /// Monta a pipa (LOD0/1/2 com LODGroup). <paramref name="cima"/>/<paramref name="baixo"/> = cores das duas folhas de seda.
         /// Com <paramref name="comRabiola"/> põe também a rabiola parada do modelo (pipa exposta, pendurada); a pipa que voa usa a
@@ -296,14 +286,12 @@ namespace PipaVerse
             mod.transform.localPosition = new Vector3(0f, -0.45f - PONTA * s, 0f);
             var mCima = vitrine ? VelaVitrine(material, cima, FormatoDe(modelo)) : Vela(material, cima, FormatoDe(modelo));
             var mBaixo = vitrine ? VelaVitrine(material, baixo, FormatoDe(modelo)) : Vela(material, baixo, FormatoDe(modelo));
-            var rabMats = new Material[3];
-            // 26/11/2026 (T05, Eduardo: "todas as rabiolas do jogo"): a rabiola parada do modelo (linha + tiras de sacola) vira a de
-            // FITAS (RabiolaFitas, pendurada na ponta de baixo, mesmo comprimento); sem o modelo de fitas legível ficam as tiras.
+            // 26/11/2026 (T05, Eduardo: "todas as rabiolas do jogo"): a rabiola parada do modelo vira a de FITAS (RabiolaFitas, pendurada
+            // na ponta de baixo, mesmo comprimento). 03/12/2026 (Eduardo: "exclui essa merda desses laços"): as tiras/laços antigos
+            // nunca são desenhados; sem o modelo de fitas legível a pipa fica sem rabiola e o log avisa.
             bool fitas = comRabiola && RabiolaFitas.Disponivel;
+            if (comRabiola && !fitas) Debug.LogError("[Rabiola] pipa sem o modelo de fitas (Rabiola_Fitas sem Read/Write?)");
             float compRab = 0f;
-            if (comRabiola && !fitas)
-                for (int k = 0; k < 3; k++)
-                    rabMats[k] = MaterialTira(coresRabiola != null && coresRabiola.Length > 0 ? coresRabiola[k % coresRabiola.Length] : (k == 1 ? Color.white : cima));
             var lodsGrupo = new LOD[3];
             // 20/10/2026 (desempenho): no céu a pipa ocupa 3–8% da tela e ficava no LOD1 (19 mil triângulos × centenas de pipas);
             // o LOD2 (3,6 mil) entra abaixo de 8%; o corte continua em 0,2% como antes (as pipas no céu são a cara do jogo)
@@ -324,14 +312,13 @@ namespace PipaVerse
                     else if (chave.StartsWith("rab"))
                     {
                         if (fitas) compRab = Mathf.Max(compRab, PONTA - malha.bounds.min.y);   // 26/11 (T05): só a medida
-                        if (!comRabiola || fitas) continue;
-                        m = rabMats[Mathf.Clamp(chave[3] - '0', 0, 2)]; nome = "Rabiola";
+                        continue;   // 03/12/2026: as tiras antigas nunca entram
                     }
                     else
                     {
                         // linha: a da armação/cabresto sempre; a da rabiola só com a rabiola parada (a malha da rabiola desce a 2 m)
                         if (fitas && malha.bounds.min.y < -0.5f) compRab = Mathf.Max(compRab, PONTA - malha.bounds.min.y);
-                        if ((!comRabiola || fitas) && malha.bounds.min.y < -0.5f) continue;
+                        if (malha.bounds.min.y < -0.5f) continue;   // 03/12/2026: a linha da rabiola antiga nunca entra (as fitas trazem a delas)
                         m = linha; nome = "Linha";
                     }
                     if (imp != null && !imp.Nenhuma && nome != "Rabiola" && malha.bounds.min.y > -0.5f) malha = Deformar(malha, chave, imp);
@@ -407,18 +394,34 @@ namespace PipaVerse
             }
             var g = new GameObject("Pipa_montagem");
             var mats = new Dictionary<string, Material> { { "cima", Seda(cima, FormatoDe(modelo)) }, { "baixo", Seda(baixo, FormatoDe(modelo)) }, { "vareta", vareta }, { "linha", linha } };
-            for (int k = 0; k < 3; k++) mats["rab" + k] = MaterialTira(coresRabiola != null && coresRabiola.Length > 0 ? coresRabiola[k % coresRabiola.Length] : Color.white);
             var raizes = new Dictionary<string, Transform>();
+            bool temRab = false; var bRab = new Bounds();
             foreach (var (parte, malha0, chave) in partes)
             {
                 if (!raizes.TryGetValue(parte, out var r)) { r = new GameObject(parte).transform; r.SetParent(g.transform, false); raizes[parte] = r; }
                 var malha = malha0;
+                // 03/12/2026 (Eduardo: "exclui essa merda desses laços"): a rabiola da bancada é a de FITAS; as tiras antigas não entram
+                if (parte == "Rabiola") { if (!temRab) { bRab = malha0.bounds; temRab = true; } else bRab.Encapsulate(malha0.bounds); continue; }
                 // a assimetria nasce no corte: as varetas soltas já saem com ela (deitadas, o eixo delas é o X do modelo)
                 if (imp != null && !imp.Nenhuma && parte != "Rabiola") malha = Deformar(malha, chave, imp);
                 var o = new GameObject(chave == "cima" || chave == "baixo" ? "Vela" : chave);
                 o.transform.SetParent(r, false);
                 o.AddComponent<MeshFilter>().sharedMesh = malha;
                 o.AddComponent<MeshRenderer>().sharedMaterial = mats[chave];
+            }
+            if (temRab && raizes.TryGetValue("Rabiola", out var raizRab))
+            {
+                var cor = coresRabiola != null && coresRabiola.Length > 0 ? coresRabiola[0] : Color.white;
+                var cor2 = coresRabiola != null && coresRabiola.Length > 1 ? coresRabiola[1] : cor;
+                float comp = Mathf.Max(0.3f, bRab.size.y);
+                var rf = RabiolaFitas.Criar(raizRab, cor, comp);
+                if (rf != null)
+                {
+                    rf.transform.localPosition = new Vector3(bRab.center.x, bRab.max.y, bRab.center.z);
+                    rf.Cores(cor, cor2);
+                    rf.Pendurada(comp);
+                }
+                else Debug.LogError("[Rabiola] bancada sem o modelo de fitas (Rabiola_Fitas sem Read/Write?)");
             }
             if (imp != null && imp.cola > 0.01f && raizes.TryGetValue("Papel", out var pap))
             {
@@ -557,15 +560,32 @@ namespace PipaVerse
             if (pf == null) return null;
             var g = UnityEngine.Object.Instantiate(pf);
             g.name = "Pipa_rasgada";
+            bool temSacola = false; var bSacola = new Bounds();
             foreach (var mr in g.GetComponentsInChildren<MeshRenderer>(true))
             {
                 var n = mr.sharedMaterial != null ? mr.sharedMaterial.name : "";
                 if (n.StartsWith("PipaC_rasgada")) mr.sharedMaterial = sedaRasgada;
                 else if (n.StartsWith("Pipa_vareta")) mr.sharedMaterial = vareta;
                 else if (n.StartsWith("Pipa_linha")) mr.sharedMaterial = linha;
-                else if (n.StartsWith("Pipa_sacola_4")) mr.sharedMaterial = MaterialTira(new Color(0.12f, 0.58f, 0.22f));
-                else if (n.StartsWith("Pipa_sacola_5")) mr.sharedMaterial = MaterialTira(new Color(0.18f, 0.18f, 0.18f));
-                else if (n.StartsWith("Pipa_sacola")) mr.sharedMaterial = MaterialTira(new Color(0.95f, 0.95f, 0.95f));
+                else if (n.StartsWith("Pipa_sacola"))
+                {
+                    // 03/12/2026 (Eduardo: "exclui essa merda desses laços"): as tiras de sacola do modelo nunca aparecem; no lugar,
+                    // a rabiola de FITAS verde e branca pendurada de onde elas começavam, do mesmo comprimento
+                    if (!temSacola) { bSacola = mr.bounds; temSacola = true; } else bSacola.Encapsulate(mr.bounds);
+                    mr.enabled = false;
+                }
+            }
+            if (temSacola)
+            {
+                float comp = Mathf.Max(0.3f, bSacola.size.y);
+                var rf = RabiolaFitas.Criar(g.transform, new Color(0.12f, 0.58f, 0.22f), comp);
+                if (rf != null)
+                {
+                    rf.transform.position = new Vector3(bSacola.center.x, bSacola.max.y, bSacola.center.z);
+                    rf.Cores(new Color(0.12f, 0.58f, 0.22f), new Color(0.95f, 0.95f, 0.95f));
+                    rf.Pendurada(comp);
+                }
+                else Debug.LogError("[Rabiola] pipa rasgada sem o modelo de fitas (Rabiola_Fitas sem Read/Write?)");
             }
             return g;
         }

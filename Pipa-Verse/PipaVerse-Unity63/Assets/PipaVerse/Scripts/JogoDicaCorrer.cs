@@ -63,11 +63,9 @@ namespace PipaVerse
             if (!entrada.pointerLocked && !entrada.touchMode) return true;   // cartão "Clique para jogar" na tela
             if (dialogo != null && dialogo.Ativo) return true;
             if (Historia.EscolhaUI.AlgumaAtiva) return true;   // 12/11/2026: pergunta da campanha na tela (a dica saía por cima dela)
-            if (Historia.MotorHistoria.EmCena) return true;
+            if (EmCena) return true;
             if (gps != null && gps.open) return true;
             if (inventario != null && inventario.Aberto) return true;
-            if (campoTexto != null && campoTexto.Ativo) return true;
-            if (instrucaoEnredo != null && instrucaoEnredo.Ativo) return true;
             return false;
         }
 

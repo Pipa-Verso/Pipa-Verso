@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -19,6 +19,9 @@ namespace PipaVerse.Demo
         public int nivel = 1;
         /// <summary>Linha: metros restantes.</summary>
         public float metros;
+        /// <summary>11/12/2026 (item 17b): linha: o total de metros dos rolinhos que foram para ela (o "cheio" que o Completar devolve;
+        /// 0 = save antigo, vale a metragem do rolinho do nível). Sem teto por nível.</summary>
+        public float metrosCheio;
         /// <summary>inicial · loja_coins · loja_rubis · colecionavel · missao · bau_equip · torneio_campeao · torneio · campanha</summary>
         public string origem = "";
         /// <summary>Protegido contra captura (compra direta com Rubis, nível 10, torneio, primeira pipa da campanha).</summary>
@@ -28,12 +31,19 @@ namespace PipaVerse.Demo
         /// <summary>Componente: uid da pipa montada em que está. Linha: uid do carretel em que está instalada.</summary>
         public string dentro = "";
         /// <summary>bag · bau (casa segura) · loja (pipa perdida esperando recuperação) · poste (03/11/2026: enroscada num poste/fio,
-        /// esperando o resgate no pé do poste)</summary>
+        /// esperando o resgate no pé do poste) · chao (02/12/2026, item 07: cortada e caída no mapa, esperando o dono buscar)</summary>
         public string local = "bag";
         /// <summary>03/11/2026 (item 16): pipa resgatada do poste/fio: volta rasgada e só sobe depois de restaurada (<see cref="Equip.Restaurar"/>).</summary>
         public bool rasgada;
         /// <summary>03/11/2026 (item 16): onde está o pé do poste em que a pipa enroscou (local = "poste"), para refazer o resgate depois de carregar o save.</summary>
         public float posteX, posteY, posteZ;
+        /// <summary>11/12/2026 (item 4): o nó no cabo/poste em que a pipa ficou pendurada (local = "poste"; noY = 0 = save antigo, sem o nó),
+        /// para pendurar a pipa de novo depois de carregar o save e o resgate ser sempre jogando o réu.</summary>
+        public float noX, noY, noZ;
+        /// <summary>02/12/2026 (lote 02/12, item 07): onde a pipa cortada ficou caída no mapa (local = "chao").</summary>
+        public float chaoX, chaoY, chaoZ;
+        /// <summary>02/12/2026 (item 07): até quando (UTC, segundos Unix) só o dono pode pegar a caída; depois qualquer um pega.</summary>
+        public long chaoFim;
         public string nome = "";
         // 17/10/2026 (missão 2.2 "Mede direito"): pipa construída pelo jogador. Vazio = a pipa padrão (quadrada fina, cor da skin).
         /// <summary>quadrada (11/11/2026: só a quadrada de 3 varetas)</summary>
@@ -69,11 +79,19 @@ namespace PipaVerse.Demo
         public string carretel = "";
         /// <summary>Maior nível já alcançado pelo personagem (permanente; nunca diminui).</summary>
         public int maiorNivel = 1;
-        /// <summary>Nível do baú da casa (1–4).</summary>
-        public int nivelBau = 1;
+        /// <summary>
+        /// 02/12/2026 (Eduardo, item 4: o baú do quarto "vai ser o inventário completo onde ele vai poder guardar itens lá"): ids de
+        /// <see cref="EstadoDemo.itens"/> (roupas, peças do avatar, bonés, mochilas) guardados no baú do quarto. Fora da lista = na bag
+        /// (save antigo sem o campo: lista vazia, tudo continua na bag). O equipamento de pipa usa <see cref="ItemEq.local"/>.
+        /// </summary>
+        public List<string> objetosNoBau = new List<string>();
         public int proxUid = 1;
         /// <summary>Skins de pipa compradas (coleção; ficam protegidas com o dono).</summary>
         public List<string> skins = new List<string>();
+        /// <summary>29/11/2026 (item 13): cores do carretel novo compradas na Reelo Pipas (ids de <see cref="CoresCarretel"/>; a de fábrica não entra).</summary>
+        public List<string> coresCarretel = new List<string>();
+        /// <summary>29/11/2026 (item 13): cor equipada do carretel na mão ("" = a de fábrica, branco).</summary>
+        public string corCarretel = "";
         /// <summary>Já convertido do save antigo (pipa/linha/rabiola por id do catálogo).</summary>
         public bool migrado;
     }
@@ -81,8 +99,9 @@ namespace PipaVerse.Demo
     /// <summary>
     /// Regras de equipamento da Bíblia Mestra. Tudo aqui é cálculo sobre o EstadoEquipamento (sem Unity), para
     /// poder ir para o servidor depois sem mudar as regras.
-    /// Pendências da Bíblia que NÃO foram inventadas: capacidade total da bag (só vale a regra "uma pipa adicional
-    /// além da equipada"), fórmula de redução da linha na captura, recompra de conjuntos.
+    /// Espaço (Eduardo, 02/12/2026): bag "mantém como está" (uma pipa além da equipada) e baú do quarto sem limite — ver
+    /// <see cref="PipasExtrasNaBagMax"/> e <see cref="BauSemLimite"/>. Pendências da Bíblia que NÃO foram inventadas: fórmula de
+    /// redução da linha na captura, recompra de conjuntos.
     /// </summary>
     public static class Equip
     {
@@ -92,8 +111,16 @@ namespace PipaVerse.Demo
         static readonly int[] precoCoins = { 0, 50, 100, 200, 300, 500, 800, 1200, 1800, 2600, 0 };
         static readonly int[] precoRubis = { 0, 3, 5, 10, 15, 25, 40, 60, 90, 130, 200 };
         static readonly int[] capacidade = { 0, 50, 60, 80, 100, 125, 150, 180, 220, 260, 300 };
-        // P1 "Baú da casa: níveis e expansão"
-        static readonly int[] capacidadeBau = { 0, 19, 26, 33, 47 };
+        // 02/12/2026 (Eduardo, item 4): espaço da bag e do baú — os dois números num lugar só
+        /// <summary>Bag: "Mantém como está" (Eduardo, 02/12/2026) — uma pipa além da equipada (Bíblia P1); o resto não tem limite.</summary>
+        public const int PipasExtrasNaBagMax = 1;
+        /// <summary>
+        /// Baú do quarto: "Inventário completo" (Eduardo, 02/12/2026) — SEM LIMITE de espaços (os níveis 19/26/33/47 da Bíblia P1
+        /// deixaram de limitar e foram apagados). Por isso nada mais é recusado por "baú cheio": o que não cabe na bag vai para o baú.
+        /// </summary>
+        public const bool BauSemLimite = true;
+        /// <summary>Aviso quando um item novo não cabe na bag e vai para o baú do quarto.</summary>
+        public const string MsgMochilaCheia = "Mochila cheia: o item foi para o baú do seu quarto.";
         /// <summary>P1: com 30 m ou menos a linha não permite soltar pipa.</summary>
         public const float MetrosMinimos = 30f;
 
@@ -102,7 +129,14 @@ namespace PipaVerse.Demo
         public static int PrecoRubis(int nivel) => nivel >= 1 && nivel <= 10 ? precoRubis[nivel] : 0;
         /// <summary>Capacidade do carretel; a linha nova do nível vem com essa metragem (linha inicial nível 1 = 50 m).</summary>
         public static int Capacidade(int nivel) => capacidade[Math.Clamp(nivel, 1, 10)];
-        public static int CapacidadeBau(int nivelBau) => capacidadeBau[Math.Clamp(nivelBau, 1, 4)];
+        // 11/12/2026 (Eduardo, item 3: "opção de aumentar o tamanho da rabiola"): os três tamanhos que a pipa já tinha (ItemEq.rabiola:
+        // curta 14, média 21, longa 30 laços da corrente — Jogo.LacosRabiola); cada compra sobe um tamanho.
+        /// <summary>Próximo tamanho da rabiola ("" = média) ou null se já é a longa.</summary>
+        public static string RabiolaMaior(string atual) => atual == "curta" ? "media" : atual == "longa" ? null : "longa";
+        /// <summary>Nome do tamanho para a loja.</summary>
+        public static string NomeTamanhoRabiola(string t) => t == "curta" ? "curta" : t == "longa" ? "longa" : "média";
+        /// <summary>Preço (Coins) de subir a rabiola um tamanho: o mesmo da rabiola nível 1 nova.</summary>
+        public static int PrecoAumentarRabiola => PrecoCoins(1);
         /// <summary>P2: completar a linha custa 40% da linha nova em Coins (níveis 1–9); nível 10 custa 3 Rubis.</summary>
         public static int PrecoCompletarCoins(int nivel) => nivel >= 10 ? 0 : (int)Math.Round(PrecoCoins(nivel) * 0.4);
         public const int PrecoCompletarRubisNivel10 = 3;
@@ -201,7 +235,7 @@ namespace PipaVerse.Demo
                 // P2: compra direta com Rubis e nível 10 protegem; item comum de baú abaixo do 10 não
                 protegido = origem == "loja_rubis" || origem == "torneio_campeao" || origem == "torneio" || nivel >= 10,
             };
-            if (tipo == "linha") it.metros = Capacidade(it.nivel);
+            if (tipo == "linha") it.metros = it.metrosCheio = Capacidade(it.nivel);
             e.itens.Add(it);
             return it;
         }
@@ -231,7 +265,8 @@ namespace PipaVerse.Demo
         public static void Inicial(EstadoEquipamento e)
         {
             e.itens.Clear(); e.skins.Clear();
-            e.proxUid = 1; e.maiorNivel = 1; e.nivelBau = 1;
+            e.proxUid = 1; e.maiorNivel = 1;
+            e.objetosNoBau.Clear();
             var p = CriarPipa(e, 1, "inicial", "bag", "Pipa branca");
             var c = CriarCarretelComLinha(e, 1, "inicial");
             e.pipa = p.uid; e.carretel = c.uid;
@@ -243,18 +278,44 @@ namespace PipaVerse.Demo
         public static IEnumerable<ItemEq> Soltos(EstadoEquipamento e, string local) =>
             e.itens.Where(i => i.local == local && string.IsNullOrEmpty(i.dentro));
 
-        /// <summary>Espaços usados no baú (P1: uma pipa montada ocupa um espaço; desmontada, cada peça ocupa o seu).</summary>
-        public static int EspacosBau(EstadoEquipamento e) => Soltos(e, "bau").Count();
+        /// <summary>Itens guardados no baú do quarto: equipamento solto (uma pipa montada conta um) + objetos (roupas, bonés, mochilas…).</summary>
+        public static int ItensNoBau(EstadoEquipamento e) => Soltos(e, "bau").Count() + (e.objetosNoBau?.Count ?? 0);
 
         /// <summary>Pipas na bag além da equipada (P1: a bag permite uma pipa adicional além da equipada).</summary>
         public static int PipasExtrasNaBag(EstadoEquipamento e) =>
             Soltos(e, "bag").Count(i => i.tipo == "pipa" && i.uid != e.pipa);
 
-        /// <summary>Cabe mais este item na bag? Só a regra da pipa extra é conhecida; a capacidade total é pendência da Bíblia.</summary>
+        /// <summary>Cabe mais este item na bag? Só a pipa tem limite (<see cref="PipasExtrasNaBagMax"/>).</summary>
         public static bool CabeNaBag(EstadoEquipamento e, string tipo, int quantos = 1) =>
-            tipo != "pipa" || PipasExtrasNaBag(e) + quantos <= 1;
+            tipo != "pipa" || PipasExtrasNaBag(e) + quantos <= PipasExtrasNaBagMax;
 
-        public static bool CabeNoBau(EstadoEquipamento e, int espacos) => EspacosBau(e) + espacos <= CapacidadeBau(e.nivelBau);
+        /// <summary>
+        /// 02/12/2026 (item 4): onde entra um item NOVO (compra, prêmio, diária, pipa aparada/achada/resgatada): na bag se couber; senão
+        /// no baú do quarto (sem limite, <see cref="BauSemLimite"/>) — quem chama avisa com <see cref="MsgMochilaCheia"/>.
+        /// </summary>
+        public static string LocalParaNovo(EstadoEquipamento e, string tipo) => CabeNaBag(e, tipo) ? "bag" : "bau";
+
+        /// <summary>O objeto (id de EstadoDemo.itens) está guardado no baú do quarto?</summary>
+        public static bool ObjetoNoBau(EstadoEquipamento e, string id) => e.objetosNoBau != null && e.objetosNoBau.Contains(id);
+
+        /// <summary>
+        /// 02/12/2026 (item 4): guarda (<paramref name="destino"/> = "bau") ou tira ("bag") um objeto do baú do quarto. O que está
+        /// vestido/em uso (<paramref name="emUso"/>) não vai para o baú.
+        /// </summary>
+        public static bool MoverObjeto(EstadoEquipamento e, string id, string destino, bool emUso, out string motivo)
+        {
+            motivo = "";
+            e.objetosNoBau ??= new List<string>();
+            if (string.IsNullOrEmpty(id)) { motivo = "Escolha um item."; return false; }
+            if (destino == "bau")
+            {
+                if (emUso) { motivo = "Tire (desvista) antes de guardar no baú."; return false; }
+                if (!e.objetosNoBau.Contains(id)) e.objetosNoBau.Add(id);
+                return true;
+            }
+            e.objetosNoBau.Remove(id);
+            return true;
+        }
 
         // ------------------------------------------------------------ compatibilidade (P1)
         /// <summary>
@@ -328,16 +389,29 @@ namespace PipaVerse.Demo
         }
 
         /// <summary>
-        /// P2: instala a linha no carretel; a linha anterior volta à bag com os metros que tinha. A instalação é
-        /// gratuita; a linha precisa caber na capacidade do carretel e o conjunto continua sujeito à compatibilidade.
+        /// P2: instala a linha no carretel (grátis). 11/12/2026 (item 17b): sem limite de metros por nível; com linha já instalada,
+        /// os metros somam. O conjunto continua sujeito à compatibilidade.
         /// </summary>
         public static bool InstalarLinha(EstadoEquipamento e, ItemEq linha, ItemEq carretel, out string motivo)
         {
             motivo = "";
             if (linha == null || linha.tipo != "linha" || carretel == null) { motivo = "Escolha uma linha e um carretel."; return false; }
             if (linha.local != "bag" || carretel.local != "bag") { motivo = "A linha e o carretel precisam estar na bag."; return false; }
-            if (Capacidade(linha.nivel) > Capacidade(carretel.nivel)) { motivo = $"A linha nível {linha.nivel} ({Capacidade(linha.nivel)} m) não cabe no carretel nível {carretel.nivel} ({Capacidade(carretel.nivel)} m)."; return false; }
-            var antiga = LinhaNoCarretel(e, carretel);
+            // 11/12/2026 (Eduardo, item 17b: "tirar o limite de distância de linha por nível; cada rolinho tem aquela quantidade de linha;
+            // se ele comprar 3 e quiser pôr tudo no carretel, pode, e a distância soma sem limite"): sem teto de capacidade do carretel;
+            // com linha já instalada, os metros do rolinho novo SOMAM aos dela (o rolinho é gasto) e o nível dela não muda.
+            var jaNoCarretel = LinhaNoCarretel(e, carretel);
+            if (jaNoCarretel != null && jaNoCarretel != linha)
+            {
+                float cheio = Cheio(jaNoCarretel) + Cheio(linha);   // o Completar volta a essa soma (sem teto por nível)
+                jaNoCarretel.metros = (float)Math.Round(jaNoCarretel.metros + Math.Max(0f, linha.metros), 1);
+                jaNoCarretel.metrosCheio = (float)Math.Round(cheio, 1);
+                // 11/12/2026 (CQ do item 17b): a soma não rebaixa o nível da linha (o nível da linha instalada fica)
+                e.itens.Remove(linha);
+                if (carretel.uid == e.carretel) RegistrarNivel(e);
+                return true;
+            }
+            var antiga = jaNoCarretel;
             string dentroAntes = linha.dentro;
             linha.dentro = carretel.uid;
             if (antiga != null) antiga.dentro = "";
@@ -351,6 +425,38 @@ namespace PipaVerse.Demo
             return true;
         }
 
+        /// <summary>
+        /// 11/12/2026 (Eduardo, item 3: "colocar na loja a opção de comprar a rabiola"; CQ: "a rabiola comprada vai para a pipa
+        /// equipada, sem desmontar"): a rabiola <paramref name="nova"/> entra na pipa equipada no lugar da que estava (que volta solta
+        /// para a bag, ou o baú). A pipa continua a mesma (uid, skin e tamanho da rabiola). Só não entra se o conjunto ficar com mais
+        /// de um nível de diferença (a regra de montar) ou incompatível com o carretel: aí fica na bag e <paramref name="motivo"/> diz.
+        /// </summary>
+        public static bool PorRabiolaNaPipa(EstadoEquipamento e, ItemEq nova, out string motivo)
+        {
+            motivo = "";
+            var pipa = PipaEquipada(e);
+            if (nova == null || nova.tipo != "rabiola" || pipa == null) { motivo = "Sem pipa equipada: a rabiola ficou na bag."; return false; }
+            if (pipa.local != "bag") { motivo = "A pipa equipada não está com você: a rabiola ficou na bag."; return false; }
+            var comps = ComponentesDe(e, pipa);
+            var velha = comps.Find(c => c.tipo == "rabiola");
+            if (!EhCampeao(pipa))
+            {
+                var niveis = comps.Where(c => c != velha).Select(c => c.nivel).Append(nova.nivel).ToList();
+                if (niveis.Max() - niveis.Min() > 1) { motivo = $"A rabiola nível {nova.nivel} não combina com a sua pipa (diferença máxima de um nível): ficou na bag."; return false; }
+            }
+            string localAntes = nova.local;
+            nova.dentro = pipa.uid; nova.local = pipa.local;
+            if (velha != null) { velha.dentro = ""; velha.local = LocalParaNovo(e, "rabiola"); }
+            if (!Compativel(e, pipa, CarretelEquipado(e), out var m))
+            {
+                nova.dentro = ""; nova.local = localAntes;
+                if (velha != null) { velha.dentro = pipa.uid; velha.local = pipa.local; }
+                motivo = m + " A rabiola ficou na bag."; return false;
+            }
+            RegistrarNivel(e);
+            return true;
+        }
+
         /// <summary>Monta uma pipa com um componente de cada tipo (diferença máxima de um nível entre eles).</summary>
         public static bool Montar(EstadoEquipamento e, List<ItemEq> pecas, out ItemEq pipa, out string motivo)
         {
@@ -361,7 +467,7 @@ namespace PipaVerse.Demo
             if (pecas.Any(p => p.local != local || !string.IsNullOrEmpty(p.dentro))) { motivo = "As peças precisam estar soltas no mesmo lugar."; return false; }
             int min = pecas.Min(p => p.nivel), max = pecas.Max(p => p.nivel);
             if (max - min > 1) { motivo = $"Peças de nível {min} e {max} não combinam (diferença máxima de um nível)."; return false; }
-            if (local == "bag" && !CabeNaBag(e, "pipa")) { motivo = "A bag só leva uma pipa além da equipada. Guarde uma no baú da casa."; return false; }
+            if (local == "bag" && !CabeNaBag(e, "pipa")) { motivo = "A bag só leva uma pipa além da equipada. Guarde uma no baú do seu quarto."; return false; }
             pipa = new ItemEq { uid = "eq" + e.proxUid++, tipo = "pipa", nivel = min, origem = "montada", local = local, nome = "Pipa nível " + min };
             e.itens.Add(pipa);
             foreach (var p in pecas) p.dentro = pipa.uid;
@@ -379,35 +485,51 @@ namespace PipaVerse.Demo
             if (pipa.local == "poste") { motivo = "Resgate a pipa do poste primeiro."; return false; }
             if (pipa.rasgada) { motivo = "Restaure a pipa antes de desmontar."; return false; }   // 03/11/2026: as peças não saem inteiras de uma pipa rasgada
             var pecas = ComponentesDe(e, pipa);
-            if (pipa.local == "bau" && !CabeNoBau(e, pecas.Count - 1)) { motivo = "Não há espaço no baú para as peças separadas."; return false; }
             foreach (var p in pecas) p.dentro = "";
             e.itens.Remove(pipa);
             return true;
         }
 
-        /// <summary>Move um item solto (com o que estiver dentro dele) entre a bag e o baú da casa.</summary>
+        /// <summary>Move um item solto (com o que estiver dentro dele) entre a bag e o baú do quarto (o baú não tem limite).</summary>
         public static bool Mover(EstadoEquipamento e, ItemEq it, string destino, out string motivo)
         {
             motivo = "";
             if (it == null || !string.IsNullOrEmpty(it.dentro)) { motivo = "Escolha um item solto."; return false; }
             if (Equipado(e, it)) { motivo = "Item equipado não vai para o baú."; return false; }
-            if (destino == "bau" && !CabeNoBau(e, 1)) { motivo = $"O baú está cheio ({CapacidadeBau(e.nivelBau)} espaços)."; return false; }
             if (destino == "bag" && !CabeNaBag(e, it.tipo)) { motivo = "A bag só leva uma pipa além da equipada."; return false; }
             it.local = destino;
             foreach (var d in e.itens.Where(i => i.dentro == it.uid)) d.local = destino;
             return true;
         }
 
-        /// <summary>P1/P2: desgaste único de 10% sobre a metragem restante ao final (derrota, empate ou abandono).</summary>
-        public static void DesgastarLinhaFimBatalha(EstadoEquipamento e)
+        /// <summary>
+        /// 07/12/2026 (reformulação do combate, item 8; substitui o desgaste fixo de 10%): a linha instalada perde
+        /// <paramref name="metros"/> (60% do trecho do ponto do corte até a pipa, medido na linha curva — Pipa.PerdaCorte). Nunca
+        /// negativo nem NaN; a metragem não fica abaixo de 0. Devolve quanto saiu de fato.
+        /// </summary>
+        public static float PerderLinha(EstadoEquipamento e, float metros)
         {
             var l = LinhaNoCarretel(e, CarretelEquipado(e));
-            if (l == null) return;
-            l.metros = (float)Math.Round(l.metros * 0.9f, 1);
+            return PerderTrecho(l, metros);
+        }
+
+        internal static float PerderTrecho(ItemEq l, float metros)
+        {
+            if (l == null || float.IsNaN(metros) || metros <= 0f) return 0f;
+            float antes = l.metros;
+            l.metros = (float)Math.Round(Math.Max(0f, l.metros - metros), 1);
+            return antes - l.metros;
         }
 
         /// <summary>P2: completar restaura metragem e nível originais da linha instalada (preço fixo, não por metro).</summary>
-        public static void CompletarLinha(ItemEq linha) { if (linha != null) linha.metros = Capacidade(linha.nivel); }
+        public static void CompletarLinha(ItemEq linha) { if (linha != null) linha.metros = linha.metrosCheio = Cheio(linha); }
+
+        /// <summary>
+        /// 11/12/2026 (Eduardo, item 17b: "tirar o limite de distância de linha por nível ... a distância soma sem limite"): os metros
+        /// da linha cheia = a soma dos rolinhos que foram para ela (nunca o teto do nível). Save antigo (sem a soma gravada): o rolinho
+        /// do nível, ou os metros que ela tem, o que for maior.
+        /// </summary>
+        public static float Cheio(ItemEq linha) => linha == null ? 0f : Math.Max(linha.metrosCheio > 0f ? linha.metrosCheio : Capacidade(linha.nivel), linha.metros);
 
         /// <summary>P1: pipa não recolhida em 5 minutos segue para recuperação na loja (preserva configuração e desgaste).</summary>
         public static void MandarParaLoja(EstadoEquipamento e, ItemEq pipa)
@@ -423,11 +545,12 @@ namespace PipaVerse.Demo
         /// 03/11/2026: a pipa enroscou num poste/fio: sai do equipamento e fica "no poste" até o jogador ir ao pé do poste e
         /// resgatar (<see cref="ResgatarDoPoste"/>). Antes ia direto para a loja e o jogador perdia a pipa.
         /// </summary>
-        public static void MandarParaPoste(EstadoEquipamento e, ItemEq pipa, float x, float y, float z)
+        public static void MandarParaPoste(EstadoEquipamento e, ItemEq pipa, float x, float y, float z, float noX = 0f, float noY = 0f, float noZ = 0f)
         {
             if (pipa == null) return;
             pipa.local = "poste";
             pipa.posteX = x; pipa.posteY = y; pipa.posteZ = z;
+            pipa.noX = noX; pipa.noY = noY; pipa.noZ = noZ;   // 11/12/2026 (item 4)
             foreach (var d in e.itens.Where(i => i.dentro == pipa.uid)) d.local = "poste";
             if (e.pipa == pipa.uid) e.pipa = "";
         }
@@ -437,20 +560,77 @@ namespace PipaVerse.Demo
 
         /// <summary>
         /// 03/11/2026: tirou a pipa do poste: volta RASGADA. Sem pipa equipada, volta equipada na bag; senão na bag (se couber) ou
-        /// no baú da casa. <paramref name="destino"/> = bag · bau.
+        /// no baú do quarto (sem limite). <paramref name="destino"/> = bag · bau.
         /// </summary>
         public static bool ResgatarDoPoste(EstadoEquipamento e, ItemEq pipa, out string destino, out string motivo)
         {
             destino = ""; motivo = "";
             if (pipa == null || pipa.local != "poste") { motivo = "Essa pipa não está no poste."; return false; }
             bool semPipa = PipaEquipada(e) == null;
-            destino = semPipa || CabeNaBag(e, "pipa") ? "bag" : CabeNoBau(e, 1) ? "bau" : "";
-            if (destino == "") { motivo = "A bag e o baú estão cheios: abra espaço para trazer a pipa."; return false; }
+            destino = semPipa ? "bag" : LocalParaNovo(e, "pipa");
             pipa.local = destino;
             foreach (var d in e.itens.Where(i => i.dentro == pipa.uid)) d.local = destino;
             pipa.rasgada = true;
             if (semPipa && destino == "bag") e.pipa = pipa.uid;
             return true;
+        }
+
+        // ------------------------------------------------------------ 02/12/2026 (lote 02/12, item 07): pipa cortada caída no mapa
+        // Eduardo: "Precisa ter como eu ignorar minha pipa se ela for cortada ... tem a rota localização com um tempo pra poder ir
+        // buscar e se não for buscar ela deve ficar no mapa pra qualquer um pegar ... se tiver com skin comprada a skin volta pro dono
+        // e o resto da pipa fica com o outro". A cortada sai do equipamento na hora (o jogador pode equipar outra da bag ou pegar a
+        // grátis na loja) e fica "no chão" até ele buscar; acabou o tempo, qualquer um pega.
+
+        /// <summary>02/12/2026 (item 07): tempo (s) em que só o dono pode pegar a pipa caída (o mesmo das 5 min da Bíblia P1).</summary>
+        public const int ChaoSegundos = 300;
+
+        /// <summary>02/12/2026 (item 07): a pipa foi cortada e está caída em (x, y, z): sai do equipamento e da bag até o dono buscar.</summary>
+        public static void MandarParaChao(EstadoEquipamento e, ItemEq pipa, float x, float y, float z, long fimUtc)
+        {
+            if (pipa == null) return;
+            pipa.local = "chao";
+            pipa.chaoX = x; pipa.chaoY = y; pipa.chaoZ = z; pipa.chaoFim = fimUtc;
+            foreach (var d in e.itens.Where(i => i.dentro == pipa.uid)) d.local = "chao";
+            if (e.pipa == pipa.uid) e.pipa = "";
+        }
+
+        /// <summary>02/12/2026 (item 07): pipas caídas no mapa esperando o dono.</summary>
+        public static IEnumerable<ItemEq> NoChao(EstadoEquipamento e) => e.itens.Where(i => i.tipo == "pipa" && i.local == "chao");
+
+        /// <summary>
+        /// 02/12/2026 (item 07): o dono pegou a caída: volta inteira (sem custo). Sem pipa equipada, volta equipada na bag; senão na bag
+        /// (se couber) ou no baú do quarto (sem limite), como o resgate do poste.
+        /// </summary>
+        public static bool PegarDoChao(EstadoEquipamento e, ItemEq pipa, out string destino, out string motivo)
+        {
+            destino = ""; motivo = "";
+            if (pipa == null || pipa.local != "chao") { motivo = "Essa pipa não está caída no mapa."; return false; }
+            bool semPipa = PipaEquipada(e) == null;
+            destino = semPipa ? "bag" : LocalParaNovo(e, "pipa");
+            pipa.local = destino;
+            foreach (var d in e.itens.Where(i => i.dentro == pipa.uid)) d.local = destino;
+            if (semPipa && destino == "bag") e.pipa = pipa.uid;
+            if (destino == "bau") motivo = MsgMochilaCheia;
+            return true;
+        }
+
+        /// <summary>02/12/2026 (item 07): protegida (P2: Rubis, nível 10, torneio) ou a primeira da campanha não fica com outro: volta ao dono.</summary>
+        public static bool PodeSerLevada(EstadoEquipamento e, ItemEq pipa) =>
+            pipa != null && !Protegida(e, pipa) && !EhCampeao(pipa) && pipa.origem != "campanha";
+
+        /// <summary>
+        /// 02/12/2026 (item 07): acabou o tempo e outro pegou a caída: a pipa sai do equipamento do dono; a skin comprada fica com o dono
+        /// (continua na coleção <see cref="EstadoEquipamento.skins"/>). Devolve a skin ("" = sem skin).
+        /// </summary>
+        public static string LevadaDoChao(EstadoEquipamento e, ItemEq pipa)
+        {
+            if (pipa == null || pipa.local != "chao") return "";
+            string skin = pipa.skin ?? "";
+            if (skin != "" && !e.skins.Contains(skin)) e.skins.Add(skin);
+            e.itens.RemoveAll(i => i.dentro == pipa.uid);
+            e.itens.Remove(pipa);
+            if (e.pipa == pipa.uid) e.pipa = "";
+            return skin;
         }
 
         /// <summary>03/11/2026: restaura a pipa rasgada (o pagamento de <see cref="PrecoRestaurar"/> é feito por quem chama, como no Recuperar).</summary>
@@ -468,10 +648,12 @@ namespace PipaVerse.Demo
             motivo = "";
             if (pipa == null || pipa.local != "loja") { motivo = "Essa pipa não está na loja."; return false; }
             bool semPipa = PipaEquipada(e) == null;
-            if (!semPipa && !CabeNaBag(e, "pipa")) { motivo = "A bag só leva uma pipa além da equipada. Guarde uma no baú da casa."; return false; }
-            pipa.local = "bag";
-            foreach (var d in e.itens.Where(i => i.dentro == pipa.uid)) d.local = "bag";
+            // 02/12/2026 (item 4): com a bag cheia a pipa recuperada vai para o baú do quarto (antes era recusada)
+            string local = semPipa ? "bag" : LocalParaNovo(e, "pipa");
+            pipa.local = local;
+            foreach (var d in e.itens.Where(i => i.dentro == pipa.uid)) d.local = local;
             if (semPipa) e.pipa = pipa.uid;
+            if (local == "bau") motivo = MsgMochilaCheia;
             return true;
         }
 
@@ -494,7 +676,7 @@ namespace PipaVerse.Demo
             if (it.origem == "campanha") { motivo = "A primeira pipa da campanha não pode ser perdida."; return false; }
             if (it.tipo == "pipa") { motivo = "Desmonte a pipa para vender as peças (a recompra de conjuntos ainda vai ser definida)."; return false; }
             if (it.nivel >= 10) { motivo = "Itens nível 10 ainda não têm valor de recompra definido."; return false; }
-            if (it.tipo == "linha" && it.metros < Capacidade(it.nivel) - 0.01f) { motivo = "Linha gasta: complete antes de vender (a recompra com desgaste ainda vai ser definida)."; return false; }
+            if (it.tipo == "linha" && it.metros < Cheio(it) - 0.01f) { motivo = "Linha gasta: complete antes de vender (a recompra com desgaste ainda vai ser definida)."; return false; }
             if (it.tipo == "carretel" && LinhaNoCarretel(e, it) != null) { motivo = "Tire a linha do carretel antes de vender."; return false; }
             valor = (int)Math.Floor(PrecoCoins(it.nivel) * 0.35);
             return true;

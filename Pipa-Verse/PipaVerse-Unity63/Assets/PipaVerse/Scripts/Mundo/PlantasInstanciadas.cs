@@ -241,6 +241,7 @@ namespace PipaVerse
             GeometryUtility.CalculateFrustumPlanes(cam, planos);
             var olho = cam.transform.position;
             float bias = Mathf.Max(0.0001f, QualitySettings.lodBias);
+            if (cam.cameraType == CameraType.Game) bias *= 1f - .2f * Mundo.CenarioAndroid.Gpu;
             // altura relativa = tam / (2 · d · tan(fov/2)) · bias  (ortográfica: tam / (2 · orthographicSize) · bias)
             float k = cam.orthographic ? bias / (2f * Mathf.Max(0.0001f, cam.orthographicSize)) : bias / (2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
             bool pequenasSemSombra = PipaVerse.Mundo.StreamingSetores.Nivel <= 1;

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servidor Pipa Verse</title>
+<style>
+  :root {
+    --papel: #faf6ee; --cartao: #ffffff; --tinta: #26253a; --mudo: #6f6c82;
+    --laranja: #e07a12; --laranja-claro: #fde9d4; --verde: #2e9d5b; --verde-claro: #dff3e6;
+    --vermelho: #c8372d; --vermelho-claro: #fbe3e0; --azul: #2f6fe0; --azul-claro: #e2ecfd; --linha: #e6e0d4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --papel: #1d1c27; --cartao: #282736; --tinta: #f1eee6; --mudo: #a6a3b5;
+      --laranja: #f39a3d; --laranja-claro: #4a3420; --verde-claro: #1f3a2a; --vermelho-claro: #4a2321; --azul-claro: #1f2c4a; --linha: #3a3948;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papel); color: var(--tinta); font: 16px/1.6 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 940px; margin: 0 auto; padding: 28px 16px 72px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 40px 0 8px; padding-top: 10px; border-top: 2px solid var(--linha); }
+  .sub { color: var(--mudo); margin: 0 0 18px; }
+  .caixa { border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
+  .verde { background: var(--verde-claro); } .laranja { background: var(--laranja-claro); } .vermelha { background: var(--vermelho-claro); } .azul { background: var(--azul-claro); }
+  .caixa ul, .caixa ol { margin: 6px 0 0; padding-left: 20px; }
+  .tabela { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--cartao); margin: 10px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { background: var(--laranja-claro); }
+  code { font-family: Consolas, monospace; font-size: 14px; background: var(--cartao); border: 1px solid var(--linha); padding: 1px 6px; border-radius: 5px; }
+  ol.passos li { margin: 6px 0; }
+  .num { font-size: 44px; font-weight: 800; color: var(--verde); line-height: 1; }
+  .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 14px 0; }
+  .numeros div { background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; }
+  .numeros span { color: var(--mudo); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Servidor do Pipa Verse: preparado</h1>
+  <p class="sub">23/10/2026 · tudo em <code>Pipa-Verse/tools/online/servidor/</code> · nada foi mexido no Unity</p>
+
+  <div class="numeros">
+    <div><div class="num">130/130</div><span>conferências passando contra um Nakama de verdade, em 23/10</span></div>
+    <div><div class="num">1</div><span>comando para subir, quando você me mandar o IP</span></div>
+    <div><div class="num">31</div><span>rotas de regra do jogo no servidor</span></div>
+  </div>
+
+  <div class="caixa verde"><strong>Como foi testado:</strong> o Nakama 3.41.0 e o PostgreSQL 16 oficiais rodam aqui no PC
+  (pasta <code>C:\pvteste</code>). O teste cria contas novas e passa pelas regras: saldo, loja, baú, idade, responsável,
+  história, cortes, Dona Cida, pagamento, estorno, cidade, troca, chat e login. Cada rodada começa com o banco vazio. A configuração de
+  produção e o HTTPS foram conferidos pelos próprios programas (Nakama e Caddy), no arquivo. O instalador ainda não rodou numa máquina Linux.</div>
+
+  <h2>O que o servidor já faz</h2>
+  <div class="tabela"><table>
+    <tr><th>Parte</th><th>Regra</th></tr>
+    <tr><td>Carteira</td><td>Coin e Rubi só mudam no servidor. Cada movimento tem um id e vale uma vez só (clique repetido, reconexão). Saldo nunca fica negativo. Saldo inicial 2.000 Coins e 300 Rubis, igual ao jogo hoje.</td></tr>
+    <tr><td>Loja</td><td>Preço vem do catálogo do servidor, nunca do jogo. Skins, bonés, mochilas, linhas e rabiola (27 itens), peças de pipa por nível com a tabela da Bíblia (nível 10 só com Rubis). Rubi → Coin a 20 Coins por Rubi, como na Bíblia. Coin nunca vira Rubi.</td></tr>
+    <tr><td>Baú</td><td>As ofertas são geradas pelo servidor, mostram as peças exatas e o preço (−15%, arredondado para cima, igual ao jogo). Ficam as mesmas o dia inteiro. Comprar encerra o conjunto: não sorteia outro até a meia-noite de Brasília.</td></tr>
+    <tr><td>Equipamento</td><td>Pipa inicial e carretel com 50 m, igual ao <code>Equip.Inicial</code> do jogo. O servidor cria cada peça com o seu código.</td></tr>
+    <tr><td>Idade</td><td>A data de nascimento é digitada pelo jogador, uma vez. Isso não é verificação do ECA Digital. Faixas: até 8, 9–12, 13–15, 16–17 e 18+. Até 16 anos só joga ligado a um responsável (código de 8 letras). Quem aceita o código precisa ter a idade confirmada pelo site. O responsável libera Rubis e escolhe o chat. A faixa da cidade continua sendo a data digitada: o site não corrige essa data. Idade mínima bloqueia.</td></tr>
+    <tr><td>História</td><td>Confere cada marco com os mesmos arquivos de capítulo do jogo (cap01, cap02). Sem pular missão e sem pular passo. Só conclui no último passo. Sem refazer. Recompensa só do passo que já foi feito, e paga uma vez. Se a internet cair, a missão recomeça.</td></tr>
+    <tr><td>Diárias</td><td>10 cortes no mundo aberto (10 Coins cada + 100 no 10º, uma vez por dia; cortes em sala não contam). Dona Cida: 7 ajudas, uma por dia, peça do nível do ciclo; na 7ª, também a pipa completa. Do 6º ciclo em diante o nível é sorteado de 1 a 5 e fica fixo para aquela entrega. Virada à meia-noite de Brasília.</td></tr>
+    <tr><td>Loja do site</td><td>Pagamento confirmado credita o pacote uma vez só. Se havia dívida, a compra paga a dívida primeiro. Estorno desfaz a compra inteira: tira o que ainda está na carteira e devolve à dívida tanto o que já foi gasto quanto o que essa compra tinha abatido. Carteira e dívida são gravadas juntas.</td></tr>
+    <tr><td>Cidade</td><td>Cada cidade avisa que está viva. O jogador recebe a cidade da faixa dele com vaga (até 64), mais um bilhete assinado que o servidor da cidade confere. A cidade sabe quem está em missão, para esconder essa pessoa dos outros.</td></tr>
+    <tr><td>Troca</td><td>Só itens, nunca Coin nem Rubi. Mesma faixa de idade, 3 dias de conta, os dois confirmam, os dois inventários mudam juntos. Item de graça e item comprado com o saldo inicial da conta não se trocam (decisão de 22/10).</td></tr>
+    <tr><td>Chat</td><td>Conversa em grupo está fechada. Cada um só entra nas salas da sua faixa. Conversa direta só na mesma faixa. Abaixo de 13 anos, só as 28 frases prontas. De 13 a 17 anos e adulto não verificado, com filtro. Adulto com idade confirmada pelo site, livre. Adulto não abre conversa com criança. A lista de palavras não está aprovada por inteiro: saíram palavras comuns do jogo (vaca, macaco, bunda, coco, barril). Abaixo de 13 anos o controle de verdade são as frases. Dos 13 aos 17 a lista é uma rede, e a moderação completa o que escapar.</td></tr>
+    <tr><td>Segurança</td><td>O jogo não consegue gravar nem apagar dados direto no servidor. Login por Discord/Steam só com assinatura do site. Conta anônima por aparelho é recusada. Apelido com palavrão é recusado. Rotas de servidor exigem chave e segredo próprios.</td></tr>
+  </table></div>
+
+  <h2>Como sobe para a Hetzner</h2>
+  <p>Quando você me mandar o IPv4 do <code>pipaverse-teste-1</code> (tutorial, passo 4), eu rodo:</p>
+  <ol class="passos">
+    <li><code>bash deploy/enviar.sh &lt;IP&gt; auto &lt;e-mail do passo 3&gt;</code>: envia tudo e instala.
+      <ul>
+        <li>Atualizações automáticas, SSH só com chave, firewall e 4 GB de swap.</li>
+        <li>Gera os segredos no próprio servidor.</li>
+        <li>Liga o banco, o Nakama e o HTTPS (endereço provisório <code>&lt;ip&gt;.sslip.io</code> até o domínio existir).</li>
+        <li>Backup diário do banco às 3h, guardando 14 dias.</li>
+      </ul></li>
+    <li><code>bash deploy/testar_servidor.sh</code>: roda as mesmas 130 conferências no servidor de verdade, por HTTPS.</li>
+    <li><code>bash deploy/conferir.sh</code>: mostra serviços, HTTPS, memória, disco, backups e erros.</li>
+  </ol>
+  <p>Depois, no dia a dia:</p>
+  <ul>
+    <li><code>deploy/atualizar_modulo.sh</code>: troca as regras do jogo, só se o teste local passar; se o Nakama não voltar, restaura a versão anterior sozinho.</li>
+    <li><code>deploy/baixar_backup.sh</code>: traz o backup do banco para o seu PC.</li>
+    <li><code>deploy/painel.sh</code>: abre o painel do Nakama por túnel seguro.</li>
+  </ul>
+  <div class="caixa azul"><strong>Segredos:</strong> são gerados no servidor e copiados só para <code>tools/online/segredos/servidor_env.txt</code> no seu PC.
+  Nunca passam pelo chat.</div>
+
+  <h2>O que ainda falta para jogar online</h2>
+  <p>Tudo abaixo mexe no Unity, então depende da janela sem outras sessões (tutorial, passo 6) e do seu horário:</p>
+  <div class="tabela"><table>
+    <tr><th>Falta</th><th>Por quê</th></tr>
+    <tr><td>Ligar o jogo ao servidor</td><td>Hoje o jogo mexe nas moedas direto, em <code>Inventario.cs</code>, <code>JogoRecompensas.cs</code> (o corte ainda soma 10 Coins), <code>InventarioRodas.cs</code>, <code>InventarioManobrasPipa.cs</code> e <code>Historia/EstadoCampanha.cs</code>. Eles passam a pedir ao servidor. O save já tem a peça certa para isso (<code>Persistencia</code>), basta uma versão nova dela.</td></tr>
+    <tr><td>Servidor da cidade (FishNet)</td><td>Fase 2: precisa do módulo Linux do Unity (tutorial, passo 5) e do build com ordem sua. O lugar dele no servidor já está pronto.</td></tr>
+    <tr><td>Catálogo completo</td><td>O servidor tem os 27 itens escritos no código. As roupas Genies e os visuais entram no jogo em tempo de execução; um exportador no Unity gera a lista inteira.</td></tr>
+    <tr><td>Resto do equipamento</td><td>Montar, desmontar, bag e baú da casa, completar linha, recuperar pipa e lojas por região (Bíblia, Parte 3). É o porte do resto do <code>Equipamento.cs</code>.</td></tr>
+    <tr><td>Site</td><td>Loja de Rubis (Pix/cartão), login Discord/Steam e verificação de idade. As rotas do servidor para o site já estão prontas e testadas.</td></tr>
+  </table></div>
+
+  <h2>Suas decisões (22/10)</h2>
+  <div class="caixa verde"><ol>
+    <li><b>Corte:</b> 10 Coins por corte (decisão de 28/10/2026), igual ao jogo.</li>
+    <li><b>Saldo inicial:</b> o que for comprado com os 2.000 Coins e os 300 Rubis de graça não pode ser trocado. O saldo de graça é gasto primeiro, e Rubi de graça convertido em Coin continua sendo de graça.</li>
+    <li><b>Baú:</b> as ofertas ficam as mesmas o dia inteiro. Comprar encerra o conjunto até a meia-noite de Brasília.</li>
+    <li><b>Chat (23/10):</b> as 28 frases prontas ficam. A lista grande de palavras não foi aprovada por inteiro; saíram as palavras comuns que bloqueavam conversa normal. Rubi vira Coin a 20, como na Bíblia.</li>
+  </ol></div>
+
+  <h2>Onde está cada coisa</h2>
+  <div class="tabela"><table>
+    <tr><th>Pasta</th><th>O quê</th></tr>
+    <tr><td><code>servidor/modulo/src/</code></td><td>As regras do jogo no servidor (TypeScript): carteira, loja, baú, equipamento, conta, história, diárias, troca, cidade/site, chat.</td></tr>
+    <tr><td><code>servidor/modulo/dados/</code></td><td>Catálogo, frases do chat e palavras bloqueadas. Os capítulos são copiados direto do jogo a cada montagem.</td></tr>
+    <tr><td><code>servidor/modulo/testes/</code></td><td><code>integracao.js</code> (as 130 conferências) e <code>rodar_local.sh</code> (liga o Nakama no PC e testa).</td></tr>
+    <tr><td><code>servidor/infra/</code></td><td>Docker (banco, Nakama, HTTPS, lugar da cidade), configuração do Nakama, instalador e backup.</td></tr>
+    <tr><td><code>servidor/deploy/</code></td><td>Os comandos que eu rodo do seu PC: enviar, atualizar, testar, conferir, backup, painel, segredos.</td></tr>
+    <tr><td><code>C:\pvteste</code></td><td>Nakama e PostgreSQL de teste (312 MB). Fica para os próximos testes; pode apagar quando quiser.</td></tr>
+  </table></div>
+</main>
+</body>
+</html>

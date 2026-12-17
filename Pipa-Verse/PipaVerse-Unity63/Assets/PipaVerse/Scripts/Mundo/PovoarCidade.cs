@@ -92,7 +92,7 @@ namespace PipaVerse
                 nucleo = null;
             }
             sMoradores += Time.realtimeSinceStartup - tm;
-            Debug.Log($"[Povoar] {nm} moradores, {nc} carros em {Time.realtimeSinceStartup - t0:F1}s");
+            Debug.Log($"[Povoar] {nm} moradores, 0 carros estacionados (i05b: apagados; {nc} sorteios sem criar) em {Time.realtimeSinceStartup - t0:F1}s");
             float tr = Time.realtimeSinceStartup;
             RotasForaDaRua();
             // 05/11/2026 (agente K): tempo de cada parte (o Povoar roda dentro do quadro da ativação da cidade)
@@ -605,17 +605,10 @@ namespace PipaVerse
                 var rot = Quaternion.LookRotation(d * (Random.value < 0.5f ? 1f : -1f));
                 pos.y = yChao;
                 if (Physics.CheckBox(pos + Vector3.up * 1.0f, new Vector3(m.largura / 2f, 0.6f, m.comprimento / 2f), rot, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) continue;
-                GameObject c;
-                if (m.prefab != null) c = Object.Instantiate(m.prefab, raiz);
-                else
-                {
-                    // 12/11/2026 (o12c): só o lugar; o modelo vem do EstacionadosPerto quando o jogador chega perto
-                    c = new GameObject(); c.transform.SetParent(raiz, false);
-                    var ce = c.AddComponent<CarroEstacionado>(); ce.modelo = m.nome;
-                    EstacionadosPerto.Registrar(ce);
-                }
-                c.name = "carro_" + b.nome + "_" + n;
-                c.transform.SetPositionAndRotation(pos, rot * m.paraZ);
+                // 30/11/2026 (i05b, decisão do Eduardo: "Apagar os estacionados"): NENHUM carro estacionado é criado (nem lugar, nem
+                // modelo: tirar = apagar). O sorteio acima continua inteiro e na mesma ordem (mesmos Random.value/Range), para que os
+                // moradores sorteados depois saiam nos MESMOS lugares de antes; só não nasce o objeto. Sem nenhum CarroEstacionado, o
+                // EstacionadosPerto não é posto e o VagasEstacionados nunca é chamado.
                 postos.Add(pos);
                 n++;
             }

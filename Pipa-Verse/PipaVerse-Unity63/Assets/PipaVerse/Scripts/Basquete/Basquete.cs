@@ -220,9 +220,12 @@ namespace PipaVerse
         void OnGUI()
         {
             if (!carregando || !Controla) return;
-            float w = 260f, h = 16f, x = (Screen.width - w) / 2f, y = Screen.height * 0.72f;
+            // 08/12/2026 (pente fino de design): medidas em unidades da tela de referência 1280×720, na mesma escala do Canvas
+            // (EscalaResponsiva: largura abaixo de 16:9, altura acima) — em pixels fixos a barra ficava minúscula em 1440p/4K
+            float s = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+            float w = 260f * s, h = 16f * s, b = 3f * s, x = (Screen.width - w) / 2f, y = Screen.height * 0.72f;
             var c0 = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.55f); GUI.DrawTexture(new Rect(x - 3, y - 3, w + 6, h + 6), Texture2D.whiteTexture);
+            GUI.color = new Color(0f, 0f, 0f, 0.55f); GUI.DrawTexture(new Rect(x - b, y - b, w + 2f * b, h + 2f * b), Texture2D.whiteTexture);
             GUI.color = new Color(0.25f, 0.8f, 0.35f, 0.9f); GUI.DrawTexture(new Rect(x + w * 0.72f / 1.15f, y, w * 0.14f / 1.15f, h), Texture2D.whiteTexture);
             GUI.color = new Color(1f, 0.55f, 0.1f, 1f); GUI.DrawTexture(new Rect(x, y, w * Mathf.Min(carga, 1.15f) / 1.15f, h), Texture2D.whiteTexture);
             GUI.color = c0;

@@ -603,7 +603,7 @@ namespace PipaVerse
             // 20/10/2026 (60 fps em placa de 2 GB): na máquina fraca, 90 carros circulando (60 → 30 por perto)
             if (Demo.MenuInicial.MaquinaFraca) { Quantidade = Mathf.Min(Quantidade, 20); alvoPerto = Mathf.Min(alvoPerto, 10); }   // 23/11 (P06): 90/30 → 20/10
             // 06/11/2026 (agente RR): perfil mínimo (placa até 1 GB ou RAM até 6 GB): 50 carros, 18 por perto
-            if (PipaVerse.Mundo.OrcamentoVideo.Minimo) { Quantidade = Mathf.Min(Quantidade, 12); alvoPerto = Mathf.Min(alvoPerto, 8); }   // 23/11 (P06): 30/12 → 12/8
+            if (PipaVerse.Mundo.OrcamentoVideo.Minimo) { Quantidade = Mathf.Min(Quantidade, PipaVerse.Mundo.OrcamentoVideo.AndroidLeve ? 4 : 12); alvoPerto = Mathf.Min(alvoPerto, PipaVerse.Mundo.OrcamentoVideo.AndroidLeve ? 3 : 8); }   // 23/11 (P06): 30/12 → 12/8
 #if UNITY_WEBGL && !UNITY_EDITOR
             // 27/10/2026 (Web, WASM numa thread só): 25 carros perto do jogador, 60 no total. 10/11/2026 (Eduardo: "não vejo
             // motoristas"): a build Windows otimizada (PV_OTIMIZADO) também caía aqui e o PC forte ficava com 60 carros na cidade
@@ -1357,7 +1357,19 @@ namespace PipaVerse
         /// caixa do carro e todos paravam ali para sempre; em rampa a caixa encostava no próprio asfalto. Fora da faixa (contornando) conta.
         /// </summary>
         // 06/11/2026 (agente QQ): o cenário que foi para uma cena de setor (streaming) também é do mapa (raiz com SetorConteudo)
-        static bool DoMapa(Collider k) { var r = k.transform.root; return r.name == "ReeloCityBairros" || r.GetComponent<PipaVerse.Mundo.SetorConteudo>() != null; }
+        // 29/11/2026 (i05, Eduardo: "tem um entrando dentro do poste"): POSTE do mapa nunca é "estrutura do chão". Antes todo colisor do mapa
+        // era ignorado na própria faixa (Ocupado com off < 0,3) e sempre no passo do carro (BateParado): o carro do trânsito atravessava
+        // os 8 postes que ficam a < 1,15 m do eixo de uma faixa/conversão (i05/postes_atuais.txt). Agora o poste conta: o carro contorna
+        // (pela faixa ao lado/contramão livre, como faz com o estacionado) ou para atrás dele; guarda-corpo, asfalto e calçada continuam ignorados.
+        static bool DoMapa(Collider k) { var r = k.transform.root; return (r.name == "ReeloCityBairros" || r.GetComponent<PipaVerse.Mundo.SetorConteudo>() != null) && !Poste(k); }
+        /// <summary>29/11/2026 (i05): colisor de poste (Poste_RE_*, PosteRE_*, Poste_rua_*, Poste_*_colisor do núcleo) ou filho de um (até 2 níveis).</summary>
+        static bool Poste(Collider k)
+        {
+            var t = k.transform;
+            for (int i = 0; i < 3 && t != null; i++, t = t.parent)
+                if (t.name.StartsWith("Poste", System.StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
 
         /// <summary>Asfalto (sem degrau) sob as duas bordas do carro deslocado off: não sobe na calçada nem no canteiro, não sai do viaduto.</summary>
         bool Pista(float d, float off)

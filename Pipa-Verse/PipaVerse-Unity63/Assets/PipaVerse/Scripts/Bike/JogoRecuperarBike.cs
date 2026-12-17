@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using PipaVerse.Demo;
 using PipaVerse.Historia;
 using UnityEngine;
@@ -19,6 +20,8 @@ namespace PipaVerse
     {
         Bicicleta ultimaBikeUsada;
         Interativo casaRecuperarBike;
+        /// <summary>01/12/2026 (Modo Online): o servidor já cobrou a taxa (bike_recuperar); agora só traz a bike.</summary>
+        bool recuperandoNoServidor;
 
         /// <summary>Taxa da recuperação (Reelo Coins), do ParametrosBikeQueda.</summary>
         public int TaxaRecuperarBike => Mathf.Max(0, ParametrosBikeQueda.Padrao.taxaRecuperar);
@@ -51,6 +54,7 @@ namespace PipaVerse
         public bool RecuperarBikePaga(bool paraCasa, out string msg)
         {
             if (!PodeRecuperarBike(out msg)) return false;
+            if (ModoJogo.Online && !recuperandoNoServidor) return RecuperarBikeNoServidor(paraCasa, out msg);
             var b = BikeParaRecuperar();
             var prm = ParametrosBikeQueda.Padrao;
             BikeTombada.Levantar(b);                    // deitada/caindo: volta em pé antes de mudar de lugar
@@ -81,6 +85,32 @@ namespace PipaVerse
             return true;
         }
 
+        /// <summary>
+        /// 01/12/2026 (Modo Online, carteira no servidor): a taxa é cobrada pela rota bike_recuperar; com "pago", a bike vem (o mesmo
+        /// caminho de <see cref="RecuperarBikePaga"/>) e o saldo passa a ser o do servidor. Devolve false na hora ("Falando com o
+        /// servidor..."): o resultado chega num aviso.
+        /// </summary>
+        bool RecuperarBikeNoServidor(bool paraCasa, out string msg)
+        {
+            msg = Online.LojaServidor.Esperando;
+            if (Online.LojaServidor.Ocupado) return false;
+            Online.LojaServidor.Chamar("bike_recuperar", new JObject { ["pedidoId"] = "" }, r =>
+            {
+                if (this == null) return;
+                if ((bool?)r["pago"] != true && !Online.LojaServidor.Repetido(r)) { hud?.Toast("A bike não foi recuperada. Tente de novo.", "ruim"); return; }
+                recuperandoNoServidor = true;
+                bool ok;
+                string m;
+                try { ok = RecuperarBikePaga(paraCasa, out m); }
+                finally { recuperandoNoServidor = false; }
+                Online.LojaServidor.Aplicar(estado, r);
+                estado.Salvar();
+                hud?.Moedas(estado.reeloCoins, estado.reeloRubis);
+                hud?.Toast(m, ok ? "bom" : "ruim");
+            }, erro => { if (this != null) hud?.Toast(erro, "ruim"); });
+            return false;
+        }
+
         /// <summary>Uma vez (ConfigurarEquipamento, depois do CriarMinhaBike): opção na frente de casa + vigia da última bike usada.</summary>
         public void ConfigurarRecuperarBike()
         {
@@ -89,7 +119,7 @@ namespace PipaVerse
             {
                 casaRecuperarBike = Interativos.Criar("casa_recuperar_bike", PORTAO_CASA_FORA + prm.casaOpcaoDesloc, "recuperar a bike", prm.casaOpcaoAlcance, () =>
                 {
-                    if (tela != TelaDemo.Jogo || MotorHistoria.EmCena) return;
+                    if (tela != TelaDemo.Jogo || EmCena) return;
                     bool ok = RecuperarBikePaga(true, out var m);
                     hud?.Toast(m, ok ? "bom" : "ruim");
                 });

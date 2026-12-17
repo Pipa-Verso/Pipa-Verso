@@ -15,6 +15,15 @@ namespace PipaVerse
         /// sem recolher linha (recolher é o pull, no Z).</summary>
         public bool baixar;
         public float steer;
+        /// <summary>10/12/2026 (Eduardo, áudio 12.48.31): mouse para cima (+1) / para baixo (−1) durante a puxada do Espaço — a pipa
+        /// sobe ou desce por ele (<see cref="Pipa.PuxadaEspaco"/>).</summary>
+        public float subir;
+        /// <summary>07/12/2026 (combate de pipa, item 3.2): puxões da puxada de combate ainda não aplicados (Espaço tocado rápido; o
+        /// <see cref="Pipa"/> zera ao aplicar). Cada um traz <see cref="AjustesCorteLinha.puxaoMetros"/> de linha com a mão e dá um tranco
+        /// para onde o bico aponta.</summary>
+        public int puxoes;
+        /// <summary>07/12/2026: carretel no chão, as duas mãos na linha (puxada de combate).</summary>
+        public bool maosNaLinha;
     }
 
     /// <summary>
@@ -44,6 +53,14 @@ namespace PipaVerse
         const float VENTO_CURVA = 0.6f, VENTO_BICO = 0.9f, VENTO_DERIVA = 0.35f;
         /// <summary>Velocidade lateral (m/s) para o lado do cursor na puxada; no contato com outra linha, mais forte.</summary>
         const float CURSOR_PUXADA = 7f, CURSOR_CORTE = 11f;
+        /// <summary>10/12/2026 (Eduardo, áudio 12.48.31: "a hora que eu começo a apertar a barra de espaço ela joga um pouquinho só em
+        /// diagonal pra baixo de leve pro direito ou esquerda e daí a gente controla o resto pelo mouse"): na puxada do Espaço a pipa
+        /// corre para o lado a PUX_LADO_BASE × CURSOR_PUXADA m/s (mais com o mouse de lado), PUX_DESCIDA rad abaixo da horizontal sem
+        /// mouse; o mouse vertical soma ±PUX_SUBIR m/s; abaixo de PUX_ALTURA_MIN m acima da mão ela não desce mais (nunca ao chão).</summary>
+        const float PUX_LADO_BASE = 0.6f, PUX_DESCIDA = 0.26f, PUX_SUBIR = 8f, PUX_ALTURA_MIN = 10f;
+        /// <summary>10/12/2026 (vídeo 09.55.06 de 08/12: "quanto mais rápido apertar, mais rápido ela acelera"): rapidez da puxada do Espaço
+        /// = pedido × clamp(toques por segundo / PUX_RITMO_REF, 1, PUX_RITMO_MAX).</summary>
+        const float PUX_RITMO_REF = 2f, PUX_RITMO_MAX = 2.5f;
 
         // parâmetros
         public float mass = 0.25f, area = 0.5f, drag = 0.45f, lift = 1.3f, stability = 3f, slackSpin = 1.2f, slackLength = 0.8f;
@@ -67,6 +84,43 @@ namespace PipaVerse
         public EstadoPipa state = EstadoPipa.Guardada;
         public Vector3 position, velocity;
         public float lineLength, heading, tension, taut, lineRate, lineWear;
+        /// <summary>07/12/2026 (combate de pipa, item 10): linha (m) puxada com a mão que ficou solta no chão perto do empinador (não
+        /// está no carretel nem esticada). Conta fechada: carretel + <see cref="lineLength"/> + linhaSolta = linha que ele tem
+        /// (<see cref="maxLine"/>). O recolher enrola primeiro esta; dar linha também gasta primeiro esta.</summary>
+        public float linhaSolta;
+        /// <summary>07/12/2026 (Play): m/s de linha solta do chão indo para o carretel agora (o carretel gira: som e pose de girar).</summary>
+        public float RitmoEnrolarSolta { get; private set; }
+        /// <summary>07/12/2026 (item 6): nível (1–10) da linha instalada — entra na conta do corte (<see cref="CorteLinhaCalculo"/>).</summary>
+        public int nivelLinha = 1;
+        /// <summary>07/12/2026 (item 5): puxões feitos desde o último passo do combate (o <see cref="CombateLinha"/> lê e zera).</summary>
+        public int puxoesCombate;
+        /// <summary>07/12/2026: puxões por segundo agora (jogador: medido no Espaço; crianças: o ritmo delas na disputa).</summary>
+        public float frequenciaPuxoes;
+        /// <summary>07/12/2026: de quem veio o último desgaste desta linha (quem cortou, para a perda e o registro).</summary>
+        [System.NonSerialized] public Pipa desgasteRecebidoDe;
+        /// <summary>07/12/2026: NPC — na disputa puxa sozinho no ritmo <see cref="frequenciaPuxoes"/> (o jogador puxa no Espaço).</summary>
+        public bool ritmoAutomatico;
+        /// <summary>08/12/2026: toques/s medidos pelo intervalo entre os dois últimos puxões do jogador.</summary>
+        float ritmoInst;
+        /// <summary>08/12/2026: pipa que esta (criança) está caçando agora (o <see cref="Rival"/> põe; null = não caça ninguém).
+        /// Só quem caça corta a rabiola da outra (<see cref="CombateLinha"/>, rabiola só corta quem tenta).</summary>
+        [System.NonSerialized] public Pipa cacando;
+        /// <summary>07/12/2026 (item 6): nível e ritmo fixos de um NPC pelo nome (mesmo nome = mesmos números, nada sorteado na hora).</summary>
+        public void NivelERitmoDoNome(string nome, int nMin, int nMax, float fMin, float fMax)
+        {
+            uint h = 2166136261u; if (nome != null) foreach (char ch in nome) h = (h ^ ch) * 16777619u;
+            nivelLinha = Mathf.Clamp(nMin + (int)(h % (uint)Mathf.Max(1, nMax - nMin + 1)), 1, 10);
+            frequenciaPuxoes = Mathf.Lerp(fMin, fMax, ((h >> 8) & 1023u) / 1023f);
+            ritmoAutomatico = true;
+        }
+        float puxaoRestante, puxaoT = 99f;
+        /// <summary>07/12/2026: está no meio de um puxão (a linha correndo pela mão).</summary>
+        /// <summary>10/12/2026: a puxada do Espaço do jogador está acontecendo (puxão ou toques seguidos): o mouse dirige a pipa nos
+        /// dois eixos (<see cref="ControlesPipa.subir"/>).</summary>
+        public bool PuxadaEspaco { get; private set; }
+        /// <summary>10/12/2026: lado (±1) em que a puxada do Espaço corre (fica o último pedido pelo mouse; começa pelo vento/bico).</summary>
+        float ladoPuxada;
+        public bool Puxando => puxaoT < Mathf.Max(0.02f, AjC.puxaoDuracao) && state == EstadoPipa.Voando;
         public bool slack = true;
         public string owner = "Você";
         public bool assistActive;
@@ -115,9 +169,14 @@ namespace PipaVerse
         public const float LINHA_PX = 1f;
         /// <summary>18/11/2026 (T2): até esta distância (m) da câmera a linha tem a cor inteira; mais longe ela vai ficando transparente
         /// (alfa ∝ FIO_CHEIO_M / distância) — o fio de 0,8 mm de verdade quase some no céu. Nunca abaixo de <see cref="AlfaMinLinha"/>.</summary>
-        public const float FIO_CHEIO_M = 8f;
-        /// <summary>18/11/2026 (T2): fração mínima da cor da linha longe (crianças 0,3; o jogador põe a dele mais forte, para não se perder).</summary>
-        public float AlfaMinLinha = 0.3f;
+        /// <remarks>06/12/2026 (item 4, "linhas invisíveis"): 8 → 20 m (padrão; o valor em uso é
+        /// <see cref="AjustesCorteLinha.fioCheioM"/>). A grossura não muda (1 px).</remarks>
+        public const float FIO_CHEIO_M = 20f;
+        /// <summary>18/11/2026 (T2): fração mínima da cor da linha longe (o jogador põe a dele mais forte, para não se perder).
+        /// 06/12/2026 (item 4): &lt; 0 = a das crianças da config (<see cref="AjustesCorteLinha.alfaMinLinhaNpc"/>, 0,3 → 0,55).</summary>
+        public float AlfaMinLinha = -1f;
+        /// <summary>06/12/2026: ajustes do corte/queda/recolher (lidos na primeira vez que a pipa precisa, nunca no construtor).</summary>
+        static AjustesCorteLinha AjC => AjustesCorteLinha.Atual;
         Color corLinha = new Color(0.18f, 0.18f, 0.18f, 0.75f); float alfaLinha = -1f;
         /// <summary>29/10/2026 (item 6): largura mínima da linha NA TELA, em pixels (0 = desligado, só o diâmetro físico).
         /// 11/11/2026 (item 5): vale para TODAS as pipas (jogador e crianças): largura = max(<see cref="DIAMETRO_LINHA"/>, LinhaPx px) —
@@ -229,7 +288,7 @@ namespace PipaVerse
             {
                 // b10: sem corpo agora (longe/guardada) — só troca a receita; o corpo novo monta quando precisar aparecer
                 bool tinha = !vazia; Desmaterializar();
-                ModeloAtual = "ref:" + modeloRef; MaterialAtual = info.Material; CorVela = info.CorA; CorBaixo = info.CorB; tail = false;
+                ModeloAtual = "ref:" + modeloRef; MaterialAtual = info.Material; CorVela = info.CorA; CorBaixo = info.CorB; tail = !info.cauda;   // 07/12: lote 2 sem cauda própria = rabiola de fitas
                 if (tinha) ConferirMalha(true);
                 return;
             }
@@ -238,14 +297,14 @@ namespace PipaVerse
             Object.Destroy(kiteMesh.gameObject);
             kiteMesh = ConstruirMalha(Color.white, modeloRef: modeloRef).transform;
             var fis = PipasModelos.Fisica(kiteMesh.gameObject);
-            if (fis != null) fis.vento = windField;   // a cauda do modelo segue o vento do mundo
+            if (fis != null) { fis.vento = windField; fis.FatorComprimento = fatorCauda; }   // a cauda do modelo segue o vento do mundo; 11/12 (item 3): tamanho
             kiteMesh.SetParent(raiz.transform, false);
             kiteMesh.SetPositionAndRotation(pos, rot);
             kiteMesh.gameObject.SetActive(visivel);
             ModeloAtual = "ref:" + modeloRef;
             MaterialAtual = info.Material;
             CorVela = info.CorA; CorBaixo = info.CorB;
-            tail = false;   // a cauda é a do próprio modelo (CaudaFisica); a rabiola de laços não aparece
+            tail = !info.cauda;   // a cauda é a do próprio modelo (CaudaFisica); 07/12/2026: o lote 2 não tem, e ganha a rabiola de fitas do jogo
             AplicarAcabamentoPecas();
         }
 
@@ -287,7 +346,61 @@ namespace PipaVerse
         }
 
         /// <summary>Comprimento da rabiola em laços (curta 14, média 22, longa 30).</summary>
-        public void ComprimentoRabiola(int lacos) => rabiola.Comprimento(lacos);
+        public void ComprimentoRabiola(int lacos)
+        {
+            rabiola.Comprimento(lacos); lacosInteiros = rabiola.Lacos;
+            // 11/12/2026 (pedido 11/12, item 3; CQ: "o Aumentar não muda a cauda da pipa-modelo"): o mesmo tamanho na cauda com física
+            fatorCauda = Mathf.Clamp(lacos / 21f, 0.3f, CaudaFisica.FATOR_MAX);
+            var fis = kiteMesh != null ? PipasModelos.Fisica(kiteMesh.gameObject) : null;
+            if (fis != null) fis.FatorComprimento = fatorCauda;
+        }
+        /// <summary>11/12/2026 (item 3): comprimento da cauda das pipas-modelo em relação ao modelo (laços / 21).</summary>
+        float fatorCauda = 1f;
+        int lacosInteiros = -1;
+        /// <summary>07/12/2026 (item 12): fração da rabiola que sobrou (1 = inteira). A estabilidade acompanha (<see cref="EstabilidadeEf"/>).</summary>
+        public float FracaoRabiola => lacosInteiros > 0 ? Mathf.Clamp01(rabiola.Lacos / (float)lacosInteiros) : 1f;
+        /// <summary>07/12/2026 (item 12): estabilidade com a rabiola que sobrou: sem rabiola fica 35% (a pipa roda mais).</summary>
+        float EstabilidadeEf
+        {
+            get
+            {
+                if (tail) return stability * Mathf.Lerp(0.35f, 1f, FracaoRabiola);
+                var cf = CaudaModelo;   // 07/12/2026: cauda com física da pipa-modelo cortada também tira estabilidade
+                return cf != null && cf.Cortes > 0 ? stability * Mathf.Lerp(0.35f, 1f, cf.FracaoRestante) : stability;
+            }
+        }
+        CaudaFisica caudaCache; GameObject caudaDe;
+        /// <summary>07/12/2026 (item 12): a cauda com física da pipa-modelo (nula sem modelo/corpo ainda não montado). Guardada por corpo.</summary>
+        public CaudaFisica CaudaModelo
+        {
+            get
+            {
+                var go = kiteMesh != null ? kiteMesh.gameObject : null;
+                if (go != caudaDe) { caudaDe = go; caudaCache = go != null ? PipasModelos.Fisica(go) : null; }
+                return caudaCache;
+            }
+        }
+        /// <summary>07/12/2026 (item 12): a linha <paramref name="linha"/> encostou na cauda do modelo? Corta ali (CaudaFisica).</summary>
+        public bool CortarCaudaModelo(Vector3[] linha, int nl, float raio)
+        {
+            if (tail) return false;
+            var cf = CaudaModelo;
+            if (cf == null || !cf.isActiveAndEnabled || !cf.CortarSeEncostar(linha, nl, raio, out _)) return false;
+            RabiolaCortes++;
+            return true;
+        }
+        /// <summary>07/12/2026 (item 12): pontos da rabiola de laços (0 = sem rabiola visível; a cauda dos modelos é a CaudaFisica).</summary>
+        public int PontosRabiola(Vector3[] dst) => tail && (Active || state == EstadoPipa.Cortada) ? rabiola.Pontos(dst) : 0;
+        /// <summary>07/12/2026 (item 12): uma linha encostou na rabiola no ponto <paramref name="idx"/>: corta ali. Devolve se cortou.</summary>
+        public bool CortarRabiola(int idx)
+        {
+            if (lacosInteiros < 0) lacosInteiros = rabiola.Lacos;
+            bool ok = rabiola.CortarEm(idx);
+            if (ok) RabiolaCortes++;
+            return ok;
+        }
+        /// <summary>07/12/2026: quantas vezes a rabiola desta pipa foi cortada (diagnóstico/teste).</summary>
+        public int RabiolaCortes { get; private set; }
 
         /// <summary>Cores dos laços da rabiola (alternadas).</summary>
         public void CoresRabiola(Color a, Color b) { CorRabiolaA = a; CorRabiolaB = b; rabiola.Cores(a, b); }
@@ -310,7 +423,8 @@ namespace PipaVerse
             if (!Active) return 0;
             int n = Mathf.Min(outPts.Length, linePts.Length);
             float stride = (linePts.Length - 1) / (float)Mathf.Max(1, n - 1);
-            for (int i = 0; i < n; i++) outPts[i] = linePts[Mathf.RoundToInt(i * stride)];
+            var lv = LinhaDesenho;   // 04/12/2026 (ep. 6, avaliador I2): o corte lê a linha DESENHADA (suavizada) — desenhada = colisão
+            for (int i = 0; i < n; i++) outPts[i] = lv[Mathf.RoundToInt(i * stride)];
             return n;
         }
 
@@ -324,28 +438,173 @@ namespace PipaVerse
         public void Cortar(float fracao = 0f)
         {
             if (!Active) return;
+            // O buffer da tela é independente de linePts e serve às duas partes do corte.
+            var pontosCorte = LinhaNaTela();
             SoltarEngate();
+            // 07/12/2026 (reformulação do combate, item 8): perde-se 60% do trecho do ponto do corte até a pipa, medido NA LINHA CURVA
+            // desenhada (não em reta), cobrado uma vez por corte (corteId) pelo dono da pipa (JogoEquipamento.CobrarPerdaDoCorte)
+            float curva = 0f;
+            for (int i = 1; i < linePts.Length; i++) curva += Vector3.Distance(linePts[i - 1], linePts[i]);
+            if (float.IsNaN(curva) || float.IsInfinity(curva) || curva < lineLength * 0.98f) curva = lineLength;   // linha ainda não desenhada: no mínimo a esticada
+            TrechoCortado = (1f - Mathf.Clamp01(fracao)) * curva;
+            aoAbandonarTrecho = null;
+            CriarTrechoMao(fracao, pontosCorte);
+            PerdaCorte = CorteLinhaCalculo.Perda(TrechoCortado, AjC.combate ?? new CorteLinhaCalculo.Parametros());
+            corteId++;
             // 03/11/2026: o pedaço de linha que fica com a pipa, a partir da linha desenhada agora (da pipa para a ponta arrebentada)
             int n = linePts.Length;
-            float resto = Mathf.Min((1f - Mathf.Clamp01(fracao)) * lineLength, sobraCortadaMax);
+            float resto = Mathf.Min((1f - Mathf.Clamp01(fracao)) * lineLength, sobraCortadaMax);   // 12/12/2026 (T1): sem o teto de 15 m
             sobraComp = resto >= 0.5f ? resto : 0f;
             if (sobraComp > 0f)
             {
-                float fr = Mathf.Clamp01(sobraComp / Mathf.Max(0.01f, lineLength));
-                for (int i = 0; i < n; i++) sobraAnt[i] = PontoNaLinha(1f - fr * i / (n - 1), out _);
+                float fim = Mathf.Clamp01(fracao);
+                if (resto < (1f - fim) * lineLength) fim = 1f - resto / lineLength;
+                for (int i = 0; i < n; i++)
+                    sobraAnt[i] = NaLinha(pontosCorte, Mathf.Lerp(fim, 1f, (n - 1 - i) / (float)(n - 1)));
                 System.Array.Copy(sobraAnt, linePts, n);
+                lineObj.SetPositions(linePts);
             }
             podeEnganchar = false; tempoEnganche = 0f; cortadaT = 0f;
+            puxaoRestante = 0f; puxaoT = 99f; puxoesCombate = 0;   // 07/12/2026: a linha solta do chão continua do dono (volta ao carretel)
             state = EstadoPipa.Cortada;
             lineObj.enabled = sobraComp > 0f;
             lineWear = 0f;
             tumble = 0f;
-            velocity.y += 2f;
+            // 06/12/2026 (item 4, "pipa baixa voa longe"): impulso para cima proporcional à altura (era +2 m/s sempre)
+            var aj = AjC;
+            float h0 = AlturaAcimaDaMao();
+            quedaMaxCortada = aj.quedaMaxCortada;
+            // Com a mesma massa e Cd, a velocidade terminal varia com 1/sqrt(área).
+            // Usa o envelope da vela na escala do jogo, relativo à clássica de altura 1.
+            var modelo = ModeloAtual != null && ModeloAtual.StartsWith("ref:") ? PipasModelos.De(ModeloAtual.Substring(4)) : null;
+            if (modelo != null && modelo.largura > 0f && modelo.altura > 0f)
+            {
+                float escala = PipasModelos.EscalaModelo(modelo);
+                float envelope = modelo.largura * modelo.altura * escala * escala;
+                quedaMaxCortada /= Mathf.Sqrt(Mathf.Max(1f, envelope));
+            }
+            // 07/12/2026 (reformulação do combate, item 11: "a cortada não dispara"): sem impulso para cima (só não sobe) e a velocidade de
+            // lado do corte (até 11 m/s da puxada, CURSOR_CORTE) entra no planeio já limitada a 2× velMaxHorizCortada; o resto cai suave
+            // no PassoCortada
+            if (velocity.y > 0f) velocity.y = 0f;
+            var vHc = Vector3.ClampMagnitude(new Vector3(velocity.x, 0f, velocity.z), 2f * Mathf.Max(0.5f, aj.velMaxHorizCortada));
+            velocity = new Vector3(vHc.x, velocity.y, vHc.z);
+            if (!Finito(velocity)) velocity = Vector3.zero;
+            corteOrigem = position; corteH0 = h0; corteVento = windField.Amostra(position).magnitude; corteLogPendente = true;
+            corteVentoH = windField.Amostra(position); corteVentoH.y = 0f; corteVH0 = new Vector3(velocity.x, 0f, velocity.z); corteVy0 = velocity.y;
+        }
+
+        /// <summary>07/12/2026 (item 8): número do último corte desta pipa (o dono cobra a perda uma vez por número).</summary>
+        public int corteId { get; private set; }
+        /// <summary>07/12/2026: trecho (m, na linha curva) do ponto do corte até a pipa no último corte.</summary>
+        public float TrechoCortado { get; private set; }
+        /// <summary>07/12/2026: linha perdida no último corte (m) = <see cref="CorteLinhaCalculo.Perda"/>(<see cref="TrechoCortado"/>).</summary>
+        public float PerdaCorte { get; private set; }
+
+        // ------------------------------------------------------------ 06/12/2026 (item 4): prova da queda ([Avoada])
+        Vector3 corteOrigem; float corteH0, corteVento; bool corteLogPendente;
+        Vector3 corteVentoH, corteVH0; float corteVy0;
+        /// <summary>06/12/2026: a avoada acabou de pousar (estado já Perdida): leva ao chão alcançável (jogador) e registra
+        /// h0 (altura acima da mão no corte), vento (m/s), D (m na horizontal do corte ao pouso) e se foi realocada.</summary>
+        void PousouAvoada()
+        {
+            var antes = position;
+            PousoNaCidade();
+            if (!corteLogPendente) return;
+            corteLogPendente = false;
+            bool realocada = (position - antes).sqrMagnitude > 0.25f;
+            var dd = position - corteOrigem; dd.y = 0f;
+            var aj = AjC;
+            // 06/12/2026: previsão pela conta exata do modelo (queda H real até onde pousou, vento e velocidade do momento do corte)
+            float queda = Mathf.Max(0.1f, quedaMaxCortada), H = Mathf.Max(0f, corteOrigem.y - antes.y);
+            float T = H / queda + aj.tauVertCortada * (1f + corteVy0 / queda);
+            var vA = corteVentoH * aj.derivaCortada;
+            float previsto = (vA * T + (corteVH0 - vA) * aj.tauHorizCortada).magnitude;
+            Debug.Log($"[Avoada] dono={owner} h0={corteH0:0.0} H={H:0.0} vento={corteVento:0.0} D={dd.magnitude:0.0} Dprev={previsto:0.0} T={T:0.0} realocada={(realocada ? 1 : 0)} t={cortadaT:0.0}");
         }
 
         // ------------------------------------------------------------ 03/11/2026 (item 10): pipa avoada
         /// <summary>03/11/2026: maior pedaço de linha (m) que segue com a pipa cortada.</summary>
-        public float sobraCortadaMax = 15f;
+        // 12/12/2026 (T1, Fatear §3: "preservando o comprimento"): era 15 m — agora o pedaço inteiro, do ponto do corte até a pipa.
+        public float sobraCortadaMax = 10000f;
+
+        // ------------------------------------------------------------ 12/12/2026 (T1, Sistema de Fatear §3): a linha que fica na mão
+        /// <summary>Esta pipa deixa a parte da linha da mão na mão quando é cortada (a do jogador; Jogo liga).</summary>
+        public bool linhaNaMaoAoCortar;
+        /// <summary>A parte da linha da mão depois do corte (carretel → ponta arrebentada); null = não há.</summary>
+        public TrechoLinha TrechoMao { get; private set; }
+        /// <summary>Há linha na mão depois do corte (o Espaço segurado recolhe: Jogo/Entrada).</summary>
+        internal System.Action<float> aoAbandonarTrecho;
+        public bool TemTrechoMao => TrechoMao != null && !TrechoMao.Acabou;
+        /// <summary>Espaço segurado com linha na mão: enrola na velocidade de recolher (<see cref="VelRecolher"/>).</summary>
+        public bool RecolhendoTrecho;
+        /// <summary>Linhas largadas no chão (o jogador andou além do comprimento): somem depois de pousadas.</summary>
+        readonly System.Collections.Generic.List<TrechoLinha> largados = new System.Collections.Generic.List<TrechoLinha>();
+        /// <summary>Folga (m) além do comprimento da linha da mão, com a ponta no chão, para ela ser largada.</summary>
+        public float folgaLargarTrecho = 0.5f;
+
+        void CriarTrechoMao(float fracao, Vector3[] vis)
+        {
+            if (!linhaNaMaoAoCortar) return;
+            if (TrechoMao != null) { TrechoMao.Destruir(); TrechoMao = null; }
+            float fr = Mathf.Clamp01(fracao);
+            float comp = fr * lineLength;
+            if (comp < 0.5f) return;
+            var vk = velocity;
+            // 13/12/2026 (T1, rodada 4: salto de 0,6–1,3 m no corte durante o recolher): a linha da mão começa EXATAMENTE nos pontos que
+            // estão na tela neste quadro (o LineRenderer: a vista interpolada entre os passos fixos), não na linha do passo — salto zero
+            // por construção. Se a linha mostrada até o corte é mais comprida que f×L (barriga), a corda nasce com o comprimento
+            // mostrado e encolhe devagar até f×L (TrechoLinha.ComprimentoAlvo), sem puxar os pontos de uma vez.
+            float arco = 0f; int nv = vis.Length; float xFim = fr * (nv - 1);
+            for (int i = 1; i < nv && i - 1 < xFim; i++) arco += Vector3.Distance(vis[i - 1], vis[i]) * Mathf.Clamp01(xFim - (i - 1));
+            TrechoMao = TrechoLinha.Obter(windField, lineObj.sharedMaterial);
+            // 13/12/2026 (T1, rodada 5: ainda 0,65 m no corte na ponta durante o recolher): a inércia de cada ponto é a da própria
+            // linha desenhada (diferença entre os dois últimos passos mostrados), não a da pipa reduzida pela fração — recolhendo, a
+            // linha inteira corre para a mão na velocidade do carretel e com "vk·f" os pontos do meio paravam de repente.
+            bool temVista = vistaOk && vistaPassos > 1;
+            System.Func<float, Vector3> vel = temVista ? (f => (NaLinha(vistaPtsAtu, f * fr) - NaLinha(vistaPtsAnt, f * fr)) / TrechoLinha.PASSO_PUBLICO) : (System.Func<float, Vector3>)(f => vk * (f * fr));
+            TrechoMao.Iniciar(f => NaLinha(vis, f * fr), Mathf.Max(comp, arco), vel, lineObj.startColor);
+            TrechoMao.ComprimentoAlvo = comp;
+        }
+
+        readonly Vector3[] linhaTela = new Vector3[33];
+        /// <summary>13/12/2026 (T1): a linha como está na tela agora (LineRenderer); sem ela, a linha do passo.</summary>
+        Vector3[] LinhaNaTela()
+        {
+            if (lineObj != null && lineObj.enabled && lineObj.useWorldSpace && lineObj.positionCount == linhaTela.Length) { lineObj.GetPositions(linhaTela); return linhaTela; }
+            System.Array.Copy(LinhaDesenho, linhaTela, linhaTela.Length);
+            return linhaTela;
+        }
+        /// <summary>Ponto na fração <paramref name="f"/> (0 = mão, 1 = pipa) por índice, como <see cref="PontoNaLinha"/>.</summary>
+        static Vector3 NaLinha(Vector3[] lv, float f)
+        {
+            float x = Mathf.Clamp01(f) * (lv.Length - 1);
+            int i = Mathf.Min(Mathf.FloorToInt(x), lv.Length - 2);
+            return Vector3.Lerp(lv[i], lv[i + 1], x - i);
+        }
+
+        void PassoTrechos(float dt, Vector3 hand)
+        {
+            var t = TrechoMao;
+            if (t != null)
+            {
+                if (RecolhendoTrecho) t.Recolher(VelRecolher * dt);
+                // andou além do comprimento da linha com a ponta no chão: a linha fica no chão
+                if (!t.Acabou && t.Esticada(hand, folgaLargarTrecho))
+                {
+                    // A barriga visual nao representa material adicional.
+                    float resto = t.ComprimentoAlvo > 0f ? Mathf.Min(t.Comprimento, t.ComprimentoAlvo) : t.Comprimento;
+                    var abandonar = aoAbandonarTrecho;
+                    aoAbandonarTrecho = null;
+                    t.Largar();
+                    largados.Add(t);
+                    TrechoMao = null;
+                    abandonar?.Invoke(resto);
+                }
+                else { t.Passo(dt, hand, RecolhendoTrecho); if (t.Acabou) TrechoMao = null; }
+            }
+            for (int i = largados.Count - 1; i >= 0; i--) { largados[i].Passo(dt, hand); if (largados[i].Acabou) largados.RemoveAt(i); }
+        }
         /// <summary>03/11/2026: quanto o ar arrasta o pedaço de linha da avoada (1/s; maior = segue o vento mais rápido).</summary>
         public float arSobraCortada = 3f;
         /// <summary>03/11/2026: fração da gravidade no pedaço de linha (a linha é leve: faz barriga, não despenca).</summary>
@@ -353,7 +612,7 @@ namespace PipaVerse
         /// <summary>03/11/2026: o quanto o vento leva a cortada de lado (era 0,25 fixo no PassoCortada).</summary>
         public float ventoCortada = 0.25f;
         /// <summary>03/11/2026: a avoada desce no máximo a esta velocidade (m/s): "descendo devagar", dá para correr atrás.</summary>
-        public float quedaMaxCortada = 2.5f;
+        public float quedaMaxCortada = 4f;   // 06/12/2026 (item 4): era 2,5; no corte vem de AjustesCorteLinha.quedaMaxCortada
 
         float sobraComp;
         readonly Vector3[] sobraAnt = new Vector3[33];
@@ -386,6 +645,77 @@ namespace PipaVerse
             return n;
         }
 
+        /// <summary>Quantidade de cortes sucessivos na linha solta desta pipa.</summary>
+        public int Fateadas { get; private set; }
+
+        /// <summary>
+        /// Corta a linha da avoada no contato medido da pipa até a ponta livre. O trecho junto à pipa permanece
+        /// nesta simulação; o trecho da ponta vira corda solta e só desaparece depois de pousar.
+        /// </summary>
+        public bool FatearSobra(float fracao, float dt)
+        {
+            // Cada lado precisa permanecer visível/recuperável (mínimo 0,5 m). Como
+            // Lpresa = S*f e Llivre = S*(1-f), nenhum corte é possível se S < 1 m.
+            // O intervalo válido é [0,5/S, 1-0,5/S]; rejeite antes de tocar no estado.
+            if (!Avoada || sobraComp < 1f || float.IsNaN(sobraComp) || float.IsInfinity(sobraComp) ||
+                lineObj == null || !lineObj.enabled ||
+                float.IsNaN(fracao) || float.IsInfinity(fracao)) return false;
+            float anteriorComp = sobraComp;
+            // Limitar em metros evita S*(1-f) < 0,5 por arredondamento no extremo.
+            float presaComp = Mathf.Clamp(anteriorComp * fracao, 0.5f, anteriorComp - 0.5f);
+            float livreComp = anteriorComp - presaComp;
+            fracao = presaComp / anteriorComp;
+            var antes = (Vector3[])linePts.Clone();
+            var anterior = (Vector3[])sobraAnt.Clone();
+            float passoTempo = Mathf.Max(1e-4f, dt);
+
+            Vector3 Amostrar(Vector3[] pontos, float f)
+            {
+                float x = Mathf.Clamp01(f) * (pontos.Length - 1);
+                int i = Mathf.Min(Mathf.FloorToInt(x), pontos.Length - 2);
+                return Vector3.Lerp(pontos[i], pontos[i + 1], x - i);
+            }
+
+            if (livreComp >= 0.5f)
+            {
+                var fragmento = TrechoLinha.Obter(windField, lineObj.sharedMaterial);
+                float curva = 0f;
+                Vector3 pAnt = Amostrar(antes, fracao);
+                for (int i = 1; i < TrechoLinha.N; i++)
+                {
+                    float f = fracao + (1f - fracao) * (i / (float)(TrechoLinha.N - 1));
+                    var p = Amostrar(antes, f);
+                    curva += Vector3.Distance(pAnt, p);
+                    pAnt = p;
+                }
+                fragmento.Iniciar(t =>
+                {
+                    float f = fracao + (1f - fracao) * t;
+                    return Amostrar(antes, f);
+                }, Mathf.Max(livreComp, curva), t =>
+                {
+                    float f = fracao + (1f - fracao) * t;
+                    return (Amostrar(antes, f) - Amostrar(anterior, f)) / passoTempo;
+                }, lineObj.startColor);
+                if (curva > livreComp) fragmento.ComprimentoAlvo = livreComp;
+                fragmento.Largar();
+                largados.Add(fragmento);
+            }
+
+            for (int i = 0; i < linePts.Length; i++)
+            {
+                float f = fracao * (i / (float)(linePts.Length - 1));
+                linePts[i] = Amostrar(antes, f);
+                sobraAnt[i] = Amostrar(anterior, f);
+            }
+            sobraComp = presaComp;
+            Fateadas++;
+            lineObj.enabled = sobraComp >= 0.5f;
+            if (lineObj.enabled) lineObj.SetPositions(linePts);
+            Debug.Log($"[Fatear] {owner}: contato em {fracao:P0}; ficou {sobraComp:0.0} m junto à pipa; {livreComp:0.0} m soltos");
+            return true;
+        }
+
         /// <summary>
         /// 03/11/2026: o pedaço de linha da avoada: a ponta presa na pipa e o resto segue o líder (inextensível), arrastado pelo vento
         /// e caindo de leve. Fica em <see cref="linePts"/> (a linha desenhada; a pipa cortada não tem mais a linha da mão).
@@ -393,26 +723,30 @@ namespace PipaVerse
         void SimularSobra(float dt)
         {
             int n = linePts.Length;
-            linePts[0] = position; sobraAnt[0] = position;
             if (dt <= 0f) return;
             float seg = sobraComp / (n - 1);
             var w = windField.Amostra(position);
-            float ar = Mathf.Clamp01(arSobraCortada * dt);
-            float g = GRAVIDADE * pesoSobraCortada * dt * dt;
+            var deslocamento = position - linePts[0];
+            // O arrasto é comum à corrente. Girar os elos preserva o comprimento sem
+            // reinjetar a correção de uma restrição como velocidade do próximo elo.
+            float arrasto = Mathf.Max(0.001f, arSobraCortada);
+            Vector3 relativo = w - deslocamento / dt - Vector3.up * (GRAVIDADE * pesoSobraCortada / arrasto);
+            float margem = Mathf.Max(0f, (new Vector2(w.x,w.z).magnitude + 2f) * dt -
+                new Vector2(deslocamento.x,deslocamento.z).magnitude);
+            float giro = Mathf.Min(margem, relativo.magnitude * dt) / sobraComp;
+            Vector3 alvo = relativo.normalized;
+            var anterior = linePts[0];
+            sobraAnt[0] = anterior;
+            linePts[0] = position;
             for (int i = 1; i < n; i++)
             {
                 var p = linePts[i];
-                var v = p - sobraAnt[i];
-                v += (w * dt - v) * ar;
-                v.y -= g;
+                var elo = p - anterior;
+                anterior = p;
                 sobraAnt[i] = p;
-                linePts[i] = p + v;
-            }
-            for (int i = 1; i < n; i++)
-            {
-                var dd = linePts[i] - linePts[i - 1];
-                float m = dd.magnitude;
-                if (m > seg && m > 1e-6f) linePts[i] = linePts[i - 1] + dd * (seg / m);
+                var direcao = elo.sqrMagnitude > 1e-10f ? elo.normalized : Vector3.down;
+                if (giro > 0f) direcao = Vector3.RotateTowards(direcao, alvo, giro, 0f);
+                linePts[i] = linePts[i - 1] + direcao * Mathf.Min(seg, elo.magnitude);
             }
             ColidirSobra(dt);   // 22/11/2026 (T26): não entra no chão nem na parede
         }
@@ -421,6 +755,7 @@ namespace PipaVerse
         public void Sumir()
         {
             Desembolar();   // 29/10/2026 (item 9): sumiu = não fica pendurada (nem é aparada depois)
+            if (TrechoMao != null) { TrechoMao.Destruir(); TrechoMao = null; }   // 12/12/2026 (T1)
             SoltarEngate();
             state = EstadoPipa.Guardada;
             SetVisible(false);
@@ -437,7 +772,16 @@ namespace PipaVerse
         public void Guardar()
         {
             if (!Active) return;
-            ApararEmboladas();   // 29/10/2026 (item 9): a embolada vem junto com a linha
+            // Guardar de imediato (por exemplo, ao entrar numa loja) não é
+            // recolher. Só há coleta se o nó já chegou à mão.
+            for (int i = emboladasAqui.Count - 1; i >= 0; i--)
+            {
+                var e = emboladasAqui[i];
+                if (e.EmboladaEm != this) { emboladasAqui.RemoveAt(i); continue; }
+                if (Vector3.Distance(PontoNaLinha(e.emboladaFracao, out _), anchor) < DIST_APARAR)
+                    Aparar(e);
+                else e.Desembolar();
+            }
             SoltarEngate();
             state = EstadoPipa.Guardada;
             SetVisible(false);
@@ -447,10 +791,17 @@ namespace PipaVerse
         /// <summary>Onde a linha está presa (mão de quem empina).</summary>
         public Vector3 Ancora => anchor;
 
+        internal int Lancamento { get; private set; }
         public void Lancar(Vector3 hand)
         {
+            Lancamento++;
+            emCorteT = 0f;
+            aoAbandonarTrecho = null;
+            if (lacosInteiros > 0 && rabiola.Lacos < lacosInteiros) rabiola.Comprimento(lacosInteiros);   // 07/12/2026: pipa nova no ar, rabiola inteira
+            { var cfl = CaudaModelo; if (cfl != null && cfl.Cortes > 0) cfl.RestaurarCauda(); }
             if (EmboladaEm != null) Desembolar();   // 29/10/2026 (item 9)
             SoltarEngate();
+            if (TrechoMao != null) { TrechoMao.Destruir(); TrechoMao = null; }   // 12/12/2026 (T1): a linha da mão sobe com a pipa nova
             amostraPronta = false;
             var w = windField.DirecaoBase();
             anchor = hand;
@@ -463,12 +814,19 @@ namespace PipaVerse
             taut = 1f;
             lineWear = 0f;
             sobraComp = 0f; podeEnganchar = false; cortadaT = 0f;   // 03/11/2026 (item 10)
+            linhaSolta = 0f; puxaoRestante = 0f; puxaoT = 99f; puxoesCombate = 0;   // 07/12/2026: nada de linha solta de antes
             state = EstadoPipa.Voando;
             vistaPassos = 0;   // 18/11/2026 (T2): a suavização recomeça na mão
             alvoAuto = float.NaN; integAuto = 0f;   // item 5: o piloto começa segurando o lado em que a pipa sobe
             rabiola.Reset(position);
             SetVisible(true);
         }
+
+        /// <summary>06/12/2026: velocidade do recolher (m/s) só desta pipa; &lt; 0 = a da config (jogador
+        /// <see cref="AjustesCorteLinha.velRecolherJogador"/> = 3; pipa "leve" das crianças <see cref="AjustesCorteLinha.velRecolherNpc"/>).</summary>
+        public float velRecolher = -1f;
+        /// <summary>Velocidade do recolher em uso (m/s). A pipa do jogador é a única não "leve" que recolhe (F, Jogo.cs).</summary>
+        public float VelRecolher => velRecolher > 0f ? velRecolher : Mathf.Max(0.1f, leve ? AjC.velRecolherNpc : AjC.velRecolherJogador);
 
         public void Recolher()
         {
@@ -498,8 +856,12 @@ namespace PipaVerse
         public bool leve;
         Vector3 inicioPasso; bool subUltimo; int quadroLinha;
 
-        public void Update(float dt, Vector3 hand, ControlesPipa controls)
+        public void Update(float dt, Vector3 hand, ControlesPipa controls, Vector3? jogadorPes = null)
         {
+            this.jogadorPes = jogadorPes;
+            jogadorMao = jogadorPes.HasValue ? hand : (Vector3?)null;
+            linhaComFolgaAtiva = false;
+            if (TrechoMao != null || largados.Count > 0) PassoTrechos(dt, hand);   // 12/12/2026 (T1): a linha que ficou na mão
             if (sobDemanda) ConferirMalha(false);
             direcaoPedida = controls != null ? controls.steer : 0f;
             if (state == EstadoPipa.Perdida) ConferirPouso(dt);   // 23/11/2026 (T26): carro passou por cima / chão sumiu: sai e pousa de novo
@@ -512,8 +874,24 @@ namespace PipaVerse
                 int nc = Mathf.Max(SUBPASSOS, Mathf.CeilToInt(dt / PASSO_CORTADA));
                 float hc = dt / nc;
                 cortadaT += dt;
+                if (emboladaApara && !noFixo.HasValue && EmboladaEm != null && EmboladaEm.Active && dt > 0f)
+                {
+                    // A linha do dono muda uma vez por atualização, não a cada subpasso da queda.
+                    var ponto = EmboladaEm.PontoNaLinha(emboladaFracao, out _);
+                    var velocidade = (ponto - pontoResgateAnterior) / dt;
+                    bool romper = temVelocidadeResgate && EmboladaEm.Puxando &&
+                        (velocidade - velocidadeResgateAnterior).magnitude > romperEnroscoAcel * dt;
+                    pontoResgateAnterior = ponto;
+                    velocidadeResgateAnterior = velocidade;
+                    temVelocidadeResgate = true;
+                    if (romper) { Desembolar(); cortadaT = 0f; }
+                }
                 // 29/10/2026 (item 9): embolada na linha de quem ganhou o Rélo = pendurada nela; senão vai com o vento
                 for (int i = 0; i < nc && state == EstadoPipa.Cortada; i++) { if (EmboladaEm != null || noFixo.HasValue) PassoEmbolada(hc); else PassoCortada(hc); }
+                // A fração desliza nos subpassos. Referencie a próxima medição à
+                // mesma fração, para que deslizamento não pareça puxão do dono.
+                if (emboladaApara && EmboladaEm != null && !noFixo.HasValue)
+                    pontoResgateAnterior = EmboladaEm.PontoNaLinha(emboladaFracao, out _);
                 if (!Valida()) return;
                 if (state == EstadoPipa.Cortada || state == EstadoPipa.Perdida) AtualizarVisual(dt);   // aparada: já sumiu
                 return;
@@ -547,28 +925,68 @@ namespace PipaVerse
 
         void PassoCortada(float dt)
         {
+            var p0 = position; var v0 = velocity;
             var wind = windField.Amostra(position);
-            var apparent = wind - velocity;
-            float speed = apparent.magnitude;
-            float q = 0.5f * DENSIDADE_AR * speed * speed;
+            if (!Finito(wind)) { DiagnosticoNaN("vento", p0, v0, dt, wind); wind = Vector3.zero; }
+            // 06/12/2026 (item 4, "pipa cortada cai perto"; medido no Play: com o arrasto da pipa leve a queda ficava < 1,5 m/s e a avoada
+            // ia 1,2–2,3× mais longe que a conta): a avoada tende, com constantes de tempo, à queda quedaMaxCortada e, na horizontal, a
+            // uma fração do vento. Conta exata (1ª ordem): T = H/queda + tauV·(1 + v0/queda); D = deriva·V·T + (vH0 − deriva·V)·tauH
+            // (h = 30 m, V = 5 m/s → ~20 m). O balanço de folha tem média zero (não leva a pipa mais longe).
+            var aj = AjC;
+            float deriva = aj.derivaCortada;
+            var alvoH = new Vector3(wind.x * deriva, 0f, wind.z * deriva);
+            float aH = 1f - Mathf.Exp(-dt / Mathf.Max(0.05f, aj.tauHorizCortada));
+            float aV = 1f - Mathf.Exp(-dt / Mathf.Max(0.05f, aj.tauVertCortada));
             tumble += dt * 2.2f;
-            var force = new Vector3(0f, -GRAVIDADE * MassaTotal, 0f);
-            if (speed > 1e-4f)
-            {
-                float k = (drag * 1.8f * area * q) / speed;
-                force.x += apparent.x * k * ventoCortada;
-                force.z += apparent.z * k * ventoCortada;
-                force.y += apparent.y * k;
-                force.x += 0.25f * area * q * Mathf.Sin(tumble * 0.7f);
-                force.z += 0.25f * area * q * Mathf.Cos(tumble * 0.5f);
-            }
-            velocity += force * (dt / MassaTotal);
-            velocity *= 1f - 0.02f * dt;
-            if (velocity.y < -quedaMaxCortada) velocity.y = -quedaMaxCortada;   // 03/11/2026: avoada desce devagar
+            var vH = new Vector3(velocity.x, 0f, velocity.z);
+            // 07/12/2026 (item 11): deriva de no máximo derivaMaxCortada m na horizontal desde o corte — o vento que leva vai sumindo nos
+            // últimos 30% e, no teto, a parte que afasta é tirada (ela desce ali); velocidade de lado acima de velMaxHorizCortada cai suave
+            var fora = position - corteOrigem; fora.y = 0f;
+            float dMax = Mathf.Max(5f, aj.derivaMaxCortada), dist = fora.magnitude;
+            alvoH *= Mathf.Clamp01((dMax - dist) / (0.3f * dMax));
+            vH += (alvoH - vH) * aH;
+            float vMaxH = Mathf.Max(0.5f, aj.velMaxHorizCortada), mH = vH.magnitude;
+            if (mH > vMaxH) vH *= Mathf.Lerp(1f, vMaxH / mH, 1f - Mathf.Exp(-dt / 0.3f));
+            if (dist >= dMax && dist > 1e-3f) { var u = fora / dist; float sai = Vector3.Dot(vH, u); if (sai > 0f) vH -= u * sai; }
+            float vy = velocity.y + (-quedaMaxCortada - velocity.y) * aV;
+            velocity = new Vector3(vH.x, vy, vH.z);
+            var balanco = new Vector3(Mathf.Sin(tumble * 0.7f), 0f, Mathf.Cos(tumble * 0.5f)) * aj.balancoCortada;
+            if (!ConferirConta("integração", p0, v0, dt, wind)) return;
             prev = position;
-            position += velocity * dt;
+            position += (velocity + balanco) * dt;
+            SegurarAvoadaNaCidade();   // 02/12/2026 (item 05): a do jogador não sai da cidade (PipaNaCidade.cs)
+            if (state != EstadoPipa.Cortada) return;   // passou do chão: já pousou no chão alcançável
             heading = Tri.Wrap(heading + dt * 1.5f);
-            if (Colidir(true)) state = EstadoPipa.Perdida;
+            if (Colidir(true)) { state = EstadoPipa.Perdida; PousouAvoada(); }   // 02/12/2026 (item 05): pousa só em lugar alcançável a pé
+            else ConferirConta("colisão", p0, v0, dt, wind);
+        }
+
+        // ------------------------------------------------------------ 06/12/2026 (item 4): NaN da pipa cortada
+        static bool avisouNaN;
+        /// <summary>
+        /// 06/12/2026 (item 4, NaN 3× no smoke_player.log): depois de cada etapa da conta da cortada, posição/velocidade têm de ser
+        /// finitas e a velocidade abaixo de <see cref="AjustesCorteLinha.velMaxCortada"/> (a explosão do arrasto quadrático começa com
+        /// velocidade enorme). Senão: registra a 1ª ocorrência (onde, posição/velocidade antes e depois, passo, vento) e volta ao
+        /// estado de antes do passo com a velocidade limitada. Devolve falso se precisou proteger.
+        /// </summary>
+        bool ConferirConta(string onde, Vector3 p0, Vector3 v0, float dt, Vector3 vento)
+        {
+            float vmax = Mathf.Max(5f, AjC.velMaxCortada);
+            if (Finito(position) && Finito(velocity) && velocity.sqrMagnitude <= vmax * vmax) return true;
+            DiagnosticoNaN(onde, p0, v0, dt, vento);
+            if (!Finito(velocity)) velocity = Finito(v0) ? v0 : Vector3.zero;
+            velocity = Vector3.ClampMagnitude(velocity, vmax);
+            if (!Finito(position)) position = prev = Finito(p0) ? p0 : (Finito(anchor) ? anchor : Vector3.zero);
+            return false;
+        }
+
+        void DiagnosticoNaN(string onde, Vector3 p0, Vector3 v0, float dt, Vector3 vento)
+        {
+            if (avisouNaN) return;
+            avisouNaN = true;
+            Debug.LogWarning($"[Pipa] NaN/explosão na cortada em '{onde}': dono={owner} estado={state} pos antes={p0} depois={position} " +
+                             $"vel antes={v0} depois={velocity} passo={dt:0.000000} vento={vento} embolada={EmboladaEm != null} noFixo={noFixo.HasValue} " +
+                             $"cortadaT={cortadaT:0.00} massa={MassaTotal} area={area} drag={drag} (protegido: volta ao passo anterior)");
         }
 
         void Passo(float dt, ControlesPipa controls)
@@ -576,21 +994,60 @@ namespace PipaVerse
             float before = lineLength;
             engateT += dt;
             soltouT += dt;
-            if (state == EstadoPipa.Recolhendo) lineLength -= 15f * dt;
+            // 07/12/2026 (combate de pipa, item 3.2): puxões do Espaço — cada um traz puxaoMetros pela mão em puxaoDuracao s
+            var ajP = AjC;
+            if (controls.puxoes > 0)
+            {
+                // 08/12/2026: ritmo de agora = 1 / intervalo desde o puxão anterior (a média de 1,5 s do Espaço demora a subir)
+                if (state == EstadoPipa.Voando) ritmoInst = puxaoT < 1f ? 1f / Mathf.Max(0.1f, puxaoT) : 1.5f;
+                if (state == EstadoPipa.Voando) { puxaoRestante += controls.puxoes * ajP.puxaoMetros; puxoesCombate += controls.puxoes; puxaoT = 0f; }
+                controls.puxoes = 0;
+            }
+            puxaoT += dt;
+            float soltaAntesEnrolar = linhaSolta, enrolouSolta = 0f;   // 07/12/2026 (Play): linha solta que foi para o carretel neste passo
+            if (state == EstadoPipa.Recolhendo)
+            {
+                // 07/12/2026 (item 3.4): primeiro enrola a linha solta do chão; depois a esticada (a pipa vem)
+                if (linhaSolta > 0f) { linhaSolta = Mathf.Max(0f, linhaSolta - VelRecolher * dt); enrolouSolta = soltaAntesEnrolar - linhaSolta; }
+                else lineLength -= VelRecolher * dt;   // 06/12/2026: jogador 3 m/s (decisão do Eduardo; era 15)
+            }
+            else if (puxaoRestante > 0f && state == EstadoPipa.Voando)
+            {
+                float vPux = ajP.puxaoMetros / Mathf.Max(0.02f, ajP.puxaoDuracao);
+                float dl = Mathf.Min(puxaoRestante, vPux * dt, Mathf.Max(0f, lineLength - 1.5f));
+                lineLength -= dl; linhaSolta += dl;   // a linha puxada fica solta no chão (não vai para o carretel)
+                puxaoRestante = Mathf.Max(0f, puxaoRestante - vPux * dt);
+            }
             else if (controls.pull) lineLength -= pullSpeed * dt;
+            // 07/12/2026: carretel de volta na mão e ainda há linha solta no chão — ela é enrolada no carretel (a pipa não vem: só a sobra
+            // do chão; com o carretel no chão ela fica lá, à mostra no monte, até recolher)
+            if (!controls.maosNaLinha && linhaSolta > 0f && state != EstadoPipa.Recolhendo) { float s0 = linhaSolta; linhaSolta = Mathf.Max(0f, linhaSolta - VelRecolher * dt); enrolouSolta += s0 - linhaSolta; }
             else if (controls.release)
             {
                 // 03/11/2026: engarranchada, a linha vai da mão ao nó e do nó à pipa: dar linha mede esse caminho (antes media a reta
                 // mão → pipa, mais curta, e soltar não saía do lugar)
                 float dist0 = EngateEm != null ? CaminhoPeloNo() - engateSobra : Vector3.Distance(position, anchor);
                 float target = Mathf.Min(lineLength + releaseSpeed * dt, dist0 + releaseSlack);
-                lineLength = Mathf.Max(lineLength, target);
+                float antesSoltar = lineLength;
+                lineLength = Mathf.Min(Mathf.Max(lineLength, target), Mathf.Max(antesSoltar, maxLine));
+                // 07/12/2026 (item 10): dar linha gasta primeiro a linha solta do chão (não sai do carretel duas vezes)
+                if (linhaSolta > 0f) linhaSolta = Mathf.Max(0f, linhaSolta - (lineLength - antesSoltar));
             }
-            lineLength = Mathf.Clamp(lineLength, 1.5f, maxLine);
+            lineLength = Mathf.Clamp(lineLength, 1.5f, Mathf.Max(1.5f, maxLine - linhaSolta));
             float rate = (lineLength - before) / dt;
+            RitmoEnrolarSolta = dt > 1e-5f ? enrolouSolta / dt : 0f;
             // puxada de braço: a linha não encurta, mas é puxada (tensão, corte com requiresActivePull)
             bool baixando = controls.baixar && !controls.pull && state == EstadoPipa.Voando;
             if (baixando) rate = Mathf.Min(rate, -pullSpeed);
+            bool puxando = Puxando;   // 07/12/2026: a linha corre pela mão no puxão (tensão, corte)
+            if (puxando) rate = Mathf.Min(rate, -ajP.puxaoMetros / Mathf.Max(0.02f, ajP.puxaoDuracao));
+            // 08/12/2026: toques seguidos do jogador = a linha corre pela mão o tempo todo, como no desbicar (a pipa vem, sem o vento segurar)
+            bool ritmoPuxando = !ritmoAutomatico && !leve && state == EstadoPipa.Voando && Mathf.Max(frequenciaPuxoes, ritmoInst) > 0f && puxaoT < ajP.puxaoRitmoJanela;
+            if (ritmoPuxando) rate = Mathf.Min(rate, -pullSpeed);
+            // 10/12/2026 (áudio 12.48.31): puxada do Espaço do jogador (só o jogador manda puxões; criança tem ritmoAutomatico)
+            bool puxadaEspaco = (puxando || ritmoPuxando) && !ritmoAutomatico && !leve && state == EstadoPipa.Voando;
+            if (puxadaEspaco && !PuxadaEspaco) ladoPuxada = 0f;
+            PuxadaEspaco = puxadaEspaco;
             lineRate = rate;
             emCorteT = Mathf.Max(0f, emCorteT - dt);
             bool soltando = controls.release && !controls.pull && state == EstadoPipa.Voando;
@@ -641,7 +1098,9 @@ namespace PipaVerse
                     // a linha do carretel não aumenta
                     if (lineLength + engateSobra - ateNo < 2f) SoltarEngate();
                     else { ancora = no; linha = lineLength + engateSobra - ateNo; }
-                    engateSobra = Mathf.MoveTowards(engateSobra, 0f, SOBRA_RECOLHE * dt);
+                    // 07/12/2026 (reformulação do combate, item 7: "a pipa é puxada para o centro da disputa"): a sobra da dobra era
+                    // recolhida a 1 m/s — com o cruzamento preso (forcar, dobra de até dezenas de metros) isso arrastava a pipa até o nó.
+                    // Agora a dobra fica do tamanho que tinha ao enganchar: a pipa só chega mais perto se o dono recolher.
                 }
                 if (EngateEm == null) linha = lineLength;   // soltou agora: a linha reta (a sobra da dobra já voltou para lineLength)
             }
@@ -675,13 +1134,30 @@ namespace PipaVerse
             // 26/11/2026 (T04): pipa do jogador = a força entra em entradaPuxada s, com o tranco (FatorPuxada; NPC = 1, como sempre)
             float fatorPuxada = FatorPuxada(baixando, dt);
             if (baixando) force += nose * (mass * BAIXAR_ACEL * (0.4f + 0.6f * tautNow0) * fatorPuxada);
+            // 07/12/2026 (item 3.2): o puxão acelera a pipa para onde o bico aponta (o mouse vira o bico, como sempre)
+            if (puxando && !puxadaEspaco) force += nose * (mass * ajP.puxaoAcel * (0.4f + 0.6f * tautNow0));
+            // 08/12/2026 (Eduardo, vídeo 09.55.06: "ela tinha que vir disparada, rapidão, como se ela estivesse desbicando ... quanto mais
+            // rápido apertar, mais rápido ela acelera"): toques seguidos do JOGADOR no Espaço (último há menos de puxaoRitmoJanela s) =
+            // a pipa dispara para onde o bico aponta, com a força do desbicar a 2 toques/s e mais forte quanto mais rápido o ritmo
+            // (puxaoRitmoAcel × toques/s, até puxaoRitmoAcelMax); o mouse continua virando o bico (sem efeito pronto). Criança fica como era.
+            // 09/12/2026 (Play: a 2 toques/s, de bico para cima, a força só levava a pipa para cima da cabeça, 3,6 m/s contra 5,3 do
+            // desbicar): nos toques seguidos o bico deita como no desbicar (bloco do heading abaixo) e a força vai pelo bico
+            if (ritmoPuxando && !puxadaEspaco) force += nose * (mass * Mathf.Min(ajP.puxaoRitmoAcelMax, ajP.puxaoRitmoAcel * Mathf.Max(frequenciaPuxoes, ritmoInst)) * (0.4f + 0.6f * tautNow0));
             // a curva escorrega para o lado do vento
             float qVento = 0.5f * DENSIDADE_AR * ventoMag * ventoMag;
             force += side * (ventoLado * VENTO_DERIVA * area * qVento * (0.3f + 0.7f * tautNow0));
 
             velocity += force * (dt / MassaTotal);
+            // 10/12/2026 (áudio 12.48.31): puxada do Espaço = a velocidade no plano da pipa É o pedido (lado + mouse vertical) × o ritmo
+            // dos toques; a parte ao longo da linha fica com a linha (que corre pela mão). Sem a força do bico nem o vento somando por
+            // cima: 1ª medida (força pelo bico + correção) deu 35° para baixo sem mouse em vez dos 15° pedidos.
+            if (puxadaEspaco)
+            {
+                var vAlvo = VelPuxadaEspaco(controls, ventoLado) * FatorRitmoPuxada();
+                velocity = d * Vector3.Dot(velocity, d) + side * vAlvo.x + upPerp * vAlvo.y;
+            }
             // puxada ou corte: a pipa vai para o lado em que o cursor vira (a velocidade lateral segue o cursor)
-            if ((baixando || emCorte) && state == EstadoPipa.Voando)
+            else if ((baixando || emCorte || puxando || ritmoPuxando) && state == EstadoPipa.Voando)
             {
                 float alvoLado = controls.steer * (emCorte ? CURSOR_CORTE : CURSOR_PUXADA);
                 float lateral = Vector3.Dot(velocity, side);
@@ -734,9 +1210,18 @@ namespace PipaVerse
             if (controls.steer != 0f) spinDir = Mathf.Sign(controls.steer);
             else if (giroSoltar <= 0f && Mathf.Abs(ventoLado) > 0.05f) spinDir = Mathf.Sign(ventoLado);
             if (autoSpin) heading += spinDir * slackSpin * (1f - tautNow) * dt;
-            // dando linha: roda no próprio eixo (no sentido da última curva), sem o bico voltar para cima
-            heading += spinDir * GIRO_SOLTAR * giroSoltar * dt;
-            if (baixando)
+            // 08/12/2026 (Eduardo, vídeo 09.50.59: "quando eu começo a dar linha a pipa começa a rodar, não é pra deixar assim ... ela
+            // tinha que simplesmente ir afastando de boa sem ela rodar"): dar linha não gira mais a pipa no próprio eixo (era
+            // GIRO_SOLTAR × giroSoltar) — a linha fica frouxa e ela vai com o vento, de bico para cima.
+            if (puxadaEspaco)
+            {
+                // 10/12/2026 (áudio 12.48.31: "não pode dar direção direto pra baixo"): o bico aponta para a velocidade pedida — nariz =
+                // cima·cos(h) + lado·sen(h), então h = atan2(lado, cima). Sem mouse: 15° abaixo da horizontal, de lado
+                var vAlvo = VelPuxadaEspaco(controls, ventoLado);
+                float alvo = Mathf.Atan2(vAlvo.x, vAlvo.y);
+                heading = Tri.Wrap(heading + Tri.Wrap(alvo - heading) * Mathf.Min(1f, dt * 6f));
+            }
+            else if (baixando || ritmoPuxando)   // 09/12/2026: toques seguidos do Espaço = a pipa desbica (pedido do vídeo 09.55.06)
             {
                 // puxada: o bico desce deitado para o lado do vento; com o cursor virado, para o lado do cursor
                 float lado = Mathf.Abs(controls.steer) > 0.15f ? Mathf.Sign(controls.steer)
@@ -747,15 +1232,34 @@ namespace PipaVerse
             }
             else
             {
-                heading -= Tri.Wrap(heading) * stability * (0.3f + 0.7f * tautNow) * (1f - giroSoltar) * dt;
+                heading -= Tri.Wrap(heading) * EstabilidadeEf * (0.3f + 0.7f * tautNow) * dt;   // 08/12/2026: segura o bico também dando linha
                 // curva com o vento: a favor fica mais rápida, contra mais lenta; e o vento puxa o bico para o lado dele
                 float aFavor = Mathf.Clamp(1f + VENTO_CURVA * Mathf.Sign(controls.steer) * ventoLado * 1.5f, 0.4f, 1.9f);
                 // 26/11/2026 (T04): pipa do jogador = a curva tem entrada, meio e recuperação (GiroComInercia; NPC = o pedido, como sempre)
-                heading += GiroComInercia(controls.steer * steerSpeed * multResposta * aFavor * (1f - 0.7f * giroSoltar) * RespostaPelaTensao(tautNow), dt) * dt;
-                heading += ventoLado * VENTO_BICO * tautNow * (1f - giroSoltar) * dt;
+                heading += GiroComInercia(controls.steer * steerSpeed * multResposta * aFavor * RespostaPelaTensao(tautNow), dt) * dt;   // 08/12: o mouse manda também dando linha
+                heading += ventoLado * VENTO_BICO * tautNow * dt;
             }
-            PilotoAutomatico(dt, controls, baixando);
+            PilotoAutomatico(dt, controls, baixando || ritmoPuxando || puxadaEspaco);
             heading = Tri.Wrap(heading);
+        }
+
+        /// <summary>
+        /// 10/12/2026 (Eduardo, áudio 12.48.31): velocidade pedida na puxada do Espaço, no plano da pipa (x = para o lado <c>side</c>,
+        /// y = para cima <c>upPerp</c>), em m/s. Lado: o do mouse (fica o último), senão o do vento/bico; |lado| = CURSOR_PUXADA ×
+        /// max(|mouse de lado|, PUX_LADO_BASE). Cima: −|lado|·tan(PUX_DESCIDA) (diagonal leve para baixo) + mouse vertical × PUX_SUBIR;
+        /// a menos de PUX_ALTURA_MIN m acima da mão não desce (e abaixo da metade disso sobe 2 m/s).
+        /// </summary>
+        float FatorRitmoPuxada() => Mathf.Clamp(Mathf.Max(frequenciaPuxoes, ritmoInst) / PUX_RITMO_REF, 1f, PUX_RITMO_MAX);
+
+        Vector2 VelPuxadaEspaco(ControlesPipa controls, float ventoLado)
+        {
+            if (Mathf.Abs(controls.steer) > 0.15f) ladoPuxada = Mathf.Sign(controls.steer);
+            else if (ladoPuxada == 0f) ladoPuxada = Mathf.Abs(ventoLado) > 0.05f ? Mathf.Sign(ventoLado) : (heading >= 0f ? 1f : -1f);
+            float vLado = ladoPuxada * CURSOR_PUXADA * Mathf.Max(Mathf.Abs(controls.steer), PUX_LADO_BASE);
+            float vCima = -Mathf.Abs(vLado) * Mathf.Tan(PUX_DESCIDA) + Mathf.Clamp(controls.subir, -1f, 1f) * PUX_SUBIR;
+            float altura = position.y - anchor.y;
+            if (altura < PUX_ALTURA_MIN) vCima = Mathf.Max(vCima, altura < PUX_ALTURA_MIN * 0.5f ? 2f : 0f);
+            return new Vector2(vLado, vCima);
         }
 
         /// <summary>
@@ -806,6 +1310,7 @@ namespace PipaVerse
         void AtualizarVisual(float dt)
         {
             vistaOk = false;   // 18/11/2026 (T2): só o caminho normal (voando) é suavizado, abaixo
+            suaveAtiva = false;   // 04/12/2026 (ep. 6, frouxa v2): só o caminho normal liga de novo (AtualizarLinhaSuave)
             if (Enroscada) { VisualEnroscada(dt); return; }   // 30/10/2026
             if (Embolada) { VisualEmbolada(dt); return; }   // 29/10/2026 (item 9)
             if (state == EstadoPipa.Cortada || state == EstadoPipa.Perdida)
@@ -870,7 +1375,9 @@ namespace PipaVerse
                 }
             }
             if (state == EstadoPipa.Caida) LinhaNoChao(dt);   // 22/11/2026 (T26): a linha da pipa caída não entra no chão
-            lineObj.SetPositions(linePts);
+            if (voo != null) AtualizarLinhaSuave(dt);   // 04/12/2026 (ep. 6, frouxa v2): quina > 2,5° vira curva (esticada ≤ 0,3° não entra)
+            AplicarFolgaDoCorpo();     // 13/12/2026: linha visível e usada no corte mantém afastamento dos segmentos ao redor do personagem
+            lineObj.SetPositions(LinhaDesenho);
             if (LinhaPx > 0f) LarguraNaTela();
             if (tail) rabiola.Update(dt, position + nose * (-0.45f * ESCALA));
             GuardarVista();   // 18/11/2026 (T2)
@@ -889,9 +1396,12 @@ namespace PipaVerse
 
         void GuardarVista()
         {
-            if (vistaPassos == 0) { vistaPosAnt = position; vistaRotAnt = kiteMesh.rotation; System.Array.Copy(linePts, vistaPtsAnt, 33); }
+            // Interpole a linha base. LinhaDesenho pode conter a folga do corpo aplicada no quadro anterior;
+            // reaplicá-la em Apresentar deslocava os mesmos pontos repetidamente e criava segmentos enormes.
+            var linhaBase = suaveAtiva ? linhaSuave : linePts;
+            if (vistaPassos == 0) { vistaPosAnt = position; vistaRotAnt = kiteMesh.rotation; System.Array.Copy(linhaBase, vistaPtsAnt, 33); }
             else { vistaPosAnt = vistaPosAtu; vistaRotAnt = vistaRotAtu; System.Array.Copy(vistaPtsAtu, vistaPtsAnt, 33); }
-            vistaPosAtu = position; vistaRotAtu = kiteMesh.rotation; System.Array.Copy(linePts, vistaPtsAtu, 33);
+            vistaPosAtu = position; vistaRotAtu = kiteMesh.rotation; System.Array.Copy(linhaBase, vistaPtsAtu, 33);
             vistaPassos++; vistaOk = true;
         }
 
@@ -899,14 +1409,17 @@ namespace PipaVerse
         /// 18/11/2026 (T2): mostra a pipa (corpo, linha e rabiola) na fração <paramref name="alfa"/> (0..1) entre o passo fixo anterior e
         /// o último. Chamado pelo Jogo uma vez por quadro, depois dos passos fixos, só para a pipa do jogador.
         /// </summary>
-        public void Apresentar(float alfa)
+        public void Apresentar(float alfa, Vector3? jogadorPesAtual = null, Vector3? jogadorMaoAtual = null)
         {
+            if (jogadorPesAtual.HasValue) jogadorPes = jogadorPesAtual;
+            if (jogadorMaoAtual.HasValue) jogadorMao = jogadorMaoAtual;
             PosicaoVista = position;
             if (!vistaOk || !Active || kiteMesh == null) { if (!Active) vistaPassos = 0; return; }
             alfa = Mathf.Clamp01(alfa);
             PosicaoVista = Vector3.LerpUnclamped(vistaPosAnt, vistaPosAtu, alfa);
             kiteMesh.SetPositionAndRotation(PosicaoVista, Quaternion.Slerp(vistaRotAnt, vistaRotAtu, alfa));
             for (int i = 0; i < 33; i++) vistaPts[i] = Vector3.LerpUnclamped(vistaPtsAnt[i], vistaPtsAtu[i], alfa);
+            if (jogadorPes.HasValue) { AplicarFolgaDoCorpo(vistaPts, linhaComFolgaCorpo); System.Array.Copy(linhaComFolgaCorpo, vistaPts, 33); linhaComFolgaAtiva = true; }
             lineObj.SetPositions(vistaPts);
             if (tail) rabiola.Deslocar(PosicaoVista - position);
         }
@@ -931,7 +1444,9 @@ namespace PipaVerse
                 chavesLinha[i] = new Keyframe(PONTOS_LARGURA[i] / 32f, Mathf.Max(1f, k * z));
             }
             // 18/11/2026 (T2): longe, o fio fica transparente (pelo ponto mais perto da câmera: quem está perto nunca some)
-            float alfa = corLinha.a * Mathf.Clamp(zPerto < float.MaxValue ? FIO_CHEIO_M / zPerto : 1f, AlfaMinLinha, 1f);
+            var ajL = AjC;
+            float alfaMin = AlfaMinLinha >= 0f ? AlfaMinLinha : ajL.alfaMinLinhaNpc;   // 06/12/2026 (item 4)
+            float alfa = corLinha.a * Mathf.Clamp(zPerto < float.MaxValue ? Mathf.Max(1f, ajL.fioCheioM) / zPerto : 1f, Mathf.Clamp01(alfaMin), 1f);
             if (Mathf.Abs(alfa - alfaLinha) > 0.01f)
             {
                 alfaLinha = alfa; var cl = corLinha; cl.a = alfa;
@@ -1012,6 +1527,30 @@ namespace PipaVerse
             l.widthCurve = curvaTrecho;
         }
 
+        internal void MostrarReplica(Vector3 mao, Vector3 ponta, float dt)
+        {
+            var peso = dt > 0 ? 1f - Mathf.Exp(-dt / 0.10f) : 1f;
+            anchor = Vector3.Lerp(anchor, mao, peso);
+            position = Vector3.Lerp(position, ponta, peso);
+            kiteMesh.gameObject.SetActive(true);
+            kiteMesh.position = position;
+            var frente = anchor - position;
+            if (Vector3.Cross(frente, Vector3.up).sqrMagnitude > 1e-6f)
+                kiteMesh.rotation = Quaternion.LookRotation(frente, Vector3.up);
+            for (int i = 0; i < linePts.Length; i++)
+                linePts[i] = Vector3.Lerp(anchor, position, i / (float)(linePts.Length - 1));
+            lineObj.enabled = true;
+            lineObj.SetPositions(linePts);
+        }
+
+        internal void AplicarCorteCidade(float metros)
+        {
+            if (Active && lineLength > 0 && metros <= lineLength)
+                Cortar(1f - metros / lineLength);
+            else if (Avoada && metros >= 0.5f && sobraComp - metros >= 0.5f)
+                FatearSobra(metros / sobraComp, 1f / 60f);
+        }
+
         void SetVisible(bool v)
         {
             kiteMesh.gameObject.SetActive(v);
@@ -1058,7 +1597,7 @@ namespace PipaVerse
             if (!podeEnganchar) return;
             podeEnganchar = false;
             bool apara = soltaEm <= 0f;
-            EmbolarNaLinha(vencedor, fracao, apara ? tempoEnganche : Mathf.Min(soltaEm, tempoEnganche), apara);
+            EmbolarNaLinha(vencedor, fracao, apara ? tempoEnganche : Mathf.Min(soltaEm, tempoEnganche), apara, true);
         }
 
         /// <summary>
@@ -1071,18 +1610,30 @@ namespace PipaVerse
             EmbolarNaLinha(vencedor, fracao, 0f, true);
         }
 
-        void EmbolarNaLinha(Pipa vencedor, float fracao, float soltaEm, bool apara)
+        void EmbolarNaLinha(Pipa vencedor, float fracao, float soltaEm, bool apara, bool doCorte = false)
         {
             if (vencedor == null || vencedor == this || state != EstadoPipa.Cortada || !vencedor.Active) return;
+            // 06/12/2026 (item 4, "pipa enroscada pula longe"): fração REAL do cruzamento (era mín. 0,12/0,35: a pipa ia para 35% da
+            // linha do NPC, até ~35 m de pulo) e, no corte, nó a mais de distMaxNoEmbolar m da pipa = não embola (avoa)
+            var aj = AjC;
+            float fr = Mathf.Clamp(fracao, Mathf.Clamp01(aj.fracaoMinEmbolar), Mathf.Clamp01(aj.fracaoMaxEmbolar));
+            if (doCorte)
+            {
+                float dNo = Vector3.Distance(vencedor.PontoNaLinha(fr, out _), position);
+                if (dNo > aj.distMaxNoEmbolar) { Debug.Log($"[Avoada] dono={owner} não embolou: nó a {dNo:0.0} m (máx {aj.distMaxNoEmbolar:0.0})"); return; }
+            }
             EmboladaEm = vencedor;
             emboladaApara = apara;
-            emboladaFracao = Mathf.Clamp(fracao, apara ? 0.12f : 0.35f, 0.97f);
+            emboladaFracao = fr;
             emboladaT = 0f; emboladaSolta = soltaEm;
             if (!vencedor.emboladasAqui.Contains(this)) vencedor.emboladasAqui.Add(this);
-            emboladaCorda = PrepararCordaEmbolada();
+            // 06/12/2026 (prova CQ, enrosco forçado: a 2,9 m do nó a pipa era jogada 1,63 m num quadro): a corda começa do tamanho da
+            // distância real ao nó e encurta até a da rabiola a 4 m/s em PassoEmbolada (igual ao enrosco no poste) — sem teleporte
+            cordaAlvo = PrepararCordaEmbolada();
             var p = vencedor.PontoNaLinha(emboladaFracao, out _);
-            var dd = position - p;
-            if (dd.magnitude > emboladaCorda) position = p + dd.normalized * emboladaCorda;   // começa pendurada no nó (sem pulo)
+            emboladaCorda = Mathf.Max(cordaAlvo, Vector3.Distance(position, p));
+            pontoResgateAnterior = p;
+            temVelocidadeResgate = false;
             velocity *= 0.3f;
         }
 
@@ -1098,12 +1649,13 @@ namespace PipaVerse
         /// <summary>Ponto da linha desenhada (com a barriga) em <paramref name="f"/> (0 = mão, 1 = pipa) e a direção da linha ali.</summary>
         public Vector3 PontoNaLinha(float f, out Vector3 tangente)
         {
-            float x = Mathf.Clamp01(f) * (linePts.Length - 1);
-            int i = Mathf.Min(Mathf.FloorToInt(x), linePts.Length - 2);
-            tangente = linePts[i + 1] - linePts[i];
+            var lv = LinhaDesenho;   // 04/12/2026 (ep. 6, avaliador I2): a linha DESENHADA (suavizada) — desenhada = colisão
+            float x = Mathf.Clamp01(f) * (lv.Length - 1);
+            int i = Mathf.Min(Mathf.FloorToInt(x), lv.Length - 2);
+            tangente = lv[i + 1] - lv[i];
             if (tangente.sqrMagnitude < 1e-8f) tangente = position - anchor;
             tangente = tangente.sqrMagnitude > 1e-8f ? tangente.normalized : Vector3.up;
-            return Vector3.Lerp(linePts[i], linePts[i + 1], x - i);
+            return Vector3.Lerp(lv[i], lv[i + 1], x - i);
         }
 
         /// <summary>Quem ganhou recolheu a linha até a mão (ou guardou na hora): as emboladas vêm junto e são aparadas.</summary>
@@ -1129,7 +1681,7 @@ namespace PipaVerse
         float PrepararCordaEmbolada()
         {
             float base_ = 0.45f * ESCALA;   // do centro até a ponta de baixo, onde a rabiola sai
-            if (tail) { rabiola.Prender(PONTOS_ATE_NO); return RABIOLA_ATE_NO * 0.94f + base_; }
+            if (tail && rabiola.Lacos > 0) { rabiola.Prender(PONTOS_ATE_NO); return RABIOLA_ATE_NO * 0.94f + base_; }
             var fis = PipasModelos.Fisica(kiteMesh.gameObject);
             if (fis != null && fis.TemCauda)
             {
@@ -1148,9 +1700,14 @@ namespace PipaVerse
             if (lineObj != null) lineObj.enabled = false;
         }
 
-        /// <summary>Pendurada no nó: gravidade e vento na vela (tremulando), presa a no máximo <see cref="emboladaCorda"/> do nó.</summary>
+        Vector3 pontoResgateAnterior, velocidadeResgateAnterior;
+        bool temVelocidadeResgate;
+        public float romperEnroscoAcel = 60f;
+
         void PassoEmbolada(float dt)
         {
+            Vector3 velocidadeNo = emboladaApara && !noFixo.HasValue && temVelocidadeResgate ? velocidadeResgateAnterior : Vector3.zero;
+            var p0E = position; var v0E = velocity;   // 06/12/2026 (item 4): para achar/proteger o NaN
             Vector3 P;
             if (noFixo.HasValue) { P = noFixo.Value; emboladaCorda = Mathf.MoveTowards(emboladaCorda, cordaAlvo, 4f * dt); }   // 30/10/2026: enroscada no poste/fio (a linha escorrega até pendurar)
             else
@@ -1159,7 +1716,20 @@ namespace PipaVerse
                 if (v == null || !v.Active) { Desembolar(); PassoCortada(dt); return; }
                 emboladaT += dt;
                 if (emboladaSolta > 0f && emboladaT >= emboladaSolta) { Desembolar(); velocity.y += 1f; cortadaT = 0f; PassoCortada(dt); return; }   // 03/11/2026: soltou do enganche = avoa (a carência do aparar no ar recomeça)
-                P = v.PontoNaLinha(emboladaFracao, out _);
+                P = v.PontoNaLinha(emboladaFracao, out var tangE);
+                // 07/12/2026 (reformulação do combate, item 13; vídeo 06.37.38): enroscada no ar ela ESCORREGA linha abaixo, para o lado da
+                // mão (mais baixo): velocidade ∝ inclinação da linha menos o atrito; linha quase deitada, fica parada no nó
+                if (emboladaApara)
+                {
+                    var ajE = AjC;
+                    float desce = tangE.y;   // tangente da mão para a pipa: subindo = descer é ir para a mão
+                    float vEsc = ajE.escorregarEnroscada * Mathf.Max(0f, Mathf.Abs(desce) - ajE.atritoEnroscada) * Mathf.Sign(desce);
+                    // para a 3 m da mão: chegar na mão (entrar no inventário) é o dono recolher (Espaço segurado), não escorregar sozinha
+                    float fMinE = Mathf.Min(0.9f, Mathf.Max(0.02f, 3f / Mathf.Max(1f, v.lineLength)));
+                    emboladaFracao = Mathf.Clamp(emboladaFracao - vEsc * dt / Mathf.Max(1f, v.lineLength), fMinE, 0.98f);
+                    P = v.PontoNaLinha(emboladaFracao, out _);
+                }
+                emboladaCorda = Mathf.MoveTowards(emboladaCorda, cordaAlvo, 4f * dt);   // 06/12: a rabiola estica até o nó (sem pulo)
                 if (emboladaApara && emboladaT > 1f && (P - v.anchor).magnitude < DIST_APARAR) { v.Aparar(this); return; }
             }
 
@@ -1187,8 +1757,21 @@ namespace PipaVerse
             {
                 r /= L;
                 position = P + r * emboladaCorda;
-                float radial = Vector3.Dot(velocity, r);
-                if (radial > 0f) velocity -= r * radial;
+                float radial = Vector3.Dot(velocity - velocidadeNo, r);
+                if (radial > 0f)
+                {
+                    // O nó recebe a fração f da velocidade da pipa. A reação no
+                    // dono também é ponderada por f, logo a massa inversa soma f²/M.
+                    var dono = EmboladaEm;
+                    if (emboladaApara && !noFixo.HasValue && dono != null && dono.state == EstadoPipa.Voando)
+                    {
+                        float f = Mathf.Clamp01(emboladaFracao);
+                        float razao = MassaTotal / Mathf.Max(1e-6f, dono.MassaTotal);
+                        radial /= 1f + f * f * razao;
+                        dono.velocity += r * (radial * f * razao);
+                    }
+                    velocity -= r * radial;
+                }
             }
             // nada entra em nada: a rabiola não atravessa telhado/muro/chão — o raio sai do NÓ até a pipa (30/10: do ponto anterior ela
             // ficava presa atrás de uma parede enquanto a linha seguia, a 22 m do nó); bateu = a pipa fica no lado do nó, encostada
@@ -1198,6 +1781,8 @@ namespace PipaVerse
                 position = P + dn / ln * Mathf.Max(0f, hit.distance - 0.12f);
                 velocity = Vector3.ProjectOnPlane(velocity, hit.normal) * 0.5f;
             }
+            if (!Finito(P)) DiagnosticoNaN("nó da embolada", p0E, v0E, dt, wind);
+            ConferirConta("embolada", p0E, v0E, dt, wind);
         }
 
         /// <summary>Pendurada pela rabiola: a ponta de baixo da pipa aponta para o nó; a vela fica de frente para o vento e tremula.</summary>
@@ -1332,7 +1917,7 @@ namespace PipaVerse
             bool salto = false;
             for (int k = 0; k < 9; k++)
             {
-                amostra[k] = linePts[k * 4];
+                amostra[k] = LinhaDesenho[k * 4];   // 04/12/2026 (ep. 6, I2): postes/cabos contra a linha desenhada
                 if (amostraPronta && (amostra[k] - amostraAnt[k]).sqrMagnitude > 15f * 15f) salto = true;   // teleporte: só recomeça
             }
             if (amostraPronta && !salto && ObstaculosPipa.VarreLinha(amostraAnt, amostra, 9, RAIO_LINHA, out var gancho, out var eixo, out _))
@@ -1368,6 +1953,26 @@ namespace PipaVerse
             AoEnroscar?.Invoke(this, presa);
         }
 
+        /// <summary>
+        /// 11/12/2026 (item 4, Eduardo: "a pedrinha/réu tem que voltar a ser jogada para resgatar a pipa presa no fio"): depois de
+        /// carregar o save, a pipa do jogador que estava no fio volta pendurada no nó <paramref name="gancho"/> (cópia com o visual desta,
+        /// pela própria linha, como no <see cref="Enroscar"/>); esta não muda. O resgate é sempre jogando o réu nela.
+        /// </summary>
+        public Pipa PendurarCopia(Vector3 gancho, Vector3 eixo)
+        {
+            var presa = new Pipa(windField, CorVela, false) { owner = owner, leve = true, colideObstaculos = false, canCutLines = false, canBeCut = false, donoNpc = false };
+            presa.CopiarVisualDe(this);
+            var lado = Vector3.Cross(Vector3.up, eixo.sqrMagnitude > 1e-6f ? eixo.normalized : Vector3.right);
+            if (lado.sqrMagnitude < 1e-6f) lado = Vector3.forward;
+            var pos = gancho + Vector3.down * 1.5f + lado.normalized * 0.3f;
+            presa.position = pos; presa.prev = pos; presa.velocity = Vector3.zero; presa.heading = heading; presa.anchor = gancho + lado.normalized * 4f;
+            presa.state = EstadoPipa.Cortada;
+            presa.Pendurar(gancho, eixo, true, presa.anchor);
+            presa.SetVisible(true);
+            PipasEnroscadas.Adicionar(presa);
+            return presa;
+        }
+
         /// <summary>Mesmo corpo (cópia exata, com as imperfeições e a cauda do modelo), rabiola, linha e acabamento de <paramref name="de"/>.</summary>
         void CopiarVisualDe(Pipa de)
         {
@@ -1379,16 +1984,53 @@ namespace PipaVerse
             kiteMesh.localScale = de.kiteMesh.localScale;
             kiteMesh.SetPositionAndRotation(de.kiteMesh.position, de.kiteMesh.rotation);
             kiteMesh.gameObject.SetActive(true);
+            fatorCauda = de.fatorCauda;   // 11/12/2026 (item 3)
             var fis = PipasModelos.Fisica(kiteMesh.gameObject);
-            if (fis != null) fis.vento = windField;
+            if (fis != null) { fis.vento = windField; fis.FatorComprimento = fatorCauda; }
             ModeloAtual = de.ModeloAtual; MaterialAtual = de.MaterialAtual; CorVela = de.CorVela; CorBaixo = de.CorBaixo; tail = de.tail; CorVelaRef = de.CorVelaRef;   // 11/11 (1A): + vela tingida
             CorRabiolaA = de.CorRabiolaA; CorRabiolaB = de.CorRabiolaB;
             rabiola.CopiarDe(de.rabiola);
+            lacosInteiros = de.lacosInteiros;
             lineObj.sharedMaterial = de.lineObj.sharedMaterial;
             lineObj.widthMultiplier = de.lineObj.widthMultiplier;
             lineObj.startColor = de.lineObj.startColor; lineObj.endColor = de.lineObj.endColor;
             nivelArmacao = de.nivelArmacao; nivelCabresto = de.nivelCabresto;
             AplicarAcabamentoPecas();   // os blocos de material não vêm na cópia
+        }
+
+        /// <summary>
+        /// 02/12/2026 (lote 02/12, item 07, Eduardo: "precisa ter como eu ignorar minha pipa se ela for cortada"): a cortada (caindo ou
+        /// já no chão) fica no mundo como uma cópia (o mesmo corpo, como a enroscada do <see cref="Enroscar"/>) que continua a queda
+        /// pelo mesmo <c>PassoCortada</c>/<c>PousarEm</c>; esta volta para a mão, livre para soltar outra pipa. Quem chama atualiza a
+        /// cópia (Update) e a destrói (Destruir) quando alguém pega. Fora de Cortada/Perdida devolve null.
+        /// </summary>
+        public Pipa LargarCaida()
+        {
+            if (state != EstadoPipa.Cortada && state != EstadoPipa.Perdida) return null;
+            if (EmboladaEm != null) Desembolar();
+            var c = new Pipa(windField, CorVela, false) { owner = owner, colideObstaculos = false, canCutLines = false, canBeCut = false };
+            c.CopiarVisualDe(this);
+            c.position = position; c.prev = position; c.velocity = velocity; c.heading = heading; c.anchor = anchor;
+            c.state = state;
+            if (state == EstadoPipa.Perdida) c.PousarEm(position);
+            c.SetVisible(true);
+            SoltarEngate();
+            lineWear = 0f; giroSoltar = 0f; amostraPronta = false;
+            state = EstadoPipa.Guardada;
+            SetVisible(false);
+            return c;
+        }
+
+        /// <summary>02/12/2026 (item 07): pipa caída refeita depois de carregar o save: deitada no chão em <paramref name="p"/>.</summary>
+        public static Pipa PousarCaida(Vento vento, Color cor, MaterialPipa material, Vector3 p)
+        {
+            var c = new Pipa(vento, cor) { colideObstaculos = false, canCutLines = false, canBeCut = false };
+            c.SetMaterial(material);
+            c.position = p; c.prev = p; c.velocity = Vector3.zero;
+            c.state = EstadoPipa.Perdida;
+            c.PousarEm(p);
+            c.SetVisible(true);
+            return c;
         }
 
         void Pendurar(Vector3 gancho, Vector3 eixo, bool pelaLinha, Vector3 mao)
@@ -1482,6 +2124,10 @@ namespace PipaVerse
         /// <summary>Apaga a pipa do mundo (a enroscada mais velha, quando passam do limite).</summary>
         public void Destruir()
         {
+            TrechoMao?.Destruir();
+            TrechoMao = null;
+            foreach (var t in largados) t.Destruir();
+            largados.Clear();
             if (sobDemanda && !vazia) PipasModelos.Devolver(ModeloAtual.StartsWith("ref:") ? ModeloAtual.Substring(4) : null);
             vazia = true;
             ComLinha.Remove(this);
@@ -1510,6 +2156,9 @@ namespace PipaVerse
 
         /// <summary>O corpo da pipa está montado (diagnóstico/censo).</summary>
         public bool ComCorpo => !vazia;
+        /// <summary>06/12/2026 (item 4, "rótulo sem pipa"): o corpo está montado E sendo desenhado (objeto ativo no mundo: nem
+        /// descarregada, nem escondida). O rótulo de metros (<see cref="UI.MetrosPipa"/>) só aparece assim.</summary>
+        public bool CorpoAMostra => !vazia && !Descarregada && kiteMesh != null && kiteMesh.gameObject.activeInHierarchy;
 
         /// <summary>18/11/2026 (T1): a pipa está fora do mundo (longe da vista): <see cref="Descarregar"/>.</summary>
         public bool Descarregada { get; private set; }
@@ -1537,6 +2186,11 @@ namespace PipaVerse
             bool amostra = kiteMesh != null && kiteMesh.gameObject.activeSelf;
             float d = cam != null ? Vector3.Distance(cam.transform.position, position) : 0f;
             float lim = PipaVerse.Mundo.StreamingSetores.Medio;
+            // 29/11/2026 (i02, Eduardo: "a pipa dependendo da distância some da câmera"): com a pipa no mundo só enquanto o setor dela está
+            // carregado (Missao.CuidarDescarga, t03 + i02) o corpo acompanha o mundo — a pipa que está no céu tem corpo, em qualquer
+            // distância em que o setor dela está carregado. Antes, além do anel médio de 110 m (Baixa) a pipa no mundo ficava só com a
+            // linha e a rabiola, sem a vela (rótulo de metros apontando para o nada). Sem a descarga por setor, fica a regra de antes.
+            if (PipaVerse.Demo.Missao.DescarregarLonge) lim = float.PositiveInfinity;
             if (vazia)
             {
                 if (amostra && d < lim && PipasModelos.Preparar(ModeloAtual.Substring(4))) Materializar();
@@ -1573,7 +2227,7 @@ namespace PipaVerse
             kiteMesh = ConstruirMalha(Color.white, modeloRef: modelo).transform;
             PipasModelos.Usar(modelo);
             var fis = PipasModelos.Fisica(kiteMesh.gameObject);
-            if (fis != null) fis.vento = windField;
+            if (fis != null) { fis.vento = windField; fis.FatorComprimento = fatorCauda; }   // 11/12/2026 (item 3)
             kiteMesh.SetParent(raiz.transform, false);
             kiteMesh.SetPositionAndRotation(pos, rot);
             kiteMesh.gameObject.SetActive(ativo);
@@ -1670,7 +2324,8 @@ namespace PipaVerse
         }
     }
 
-    /// <summary>Rabiola: corrente de pontos (Verlet) arrastada pelo vento, com laços coloridos.</summary>
+    /// <summary>Rabiola: corrente de pontos (Verlet) arrastada pelo vento, desenhada com a malha de FITAS (<see cref="RabiolaFitas"/>).
+    /// 03/12/2026 (Eduardo: "exclui essa merda desses laços"): os laços antigos foram apagados do jogo.</summary>
     public class Rabiola
     {
         /// <summary>Máximo de pontos (rabiola longa); <see cref="n"/> = os que estão em uso.</summary>
@@ -1682,8 +2337,6 @@ namespace PipaVerse
         readonly Vector3[] points = new Vector3[N];
         readonly Vector3[] prev = new Vector3[N];
         readonly LineRenderer obj;
-        readonly Transform[] bows = new Transform[N - 1];
-        Material matA, matB;
         readonly Vento wind;
 
         public Rabiola(Transform parent, Vento wind)
@@ -1697,103 +2350,61 @@ namespace PipaVerse
             obj.material = Pipa.MaterialLit(new Color(0.33f, 0.33f, 0.33f));
             obj.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            var bow = MalhaLaco();
-            matA = MaterialLaco(new Color(0.96f, 0.95f, 0.92f));
-            matB = MaterialLaco(new Color(0.9f, 0.22f, 0.27f));
-            for (int i = 0; i < N - 1; i++)
-            {
-                var b = new GameObject("laco");
-                b.transform.SetParent(go.transform, false);
-                b.AddComponent<MeshFilter>().mesh = bow;
-                b.AddComponent<MeshRenderer>().material = i % 2 == 1 ? matA : matB;
-                bows[i] = b.transform;
-                b.SetActive(i < n - 1);
-            }
             // 26/11/2026 (T05, Eduardo: "todas as rabiolas do jogo"): toda rabiola com física (NPCs, rivais, enroscadas, planador) é
-            // desenhada com as FITAS; a corrente (vento, chão, parede, embolada) é a mesma. Sem o modelo legível: ficam os laços.
+            // desenhada com as FITAS; a corrente (vento, chão, parede, embolada) é a mesma. 03/12/2026: sem laços — sem o modelo
+            // legível fica só a linha da corrente e o log avisa.
             fitas = RabiolaFitas.Criar(go.transform, corA, SEG * (N - 1));
             if (fitas != null) { fitas.Cores(corA, corB); AplicarVisualFitas(); }
+            else Debug.LogError("[Rabiola] sem o modelo de fitas (Rabiola_Fitas sem Read/Write?): rabiola só com a linha");
         }
-
-        static Mesh laco;
-        /// <summary>
-        /// 17/10/2026: tira de sacola REALISTA (a da pipa aprovada, franzida no nó), no tamanho do laço antigo (30 cm de ponta a
-        /// ponta, atravessada em X, ao longo da linha em Y). Malha compartilhada.
-        /// </summary>
-        public static Mesh MalhaLaco()
-        {
-            if (laco != null) return laco;
-            var t = PipaRealista.MalhaTira();
-            if (t == null) { Debug.LogError("[Rabiola] falta a tira em Resources/PipaRealista/Pipa_Tira"); return new Mesh(); }
-            laco = Object.Instantiate(t);
-            laco.name = "laco_rabiola";
-            var v = laco.vertices;
-            float s = 0.27f / Mathf.Max(1e-4f, t.bounds.size.x);   // tira de 13 cm numa pipa de 62 cm = 27 cm na pipa de 1,3 m
-            for (int i = 0; i < v.Length; i++) v[i] *= s;
-            laco.vertices = v;
-            laco.RecalculateBounds();
-            return laco;
-        }
-
-        /// <summary>Material de tira de sacola (textura realista) na cor pedida.</summary>
-        public static Material MaterialLaco(Color c) => PipaRealista.MaterialTira(c);
 
         float tempo;
+        // ---- 01/12/2026 (bug 12): rabiola viva no vento (Vento.Tremor/Turbulencia)
+        /// <summary>Passo máximo (s) da corrente: o tempo de um Update maior que isto vira mais passos (até 3).</summary>
+        const float PASSO_R = 1f / 30f;
+        /// <summary>Passo anterior (s; −1 = nenhum): a velocidade de cada ponto é o último deslocamento dividido por ele.</summary>
+        float hAnterior = -1f;
+        /// <summary>Fase própria do tremor: cada rabiola bate no seu tempo.</summary>
+        readonly float faseTremor = Vento.FaseNovaCauda();
+        /// <summary>Vento (com a turbulência miúda) em cada ponto: amostrado a cada 4 pontos e interpolado no meio.</summary>
+        readonly Vector3[] ventoR = new Vector3[N];
+
+        /// <summary>01/12/2026 (bug 12): o vento muda devagar ao longo da rabiola — uma amostra (com o vento miúdo) a cada 4 pontos e
+        /// na ponta; o meio, interpolado (antes uma Amostra por ponto e sem turbulência: a rabiola inteira no mesmo vento).</summary>
+        void AmostrarVento()
+        {
+            int ultimo = 1;
+            for (int i = 1; i < n; i += 4) { ventoR[i] = AmostraR(points[i]); ultimo = i; }
+            if (ultimo != n - 1) ventoR[n - 1] = AmostraR(points[n - 1]);
+            for (int i = 2; i < n - 1; i++)
+            {
+                if ((i - 1) % 4 == 0) continue;
+                int a = 1 + (i - 1) / 4 * 4, b = Mathf.Min(a + 4, n - 1);
+                ventoR[i] = Vector3.Lerp(ventoR[a], ventoR[b], (i - a) / (float)(b - a));
+            }
+        }
+        Vector3 AmostraR(Vector3 p) { var w = wind.Amostra(p); return w + wind.Turbulencia(p, w); }
+
         // chão sob a ponta da rabiola (um raio a cada 0,2 s): ela deita no chão em vez de atravessar
         float chaoY = float.NegativeInfinity, chaoT;
         // 23/11/2026 (T26): rabiola sólida (ParedeCauda.Solida): último lugar livre e normal em que cada ponto encosta
         readonly Vector3[] okR = new Vector3[N], cnR = new Vector3[N];
-        /// <summary>23/11/2026 (T26): meia-largura (m) do laço no mundo (medida na malha dele; −1 = ainda não medida).</summary>
-        float meiaLaco = -1f;
-        /// <summary>23/11/2026 (T26): meia-espessura e meio comprimento (m) do laço no mundo (eixos z e y da malha).</summary>
-        float espLaco = -1f, compLaco = 0.05f;
-
-        /// <summary>23/11/2026 (T26 b18): lugar e rotação em que o laço i foi conferido inteiro fora do cenário, e quando (0 = não conferido).</summary>
-        readonly Vector3[] limpoP = new Vector3[N]; readonly Quaternion[] limpoR = new Quaternion[N]; readonly float[] limpoT = new float[N];
-        static Vector3[] amostrasLaco; static float raioLaco;
-        /// <summary>23/11/2026 (T26 b18): os vértices da malha do laço (espaço local; todos, sem repetir), 1 vez para todas as rabiolas.</summary>
-        static Vector3[] AmostrasLaco(Transform bow)
-        {
-            if (amostrasLaco != null) return amostrasLaco;
-            var mf = bow != null ? bow.GetComponent<MeshFilter>() : null;
-            amostrasLaco = ParedeCauda.Amostras(mf != null ? mf.sharedMesh : null);
-            raioLaco = 0f; foreach (var a in amostrasLaco) raioLaco = Mathf.Max(raioLaco, a.magnitude);
-            return amostrasLaco;
-        }
-        /// <summary>23/11/2026 (T26 b18): alcance (m, no mundo) do vértice mais distante do laço + 5 mm.</summary>
-        static float RaioLaco(Transform bow)
-        {
-            AmostrasLaco(bow); var e = bow.lossyScale;
-            return raioLaco * Mathf.Max(Mathf.Abs(e.x), Mathf.Max(Mathf.Abs(e.y), Mathf.Abs(e.z))) + 0.005f;
-        }
-
-        void MedirLaco()
-        {
-            var mfL = bows[0].GetComponent<MeshFilter>();
-            if (mfL == null || mfL.sharedMesh == null) { espLaco = 0.03f; return; }
-            var b = mfL.sharedMesh.bounds; var e = bows[0].lossyScale;
-            meiaLaco = (Mathf.Abs(b.center.x) + b.extents.x) * e.x;
-            compLaco = (Mathf.Abs(b.center.y) + b.extents.y) * e.y;
-            espLaco = (Mathf.Abs(b.center.z) + b.extents.z) * e.z;
-        }
         /// <summary>23/11/2026 (T26): a pipa está pousada no chão: a rabiola não sobe com o vento (só cai e deita).</summary>
         public bool pousada;
 
         /// <summary>17/10/2026 (missão 2.2): rabiola curta/média/longa = 14/22/30 laços (pontos = laços + 1).</summary>
         public void Comprimento(int lacos)
         {
+            removida = false;
             int novo = Mathf.Clamp(lacos + 1, 4, N);
             if (novo == n) return;
             for (int i = n; i < novo; i++) { points[i] = points[n - 1] + Vector3.down * ((i - n + 1) * SEG); prev[i] = points[i]; }
             n = novo;
             obj.positionCount = n;
-            for (int i = 0; i < N - 1; i++) bows[i].gameObject.SetActive(fitas == null && i < n - 1);   // 26/11 (T04): com fitas, sem laços
         }
 
         public void Cores(Color a, Color b)
         {
-            matA.SetColor("_BaseColor", a); matA.SetColor("_EmissionColor", a * 0.12f);   // sacola translúcida (PipaRealista)
-            matB.SetColor("_BaseColor", b); matB.SetColor("_EmissionColor", b * 0.12f);
             corA = a; corB = b;
             fitas?.Cores(a, b);
         }
@@ -1805,12 +2416,13 @@ namespace PipaVerse
         public bool ComFitas => fitas != null;
 
         /// <summary>
-        /// Desenha a rabiola com a malha de fitas <paramref name="malha"/> ao longo da corrente (nula = volta aos laços). A física da
+        /// Desenha a rabiola com a malha de fitas <paramref name="malha"/> ao longo da corrente (nula = as fitas padrão). A física da
         /// corrente (vento, atraso, chão/parede) é a mesma; só o desenho muda (<see cref="RabiolaFitas"/>).
         /// </summary>
         public void UsarFitas(Mesh malha, Material material, AjustesPipaJogador aj)
         {
             if (fitas != null && fitas.Malha == malha && fitas.Material == material) return;
+            if (malha == null) return;   // 03/12/2026: nunca volta a laço nenhum; fica com as fitas que já tem
             fitas?.Destruir();
             fitas = null;
             if (malha != null)
@@ -1826,27 +2438,56 @@ namespace PipaVerse
             AplicarVisualFitas();
         }
 
-        /// <summary>Com fitas: os laços somem; a linha da corrente some se a malha já traz a linha (inteira).</summary>
+        /// <summary>A linha da corrente some se a malha de fitas já traz a linha (inteira).</summary>
         void AplicarVisualFitas()
         {
-            for (int i = 0; i < N - 1; i++) if (bows[i] != null) bows[i].gameObject.SetActive(fitas == null && i < n - 1);
             obj.enabled = fitas == null || !(fitas.Inteira || fitas.TemFio);   // 26/11 (T05): o pedaço do Blender já traz o fio
             fitas?.Visivel(visivel && !longe);
         }
 
-        /// <summary>Laços em uso.</summary>
-        public int Lacos => n - 1;
+        /// <summary>Trechos de 0,3 m em uso (a medida antiga em "laços": pontos − 1).</summary>
+        bool removida;
+        public int Lacos => removida ? 0 : n - 1;
+
+        // ---- 07/12/2026 (reformulação do combate, item 12): rabiola cortada no ponto em que uma linha encosta
+        /// <summary>Pontos da rabiola em uso (0 = a pipa, n−1 = a ponta); 0 se escondida ou longe (não calculada).</summary>
+        public int Pontos(Vector3[] dst)
+        {
+            if (removida || !visivel || longe || dst == null) return 0;
+            int m = Mathf.Min(n, dst.Length);
+            System.Array.Copy(points, dst, m);
+            return m;
+        }
+        /// <summary>
+        /// Corta a rabiola no ponto <paramref name="idx"/> (1 = logo abaixo da pipa): ficam os pontos 0..idx (no mínimo 3), e o pedaço
+        /// de idx até a ponta cai sozinho (<see cref="PedacoRabiola"/>, com as velocidades de agora). Devolve se cortou.
+        /// </summary>
+        public bool CortarEm(int idx)
+        {
+            if (removida || idx < 0) return false;
+            // A corrente precisa de três pontos para simular. Um corte na
+            // raiz solta a cauda inteira sem deixar dois laços invisíveis.
+            if (idx < 2) idx = 0;
+            if (idx >= n - 1) return false;
+            PedacoRabiola.Criar(points, prev, idx, n, hAnterior > 0f ? hAnterior : PASSO_R, obj.sharedMaterial, obj.widthMultiplier, corA, corB, wind);
+            if (idx == 0) { removida = true; Soltar(); SetVisible(false); return true; }
+            n = idx + 1;
+            obj.positionCount = n;
+            if (presoIdx >= n) presoIdx = -1;
+            return true;
+        }
 
         /// <summary>30/10/2026: mesma forma, comprimento e cores de <paramref name="o"/> (a pipa enroscada continua de onde a rabiola estava).</summary>
         public void CopiarDe(Rabiola o)
         {
             Comprimento(o.Lacos);
             for (int i = 0; i < n; i++) { points[i] = o.points[i]; prev[i] = o.prev[i]; }
-            matA.CopyPropertiesFromMaterial(o.matA); matB.CopyPropertiesFromMaterial(o.matB);
             obj.sharedMaterial = o.obj.sharedMaterial; obj.widthMultiplier = o.obj.widthMultiplier;
             corA = o.corA; corB = o.corB;
             if (o.fitas != null) { UsarFitas(o.fitas.Malha, o.fitas.Material, o.fitas.Ajustes); Comprimento(o.Lacos); for (int i = 0; i < n; i++) { points[i] = o.points[i]; prev[i] = o.prev[i]; } }   // 26/11 (T04): a enroscada fica com as mesmas fitas
             fitas?.Cores(corA, corB);   // 26/11 (T05): as fitas padrão (NPC) também ficam com as cores de quem foi enroscada
+            removida = o.removida;
+            if (removida) SetVisible(false);
         }
 
         public void Reset(Vector3 at)
@@ -1854,7 +2495,7 @@ namespace PipaVerse
             for (int i = 0; i < n; i++) { points[i] = at + Vector3.down * (i * SEG); prev[i] = points[i]; }
         }
 
-        public void SetVisible(bool v) { visivel = v; obj.gameObject.SetActive(v && !longe); fitas?.Visivel(v && !longe); }
+        public void SetVisible(bool v) { visivel = v && !removida; obj.gameObject.SetActive(visivel && !longe); fitas?.Visivel(visivel && !longe); }
         bool visivel = true, longe;
 
         /// <summary>17/10/2026 (desempenho, placa de 2 GB): além disto da câmera a rabiola (linha de 1,4 cm, laços de 30 cm) some e não é calculada.</summary>
@@ -1872,7 +2513,6 @@ namespace PipaVerse
         {
             if (longe || !visivel) return;
             for (int i = 0; i < n; i++) obj.SetPosition(i, points[i] + delta);
-            for (int i = 1; i < n; i++) bows[i - 1].position = points[i] + delta;
             if (fitas != null) { fitas.Desenhar(points, n, delta, pousada ? null : wind, tempo); quadroDeslocar = Time.frameCount; }   // 26/11 (T04; T05: pousada = sem vento nas fitas)
         }
         /// <summary>26/11 (T04): último quadro em que a rabiola foi desenhada pelo Apresentar (a pipa do jogador): o passo fixo não redesenha as fitas.</summary>
@@ -1886,6 +2526,7 @@ namespace PipaVerse
 
         public void Update(float dt, Vector3 head)
         {
+            if (removida) return;
             var cam = Camera.main;
             bool agoraLonge = cam != null && (cam.transform.position - head).sqrMagnitude > DistanciaLonge * DistanciaLonge;
             if (agoraLonge != longe)
@@ -1896,109 +2537,65 @@ namespace PipaVerse
                 fitas?.Visivel(visivel && !longe);   // 26/11 (T04)
             }
             if (longe) return;
-            float h = Mathf.Min(dt, 1f / 30f);
-            points[0] = head;
-            prev[0] = head;
-            for (int i = 1; i < n; i++)
-            {
-                var p = points[i];
-                var vel = (p - prev[i]) / h;
-                var w = pousada ? Vector3.zero : wind.Amostra(p);   // 23/11/2026 (T26): pousada = sem vento
-                float ax = (w.x - vel.x) * 6f;
-                float ay = (w.y - vel.y) * 6f - 9.81f;
-                float az = (w.z - vel.z) * 6f;
-                prev[i] = p;
-                p.x += vel.x * h * 0.98f + ax * h * h;
-                p.y += vel.y * h * 0.98f + ay * h * h;
-                p.z += vel.z * h * 0.98f + az * h * h;
-                points[i] = p;
-            }
-            // 29/10/2026 (item 9): embolada — o ponto presoIdx fica no nó e os seguintes enrolados na linha (fora do cálculo)
+            // 01/12/2026 (bug 12): passos de até PASSO_R s (antes o que passava de 1/30 s se perdia: a rabiola de longe, calculada
+            // 1 passo em 2/4, andava em câmera lenta), com a raiz indo do lugar anterior ao novo; velocidade pelo passo anterior
+            // (Verlet com passo que muda de tamanho)
+            dt = Mathf.Max(dt, 1e-4f);
+            int passos = Mathf.Clamp(Mathf.CeilToInt(dt / PASSO_R - 1e-3f), 1, 3);
+            float h = Mathf.Min(dt / passos, PASSO_R);
+            var head0 = points[0];
+            bool teleporte = (head - head0).sqrMagnitude > 25f;
+            bool comVento = !pousada;   // 23/11/2026 (T26): pousada = sem vento
+            if (comVento) AmostrarVento();
+            float L = (n - 1) * SEG;
             int fim = presoIdx > 0 ? Mathf.Min(presoIdx, n - 1) : n - 1;
-            if (presoIdx > 0)
+            for (int sp = 0; sp < passos; sp++)
             {
-                points[fim] = presoP; prev[fim] = presoP;
-                for (int i = fim + 1; i < n; i++) { points[i] = Pipa.Enrolada(presoP, presoEixo, i - fim); prev[i] = points[i]; }
-            }
-            for (int iter = 0; iter < (presoIdx > 0 ? 8 : 3); iter++)
-            {
-                for (int i = 1; i <= fim; i++)
+                var raiz = passos > 1 && !teleporte ? Vector3.Lerp(head0, head, (sp + 1f) / passos) : head;
+                points[0] = raiz;
+                prev[0] = raiz;
+                float hv = hAnterior > 0f ? hAnterior : h, t = tempo + sp * h;
+                for (int i = 1; i < n; i++)
                 {
-                    var a = points[i - 1];
-                    var b = points[i];
-                    var dv = b - a;
-                    float len = dv.magnitude;
-                    if (len < 1e-6f) len = 1e-6f;
-                    float k = (len - SEG) / len;
-                    if (presoIdx > 0 && i == fim) points[i - 1] = a + dv * k;   // a ponta presa no nó não sai do lugar
-                    else if (i == 1) points[i] = b - dv * k;
-                    else { points[i - 1] = a + dv * k * 0.5f; points[i] = b - dv * k * 0.5f; }
+                    var p = points[i];
+                    var vel = (p - prev[i]) / hv;
+                    // vento com a turbulência miúda (AmostrarVento) e o tremor da rabiola: a onda que corre da pipa para a ponta
+                    var w = comVento ? ventoR[i] : Vector3.zero;
+                    var a = (w - vel) * 6f;
+                    a.y -= 9.81f;
+                    if (comVento) a += Vento.Tremor(w - vel, i * SEG, L, t, faseTremor);
+                    prev[i] = p;
+                    points[i] = p + vel * (h * 0.98f) + a * (h * h);
+                }
+                hAnterior = h;
+                // 29/10/2026 (item 9): embolada — o ponto presoIdx fica no nó e os seguintes enrolados na linha (fora do cálculo)
+                if (presoIdx > 0)
+                {
+                    points[fim] = presoP; prev[fim] = presoP;
+                    for (int i = fim + 1; i < n; i++) { points[i] = Pipa.Enrolada(presoP, presoEixo, i - fim); prev[i] = points[i]; }
+                }
+                for (int iter = 0; iter < (presoIdx > 0 ? 8 : 3); iter++)
+                {
+                    for (int i = 1; i <= fim; i++)
+                    {
+                        var a = points[i - 1];
+                        var b = points[i];
+                        var dv = b - a;
+                        float len = dv.magnitude;
+                        if (len < 1e-6f) len = 1e-6f;
+                        float k = (len - SEG) / len;
+                        if (presoIdx > 0 && i == fim) points[i - 1] = a + dv * k;   // a ponta presa no nó não sai do lugar
+                        else if (i == 1) points[i] = b - dv * k;
+                        else { points[i - 1] = a + dv * k * 0.5f; points[i] = b - dv * k * 0.5f; }
+                    }
                 }
             }
             // 23/11/2026 (T26): chão, parede, teto e beiral em cada ponto e em cada trecho (era 1 chão pela ponta + 2 planos de parede)
-            if (espLaco < 0f && bows[0] != null) MedirLaco();
-            bool pertoR = ParedeCauda.Solida(points, prev, okR, cnR, presoIdx > 0 ? fim + 1 : n, Mathf.Max(FOLGA_PAREDE, espLaco + 0.01f), 0.3f);   // 23/11: raio = meia-espessura do laço + 1 cm
+            ParedeCauda.Solida(points, prev, okR, cnR, presoIdx > 0 ? fim + 1 : n, FOLGA_PAREDE, 0.3f);
             for (int i = 0; i < n; i++) obj.SetPosition(i, points[i]);
             tempo += dt;
             // 26/11/2026 (T04): com a malha de fitas os laços não existem: as fitas seguem a corrente (já fora do cenário pelo ParedeCauda)
-            if (fitas != null) { if (Time.frameCount - quadroDeslocar > 1) fitas.Desenhar(points, n, Vector3.zero, pousada ? null : wind, tempo); return; }
-            for (int i = 1; i < n; i++)
-            {
-                var axisY = (points[i - 1] - points[i]).normalized;
-                var axisX = Tri.Cruz(Vector3.up, axisY);
-                if (axisX.sqrMagnitude < 1e-6f) axisX = new Vector3(-1f, 0f, 0f);
-                axisX.Normalize();
-                // 22/11/2026 (T26): encostado na parede ou no chão, o laço deita no plano dela e quase não tremula (não entra nela)
-                float tremK = 1f;
-                var nPerto = cnR[i];
-                if (nPerto != Vector3.zero)
-                {
-                    var ax = Vector3.Cross(nPerto, axisY);
-                    if (ax.sqrMagnitude > 1e-4f) { axisX = ax.normalized; tremK = 0f; }   // 23/11: encostado não tremula (o tremor entrava na parede)
-                }
-                // 23/11/2026 (T26): a ponta do laço deitado não entra no meio-fio/parede do lado: o ponto se afasta o que falta
-                if (nPerto != Vector3.zero)
-                {
-                    if (meiaLaco < 0f) { var mfL = bows[i - 1].GetComponent<MeshFilter>(); meiaLaco = mfL != null && mfL.sharedMesh != null ? mfL.sharedMesh.bounds.extents.x * bows[i - 1].lossyScale.x : 0.1f; }
-                    for (int sd = -2; sd <= 1; sd++)
-                    {
-                        var eixoL = sd < 0 ? axisX * (sd == -2 ? -1f : 1f) : axisY * (sd == 0 ? -1f : 1f);   // largura e comprimento do laço
-                        float alc = (sd < 0 ? meiaLaco : compLaco) + 0.01f;
-                        if (!Physics.Raycast(points[i], eixoL, out var hl, alc, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) || Vector3.Dot(hl.normal, nPerto) >= 0.8f) continue;
-                        var novoP = points[i] + hl.normal * (alc - hl.distance);
-                        if (Physics.Linecast(points[i - 1], novoP, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) continue;
-                        points[i] = novoP; okR[i] = novoP; obj.SetPosition(i, novoP);
-                    }
-                }
-                var axisZ = Tri.Cruz(axisX, axisY);
-                // 23/11/2026 (T26 b18): laço com cenário ao alcance da malha dele: não tremula e é conferido vértice a vértice
-                bool junto = pertoR && (presoIdx <= 0 || i <= fim) && Physics.CheckSphere(points[i], RaioLaco(bows[i - 1]), Tri.MascaraCenario, QueryTriggerInteraction.Ignore);
-                // o plástico tremula no vento
-                float trem = junto ? 0f : (Mathf.Sin(tempo * 11f + i * 1.7f) * 28f + Mathf.Sin(tempo * 4.3f + i) * 12f) * tremK;
-                var rotL = Quaternion.AngleAxis(trem, axisY) * Quaternion.LookRotation(axisZ, axisY);
-                // o laço inteiro (vértices extremos da malha, na rotação final) fica fora do cenário: o ponto sai pela normal; se não
-                // há para onde sair (fresta, quina fechada), o laço gira em volta da linha até caber
-                var posL = points[i];
-                if (!junto) limpoT[i] = 0f;
-                else if (limpoT[i] > 0f && tempo - limpoT[i] < 0.5f && (points[i] - limpoP[i]).sqrMagnitude < 2.5e-7f && Quaternion.Angle(rotL, limpoR[i]) < 0.3f)
-                { posL = limpoP[i]; rotL = limpoR[i]; }   // parado (menos de 0,5 mm e 0,3°) no lugar conferido há menos de 0,5 s: fica nele
-                else
-                {
-                    var am = AmostrasLaco(bows[i - 1]); var escL = bows[i - 1].lossyScale;
-                    var c0 = points[i]; var c1 = ParedeCauda.AmostrasFora(c0, rotL, escL, am, points[i - 1], 0.0015f, out float resto);
-                    for (int g = 1; g <= 6 && resto > 0f; g++)
-                        for (int sg = -1; sg <= 1 && resto > 0f; sg += 2)
-                        {
-                            var rot2 = Quaternion.AngleAxis(sg * g * 15f, axisY) * rotL;
-                            var c2 = ParedeCauda.AmostrasFora(c0, rot2, escL, am, points[i - 1], 0.0015f, out float r2);
-                            if (r2 < resto) { resto = r2; c1 = c2; rotL = rot2; }
-                        }
-                    if (c1 != c0) { prev[i] = Vector3.Lerp(prev[i] + (c1 - c0), c1, 0.8f); points[i] = c1; okR[i] = c1; obj.SetPosition(i, c1); }   // atrito: não acumula queda
-                    posL = points[i]; limpoP[i] = posL; limpoR[i] = rotL; limpoT[i] = resto <= 0f ? tempo : 0f;
-                }
-                bows[i - 1].position = posL;
-                bows[i - 1].rotation = rotL;
-            }
+            if (fitas != null && Time.frameCount - quadroDeslocar > 1) fitas.Desenhar(points, n, Vector3.zero, pousada ? null : wind, tempo);
         }
     }
 }

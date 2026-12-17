@@ -18,6 +18,10 @@ namespace PipaVerse
         /// <summary>03/11/2026: o plano do shape sobe até a roda mais alta só se ela estiver até isto acima da média (m); acima
         /// disso é parede/borda alta, que o <see cref="Skate"/> trata como batida antes do nariz chegar.</summary>
         public const float APOIO_SOBE_MAX = 0.2f;
+        /// <summary>01/12/2026 (bug do meio-fio, vídeo do Eduardo: o corpo "deita" 1–3 quadros ao encostar no meio-fio): rolagem máxima
+        /// (graus) do shape em chão de DEGRAU (normais das rodas quase verticais) além da que a própria superfície tem. Antes uma roda
+        /// no meio-fio de 10–20 cm dava 36–56° de rolagem (diferença de altura sobre a bitola de só 13,6 cm).</summary>
+        public const float ROLAGEM_MAX = 15f;
         class Roda { public Transform t; public Quaternion rot; public Vector3 centro, eixo; public float raio; }
         class Junta { public Transform t; public Vector3 pos; public Quaternion rot; }
         readonly List<Roda> rodas = new List<Roda>();
@@ -107,6 +111,8 @@ namespace PipaVerse
         /// devolve o que recebeu e 0 rodas.
         /// </summary>
         Vector3[] pts = new Vector3[4];
+        /// <summary>01/12/2026: normal do chão embaixo de cada roda (mesma ordem de pts[]), para o apoio rígido separar degrau de rampa.</summary>
+        Vector3[] nms = new Vector3[4];
         public int NoChao(Vector3 p, Quaternion rot, out Vector3 noChao, out Quaternion comCaimento, out Vector3 normal)
         {
             noChao = p; comCaimento = rot; normal = rot * Vector3.up;
@@ -114,6 +120,7 @@ namespace PipaVerse
             var up = rot * Vector3.up;
             Vector3 somaP = Vector3.zero, somaN = Vector3.zero; int n = 0, tocando = 0;
             if (pts.Length < PosRodas.Length) pts = new Vector3[PosRodas.Length];
+            if (nms.Length < PosRodas.Length) nms = new Vector3[PosRodas.Length];
             foreach (var pr in PosRodas)
             {
                 var origem = p + rot * pr + up * 0.6f;
@@ -126,7 +133,7 @@ namespace PipaVerse
                     if (h.distance < melhor) { melhor = h.distance; pt = h.point; nm = h.normal; ok = true; }
                 }
                 if (!ok) continue;
-                pts[n] = pt; somaP += pt; somaN += nm; n++;
+                pts[n] = pt; nms[n] = nm; somaP += pt; somaN += nm; n++;
                 if (melhor <= 0.6f + CURSO) tocando++;                       // roda no chão (ou até 5 cm acima)
             }
             if (n == 0) return 0;
@@ -162,17 +169,37 @@ namespace PipaVerse
         {
             var up = rot * Vector3.up; var fw = rot * Vector3.forward; var rt = rot * Vector3.right;
             float zc = CentroRodas.z, xc = CentroRodas.x;
-            float hF = float.MinValue, hR = float.MinValue, hE = float.MinValue, hD = float.MinValue, zF = 0f, zR = 0f, xE = 0f, xD = 0f; int nF = 0, nR = 0, nE = 0, nD = 0;
+            // 01/12/2026 (bug do meio-fio): TRIPÉ / rolagem por eixo. Antes a rolagem era a diferença entre a roda mais alta de cada LADO
+            // sobre a bitola (13,6 cm): uma roda só no meio-fio de 10–20 cm inclinava o shape 36–56° e o corpo inteiro ia junto (o
+            // skatista "deitava" por 1–3 quadros). Agora cada truck tem a rolagem do seu par de rodas, a do shape é a média dos dois e,
+            // em chão de degrau (normais das rodas quase verticais), fica a no máximo ROLAGEM_MAX da rolagem da própria superfície (em
+            // rampa/bank de verdade a superfície já inclina e nada muda). Cada eixo apoia na roda que segura com essa rolagem; a outra
+            // pode ficar no ar (o shape descansa em três rodas, como um rígido de verdade).
+            float hFE = float.MinValue, hFD = float.MinValue, hRE = float.MinValue, hRD = float.MinValue, zF = 0f, zR = 0f, xE = 0f, xD = 0f; int nF = 0, nR = 0, nE = 0, nD = 0;
+            var nMed = Vector3.zero;
             for (int i = 0; i < PosRodas.Length; i++)
             {
-                var pr = PosRodas[i]; float h = Vector3.Dot(pts[i] - p, up);
-                if (pr.z >= zc) { hF = Mathf.Max(hF, h); zF += pr.z; nF++; } else { hR = Mathf.Max(hR, h); zR += pr.z; nR++; }
-                if (pr.x >= xc) { hD = Mathf.Max(hD, h); xD += pr.x; nD++; } else { hE = Mathf.Max(hE, h); xE += pr.x; nE++; }
+                var pr = PosRodas[i]; float h = Vector3.Dot(pts[i] - p, up); bool dir = pr.x >= xc;
+                if (pr.z >= zc) { if (dir) hFD = Mathf.Max(hFD, h); else hFE = Mathf.Max(hFE, h); zF += pr.z; nF++; }
+                else { if (dir) hRD = Mathf.Max(hRD, h); else hRE = Mathf.Max(hRE, h); zR += pr.z; nR++; }
+                if (dir) { xD += pr.x; nD++; } else { xE += pr.x; nE++; }
+                nMed += nms[i];
             }
             if (nF == 0 || nR == 0 || nE == 0 || nD == 0) return false;
+            if (hFE == float.MinValue || hFD == float.MinValue || hRE == float.MinValue || hRD == float.MinValue) return false;
             zF /= nF; zR /= nR; xD /= nD; xE /= nE;
-            float sz = (hF - hR) / Mathf.Max(0.05f, zF - zR), sx = (hD - hE) / Mathf.Max(0.05f, xD - xE);
-            sz = Mathf.Clamp(sz, -3.7f, 3.7f); sx = Mathf.Clamp(sx, -3.7f, 3.7f);                   // até ~75°
+            float bitola = Mathf.Max(0.05f, xD - xE);
+            float sx = 0.5f * ((hFD - hFE) + (hRD - hRE)) / bitola;                               // média da rolagem dos dois trucks
+            nMed = nMed.sqrMagnitude > 1e-6f ? nMed.normalized : up;
+            float nUp = Vector3.Dot(nMed, up);
+            float sxSup = nUp > 0.2f ? -Vector3.Dot(nMed, rt) / nUp : 0f;                          // rolagem da própria superfície (normais)
+            float limRol = Mathf.Tan(ROLAGEM_MAX * Mathf.Deg2Rad);
+            sx = Mathf.Clamp(sx, sxSup - limRol, sxSup + limRol);
+            sx = Mathf.Clamp(sx, -3.7f, 3.7f);                                                    // até ~75°
+            // altura de cada eixo no centro (x = xc): a menor que deixa as rodas dele em cima do chão com a rolagem do shape
+            float hF = Mathf.Max(hFE - sx * (xE - xc), hFD - sx * (xD - xc)), hR = Mathf.Max(hRE - sx * (xE - xc), hRD - sx * (xD - xc));
+            float sz = (hF - hR) / Mathf.Max(0.05f, zF - zR);
+            sz = Mathf.Clamp(sz, -3.7f, 3.7f);                                                    // até ~75°
             float hc = 0.5f * (hF + hR) + sz * (zc - 0.5f * (zF + zR));                            // altura do plano no centro das rodas
             // rodas acima do plano (rolagem por máximos) entram no apoio
             float sobe = 0f;
@@ -236,6 +263,31 @@ namespace PipaVerse
                 if (h.point.y > melhor) { melhor = h.point.y; normal = h.normal; ok = true; }
             }
             if (ok) y = melhor; return ok;
+        }
+
+        /// <summary>
+        /// 01/12/2026 (bug 3, "obstáculo invisível" na orla): igual ao <see cref="Chao(Vector3, out float, out Vector3)"/>, mas o que
+        /// estiver mais de <paramref name="acimaMax"/> m acima de q.y (a última amostra de chão de quem sonda) NÃO conta como chão:
+        /// devolve o mais alto abaixo disso em y/normal/col e o mais alto ignorado em yAcima/colAcima (NaN/null = nenhum), para quem
+        /// sonda decidir se é parede de verdade. Antes qualquer coisa até 0,6 m acima virava degrau ou parede.
+        /// </summary>
+        static readonly RaycastHit[] hitsAte = new RaycastHit[16];
+        public static bool ChaoAte(Vector3 q, float acimaMax, out float y, out Vector3 normal, out Collider col, out float yAcima, out Collider colAcima)
+        {
+            y = q.y; normal = Vector3.up; col = null; yAcima = float.NaN; colAcima = null;
+            // sem alocar (a sonda do degrau chama isto até ~120 vezes por quadro; a build é WebGL)
+            int k = Physics.RaycastNonAlloc(q + Vector3.up * 0.6f, Vector3.down, hitsAte, 1.6f, ChaoMundo.Mascara, QueryTriggerInteraction.Ignore);
+            float melhor = float.MinValue, melhorAcima = float.MinValue; bool ok = false;
+            for (int i = 0; i < k; i++)
+            {
+                var h = hitsAte[i];
+                if (h.collider == null || h.collider.GetComponentInParent<Skateboard>() != null || h.collider.GetComponentInParent<Jogador>() != null) continue;
+                if (h.point.y > q.y + acimaMax) { if (h.point.y > melhorAcima) { melhorAcima = h.point.y; colAcima = h.collider; } continue; }
+                if (h.point.y > melhor) { melhor = h.point.y; normal = h.normal; col = h.collider; ok = true; }
+            }
+            if (ok) y = melhor;
+            if (colAcima != null) yAcima = melhorAcima;
+            return ok;
         }
 
         /// <summary>Gira as rodas (rad acumulado = distância / raio). Eixo = X do skate (os pais das rodas não têm giro).</summary>

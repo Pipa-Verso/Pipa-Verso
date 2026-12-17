@@ -1103,19 +1103,10 @@ namespace PipaVerse
             return true;
         }
 
-        /// <summary>Materiais dos laços da rabiola na mão (um par por esquema de cor, feito uma vez: trocar de cartão não cria material novo).</summary>
-        static readonly Dictionary<bool, Material[]> matsRabiola = new Dictionary<bool, Material[]>();
 
         static void RabiolaDoItem(GameObject g, Catalogo.Item it)
         {
             bool colorida = it.id == "rabiola_colorida" || it.nivel > 1;
-            if (!matsRabiola.TryGetValue(colorida, out var mats) || mats[0] == null || mats[1] == null)
-                matsRabiola[colorida] = mats = new[]
-                {
-                    Rabiola.MaterialLaco(colorida ? new Color(1f, 0.82f, 0.25f) : new Color(0.96f, 0.95f, 0.92f)),
-                    Rabiola.MaterialLaco(colorida ? new Color(0.2f, 0.55f, 0.95f) : new Color(0.9f, 0.22f, 0.27f)),
-                };
-            var matA = mats[0]; var matB = mats[1];
             // cada laço é uma ilha da malha; ordem ao longo da linha = do mais alto, sempre o laço mais perto ainda não visitado
             var lacos = new List<(MeshFilter mf, List<int> tris, Vector3 centro)>();
             foreach (var mf in g.GetComponentsInChildren<MeshFilter>(true))
@@ -1133,7 +1124,7 @@ namespace PipaVerse
                     lacos.Add((mf, l, mf.transform.TransformPoint(s / l.Count)));
                 }
             }
-            if (lacos.Count == 0) return;
+            // 04/12/2026: sem ilha nenhuma não volta mais cedo — cai no fim, que esconde as tiras e avisa (nunca laço à mostra)
             var cima = g.transform.up; var feito = new bool[lacos.Count]; var cor = new int[lacos.Count];
             int atual = 0; for (int i = 1; i < lacos.Count; i++) if (Vector3.Dot(lacos[i].centro, cima) > Vector3.Dot(lacos[atual].centro, cima)) atual = i;
             var ordem = new List<int>();   // 26/11 (T05): a ordem dos laços ao longo da linha (o caminho da rabiola de fitas)
@@ -1172,20 +1163,11 @@ namespace PipaVerse
                     return;
                 }
             }
-            // uma malha por renderer com duas submalhas (cor A, cor B)
-            var porMalha = new Dictionary<MeshFilter, (List<int> a, List<int> b)>();
-            for (int i = 0; i < lacos.Count; i++)
-            {
-                if (!porMalha.TryGetValue(lacos[i].mf, out var ab)) porMalha[lacos[i].mf] = ab = (new List<int>(), new List<int>());
-                (cor[i] == 0 ? ab.a : ab.b).AddRange(lacos[i].tris);
-            }
-            foreach (var kv in porMalha)
-            {
-                var m = Instantiate(kv.Key.sharedMesh); m.name = kv.Key.sharedMesh.name + "_cores";
-                m.subMeshCount = 2; m.SetTriangles(kv.Value.a, 0); m.SetTriangles(kv.Value.b, 1);
-                kv.Key.sharedMesh = m;
-                var mr = kv.Key.GetComponent<MeshRenderer>(); if (mr != null) mr.sharedMaterials = new[] { matA, matB };
-            }
+            // 03/12/2026 (Eduardo: "exclui essa merda desses laços"): os laços antigos nunca aparecem — sem as fitas, a peça fica sem
+            // rabiola e o log avisa (o modelo de fitas tem de estar com Read/Write no import)
+            foreach (var mf in g.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.name.Contains("sacola")) { var r = mf.GetComponent<Renderer>(); if (r != null) r.enabled = false; }
+            Debug.LogError("[Rabiola] rabiola da loja sem o modelo de fitas (Rabiola_Fitas sem Read/Write?): laços antigos escondidos");
         }
 
         bool PrepararSegurar(string seg, Catalogo.Item it = null)
@@ -1204,9 +1186,11 @@ namespace PipaVerse
                 // 26/11/2026 (t06): pose nova do Blender. O quadro gravado (segurar_<seg>_na_mao.json) é o da peça no referencial dela
                 // (eixo do tubo/carretel = X, centro na origem, +Y cima), o mesmo de RolinhosLinha
                 if (it == null) return false;
-                var peca = seg == "rolinho" ? Demo.RolinhosLinha.Criar(it.nivel)
+                // 11/12/2026 (CQ do item 17a): "Completar linha" = a linha solta (fora do rolinho) também na mão do avatar, na mesma pegada
+                var peca = seg == "rolinho" ? (it.oferta == "completar" ? Demo.RolinhosLinha.CriarLinhaSolta(it.nivel) : Demo.RolinhosLinha.Criar(it.nivel))
                                             : Demo.RolinhosLinha.NoEixoX(Demo.RolinhosLinha.CriarCarretelNovo(it.linhaNivel, it.linhaNivel > 0), false);
                 if (peca == null) return false;
+                if (seg == "carretel_novo" && !string.IsNullOrEmpty(it.corCarretel)) Demo.CoresCarretel.Pintar(peca, it.corCarretel);   // 29/11/2026 (item 13)
                 g = new GameObject("segurar_" + seg);
                 peca.transform.SetParent(g.transform, false);
                 peca.transform.localPosition = Vector3.zero;
@@ -1291,7 +1275,6 @@ namespace PipaVerse
         /// </summary>
         void CameraCena(float dt)
         {
-            if (CameraNaFoto()) return;   // Prólogo: segurando a foto, a câmera fica nos olhos (16/10/2026)
             if (cenaLoja == null || cenaPonto == null) return;
             var cam = rig.camera;
             var f = cenaPonto.forward;

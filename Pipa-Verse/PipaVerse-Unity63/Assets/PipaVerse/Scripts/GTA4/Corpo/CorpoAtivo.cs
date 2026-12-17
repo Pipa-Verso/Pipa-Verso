@@ -203,6 +203,7 @@ namespace PipaVerse.GTA4
             if (anim == null) foreach (var a in dono.GetComponentsInChildren<Animator>()) if (a.isHuman) { anim = a; break; }
             if (anim == null || !anim.isHuman) return null;
             c = dono.AddComponent<CorpoAtivo>();
+            if (dono.TryGetComponent<Personagem>(out var pgC)) pgC.NovoDono();   // 04/12/2026 (N5): a guarda anti-deslize passa a ver o corpo ativo
             c.animator = anim;
             return c;
         }

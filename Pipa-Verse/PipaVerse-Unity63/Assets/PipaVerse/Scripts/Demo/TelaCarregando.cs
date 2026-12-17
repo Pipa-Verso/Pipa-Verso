@@ -59,7 +59,7 @@ namespace PipaVerse.Demo
             }
             var li = UIUtil.Imagem(raiz, "logo", Carregar("TelaInicial/logo"), Color.white);
             li.preserveAspect = true; logo = li.rectTransform;
-            UIUtil.Ancorar(logo, new Vector2(0.5f, 1f), new Vector2(0, -20), new Vector2(450, 300));
+            UIUtil.Ancorar(logo, new Vector2(0.5f, 1f), new Vector2(0, -20), new Vector2(600, 400));   // 07/12: logo maior (pedido do Eduardo)
 
             var c = Pv.Cartao(raiz, "cartao", null, 26f);
             UIUtil.Ancorar(c, new Vector2(0.5f, 0f), new Vector2(0, 46), new Vector2(620, 176));
@@ -72,6 +72,9 @@ namespace PipaVerse.Demo
             barra = Pv.Barra(p, "barra", 568, 24);
             UIUtil.Ancorar((RectTransform)barra.transform, new Vector2(0.5f, 1f), new Vector2(0, -78), new Vector2(568, 24));
             dica = Pv.Texto(p, "dica", "", 14, Pv.Mudo, TextAnchor.UpperLeft);
+            // 08/12/2026 (pente fino de design): o Pv.Texto deixa tudo em negrito, então o "<b>Dica:</b>" não se destacava do resto;
+            // o corpo da dica em peso normal (como a descrição da criação de personagem) e só o "Dica:" em negrito
+            dica.fontStyle = FontStyle.Normal;
             UIUtil.Ancorar(dica.rectTransform, new Vector2(0, 1), new Vector2(26, -116), new Vector2(568, 44));
             raiz.gameObject.SetActive(false);
         }

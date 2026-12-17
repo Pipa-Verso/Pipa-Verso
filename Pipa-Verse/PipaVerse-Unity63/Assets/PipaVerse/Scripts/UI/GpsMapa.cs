@@ -58,6 +58,11 @@ namespace PipaVerse.UI
             ("Laje Nova", new Vector2(-10f, 330f)), ("Parque Solto", new Vector2(778f, 420f)), ("Praça do Vento", new Vector2(771f, -40f)) };
 
         const float MINI_SIZE = 168f;
+        /// <summary>
+        /// 08/12/2026 (pente fino de design): centro do "N" a 14 un. da borda do minimapa (era 11: o disco de 16 ficava a ~1 un. do
+        /// aro creme, que começa a ~82 un. do centro); agora sobra um vão de ~4 un.
+        /// </summary>
+        const float NORTE_DENTRO = 14f;
         const float MINI_PX_PER_M = 2.1f;
         const float REACH_DIST = 3.5f;
         /// <summary>Saiu mais que isso da rota: recalcula (m).</summary>
@@ -75,12 +80,60 @@ namespace PipaVerse.UI
 
         RectTransform mini, miniRot, fullRoot, fullImg, fullMarks;
         Image aro;
+        /// <summary>08/12/2026: canvas do mapa grande, acima do relógio e da placa de rua (ordem 11) e abaixo dos menus (30+).</summary>
+        Canvas mapaCanvas;
+        Image discoMini;
+        Text dicaMapa, fecharMapa;
+        bool toqueMapa;
+        readonly Vector3[] cantos = new Vector3[4];
+
+        // Pixels de tela, origem inferior esquerda. Inclui a distância mesmo sem rota,
+        // para os comandos não mudarem de lugar quando surgir uma marcação.
+        public Rect ReservaToque()
+        {
+            if (mini == null || aro == null || distRt == null) return default;
+            var camera = CameraDoCanvas();
+            Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+            Incluir(mini);
+            Incluir(aro.rectTransform);
+            Incluir(distRt);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+
+            void Incluir(RectTransform rt)
+            {
+                rt.GetWorldCorners(cantos);
+                foreach (var canto in cantos)
+                {
+                    var p = RectTransformUtility.WorldToScreenPoint(camera, canto);
+                    min = Vector2.Min(min, p);
+                    max = Vector2.Max(max, p);
+                }
+            }
+        }
+
+        const int ORDEM_MAPA = 13;   // 08/12/2026: 13 — a ajuda (H) do HudUI usa 12; com os dois abertos o mapa fica por cima, sem depender da hierarquia
+
+        // 08/12/2026 (pente fino de design): desligar o Canvas do HUD (menus, criação) não esconde o Canvas aninhado do mapa
+        void LateUpdate()
+        {
+            if (canvas == null) return;
+            if (discoMini != null) discoMini.raycastTarget = canvas.enabled && Entrada.ModoToque;
+            if (mapaCanvas != null && mapaCanvas.enabled != canvas.enabled)
+            {
+                mapaCanvas.enabled = canvas.enabled;
+                mapaCanvas.GetComponent<GraphicRaycaster>().enabled = canvas.enabled;
+            }
+            if (open && toqueMapa != Entrada.ModoToque) AtualizarDicasMapa();
+        }
 
         /// <summary>Mostra ou esconde o minimapa (dentro das lojas ele some).</summary>
         public void MostrarMini(bool v)
         {
             if (mini != null) mini.gameObject.SetActive(v);
             if (aro != null) aro.gameObject.SetActive(v);
+            // 08/12/2026 (pente fino de design): a pílula da distância ("36 m") ficava sozinha no ar, sem o minimapa, por cima da
+            // loja/do quarto; volta junto com ele (DesenharMini)
+            if (!v && distRt != null) distRt.gameObject.SetActive(false);
         }
         RawImage miniImg, fullRaw;
         RectTransform miniMarks, miniPlayer, miniNorth;
@@ -147,7 +200,9 @@ namespace PipaVerse.UI
             // ------------------------------------------------ minimapa
             mini = UIUtil.Painel(root, "minimapa", Pv.Trilho);
             UIUtil.Ancorar(mini, new Vector2(1f, 0f), new Vector2(-16, 16), new Vector2(MINI_SIZE, MINI_SIZE));
-            var maskImg = mini.GetComponent<Image>();
+            var maskImg = discoMini = mini.GetComponent<Image>();
+            maskImg.raycastTarget = Entrada.ModoToque;
+            mini.gameObject.AddComponent<CliqueMinimapa>().gps = this;
             maskImg.sprite = UIUtil.Circulo();
             mini.gameObject.AddComponent<Mask>().showMaskGraphic = true;
             miniRot = UIUtil.Vazio(mini, "giro");
@@ -182,7 +237,7 @@ namespace PipaVerse.UI
             aro.raycastTarget = false;
             var n = UIUtil.Imagem(mini, "norte", UIUtil.Circulo(), Pv.Tinta);
             miniNorth = n.rectTransform;
-            UIUtil.Ancorar(miniNorth, new Vector2(0.5f, 0.5f), new Vector2(0, MINI_SIZE / 2 - 11), new Vector2(16, 16));
+            UIUtil.Ancorar(miniNorth, new Vector2(0.5f, 0.5f), new Vector2(0, MINI_SIZE / 2 - NORTE_DENTRO), new Vector2(16, 16));
             var nt = Pv.Texto(miniNorth, "N", "N", 11, Pv.Papel, TextAnchor.MiddleCenter, true);
             UIUtil.Esticar(nt.rectTransform);
 
@@ -190,19 +245,28 @@ namespace PipaVerse.UI
             fullRoot = UIUtil.Painel(root, "mapa", new Color(Pv.Tinta.r, Pv.Tinta.g, Pv.Tinta.b, 0.55f));
             UIUtil.Esticar(fullRoot);
             fullRoot.GetComponent<Image>().raycastTarget = true;
+            // 08/12/2026 (pente fino de design): o relógio (CicloDiaNoite) e a placa de rua (PlacaRua) são canvas próprios na ordem 11,
+            // acima do HUD (10): o cartão do relógio ficava POR CIMA do botão "Fechar (M)" do mapa aberto. O mapa ganha um canvas
+            // filho na ordem 12 (os menus, 30+, continuam por cima) com o próprio GraphicRaycaster para os cliques
+            mapaCanvas = fullRoot.gameObject.AddComponent<Canvas>();
+            mapaCanvas.overrideSorting = true; mapaCanvas.sortingOrder = ORDEM_MAPA;
+            fullRoot.gameObject.AddComponent<GraphicRaycaster>();
             var panel = Pv.Cartao(fullRoot, "painel", null, 28f, 8f);
             UIUtil.Esticar(panel, 40);
             var titulo = Pv.Texto(panel, "titulo", "Reelo City", 28, Pv.Tinta, TextAnchor.MiddleLeft, true);
             UIUtil.Ancorar(titulo.rectTransform, new Vector2(0, 1), new Vector2(22, -8), new Vector2(300, 36));
-            var dica = Pv.Texto(panel, "dica", "Clique marca um ponto · clique no ponto remove · roda do mouse ou + / − = zoom · arraste para mover", 13, Pv.Mudo);
+            toqueMapa = Entrada.ModoToque;
+            var dica = dicaMapa = Pv.Texto(panel, "dica", DicaMapa(), 13, Pv.Mudo);
             UIUtil.Ancorar(dica.rectTransform, new Vector2(0, 1), new Vector2(22, -42), new Vector2(700, 20));
+            // 08/12/2026 (pente fino de design): vãos entre os botões eram 6 / 12 / 10 (− + | Limpar | Fechar); agora 8 no par − + e 12 entre os grupos
             var bMenos = Pv.Botao(panel, "zoomMenos", "−", Pv.Papel, () => ZoomNoCentro(1f / PASSO_RODA), 44, 38, 22);
-            UIUtil.Ancorar((RectTransform)bMenos.transform, new Vector2(1, 1), new Vector2(-372, -14), new Vector2(44, 38));
+            UIUtil.Ancorar((RectTransform)bMenos.transform, new Vector2(1, 1), new Vector2(-376, -14), new Vector2(44, 38));
             var bMais = Pv.Botao(panel, "zoomMais", "+", Pv.Papel, () => ZoomNoCentro(PASSO_RODA), 44, 38, 22);
-            UIUtil.Ancorar((RectTransform)bMais.transform, new Vector2(1, 1), new Vector2(-322, -14), new Vector2(44, 38));
+            UIUtil.Ancorar((RectTransform)bMais.transform, new Vector2(1, 1), new Vector2(-324, -14), new Vector2(44, 38));
             var bl = Pv.Botao(panel, "limpar", "Limpar rota", Pv.Papel, Limpar, 140, 38, 16);
-            UIUtil.Ancorar((RectTransform)bl.transform, new Vector2(1, 1), new Vector2(-170, -14), new Vector2(140, 38));
-            var bf = Pv.Botao(panel, "fechar", "Fechar (M)", Pv.Laranja, () => Abrir(false), 140, 38, 16);
+            UIUtil.Ancorar((RectTransform)bl.transform, new Vector2(1, 1), new Vector2(-172, -14), new Vector2(140, 38));
+            var bf = Pv.Botao(panel, "fechar", toqueMapa ? "Fechar" : "Fechar (M)", Pv.Laranja, () => Abrir(false), 140, 38, 16);
+            fecharMapa = bf.GetComponentInChildren<Text>();
             UIUtil.Ancorar((RectTransform)bf.transform, new Vector2(1, 1), new Vector2(-20, -14), new Vector2(140, 38));
             var wrap = UIUtil.Vazio(panel, "wrap");
             wrap.anchorMin = new Vector2(0, 0);
@@ -236,6 +300,12 @@ namespace PipaVerse.UI
             cursorRt.gameObject.SetActive(false);
             rotaInfo = Pv.Texto(panel, "rota", "Nenhum ponto marcado", 13, Pv.Tinta);
             UIUtil.Ancorar(rotaInfo.rectTransform, new Vector2(0, 0), new Vector2(22, 11), new Vector2(360, 22));
+            // 08/12/2026 (pente fino de design): "Rota até Missão de boas-vindas · leve a encomenda…: 1,2 km · 2 pontos" (≈ 590 un.)
+            // quebrava em 2 linhas nos 360 e subia para cima do mapa; agora vai até a legenda (que reserva 400 + 16 de vão) e, se
+            // ainda faltar, a letra desce até 11 em até 2 linhas, no mesmo centro da legenda
+            var ri = rotaInfo.rectTransform; ri.anchorMax = new Vector2(1, 0);
+            ri.offsetMin = new Vector2(22, 7); ri.offsetMax = new Vector2(-(22 + 400 + 16), 37);
+            Pv.Caber(rotaInfo, 11);
             var legenda = Pv.Texto(panel, "legenda", "● você   ● sua pipa   ● rival   ● rota", 13, Pv.Mudo, TextAnchor.MiddleRight);
             legenda.text = $"seta branca = você   <color=#7cf0ff>●</color> sua pipa   <color=#ff7b8a>●</color> rival   <color=#ff9d45>●</color> rota";
             UIUtil.Ancorar(legenda.rectTransform, new Vector2(1, 0), new Vector2(-22, 11), new Vector2(400, 22));
@@ -274,12 +344,30 @@ namespace PipaVerse.UI
             return l;
         }
 
+        string DicaMapa() => toqueMapa
+            ? "Toque para marcar ou remover · arraste para mover · + / − para ampliar ou reduzir"
+            : "Clique marca um ponto · clique no ponto remove · roda do mouse ou + / − = zoom · arraste para mover";
+
+        void AtualizarDicasMapa()
+        {
+            toqueMapa = Entrada.ModoToque;
+            dicaMapa.text = DicaMapa();
+            fecharMapa.text = toqueMapa ? "Fechar" : "Fechar (M)";
+            RefazerLista();
+        }
+
         public void Abrir(bool v)
         {
             if (v == open) return;
+            if (v && toqueMapa != Entrada.ModoToque) AtualizarDicasMapa();
             open = v;
             MapaAberto = v;
             fullRoot.gameObject.SetActive(v);
+            if (v && mapaCanvas != null) { mapaCanvas.overrideSorting = true; mapaCanvas.sortingOrder = ORDEM_MAPA; }   // 08/12/2026: reaplica ao ligar
+            // 08/12/2026 (pente fino de design): a pílula da distância nasce depois do mapa no HUD e ficava por cima dele, saindo pela
+            // borda direita do painel (com o canvas do mapa, sobraria a ponta dela sob o véu); com o mapa aberto ela some — o
+            // DesenharMini liga de novo quando o mapa fecha
+            if (v && distRt != null) distRt.gameObject.SetActive(false);
             if (v && zoom > 1.001f) CentrarEm(estado.player);   // com zoom, abre olhando para o jogador
             if (v) DesenharCompleto();
         }
@@ -404,8 +492,11 @@ namespace PipaVerse.UI
             var caixa = Pv.Arredondado(panel, "lugares", Color.white, 18f).rectTransform;
             caixa.anchorMin = new Vector2(0, 0); caixa.anchorMax = new Vector2(0, 1); caixa.pivot = new Vector2(0, 1);
             caixa.offsetMin = new Vector2(20, 42); caixa.offsetMax = new Vector2(250, -70);
-            var tit = Pv.Sobretitulo(caixa, "Lugares · clique para ir");
-            UIUtil.Ancorar(tit.rectTransform, new Vector2(0, 1), new Vector2(14, -8), new Vector2(210, 18));
+            // 08/12/2026 (pente fino de design): Pv.Mudo (o Rotulo claro sobre o branco ficava apagado); alinhado à borda dos selos da
+            // lista (12 un.); numa linha só — o texto espaçado (≈ 212 un.) não cabia nos 210 e o "R" de "IR" caía para a linha de baixo
+            var tit = Pv.Sobretitulo(caixa, toqueMapa ? "Lugares · toque para ir" : "Lugares · clique para ir", Pv.Mudo);
+            UIUtil.Ancorar(tit.rectTransform, new Vector2(0, 1), new Vector2(12, -8), new Vector2(212, 18));
+            tit.horizontalOverflow = HorizontalWrapMode.Overflow;
             var vp = UIUtil.Vazio(caixa, "rolagem");
             vp.anchorMin = Vector2.zero; vp.anchorMax = Vector2.one; vp.offsetMin = new Vector2(6, 8); vp.offsetMax = new Vector2(-6, -30);
             var fundo = vp.gameObject.AddComponent<Image>(); fundo.color = new Color(0, 0, 0, 0); fundo.raycastTarget = true;
@@ -420,9 +511,12 @@ namespace PipaVerse.UI
             {
                 var lt = Pv.Texto(conteudo, "missao_texto", linhaTxt, 13, Pv.Tinta);
                 var lr = lt.rectTransform; lr.anchorMin = new Vector2(0, 1); lr.anchorMax = new Vector2(1, 1); lr.pivot = new Vector2(0.5f, 1);
-                lr.offsetMin = new Vector2(10, y - 30); lr.offsetMax = new Vector2(-4, y);
-                lt.resizeTextForBestFit = true; lt.resizeTextMinSize = 10; lt.resizeTextMaxSize = 13;
-                y -= 32f;
+                // 08/12/2026 (pente fino de design): linha longa ("Missão de boas-vindas — leve a encomenda para a Dona Cida", "Ajuda à
+                // Dona Cida — 3/7 · …") quebrava em 3 linhas numa caixa de 2 e passava por cima da de baixo (o melhor-encaixe não
+                // olha a altura): a linha cresce com o texto. Começa em 6, a mesma borda dos selos e do título (era 10)
+                float hl = Mathf.Max(30f, AlturaTexto(lt, 208f));   // largura 218 − 6 − 4
+                lr.offsetMin = new Vector2(6, y - hl); lr.offsetMax = new Vector2(-4, y);
+                y -= hl + 2f;
             }
             foreach (var tipo in ordem)
                 foreach (var poi in pois)
@@ -451,11 +545,22 @@ namespace PipaVerse.UI
                         UIUtil.Esticar(lt2.rectTransform);
                     }
                     var t = Pv.Texto(rt, "nome", poi.nome, 13, Pv.Tinta);
-                    UIUtil.Ancorar(t.rectTransform, new Vector2(0, 0.5f), new Vector2(40, 0), new Vector2(176, 30));
-                    t.resizeTextForBestFit = true; t.resizeTextMinSize = 10; t.resizeTextMaxSize = 13;
-                    y -= 36f;
+                    // 08/12/2026 (pente fino de design): nome de 3 linhas ("Missão de boas-vindas · leve a encomenda para a Dona Cida",
+                    // "Ajuda à Dona Cida · <tarefa>") vazava da linha de 34 e cobria o lugar de baixo: a linha cresce com o nome
+                    // (1 ou 2 linhas continuam com 34 de altura e 36 de passo)
+                    float hn = Mathf.Max(30f, AlturaTexto(t, 176f));
+                    UIUtil.Ancorar(t.rectTransform, new Vector2(0, 0.5f), new Vector2(40, 0), new Vector2(176, hn));
+                    rt.offsetMin = new Vector2(0, y - (hn + 4f)); rt.offsetMax = new Vector2(0, y);
+                    y -= hn + 6f;
                 }
             conteudo.sizeDelta = new Vector2(0, -y);
+        }
+
+        /// <summary>08/12/2026 (pente fino de design): altura (un. do canvas) que o texto ocupa quebrado na largura dada.</summary>
+        static float AlturaTexto(Text t, float largura)
+        {
+            var cfg = t.GetGenerationSettings(new Vector2(largura, 0f));
+            return Mathf.Ceil(t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, cfg) / Mathf.Max(0.0001f, t.pixelsPerUnit));
         }
 
         /// <summary>
@@ -814,13 +919,14 @@ namespace PipaVerse.UI
             {
                 float falta = Restante(s.player, resto);
                 foreach (var q in resto) miniRota.pontos.Add(Em(new Vector3(q.x, 0f, q.y)));
-                distRt.gameObject.SetActive(true);
+                distRt.gameObject.SetActive(mini.gameObject.activeSelf);   // 08/12/2026: sem minimapa (loja, quarto), sem a distância
                 distTxt.text = falta >= 1000f ? $"{falta / 1000f:F1} km" : $"{Mathf.Max(0f, falta):F0} m";
                 for (int i = 0; i < waypoints.Count; i++)
                 {
                     if (i == 0 && SeguindoAgora) continue;   // item 4 (29/10/2026): no lugar do círculo "1", o ícone do alvo
                     var p = LimitarAro(Em(waypoints[i]), 9);
-                    var m = Marca(miniPool, miniMarks, usados++, UIUtil.Circulo(), Pv.Laranja, i == 0 ? 10 : 8, i == 0 ? "1" : "", contra);
+                    // 08/12/2026 (pente fino de design): o 1º ponto passa de 10 para 14 un. para o "1" (agora com 11) caber no círculo
+                    var m = Marca(miniPool, miniMarks, usados++, UIUtil.Circulo(), Pv.Laranja, i == 0 ? 14 : 8, i == 0 ? "1" : "", contra);
                     m.anchoredPosition = p;
                 }
             }
@@ -869,7 +975,7 @@ namespace PipaVerse.UI
             }
             else if (alvoMini != null) alvoMini.gameObject.SetActive(false);
             for (int i = usados; i < miniPool.Count; i++) miniPool[i].gameObject.SetActive(false);
-            miniNorth.anchoredPosition = new Vector2(-Mathf.Sin(s.yaw) * (MINI_SIZE / 2f - 11f), Mathf.Cos(s.yaw) * (MINI_SIZE / 2f - 11f));
+            miniNorth.anchoredPosition = new Vector2(-Mathf.Sin(s.yaw) * (MINI_SIZE / 2f - NORTE_DENTRO), Mathf.Cos(s.yaw) * (MINI_SIZE / 2f - NORTE_DENTRO));
         }
 
         void DesenharCompleto()
@@ -928,7 +1034,14 @@ namespace PipaVerse.UI
             {
                 dicaPoiTxt.text = sobMouse.nome;
                 dicaPoi.sizeDelta = new Vector2(Mathf.Max(90f, dicaPoiTxt.preferredWidth + 28f), 28f);
-                dicaPoi.anchoredPosition = fullPool[iniPois + iSob].anchoredPosition + new Vector2(0, 30);
+                // 08/12/2026 (pente fino de design): perto da borda do mapa a pílula do nome era cortada pela moldura (máscara), ex.
+                // "Missão de boas-vindas · leve a encomenda…" (≈ 390 un.) num ícone da borda; agora fica inteira na área visível
+                // (em cima do ícone; sem espaço em cima, embaixo dele)
+                var jan = Base; var tamDica = dicaPoi.sizeDelta; var icone = fullPool[iniPois + iSob].anchoredPosition;
+                float xa = -jan.x / 2f - desloc.x + tamDica.x / 2f + 6f, xb = jan.x / 2f - desloc.x - tamDica.x / 2f - 6f;
+                float ya = -jan.y / 2f - desloc.y + tamDica.y / 2f + 6f, yb = jan.y / 2f - desloc.y - tamDica.y / 2f - 6f;
+                float yDica = icone.y + 30f; if (yDica > yb) yDica = icone.y - 30f;
+                dicaPoi.anchoredPosition = new Vector2(Mathf.Clamp(icone.x, xa, Mathf.Max(xa, xb)), Mathf.Clamp(yDica, ya, Mathf.Max(ya, yb)));
                 dicaPoi.SetAsLastSibling();
             }
             if (s.rival.HasValue)
@@ -1033,7 +1146,7 @@ namespace PipaVerse.UI
                 icoImg.enabled = false;
                 setaRt.gameObject.SetActive(false);
                 txt.text = texto; txt.color = new Color(0.1f, 0.1f, 0.1f);   // a marca reaproveitada pode ter sido uma letra branca
-                txt.fontSize = Mathf.RoundToInt(size * 0.65f);
+                txt.fontSize = Mathf.Max(11, Mathf.RoundToInt(size * 0.65f));   // 08/12/2026 (pente fino de design): o número do ponto saía com 6 (minimapa) e 10 (mapa): mínimo 11
             }
             return rt;
         }
@@ -1155,10 +1268,24 @@ namespace PipaVerse.UI
         }
     }
 
-    public class CliqueMapa : MonoBehaviour, IPointerClickHandler, IScrollHandler, IPointerDownHandler, IBeginDragHandler, IDragHandler
+    public class CliqueMinimapa : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler
     {
         public GpsMapa gps;
-        bool arrastou;
+
+        // Um arraste que começou no disco não abre o mapa nem vira gesto de câmera.
+        public void OnBeginDrag(PointerEventData e) => e.eligibleForClick = false;
+        public void OnDrag(PointerEventData e) { }
+
+        public void OnPointerClick(PointerEventData e)
+        {
+            if (Entrada.ModoToque && e.eligibleForClick && e.button == PointerEventData.InputButton.Left && !gps.open)
+                gps.Abrir(true);
+        }
+    }
+
+    public class CliqueMapa : MonoBehaviour, IPointerClickHandler, IScrollHandler, IBeginDragHandler, IDragHandler
+    {
+        public GpsMapa gps;
 
         /// <summary>Roda do mouse sobre o mapa: zoom centrado no cursor (21/10/2026).</summary>
         public void OnScroll(PointerEventData e)
@@ -1170,20 +1297,19 @@ namespace PipaVerse.UI
             gps.ZoomNoPonto(Mathf.Pow(GpsMapa.PASSO_RODA, Mathf.Clamp(d, -3f, 3f)), p);
         }
 
-        public void OnPointerDown(PointerEventData e) => arrastou = false;
-        public void OnBeginDrag(PointerEventData e) => arrastou = true;
+        // O gesto pertence ao ponteiro. Outro dedo não deve reativar o clique após arrastar.
+        public void OnBeginDrag(PointerEventData e) => e.eligibleForClick = false;
 
         /// <summary>Arrastar move o mapa (com zoom); soltar depois de arrastar não marca ponto.</summary>
         public void OnDrag(PointerEventData e)
         {
-            arrastou = true;
             if (gps.TelaParaMoldura(e.position, out var agora) && gps.TelaParaMoldura(e.position - e.delta, out var antes))
                 gps.Arrastar(agora - antes);
         }
 
         public void OnPointerClick(PointerEventData e)
         {
-            if (arrastou) { arrastou = false; return; }
+            if (!gps.open || !e.eligibleForClick) return;
             var rt = (RectTransform)transform;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.pressEventCamera, out var local)) return;
             var r = rt.rect;

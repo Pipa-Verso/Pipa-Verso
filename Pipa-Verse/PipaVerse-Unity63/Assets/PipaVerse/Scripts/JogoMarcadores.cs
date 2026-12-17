@@ -1,18 +1,16 @@
 using System.Collections;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
-using PipaVerse.Historia;
 using UnityEngine;
 
 namespace PipaVerse
 {
     /// <summary>
-    /// Marcadores de missão estilo GTA (APROVADO pelo Eduardo em 18/10/2026; dados em Resources/Historia/marcadores.json): do
-    /// Capítulo 3 em diante cada missão começa num ponto do mapa em vez de emendar na anterior. 19/10/2026: o Capítulo 1 (para quem
-    /// escolheu explorar no fim do Prólogo) e o Capítulo 2 também começam pelo marcador ("inicia": pisar começa a missão). O marcador aparece quando o que ele
-    /// "requer" está feito (missão ou capítulo), entra no GPS (círculo com a letra de quem dá a missão: laranja = história, azul =
-    /// secundária), ganha uma coluna de luz e um rótulo no mundo, e some quando a missão é concluída. Durante uma missão os
-    /// marcadores somem (como no GTA). Por enquanto as missões ainda não existem: chegar no marcador mostra "em breve".
+    /// Marcadores de missão estilo GTA (APROVADO pelo Eduardo em 18/10/2026; dados em Resources/Historia/marcadores.json). O marcador
+    /// aparece quando o que ele "requer" está feito, entra no GPS (círculo azul com a letra de quem dá a missão), ganha uma coluna de
+    /// luz e um rótulo no mundo. Durante uma cena os marcadores somem (como no GTA).
+    /// 12/12/2026 (Eduardo: "pode tirar todos os capítulos, essas missões não vão mais existir"): os marcadores da história (1.1, 2.1,
+    /// 3.1–3.7) e as linhas da história foram APAGADOS; fica o da Dona Cida (diárias, só no online, como estava).
     /// </summary>
     public partial class Jogo
     {
@@ -20,11 +18,8 @@ namespace PipaVerse
         {
             public string id, missao, titulo, letra, tipo, quem; public JToken onde; public List<string> requer = new List<string>();
             public Vector3 pos; public GameObject mundo; public UI.RotulosMundo.Rotulo rotulo; public bool dentro, ativo;
-            /// <summary>Pisar no marcador começa a missão (MotorHistoria.Continuar); sem isto, "em breve".</summary>
-            public bool inicia;
         }
         readonly List<MarcadorMissao> marcadoresMissao = new List<MarcadorMissao>();
-        readonly List<(string texto, List<string> requer)> linhasMissao = new List<(string, List<string>)>();
         string linhasAntes = "";
 
         void LigarMarcadoresMissao()
@@ -34,35 +29,33 @@ namespace PipaVerse
             var j = JObject.Parse(ta.text);
             foreach (JObject m in (JArray)j["marcadores"])
             {
-                var mm = new MarcadorMissao { id = (string)m["id"], missao = (string)m["missao"], titulo = (string)m["titulo"], letra = (string)m["letra"], tipo = (string)m["tipo"], quem = (string)m["quem"] ?? (string)m["titulo"], onde = m["pos"] ?? m["ponto"], inicia = (bool?)m["inicia"] ?? false };
+                if (!ModoJogo.Online && (string)m["id"] == "dona_cida") continue;   // 11/12/2026: diárias da Dona Cida fora da história (outra etapa)
+                var mm = new MarcadorMissao { id = (string)m["id"], missao = (string)m["missao"], titulo = (string)m["titulo"], letra = (string)m["letra"], tipo = (string)m["tipo"], quem = (string)m["quem"] ?? (string)m["titulo"], onde = m["pos"] ?? m["ponto"] };
                 foreach (var r in (JArray)m["requer"]) mm.requer.Add((string)r);
                 var p = PontoHistoria(mm.onde); if (p == null) { Debug.LogWarning("[Marcadores] sem posição: " + mm.id); continue; }
                 mm.pos = p.Value;
                 marcadoresMissao.Add(mm);
             }
-            if (j["linhas"] is JArray ls)
-                foreach (JObject l in ls) { var req = new List<string>(); foreach (var r in (JArray)l["requer"]) req.Add((string)r); linhasMissao.Add(((string)l["texto"], req)); }
             StartCoroutine(AtualizarMarcadoresMissao());
-            LigarDiarias();   // 28/10/2026: missões diárias (JogoDiarias.cs)
+            if (ModoJogo.Online) LigarDiarias();   // 28/10/2026: missões diárias (JogoDiarias.cs); 11/12/2026: na história ficam para outra etapa (documento do Otávio)
+            LigarRodaVila();  // 09/12/2026: missões "A roda da Vila" com o Otávio (JogoRodaVila.cs)
+            LigarDigoPraca();    // 12/12/2026: o Digo na Praça do Vento, só NPC (saudação e fala solta; JogoDigoPraca.cs)
         }
 
-        bool Feito(string req)
-        {
-            var c = estado?.campanha; if (c == null) return false;
-            if (req == "prologo") return c.prologoConcluido;
-            return req.StartsWith("cap") ? c.capitulosConcluidos.Contains(req) : c.Concluiu(req);
-        }
+        /// <summary>
+        /// 12/12/2026: sem Prólogo nem capítulos (apagados), o que pedia "prologo" ou "capNN" já vale — a mesma regra que o online
+        /// usava desde 01/12/2026 (a Dona Cida pede "cap02"). Missão de capítulo não existe mais: nunca "feita".
+        /// </summary>
+        static bool Feito(string req) => req == "prologo" || req.StartsWith("cap");
 
         IEnumerator AtualizarMarcadoresMissao()
         {
             while (true)
             {
-                bool livre = tela == TelaDemo.Jogo && !emPrologo && !MotorHistoria.EmMissao && !MotorHistoria.EmCena;
+                bool livre = tela == TelaDemo.Jogo && !EmCena;
                 foreach (var m in marcadoresMissao)
                 {
-                    // o que começa capítulo só aparece com nenhuma missão em andamento (o capítulo emenda as dele)
-                    bool liberado = estado?.campanha != null && m.requer.TrueForAll(Feito) && !Feito(m.missao)
-                                    && (!m.inicia || string.IsNullOrEmpty(estado.campanha.missao));
+                    bool liberado = estado != null && m.requer.TrueForAll(Feito) && !Feito(m.missao);
                     bool mostrar = livre && liberado;
                     if (mostrar != m.ativo) { if (mostrar) MostrarMarcador(m); else EsconderMarcador(m); }
                     if (!m.ativo) continue;
@@ -72,21 +65,20 @@ namespace PipaVerse
                     bool dentro = aPe && Vector3.Distance(jogador.Posicao, m.pos) < 1.8f && Mathf.Abs(jogador.Posicao.y - m.pos.y) < 2.5f;
                     bool entrou = dentro && !m.dentro;
                     m.dentro = dentro;
-                    if (entrou && m.inicia) { EsconderMarcador(m); historia.Continuar(); break; }
                     if (entrou && m.id == "dona_cida") continue;   // 28/10/2026: a Dona Cida está ali (JogoDiarias): fala-se com ela
-                    if (entrou) hud.Toast($"{NomeMarcador(m)} — em breve", m.tipo == "historia" ? "bom" : "neutro", 3.5f);
+                    if (entrou) hud.Toast($"{NomeMarcador(m)} — em breve", "neutro", 3.5f);
                 }
                 // linhas sem lugar (10 cortes do dia) na lista do mapa
                 var linhas = new List<string>();
-                if (estado?.campanha != null) foreach (var l in linhasMissao) if (l.requer.TrueForAll(Feito)) linhas.Add(l.texto);
-                linhas.AddRange(LinhasDiarias());   // 28/10/2026: cortes do dia e ajuda à Dona Cida, com a contagem de verdade
+                if (ModoJogo.Online) linhas.AddRange(LinhasDiarias());   // 28/10/2026: cortes do dia e ajuda à Dona Cida, com a contagem de verdade
+                linhas.AddRange(LinhasRodaVila());  // 09/12/2026: a missão liberada da roda da Vila
                 var chave = string.Join("|", linhas);
                 if (chave != linhasAntes) { linhasAntes = chave; gps.linhasMissoes.Clear(); gps.linhasMissoes.AddRange(linhas); gps.RefazerLista(); }
                 yield return new WaitForSeconds(0.25f);
             }
         }
 
-        static string NomeMarcador(MarcadorMissao m) => m.tipo == "historia" ? $"Missão {m.missao} · {m.titulo}" : m.titulo;
+        static string NomeMarcador(MarcadorMissao m) => m.titulo;
 
         void MostrarMarcador(MarcadorMissao m)
         {
@@ -109,7 +101,7 @@ namespace PipaVerse
         /// <summary>No mundo: o círculo no chão (anel do GPS), um cilindro baixo de luz (estilo GTA) e um facho alto para ver de longe.</summary>
         GameObject ColunaMarcador(MarcadorMissao m)
         {
-            var cor = m.tipo == "historia" ? new Color(1f, 0.55f, 0.08f) : new Color(0.25f, 0.55f, 1f);
+            var cor = new Color(0.25f, 0.55f, 1f);
             var g = new GameObject("Marcador_" + m.id); g.transform.position = m.pos;
             GameObject Peca(PrimitiveType t, Vector3 escala, Vector3 local, Material mat)
             {

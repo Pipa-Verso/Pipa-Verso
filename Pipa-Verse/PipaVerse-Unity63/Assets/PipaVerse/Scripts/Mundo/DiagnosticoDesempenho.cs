@@ -56,7 +56,7 @@ namespace PipaVerse.Mundo
             sb.AppendLine($"Pipa Verse — registro de desempenho, {System.DateTime.Now:dd/MM/yyyy HH:mm}");
             sb.AppendLine($"Placa: {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), memória de vídeo {SystemInfo.graphicsMemorySize} MB, shader {SystemInfo.graphicsShaderLevel}");
             sb.AppendLine($"Processador: {SystemInfo.processorType}, {SystemInfo.processorCount} núcleos, {SystemInfo.processorFrequency} MHz; RAM {SystemInfo.systemMemorySize} MB");
-            sb.AppendLine($"Windows: {SystemInfo.operatingSystem}; tela {Screen.width}x{Screen.height} @ {Screen.currentResolution.refreshRateRatio.value:F0} Hz");
+            sb.AppendLine($"Sistema: {SystemInfo.operatingSystem}; tela {Screen.width}x{Screen.height} @ {Screen.currentResolution.refreshRateRatio.value:F0} Hz");
             var mv = MemoriaVideo.Ler();
             sb.AppendLine($"DXGI: {(MemoriaVideo.Adaptador.Length > 0 ? MemoriaVideo.Adaptador + $", dedicada {MemoriaVideo.AdaptadorDedicadaMb:F0} MB, orçamento agora {mv.vidLocalOrcMb:F0} MB (compartilhada {mv.vidNaoLocalOrcMb:F0} MB)" : "indisponível " + MemoriaVideo.Erro)}");
             sb.AppendLine("cena | fps médio | pior quadro ms | travadas >50ms | CPU ms | render ms | GPU ms | texturas MB (streaming desejado/alvo MB) | malhas MB | vídeo usado MB | RAM MB | GC KB/quadro | draw/batches/setpass | triângulos mil | personagens animados (visíveis) | qualidade | espera Present ms (vsync) | vSyncCount | RAM processo ws/commit MB (pico commit) | vídeo dedicada/orçamento MB | vídeo compartilhada MB");
@@ -126,6 +126,8 @@ namespace PipaVerse.Mundo
             var linha = $"{SceneManager.GetActiveScene().name} | {quadros / t:F0} | {pior * 1000f:F0} | {travadas} | {Tm(somaCpu)} | {Tm(somaRender)} | {Tm(somaGpu)} | " +
                         $"{Mb((long)Texture.totalTextureMemory):F0} ({Mb((long)Texture.desiredTextureMemory):F0}/{Mb((long)Texture.targetTextureMemory):F0}) | {Mb(Ult(rMeshMem)):F0} | {Mb(Ult(rGfx)):F0} | {Mb(Ult(rTotal)):F0} | " +
                         $"{Ult(rGc) / 1024f:F0} | {Ult(rDraw)}/{Ult(rBatch)}/{Ult(rSetPass)} | {Ult(rTri) / 1000f:F0} | {anim} ({vis}) | {QualitySettings.names[QualitySettings.GetQualityLevel()]} | {Tm(somaEspera)} | {QualitySettings.vSyncCount} | {mem.wsMb:F0}/{mem.commitMb:F0} ({mem.commitPicoMb:F0}) | {mem.vidLocalMb:F0}/{mem.vidLocalOrcMb:F0} | {mem.vidNaoLocalMb:F0}";
+            if (OrcamentoVideo.AndroidLeve)
+                linha += $" | Android leve {Screen.width}x{Screen.height} escala {PerfilGrafico.EscalaAtual:F3} LOD {QualitySettings.lodBias:F2} texturas {QualitySettings.streamingMipmapsMemoryBudget:F0} MB";
             Escrever(linha + "\n");
             t = 0f; pior = 0f; quadros = 0; travadas = 0; somaCpu = somaGpu = somaRender = somaEspera = 0; nTiming = 0;
         }
@@ -162,7 +164,7 @@ namespace PipaVerse.Mundo
             d.marc = new List<(string, Recorder)>();
             foreach (var n in nomes)
             {
-                if (!(n.EndsWith("()") || n.Contains("() [") || motor.Contains(n))) continue;
+                if (!(n.StartsWith("PV.", System.StringComparison.Ordinal) || n.EndsWith("()") || n.Contains("() [") || motor.Contains(n))) continue;
                 var r = Recorder.Get(n); if (r == null || !r.isValid) continue;
                 r.FilterToCurrentThread(); r.enabled = true; d.marc.Add((n, r));
             }

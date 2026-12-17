@@ -51,7 +51,9 @@ namespace PipaVerse
             public Vector3 casa; public float yawCasa; public int grupo = -1;
             public float sorteio; public int area; public bool deveIr;
             public Estado estado; public float t, tSair, dur; public Vector3[] caminho; public int trecho; public Vector3 pos; public float yaw;
+            public Vector3 emPe; public float tMist = -1f;   // 04/12/2026 (ep. 6): fim do levantar com mistura (pos → emPe pelo peso do mixer)
             public readonly List<Renderer> objetos = new List<Renderer>();   // cadeira (escondida junto)
+            public string anda; public float ritmo;   // 01/12/2026 (bug 7): clipe de andar e ritmo da ida para casa (pedidos de novo a cada quadro)
         }
 
         readonly Dictionary<GameObject, Pessoa> empinadores = new Dictionary<GameObject, Pessoa>();
@@ -68,7 +70,7 @@ namespace PipaVerse
         void OnDestroy() { if (Instancia == this) Instancia = null; }
 
         // 12/11/2026 rodada 2 (t15, Fase B: fração 0,00 das 23h às 5h): era o Bloqueado da chuva (saiu em 26/11, T14), que inclui
-        // MotorHistoria.EmMissao — e a campanha fica "em missão" quase o tempo todo (save do Eduardo: cap01/1.2 "Caiu!", passo
+        // MotorHistoria.EmMissao (apagado em 12/12/2026 com o Modo História) — e a campanha ficava "em missão" quase o tempo todo (save do Eduardo: cap01/1.2 "Caiu!", passo
         // "mandado", andando livre pela cidade; a missão seguinte começa direto), então à noite ninguém saía. Agora só congela em cena,
         // Prólogo, diálogo e fora do jogo: Jogo.MundoLivreParaCaes, a mesma regra dos cães de rua ("vale também durante missão").
         static global::PipaVerse.Jogo jogoAtual; static float proximaBuscaJogo;
@@ -76,7 +78,7 @@ namespace PipaVerse
         {
             get
             {
-                if (global::PipaVerse.Historia.MotorHistoria.EmCena) return true;
+                if (Jogo.EmCena) return true;
                 if (jogoAtual == null && Time.unscaledTime >= proximaBuscaJogo) { proximaBuscaJogo = Time.unscaledTime + 2f; jogoAtual = FindFirstObjectByType<global::PipaVerse.Jogo>(); }
                 return jogoAtual == null || !jogoAtual.MundoLivreParaCaes;
             }
@@ -238,9 +240,23 @@ namespace PipaVerse
                     if (pes != null) { pes.elevacao = Mathf.MoveTowards(pes.elevacao, 0f, dt * 0.6f); pes.suspenso = false; }
                     bool cc = AssentoNpc.Clipes(m.model);
                     if (!cc) m.Reposicionar(p.pos + Tri.Frente(p.yaw) * (STAND * k), p.yaw);   // v3: com os clipes de cadeira a raiz fica; o passo é do clipe
+                    // 04/12/2026 (ep. 6): idle_peso com mistura MISTURA_TROCA e a raiz levada junto até onde o idle põe os pés onde o levantar os deixou
+                    if (p.tMist >= 0f)
+                    {
+                        p.tMist += dt;
+                        m.model.RaizNaMistura();
+                        m.Reposicionar(Vector3.Lerp(p.pos, p.emPe, m.model.PesoMistura), p.yaw);
+                        if (p.tMist >= AssentoNpc.MISTURA_TROCA) { m.Reposicionar(p.emPe, p.yaw); p.tMist = -1f; p.pos = p.emPe; ComecarAndar(p); }
+                        break;
+                    }
                     if (p.t >= p.dur)
                     {
-                        if (cc) { m.model.Tocar("idle_peso", 0f); var e = AssentoNpc.EmPe(m.transform.position, p.yaw, m.model); m.Reposicionar(new Vector3(e.x, p.pos.y, e.z), p.yaw); }
+                        if (cc)
+                        {
+                            var res = AssentoNpc.EmPe(m.transform.position, p.yaw, m.model);
+                            p.pos = m.transform.position; p.emPe = AssentoNpc.RaizPelosPes(m.model, "idle_peso", p.yaw, p.pos.y, new Vector3(res.x, p.pos.y, res.z));
+                            m.model.Tocar("idle_peso", AssentoNpc.MISTURA_TROCA); p.tMist = 0f; break;
+                        }
                         p.pos = m.transform.position; ComecarAndar(p);
                     }
                     break;
@@ -262,6 +278,7 @@ namespace PipaVerse
 
         void ComecarAndar(Pessoa p)
         {
+            p.tMist = -1f;   // 04/12/2026 (ep. 6)
             var pes = p.m.GetComponent<Avatares.PesNoChaoNpc>(); if (pes != null) { pes.elevacao = 0f; pes.suspenso = false; }
             p.caminho = null; p.trecho = 1;
             if (Porta(p.pos, out var porta))
@@ -276,7 +293,8 @@ namespace PipaVerse
             if (p.caminho == null) { mo?.Tocar("idle_peso", 0.3f); return; }   // sem caminho: espera em pé e some quando sair da vista
             string anda = !string.IsNullOrEmpty(p.m.info.andar) && mo != null && mo.Tem(p.m.info.andar) ? p.m.info.andar : "andar";
             float nat = mo != null ? mo.VelocidadeNatural(anda) ?? 1.3f : 1.3f;
-            mo?.Tocar(anda, 0.35f, Mathf.Clamp(A.velocidadeAndar / nat, PipaVerse.Demo.PersonagemMovel.RITMO_MIN, PipaVerse.Demo.PersonagemMovel.RITMO_CORRER_MAX));   // 26/11/2026 (deslize): limites do jogador; com 0,6 o pé ia a 0,6·2,6 = 1,56 m/s e o corpo a 1,15 (0,41 m/s de escorregão)
+            p.anda = anda; p.ritmo = Mathf.Clamp(A.velocidadeAndar / nat, PipaVerse.Demo.PersonagemMovel.RITMO_MIN, PipaVerse.Demo.PersonagemMovel.RITMO_CORRER_MAX);   // 26/11/2026 (deslize): limites do jogador; com 0,6 o pé ia a 0,6·2,6 = 1,56 m/s e o corpo a 1,15 (0,41 m/s de escorregão)
+            mo?.Tocar(anda, 0.35f, p.ritmo);
         }
 
         static int NavMeshPatrulha => NavegacaoNpc.MascaraPedestre;
@@ -296,10 +314,16 @@ namespace PipaVerse
             var q = p.pos;
             if (Physics.Raycast(q + Vector3.up * 0.8f, Vector3.down, out var h, 1.6f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore)) q.y = h.point.y;
             m.Reposicionar(q, p.yaw);
+            // 01/12/2026 (bug 7, ninguém desliza): o andar era pedido uma vez só (ComecarAndar) e o corpo seguia andando aqui todo quadro —
+            // qualquer outro pedido no caminho (espera, gesto, remontagem do corpo Genies) deixava o morador escorregando parado até a porta.
+            // Agora o andar volta a ser pedido sempre que não é ele que está tocando (o mesmo clipe não reinicia: só acerta o ritmo).
+            var mo = m.model;
+            if (mo != null && p.anda != null && (mo.Animacao != p.anda || mo.ClipeReal == null)) mo.Tocar(p.anda, 0.35f, p.ritmo);
         }
 
         void Sumir(Pessoa p)
         {
+            p.tMist = -1f;   // 04/12/2026 (ep. 6)
             var m = p.m;
             if (m.GetComponent<GTA4.ControleMorador.Recolhido>() == null) { GTA4.ControleMorador.Visivel(m, false); m.gameObject.AddComponent<GTA4.ControleMorador.Recolhido>().desde = Time.time; }
             m.model?.Tocar(m.info.espera, 0f);

@@ -141,6 +141,7 @@ namespace PipaVerse.Quadras
             if (cc != null) cc.enabled = false;
             m.rotaPropria = true;
             r.corpo = m.GetComponent<CorpoNpcBasquete>() ?? m.gameObject.AddComponent<CorpoNpcBasquete>(); r.corpo.Iniciar(m);
+            if (m.TryGetComponent<Personagem>(out var pgB)) pgB.NovoDono();   // 04/12/2026 (N5): dono novo para a guarda
             var f = vi?.ficha;
             r.a = new Atleta(r.corpo, false, m.name) { habilidade = Mathf.Clamp01(0.35f + (f != null ? f.cor * 0.25f + f.cur * 0.2f + f.ene * 0.2f : 0.3f)), rapidez = Mathf.Lerp(0.85f, 1.12f, f?.ene ?? 0.5f) };
             r.ia = new IA { spot = npcs.Count };

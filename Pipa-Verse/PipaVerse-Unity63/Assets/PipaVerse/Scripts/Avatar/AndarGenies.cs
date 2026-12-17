@@ -61,6 +61,32 @@ namespace PipaVerse
         }
         Avatar avatarUsado;
 
+        // ---- 01/12/2026 (bug 11, Eduardo: "o Digo parado fica duro, robótico, diferente de todos os NPCs"). O Digo (motor invisível com os
+        // clipes feitos à mão + corpo Genies que copia a pose) usa este componente para, parado e andando, tocar no corpo visível os MESMOS
+        // clipes dos moradores (DigoNovoVisual.Montar liga as opções abaixo). Os moradores de sempre não mudam (tudo desligado por padrão).
+        /// <summary>Anda com o clipe de andar dos NPCs (<see cref="Personagem.ANDAR_NOVO_NPC"/>, o mesmo do Personagem.Resolver) em vez do "andar" antigo.</summary>
+        public bool andarDosNpcs;
+        /// <summary>Parado, o quadril balança como no clipe idle_peso (o peso passando de uma perna para a outra) em vez de ficar preso no
+        /// lugar do quadril do motor (o Personagem do modelo antigo trava o quadril dele no lugar).</summary>
+        public bool balancoParado;
+        /// <summary>Sentado fica com o clipe do próprio motor (não troca pelo "sentado" do jogador).</summary>
+        public bool sentadoDoMotor;
+        /// <summary>Pescoço e cabeça seguem o motor enquanto ele olha para alguém (<see cref="Personagem.alvoOlhar"/>: o Digo olhando o jogador).</summary>
+        public bool olharDoMotor;
+        /// <summary>Está aplicando um clipe agora (parado/andando/sentado) por cima da cópia do motor.</summary>
+        public bool Pronto => graph.IsValid() && handler != null && enabled;
+        float pesoOlhar;
+        static int[] musCabeca;
+
+        /// <summary>Clipe de andar do corpo visível (o dos NPCs com <see cref="andarDosNpcs"/>; sem ele em Resources, o "andar").</summary>
+        AnimationClip ClipeAndar(out string nome)
+        {
+            nome = andarDosNpcs && Personagem.NpcAndarNovo ? Personagem.ANDAR_NOVO_NPC : "andar";
+            var c = Resources.Load<AnimationClip>("AnimacoesJogadorGenies/" + nome);
+            if ((c == null || !c.humanMotion) && nome != "andar") { nome = "andar"; c = Resources.Load<AnimationClip>("AnimacoesJogadorGenies/andar"); }
+            return c;
+        }
+
         void Awake()
         {
             motor = GetComponent<Personagem>();
@@ -72,7 +98,7 @@ namespace PipaVerse
         {
             if (raiz == null) return;
             raizVisual = raiz;
-            var andar = Resources.Load<AnimationClip>("AnimacoesJogadorGenies/andar");
+            var andar = ClipeAndar(out var nomeAndar);   // 01/12/2026: "andar", ou o andar dos NPCs (Digo)
             if (andar == null || !andar.humanMotion) { enabled = false; return; }
             Animator a = null;
             foreach (var x in raiz.GetComponentsInChildren<Animator>(true))
@@ -99,6 +125,13 @@ namespace PipaVerse
             var quadril = anim.GetBoneTransform(HumanBodyBones.Hips);
             float hq = quadril != null ? quadril.position.y - anim.transform.position.y : 0f;
             passo = PASSO_BLENDER * (hq > 0.3f ? hq / QUADRIL_BLENDER : 1f);
+            // 01/12/2026: o andar dos NPCs anda o que o Personagem diz dele (velocidade natural do jogador × escala do corpo, como
+            // Personagem.VelocidadeNatural no NPC) por ciclo do clipe
+            if (nomeAndar != "andar")
+            {
+                float nat = nomeAndar == Jogador.ANDAR_NATURAL ? Jogador.VEL_CLIPE_ANDAR_NATURAL : nomeAndar == Jogador.ANDAR_JOGADOR ? Jogador.VEL_CLIPE_ANDAR_JOGADOR : Jogador.VEL_CLIPE_ANDAR_NOVO;
+                passo = nat * anim.transform.lossyScale.y * andar.length;
+            }
             ultimaPos = transform.position;
             peso = 0f;
         }
@@ -112,7 +145,7 @@ namespace PipaVerse
             if (motor == null || motor.Animacao == null || (morador != null && morador.rotaPropria)) return 0;
             var a = motor.Animacao;
             if (clipeParado.IsValid() && (a == "espera" || a == "espera_b" || a == "idle" || a == "idle_peso" || a == "espera_idoso" || a == "olhar")) return 2;
-            if (clipeSentado.IsValid() && a == "sentado") return 3;
+            if (clipeSentado.IsValid() && a == "sentado" && !sentadoDoMotor) return 3;
             return 0;
         }
 
@@ -154,11 +187,44 @@ namespace PipaVerse
             // o clipe traz o avanço do quadril dentro do ciclo; quem anda é a raiz do morador
             var corpo = poseMotor.bodyPosition;
             corpo.y = Mathf.Lerp(poseMotor.bodyPosition.y, poseAndar.bodyPosition.y, peso);   // 25/11/2026 (P04 FIX8): sentado também na altura do CLIPE (o motor estava em pé)
+            if (balancoParado && estadoAtual == 2)
+            {
+                // 01/12/2026 (bug 11): parado, o quadril vai para os lados como no clipe (o balanço do peso de uma perna para a outra que os
+                // moradores têm); o do motor fica travado no lugar. Desvio do clipe na mesma correção de guinada do giro do corpo.
+                var lado = corr * new Vector3(poseAndar.bodyPosition.x, 0f, poseAndar.bodyPosition.z);
+                corpo.x = Mathf.Lerp(poseMotor.bodyPosition.x, lado.x, peso);
+                corpo.z = Mathf.Lerp(poseMotor.bodyPosition.z, lado.z, peso);
+            }
             poseAndar.bodyPosition = corpo;
             poseAndar.bodyRotation = Quaternion.Slerp(poseMotor.bodyRotation, corr * poseAndar.bodyRotation, peso);
             for (int i = 0; i < poseAndar.muscles.Length && i < poseMotor.muscles.Length; i++)
                 poseAndar.muscles[i] = Mathf.Lerp(poseMotor.muscles[i], poseAndar.muscles[i], peso);
+            if (olharDoMotor)
+            {
+                // 01/12/2026 (bug 11): o motor olhando para alguém (o Digo vira a cabeça para o jogador a até 12 m, nos diálogos): pescoço e
+                // cabeça ficam os do motor, com entrada/saída suave; sem alvo, os do clipe
+                pesoOlhar = Mathf.MoveTowards(pesoOlhar, motor != null && motor.alvoOlhar.HasValue ? 1f : 0f, dt * 4f);
+                if (pesoOlhar > 0f)
+                {
+                    IndicesCabeca();
+                    foreach (var i in musCabeca)
+                        if (i < poseAndar.muscles.Length && i < poseMotor.muscles.Length) poseAndar.muscles[i] = Mathf.Lerp(poseAndar.muscles[i], poseMotor.muscles[i], pesoOlhar);
+                }
+            }
             handler.SetHumanPose(ref poseAndar);
+        }
+
+        /// <summary>Músculos do Mecanim do pescoço e da cabeça (Neck…, Head…).</summary>
+        static void IndicesCabeca()
+        {
+            if (musCabeca != null) return;
+            var l = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < HumanTrait.MuscleCount; i++)
+            {
+                var n = HumanTrait.MuscleName[i];
+                if (n.StartsWith("Neck") || n.StartsWith("Head")) l.Add(i);
+            }
+            musCabeca = l.ToArray();
         }
 
         void Liberar()

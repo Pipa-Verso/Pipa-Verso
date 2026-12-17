@@ -168,6 +168,29 @@ namespace PipaVerse
         public float degrauRetem = 0.85f;
         /// <summary>03/11/2026: quanto o nariz do shape passa da roda da frente (m): o degrau tem que estar subido aqui.</summary>
         public float degrauNariz = 0.17f;
+        /// <summary>01/12/2026 (bug do meio-fio, vídeo do Eduardo: encosta no meio-fio, o corpo "deita" e o skate segue AO LONGO da
+        /// borda em vez de subir): o meio-fio (até degrauSobeMax) só é subido rolando com pelo menos degrauVelMin m/s e chegando a
+        /// pelo menos degrauAnguloMin graus da borda (0 = paralelo). Devagar ou de raspão ele é parede (desliza/rebate). A subida
+        /// já começada vai até o fim.</summary>
+        public float degrauVelMin = 1.5f, degrauAnguloMin = 25f;
+        /// <summary>01/12/2026: a sonda do degrau corre em TRÊS linhas — centro e as duas linhas das rodas (meia-bitola + esta folga, m).
+        /// Antes só a linha do meio: chegando em ângulo a roda do lado batia antes de a subida começar.</summary>
+        public float degrauLinhaFolga = 0.015f;
+        /// <summary>01/12/2026 (bug 3, "obstáculo invisível" na orla): a sonda do degrau ignora o que estiver mais de isto (m) acima da
+        /// última amostra de chão, a menos que um raio na horizontal, rente ao chão, confirme a parede de verdade.</summary>
+        public float degrauSondaAcima = 0.25f;
+        /// <summary>01/12/2026: batida de FRENTE (acima de paredeDeslizaAng) num degrau que o skate não sobe, até quedaDegrauAltMax m
+        /// de altura, a mais de quedaDegrauVel m/s contra ele: as rodas param e o skatista cai de verdade (QuedaBicicleta.CairAgora),
+        /// no máximo uma vez a cada quedaDegrauIntervalo s. Paredes altas seguem a regra do T08 (velQuedaFrontal).</summary>
+        [Header("Queda no degrau (01/12/2026)")] public float quedaDegrauVel = 3f;
+        public float quedaDegrauAltMax = 0.45f, quedaDegrauIntervalo = 2f;
+        /// <summary>01/12/2026: o corpo inclina com o chão suave (constante de tempo em s e giro máximo em graus/s) e, fora da rampa de
+        /// transição, no máximo corpoInclinaMax graus da vertical. Antes girava com a normal do shape no mesmo quadro.</summary>
+        [Header("Corpo inclinado (01/12/2026)")] public float corpoInclinaTempo = 0.1f;
+        public float corpoInclinaVel = 180f, corpoInclinaMax = 20f;
+        /// <summary>01/12/2026 (bug 3): escreve no Console (no máximo 1 linha por segundo, prefixo [Skate]) quem o skate tratou como
+        /// degrau, parede ou água — nome, pai, camada, cena e se tem malha visível — para achar o culpado da orla.</summary>
+        public static bool logObstaculos = true;
         /// <summary>03/11/2026: batida de raspão até este ângulo (graus, 0 = paralelo à parede): o skate vira junto da parede e
         /// segue deslizando; acima disto rebate. Antes: QUALQUER encostar de lado multiplicava a velocidade por 0,3 todo quadro.</summary>
         [Header("Parede (03/11/2026)")] public float paredeDeslizaAng = 55f;
@@ -221,23 +244,52 @@ namespace PipaVerse
         CollisionFlags flagsAnt; bool temContato; Vector3 nContato, nUltimo; float tContato = 99f, tPreso, extraAnt, hDegrau;
         string truquePendente; float tPendente = 99f;
         static readonly Collider[] sobrepoe = new Collider[8];
+        /// <summary>01/12/2026: colisor do último contato de lado do CharacterController (para o log) e Time.time da última queda no degrau.</summary>
+        Collider colContato; float tQuedaDegrau = -99f;
+        /// <summary>01/12/2026 (bug 3): o que conta como parede no contato do CharacterController — cenário sólido (máscara do ChaoMundo)
+        /// e gente; pipa/linha, panorama, malha só da câmera, o jogador e o corpo físico (camada 13) não.</summary>
+        static readonly int MascaraParede = ChaoMundo.Mascara | (1 << Tri.CamadaMoradores);
 
         /// <summary>03/11/2026: o CharacterController avisa cada contato do Move; guarda a normal das paredes (lado).</summary>
         void OnControllerColliderHit(ControllerColliderHit h)
         {
-            if (!Ativo || h.normal.y > paredeNormalY || h.collider == null || h.collider.GetComponentInParent<Skateboard>() != null) return;
+            if (!Ativo || h.normal.y > paredeNormalY || h.collider == null || h.collider.isTrigger || h.collider.GetComponentInParent<Skateboard>() != null) return;
+            if (((1 << h.collider.gameObject.layer) & MascaraParede) == 0) return;               // 01/12/2026: filtro de camada
+            // 01/12/2026: contato na altura de meio-fio (até degrauSobeMax acima do chão do shape) quem decide é a sonda do degrau
+            // (sobe ou bate), não a cápsula
+            if (h.point.y - (transform.position.y - board.AlturaShape - extraAnt) <= degrauSobeMax + 0.03f) return;
             var n = h.normal; n.y = 0f; if (n.sqrMagnitude < 1e-4f) return;
-            nContato = temContato ? nContato + n.normalized : n.normalized; temContato = true;
+            nContato = temContato ? nContato + n.normalized : n.normalized; temContato = true; colContato = h.collider;
         }
 
-        /// <summary>03/11/2026: raspão → gira junto da parede e segue (perde só o cosseno do que girou); de frente → rebate.</summary>
-        void BaterParede(Vector3 n, float dt)
+        /// <summary>01/12/2026 (bug 3): no máximo 1 linha por segundo no Console dizendo QUEM o skate achou como degrau/parede/água.</summary>
+        static float tLogObstaculo = -9f;
+        void LogObstaculo(string oque, Collider c, float h)
+        {
+            if (!logObstaculos || Time.unscaledTime - tLogObstaculo < 1f) return;
+            tLogObstaculo = Time.unscaledTime;
+            string nome = "?", pai = "", camada = "?", cena = "?"; bool semMalha = false, nucleo = false;
+            if (c != null)
+            {
+                nome = c.name; pai = c.transform.parent != null ? c.transform.parent.name : "";
+                camada = LayerMask.LayerToName(c.gameObject.layer) + " (" + c.gameObject.layer + ")"; cena = c.gameObject.scene.name;
+                semMalha = c.GetComponentInChildren<Renderer>() == null && c.GetComponentInParent<Renderer>() == null;
+                nucleo = PipaVerse.Mundo.ColisorSetor.De(c) != null;
+            }
+            var p = transform.position;
+            Debug.Log($"[Skate] {oque}: '{nome}' (pai '{pai}', camada {camada}, cena {cena}{(nucleo ? ", colisor separado no núcleo" : "")}{(semMalha ? ", SEM MALHA VISÍVEL" : "")}) h={h:F2} m v={v:F1} m/s em ({p.x:F1}, {p.y:F1}, {p.z:F1})");
+        }
+
+        /// <summary>03/11/2026: raspão → gira junto da parede e segue (perde só o cosseno do que girou); de frente → rebate.
+        /// 01/12/2026: quem/fonte só para o log do obstáculo.</summary>
+        void BaterParede(Vector3 n, float dt, Collider quem = null, string fonte = "parede", float hObst = 0f)
         {
             n.y = 0f; if (n.sqrMagnitude < 1e-4f) return; n.Normalize();
             nUltimo = n; tContato = 0f;                                                           // o destravar usa mesmo parado
             if (Mathf.Abs(v) < 0.01f) return;
             float s = Mathf.Sign(v); var dir = Tri.Frente(yaw) * s;
             float d = Vector3.Dot(dir, n); if (d > -0.02f) return;                                // já indo para longe
+            LogObstaculo(fonte, quem, hObst);
             float incid = Mathf.Asin(Mathf.Clamp01(-d)) * Mathf.Rad2Deg;
             if (incid <= paredeDeslizaAng)
             {
@@ -249,21 +301,112 @@ namespace PipaVerse
             else { if (Mathf.Abs(v) * -d >= velQuedaFrontal) UltimoImpactoReal = Time.time; v = -v * paredeRebote; Rebotes++; }   // T08 26/11: -d = sen(incidência)
         }
 
+        /// <summary>01/12/2026: resultado da sonda do degrau numa linha (centro ou linha das rodas).</summary>
+        struct DegrauLinha
+        {
+            /// <summary>achou = degrau (acima de DEGRAU_MAX) à frente; alto = mais alto que degrauSobeMax a menos de um nariz (parede).</summary>
+            public bool achou, alto;
+            /// <summary>extra = quanto o shape já deve estar subido aqui; h = altura do degrau; s = da roda da frente até a quina; baseY = chão de baixo.</summary>
+            public float extra, h, s, baseY;
+            /// <summary>Ponto da linha embaixo do centro do skate e o colisor do topo do degrau.</summary>
+            public Vector3 origem; public Collider col;
+        }
+        readonly DegrauLinha[] linhasDegrau = new DegrauLinha[3];
+        Collider degrauCol;
+
+        /// <summary>01/12/2026 (bug 3): chão da sonda do degrau em q (a partir de yRef, a última amostra de chão). O que estiver mais de
+        /// degrauSondaAcima acima de yRef só conta (como parede) se um raio na horizontal, rente ao chão, saindo de 'de' na direção f,
+        /// achar a face dela em até 'dist' m; senão vale o chão de baixo.</summary>
+        bool ChaoSonda(Vector3 q, float yRef, Vector3 de, Vector3 f, float dist, out float y, out Vector3 n, out Collider col)
+        {
+            q.y = yRef;
+            bool ok = Skateboard.ChaoAte(q, degrauSondaAcima, out y, out n, out col, out float yAlto, out var colAlto);
+            if (colAlto == null) return ok;
+            var o = new Vector3(de.x, yRef + DEGRAU_MAX + 0.03f, de.z);
+            if (Physics.Raycast(o, f, out var hit, dist + degrauPasso + 0.05f, ChaoMundo.Mascara, QueryTriggerInteraction.Ignore) && hit.normal.y < paredeNormalY
+                && hit.collider.GetComponentInParent<Skateboard>() == null && hit.collider.GetComponentInParent<Jogador>() == null)
+            { y = yAlto; n = Vector3.up; col = colAlto; return true; }                           // parede de verdade
+            return ok;
+        }
+
+        /// <summary>01/12/2026: normal (na horizontal) da face do degrau da linha d, por um raio a meia altura dele; false = sem face
+        /// (quina chanfrada), n = −f.</summary>
+        bool FaceDegrau(DegrauLinha d, Vector3 f, out Vector3 n, out Collider col)
+        {
+            n = -f; col = d.col;
+            float roda = board.EntreEixos * 0.5f + board.RaioRoda;
+            var o = new Vector3(d.origem.x, d.baseY + Mathf.Clamp(d.h * 0.5f, 0.02f, DEGRAU_MAX + 0.03f), d.origem.z);
+            // T01 26/11/2026: chão/obstáculo do skate = máscara do ChaoMundo (cenário SEM a camada 13 do corpo físico CorpoAtivo).
+            if (!Physics.Raycast(o, f, out var hit, roda + d.s + 0.2f, ChaoMundo.Mascara, QueryTriggerInteraction.Ignore) || hit.normal.y >= paredeNormalY
+                || hit.collider.GetComponentInParent<Skateboard>() != null || hit.collider.GetComponentInParent<Jogador>() != null) return false;
+            var h = hit.normal; h.y = 0f; if (h.sqrMagnitude < 1e-4f) return false;
+            n = h.normalized; col = hit.collider; return true;
+        }
+
         /// <summary>03/11/2026: degrau à frente da roda (sondas para baixo a cada degrauPasso). Devolve quanto o shape já deve
         /// estar subido NESTE ponto (rampa invisível que termina antes do nariz chegar à quina); parede = degrau alto demais
-        /// a menos de um nariz de distância (normal dele em nParede).</summary>
-        float SubidaDegrau(Vector3 centro, float dt, out bool parede, out Vector3 nParede)
+        /// a menos de um nariz de distância (normal dele em nParede).
+        /// 01/12/2026 (bug do meio-fio): a sonda corre em TRÊS linhas (centro e as duas linhas das rodas) e a que pede mais subida manda
+        /// (o shape é rígido); o meio-fio só é subido com |v| ≥ degrauVelMin e chegando a ≥ degrauAnguloMin graus da borda — devagar ou
+        /// de raspão ele é parede (a subida já começada vai até o fim). hParede/colParede = altura e colisor da parede (queda e log).</summary>
+        float SubidaDegrau(Vector3 centro, float dt, out bool parede, out Vector3 nParede, out float hParede, out Collider colParede)
         {
-            parede = false; nParede = Vector3.zero;
+            parede = false; nParede = Vector3.zero; hParede = 0f; colParede = null;
             float sg = Mathf.Sign(v); var f = Tri.Frente(yaw) * sg;
+            var lado = new Vector3(f.z, 0f, -f.x);                                                // direita do rumo
+            float off = board.MeiaBitola + degrauLinhaFolga;
+            for (int k = 0; k < 3; k++) linhasDegrau[k] = SondarLinha(centro + lado * ((k - 1) * off), f, dt);
+            // degrau alto demais a menos de um nariz em qualquer linha: parede (o mais perto)
+            int iAlto = -1;
+            for (int k = 0; k < 3; k++) if (linhasDegrau[k].alto && (iAlto < 0 || linhasDegrau[k].s < linhasDegrau[iAlto].s)) iAlto = k;
+            if (iAlto >= 0)
+            {
+                var da = linhasDegrau[iAlto];
+                parede = true; FaceDegrau(da, f, out nParede, out colParede); hParede = da.h;
+                return 0f;
+            }
+            // meio-fio que dá para subir: a linha que pede mais subida agora manda; a mais perto decide se sobe
+            int iSobe = -1, iPerto = -1;
+            for (int k = 0; k < 3; k++)
+            {
+                if (!linhasDegrau[k].achou) continue;
+                if (iSobe < 0 || linhasDegrau[k].extra > linhasDegrau[iSobe].extra) iSobe = k;
+                if (iPerto < 0 || linhasDegrau[k].s < linhasDegrau[iPerto].s) iPerto = k;
+            }
+            if (iSobe < 0) return 0f;
+            if (extraAnt <= 0f)                                                                   // subida já começada vai até o fim
+            {
+                var dp = linhasDegrau[iPerto];
+                bool temFace = FaceDegrau(dp, f, out var nFace, out var colFace);
+                float ang = 90f;                                                                  // 0 = paralelo à borda
+                if (temFace) ang = Mathf.Asin(Mathf.Clamp01(-Vector3.Dot(f, nFace))) * Mathf.Rad2Deg;
+                else if (linhasDegrau[0].achou && linhasDegrau[2].achou)                          // quina chanfrada: pela diferença entre as rodas
+                    ang = 90f - Mathf.Atan2(Mathf.Abs(linhasDegrau[0].s - linhasDegrau[2].s), 2f * off) * Mathf.Rad2Deg;
+                if (Mathf.Abs(v) < degrauVelMin || ang < degrauAnguloMin)
+                {
+                    // devagar ou de raspão: o meio-fio é parede quando o nariz chega nele (raspão desliza ao longo, de frente rebate)
+                    if (dp.s <= degrauNariz + Mathf.Abs(v) * dt + degrauPasso) { parede = true; nParede = nFace; colParede = colFace; hParede = dp.h; }
+                    return 0f;
+                }
+            }
+            var ds = linhasDegrau[iSobe];
+            hDegrau = ds.h; degrauCol = ds.col;
+            return ds.extra;
+        }
+
+        /// <summary>03/11/2026 (era o SubidaDegrau): sonda de UMA linha — 01/12/2026: devolve o degrau achado em vez de decidir.</summary>
+        DegrauLinha SondarLinha(Vector3 centro, Vector3 f, float dt)
+        {
+            var r = new DegrauLinha { origem = centro };
             float roda = board.EntreEixos * 0.5f + board.RaioRoda, L = Mathf.Max(degrauRampaMin, Mathf.Abs(v) * degrauAntecipa);
             // P01 23/11: altura do chão da sonda anterior (yAnt) e começo da face inclinada atual (yIni/sIni). Com a roda já na rampa
             // (funbox, bank) a face começa "antes" (sIni = −99): o topo plano dela não é degrau.
             float yAnt = centro.y, yIni = float.NaN, sIni = 0f;
-            if (Skateboard.Chao(centro + f * Mathf.Max(0f, roda - degrauPasso), out float y0, out var n0)) { yAnt = y0; if (n0.y < 0.97f) { yIni = y0; sIni = -99f; } }
+            float s0 = Mathf.Max(0f, roda - degrauPasso);
+            if (ChaoSonda(centro + f * s0, centro.y, centro, f, s0, out float y0, out var n0, out _)) { yAnt = y0; if (n0.y < 0.97f) { yIni = y0; sIni = -99f; } }
             for (float s = 0f; s <= degrauNariz + L + 1e-4f; s += degrauPasso)
             {
-                if (!Skateboard.Chao(centro + f * (roda + s), out float yN, out var nDeg)) continue;
+                if (!ChaoSonda(centro + f * (roda + s), yAnt, centro, f, roda + s, out float yN, out var nDeg, out var colDeg)) continue;
                 // T32 22/11: superfície inclinada à frente é RAMPA (o pé de um quarter/bank), não degrau: a física da rampa sobe por ela.
                 // Antes o pé da curva (sobe > 22 cm num palmo) era lido como parede e o skate rebatia a 30% (vídeo do Eduardo).
                 if (nDeg.y < 0.97f) { if (float.IsNaN(yIni)) { yIni = yAnt; sIni = s; } yAnt = yN; continue; }
@@ -273,18 +416,33 @@ namespace PipaVerse
                 if (!float.IsNaN(yIni)) { if (s - sIni <= degrauChanfroMax) baseY = yIni; yIni = float.NaN; }
                 yAnt = yN;
                 float h = yN - baseY; if (h <= DEGRAU_MAX || h > 0.6f) continue;
+                r.achou = true; r.h = h; r.s = s; r.baseY = baseY; r.col = colDeg;
                 if (h > degrauSobeMax)
                 {
-                    if (s > degrauNariz + Mathf.Abs(v) * dt + degrauPasso) return 0f;
-                    parede = true; nParede = -f;
-                    // T01 26/11/2026: chão/obstáculo do skate = máscara do ChaoMundo (cenário SEM a camada 13 do corpo físico CorpoAtivo). Com a máscara crua do Tri os raios acertavam os pés do próprio jogador em cima do shape (raiz "CorpoAtivo_<nome>", fora do filtro de Jogador) e a remada ficava em loop sem sair do lugar.
-                    if (Physics.Raycast(centro + Vector3.up * (DEGRAU_MAX + 0.03f), f, out var hit, roda + s + 0.2f, ChaoMundo.Mascara, QueryTriggerInteraction.Ignore) && hit.normal.y < paredeNormalY) nParede = hit.normal;
-                    return 0f;
+                    if (s > degrauNariz + Mathf.Abs(v) * dt + degrauPasso) { r.achou = false; return r; }   // longe ainda: nada (como antes)
+                    r.alto = true; return r;                                                     // a normal da face vem do FaceDegrau
                 }
-                hDegrau = h;
-                return h * Mathf.Clamp01(1f - (s - degrauNariz) / L);
+                r.extra = h * Mathf.Clamp01(1f - (s - degrauNariz) / L);
+                return r;
             }
-            return 0f;
+            return r;
+        }
+
+        /// <summary>01/12/2026 (bug do meio-fio): batida de FRENTE (acima de paredeDeslizaAng) num degrau que o skate não sobe
+        /// (degrauSobeMax a quedaDegrauAltMax m) a mais de quedaDegrauVel m/s contra ele: as rodas param e o skatista cai de verdade
+        /// (QuedaBicicleta.CairAgora — uma queda inteira, nunca 1 quadro), no máximo uma a cada quedaDegrauIntervalo s.
+        /// Devolve true se caiu (o skate já foi largado: quem chama sai do Update).</summary>
+        bool QuedaNoDegrau(Vector3 n, float h, Collider quem)
+        {
+            if (h <= degrauSobeMax || h > quedaDegrauAltMax || Time.time - tQuedaDegrau < quedaDegrauIntervalo) return false;
+            n.y = 0f; if (n.sqrMagnitude < 1e-4f) return false; n.Normalize();
+            var dir = Tri.Frente(yaw) * Mathf.Sign(v); float d = -Vector3.Dot(dir, n);         // d = sen(incidência)
+            if (Mathf.Asin(Mathf.Clamp01(d)) * Mathf.Rad2Deg <= paredeDeslizaAng || Mathf.Abs(v) * d < quedaDegrauVel) return false;
+            if (!TryGetComponent<PipaVerse.GTA4.QuedaBicicleta>(out var queda)) return false;
+            tQuedaDegrau = Time.time; UltimoImpactoReal = Time.time; Rebotes++;
+            tLogObstaculo = -9f; LogObstaculo("QUEDA batendo de frente no degrau", quem, h);
+            queda.CairAgora(dir * Mathf.Abs(v));
+            return !Ativo;
         }
 
         /// <summary>03/11/2026: mede a folga das 4 rodas até o chão embaixo e se o volume do shape (de 3 cm acima do chão das
@@ -390,7 +548,7 @@ namespace PipaVerse
         {
             yaw = Tri.YawDe(b.transform.forward);
             board = b; board.Montar(true);
-            v = 0f; vy = 0f; inclina = 0f; inclinaVel = 0f; rodas = 0f; tRemada = -1f; noAr = false; fase = Fase.Andando; naRampa = false; rampaVert = false;
+            v = 0f; vy = 0f; inclina = 0f; inclinaVel = 0f; rodas = 0f; tRemada = -1f; noAr = false; fase = Fase.Andando; naRampa = false; rampaVert = false; giroVis = 0f;
             anim = Anim.Andar; tAnim = 0f; tTrans = 99f; clipeAnt = null; decolou = false; dtAnim = 0f;
             fakie = false; shapeVirado = false; grindando = false; grindArmado = null; cPulo = cOllie; cPuloPedido = null; cChao = null; tSaidaGrind = 99f;
             flagsAnt = CollisionFlags.None; temContato = false; tContato = 99f; tPreso = 0f; extraAnt = 0f; truquePendente = null; tPendente = 99f;   // 03/11/2026
@@ -398,6 +556,7 @@ namespace PipaVerse
             preparar = 3; ajustePe = 0f;                                                          // sola dos pés: depois que a pose do skate assentar
             // pés em cima do shape, assentado no chão de verdade embaixo das 4 rodas
             board.NoChao(b.transform.position, Tri.Rot(yaw), out var noChao, out rotSolo, out normalSolo);
+            normalCorpo = Vector3.RotateTowards(Vector3.up, normalSolo, corpoInclinaMax * Mathf.Deg2Rad, 0f); tQuedaDegrau = -99f;   // 01/12/2026
             MoverJogador(noChao - normalSolo * board.AlturaOrigem + normalSolo * board.AlturaShape);
             Colocar();
         }
@@ -408,7 +567,7 @@ namespace PipaVerse
         void Soltar()
         {
             if (!Ativo) return;
-            var b = board; board = null; grindando = false; grindArmado = null; TempoDesceu = Time.time; extraAnt = 0f; tPreso = 0f; truquePendente = null; naRampa = false; rampaVert = false;
+            var b = board; board = null; grindando = false; grindArmado = null; TempoDesceu = Time.time; extraAnt = 0f; tPreso = 0f; truquePendente = null; naRampa = false; rampaVert = false; giroVis = 0f;
             b.Montar(false);
             var chao = transform.position - Vector3.up * b.AlturaShape;
             if (Skateboard.Chao(transform.position, out float yChao, out _)) chao.y = yChao;
@@ -422,6 +581,7 @@ namespace PipaVerse
         {
             if (!Ativo) return;
             float dt = Mathf.Min(Time.deltaTime, 0.1f); tSaidaGrind += dt;
+            giroVis = Mathf.MoveTowards(giroVis, 0f, giroVisVel * dt);                        // 02/12 (item 01): meia-volta visível
             float fr = FrenteTeste ?? frente, ld = LadoTeste ?? lado; bool rp = CorrerTeste ?? correr;
             bool descendo = fase == Fase.Descendo;
             if (descendo) { fr = -1f; ld = 0f; }                                              // E: freia com o pé e desce parado
@@ -488,6 +648,10 @@ namespace PipaVerse
             if (chao && !soCapsula && rodasNoChao >= 2 && anim != Anim.Pop && anim != Anim.Ar && anim != Anim.Manual && Mathf.Abs(v) > 0.05f
                 && (normal.y < RampaSuperficie.ENTRA_NY || ((normal.y < RampaSuperficie.ENTRA_PE_NY || RampaSuperficie.RampaAFrente(transform.position, Tri.Frente(yaw) * Mathf.Sign(v), 0.3f + Mathf.Abs(v) * Mathf.Max(dt, 0.1f), RampaSuperficie.ENTRA_PE_NY))
                     && RampaSuperficie.RampaAFrente(transform.position, Tri.Frente(yaw) * Mathf.Sign(v), 2.0f, 0.92f)))   // T32 23/11: entra já no quadro antes do pé (sem quadro solto da malha)
+                // 01/12/2026 (bug do meio-fio): só rampa DE VERDADE (face inclinada de ≥ 0,3 m de altura ou comprimento). Antes o shape
+                // inclinado por uma roda no meio-fio, ou o chanfro da quina, entrava no modo rampa, que vira o rumo "morro abaixo" e o
+                // skate seguia ao longo da borda
+                && RampaSuperficie.RampaDeVerdade(transform.position, Tri.Frente(yaw) * Mathf.Sign(v))
                 && EntrarRampa(noChao - normal * board.AlturaOrigem, normal)) { AtualizarRampa(dt, g, ld); return; }
             var frentePlano = rotSolo * Vector3.forward;                                      // frente ao longo da rampa
 
@@ -538,7 +702,11 @@ namespace PipaVerse
             {
                 var adiante = transform.position + Tri.Frente(yaw) * (Mathf.Sign(v) * 0.8f + v * dt);
                 var nivel = AguaMundo.Nivel(adiante);
-                if (nivel.HasValue && nivel.Value - (transform.position.y - board.AlturaShape) > AGUA_MAX) v = 0f;
+                // 01/12/2026 (bug 3, parava "no nada" na orla): só para se o chão LÁ na frente também está debaixo d'água (ou não há
+                // chão); a grade da água é de 1 m e a célula da beira contava como água mesmo com a calçada seca acima dela
+                if (nivel.HasValue && nivel.Value - (transform.position.y - board.AlturaShape) > AGUA_MAX
+                    && (!Skateboard.Chao(adiante, out float yAdiante, out _) || nivel.Value - yAdiante > AGUA_MAX))
+                { v = 0f; LogObstaculo("parou: água funda à frente", null, nivel.Value - (transform.position.y - board.AlturaShape)); }
             }
             // ---- meio-fio de frente. 03/11/2026: antes qualquer degrau > 4,5 cm zerava a velocidade (o skate travava no meio-fio,
             // não virava parado e a > 5 m/s o QuedaBicicleta derrubava). Agora: até degrauSobeMax sobe rolando (rampa invisível,
@@ -547,12 +715,16 @@ namespace PipaVerse
             if (chao && !soCapsula && (Mathf.Abs(v) > 0.05f || extraAnt > 0f))   // parado no meio da subida: segura a altura
             {
                 var centro = noChao - normalSolo * board.AlturaOrigem;
-                extra = SubidaDegrau(centro, dt, out bool parede, out var nParede);
-                if (parede) BaterParede(nParede, dt);
+                extra = SubidaDegrau(centro, dt, out bool parede, out var nParede, out float hParede, out var colParede);
+                if (parede)
+                {
+                    if (QuedaNoDegrau(nParede, hParede, colParede)) return;                   // 01/12/2026: caiu de verdade (skate já largado)
+                    BaterParede(nParede, dt, colParede, hParede > degrauSobeMax ? "degrau alto (parede)" : "meio-fio devagar/de raspão (parede)", hParede);
+                }
                 paredeQuadro = parede;                                                       // P01: com parede não assenta no destino
                 float sobeAgora = Mathf.Max(0f, extra - extraAnt);
                 if (sobeAgora > 0f && hDegrau > 0.01f) v *= 1f - (1f - degrauRetem) * Mathf.Clamp01(sobeAgora / hDegrau);
-                if (extra > 0f && extraAnt <= 0f) DegrausSubidos++;
+                if (extra > 0f && extraAnt <= 0f) { DegrausSubidos++; LogObstaculo("subindo degrau", degrauCol, hDegrau); }
             }
             if (noAr) extra = 0f;
 
@@ -638,7 +810,7 @@ namespace PipaVerse
             var antes = transform.position; temContato = false;
             var flags = cc.Move(desl); flagsAnt = flags; extraAnt = extra; tContato += dt;
             if ((chao && !soCapsula) || noAr) AssentarDepoisDoMove();                         // P01 V3: no ar também (quina do topo)                                    // P01 V2: corpo e rodas no chão do destino
-            if ((flags & CollisionFlags.Sides) != 0 && temContato) BaterParede(nContato, dt);
+            if ((flags & CollisionFlags.Sides) != 0 && temContato) BaterParede(nContato, dt, colContato, "parede (contato da cápsula)");
             // destravar: W/Shift seguro, encostado em algo e sem sair do lugar por presoTempo → empurra para fora pela normal
             var mov = transform.position - antes; mov.y = 0f;
             bool querIr = (fr > 0.1f || rp) && !descendo;
@@ -669,6 +841,19 @@ namespace PipaVerse
         // pela normal da rampa, rodas de trás e da frente assentadas na malha, gravidade ao longo da rampa (perde velocidade
         // subindo), a componente de lado curva o rumo para baixo; parou no alto → volta de costas pela mesma rampa (fakie, como
         // no skate de verdade); passou do lábio → sobe reto e cai de volta na rampa (vert). Abaixo de ~18° volta à física de sempre.
+        // 02/12/2026 (item 01, Eduardo: "a animação do skate na pista ali na rampa tá bugada, não tá tendo o giro, aí ela rema pra
+        // frente mas tá indo pra trás"): parar no alto (ou voltar do vert) NÃO vira mais fakie (descia de costas e, no chão, remava
+        // para o lado contrário ao que o skate andava). Agora é meia-volta de 180° (shape e corpo juntos), como a bike (Pedalar.cs):
+        // giroVis (graus) é quanto falta girar, em volta da normal do shape; vai a 0 em GIRO_RAMPA s (no vert, no tempo do voo).
+        const float GIRO_RAMPA = 0.3f;
+        float giroVis, giroVisVel = 180f / GIRO_RAMPA;
+        /// <summary>02/12 (item 01): começa a meia-volta visível (o rumo físico já foi virado); tempo = duração (s).</summary>
+        void MeiaVolta(float tempo) { giroVis = 180f; giroVisVel = 180f / Mathf.Max(GIRO_RAMPA, tempo); }
+        /// <summary>02/12/2026 (item 09): duração (s) da meia-volta do corpo e do shape depois do 180/bigspin, para terminar de
+        /// frente para onde o skate anda (ajustável no Inspector).</summary>
+        public float viraCorpo180Tempo = 0.45f;
+        /// <summary>02/12 (item 01): parte da meia-volta que ainda falta (local, em volta do "cima" do shape).</summary>
+        Quaternion GiroLocal => giroVis > 0.01f ? Quaternion.AngleAxis(giroVis, Vector3.up) : Quaternion.identity;
         bool naRampa, rampaVert; Vector3 rP, rN = Vector3.up, rT = Vector3.forward, lipP, lipN, lipT, lipRaiz; float rVy, rH, rVh;
 
         /// <summary>P01 23/11: no vert acima do lábio, com o Espaço: se o baixo do shape (as duas pontas, já de pé) está acima do chão
@@ -680,7 +865,7 @@ namespace PipaVerse
             var p = lipRaiz + Vector3.up * rH; float baixo = p.y - board.AlturaShape, meioS = board.EntreEixos * 0.5f + 0.25f;
             for (int k = 0; k <= 2; k++)
                 if (Skateboard.Chao(p + fS * (meioS * k), out float yC, out _) && yC > baixo - 0.02f) return false;   // ainda abaixo da borda
-            naRampa = false; rampaVert = false; tPuloRampa = 99f; yaw = Tri.YawDe(fS);
+            naRampa = false; rampaVert = false; tPuloRampa = 99f; giroVis = 0f; yaw = Tri.YawDe(fS);
             v = Mathf.Max(1.5f, rVh); vy = rVy; noAr = true; tAr = 0f; rotSolo = Tri.Rot(yaw); normalSolo = Vector3.up;
             MoverJogador(p); dtAnim = 0f; Colocar();
             return true;
@@ -739,7 +924,7 @@ namespace PipaVerse
         bool EntrarRampa(Vector3 centro, Vector3 normal)
         {
             if (!RampaSuperficie.Sondar(centro, normal, out var p, out var n)) return false;
-            if (v < 0f) { fakie = !fakie; yaw += Mathf.PI; v = -v; }                          // entrou rolando de costas: segue em fakie
+            if (v < 0f) { yaw += Mathf.PI; v = -v; MeiaVolta(GIRO_RAMPA); }                   // entrou rolando de costas: meia-volta e segue de frente (02/12, item 01)
             var t = Vector3.ProjectOnPlane(Tri.Frente(yaw), n); if (t.sqrMagnitude < 1e-4f) return false;
             rP = p; rN = n; rT = t.normalized; naRampa = true; rampaVert = false; extraAnt = 0f; tRemada = -1f; noAr = false; vy = 0f;
             if (anim != Anim.Andar) Trocar(Anim.Andar, anim != Anim.Remar && anim != Anim.RemarEntra && anim != Anim.RemarSai);   // P01 V2: vindo da remada, sem mistura (o pé que empurrava atravessava o shape)
@@ -755,14 +940,15 @@ namespace PipaVerse
                 {
                     // P01 23/11: Espaço (guardado) no vert = sai para o deck/borda — só quando o baixo do shape já passou do chão de lá
                     if (tPuloRampa <= RAMPA_PULO_BUFFER + 0.6f && SairDoVert()) return;
-                    rotSolo = RampaSuperficie.RotVert(lipT, lipN, 0f, rH); normalSolo = rotSolo * Vector3.up;   // endireita conforme sobe
+                    rotSolo = RampaSuperficie.RotVert(-lipT, lipN, giroVis, rH); normalSolo = rotSolo * Vector3.up;   // endireita conforme sobe e gira 180° no ar (02/12, item 01)
                     { float czV = board.CentroRodas.z, meV = board.EntreEixos * 0.5f; var baseV = lipRaiz + Vector3.up * rH - normalSolo * board.AlturaShape;   // P01 skate/bowl: no vert o shape sai da malha (coping)
                       baseV = RampaSuperficie.TirarRodasDaMalha(baseV, rotSolo, czV - meV, czV + meV, board.RaioRoda, 0.03f); MoverJogador(baseV + normalSolo * board.AlturaShape); }
                     dtAnim = dt; Colocar(); return;
                 }
-                // voltou ao lábio: desce a mesma rampa de costas (fakie), com a velocidade da subida
-                rampaVert = false; rH = 0f; v = -rVy / Mathf.Max(0.3f, lipT.y); rP = lipP; rN = lipN; rT = -lipT;
-                fakie = !fakie; yaw += Mathf.PI;
+                // voltou ao lábio: já girou 180° no ar — desce a mesma rampa DE FRENTE, com a velocidade da subida (02/12, item 01:
+                // antes alternava o fakie e descia de costas)
+                rampaVert = false; rH = 0f; giroVis = 0f; v = -rVy / Mathf.Max(0.3f, lipT.y); rP = lipP; rN = lipN; rT = -lipT;
+                yaw += Mathf.PI;
             }
             // trucks: inclinar vira também na rampa (kingpin 35°, mesma conta do chão)
             float inclinaAlvo = v > 0.05f ? -ld * INCLINA_MAX : 0f;
@@ -775,29 +961,31 @@ namespace PipaVerse
                 giroTruck = -Mathf.Sign(inclina) * omega;                                    // inclinação + = esquerda; giro + = direita
             }
             int r = RampaSuperficie.Passo(ref rP, ref rN, ref rT, ref v, gravidadeRolar, ATRITO_ROLAR * g / Mathf.Max(0.1f, gravidadeRolar), ARRASTO, giroTruck, dt, out bool inverteu);   // P01: gravidade real ao longo da rampa
-            if (inverteu) { fakie = !fakie; yaw += Mathf.PI; }                               // parou no alto: volta de costas (fakie)
+            if (inverteu) { yaw += Mathf.PI; MeiaVolta(GIRO_RAMPA); }                          // parou no alto: meia-volta e desce de frente (02/12, item 01; era fakie, de costas)
             if (r == 1)
             {   // passou do lábio subindo: sobe reto e volta para a rampa (o rumo para o deck fica de fora)
                 lipP = rP; lipN = rN; lipT = rT; lipRaiz = transform.position; rVy = v * rT.y; rH = 0f; rampaVert = true;
                 rVh = v * Mathf.Sqrt(Mathf.Max(0f, 1f - rT.y * rT.y));                       // P01: a parte horizontal, para a saída com o Espaço
                 if (tPuloRampa <= RAMPA_PULO_BUFFER + 0.6f) rVy += RAMPA_POP;                // P01: Espaço no lábio = pop do ollie (ollie out)
+                MeiaVolta(2f * Mathf.Max(0f, rVy) / Mathf.Max(0.1f, g));                     // 02/12 (item 01): gira 180° no tempo do voo do vert
                 dtAnim = dt; Colocar(); return;
             }
             if (r == 2)
             {   // perdeu a superfície pela beirada (lado da rampa): segue no ar de sempre
-                naRampa = false; var h = rT; h.y = 0f;
+                naRampa = false; giroVis = 0f; var h = rT; h.y = 0f;
                 if (h.sqrMagnitude > 0.01f) yaw = Tri.YawDe(h.normalized);
                 vy = v * rT.y; v *= h.magnitude; noAr = true; tAr = 0f; normalSolo = Vector3.up; rotSolo = Tri.Rot(yaw);
                 dtAnim = dt; Colocar(); return;
             }
             // rodas de trás e da frente na malha (centro de cada roda a um raio dela)
             float cz = board.CentroRodas.z, meio = board.EntreEixos * 0.5f;
-            RampaSuperficie.Assentar(rP, rT, rN, cz - meio, cz + meio, board.RaioRoda, out var baseRodas, out var rot, 0.03f);   // P01: baixo do shape a 3 cm do plano das rodas
+            var tVis = giroVis > 0.01f ? Quaternion.AngleAxis(giroVis, rN) * rT : rT;          // 02/12 (item 01): meia-volta visível (rodas assentadas no rumo em que o shape está)
+            RampaSuperficie.Assentar(rP, tVis, rN, cz - meio, cz + meio, board.RaioRoda, out var baseRodas, out var rot, 0.03f);   // P01: baixo do shape a 3 cm do plano das rodas
             rotSolo = rot; normalSolo = rot * Vector3.up;
             var hz = rT; hz.y = 0f; if (hz.sqrMagnitude > 0.01f) yaw = Tri.YawDe(hz.normalized);
             MoverJogador(baseRodas + normalSolo * board.AlturaShape);
             rodas += v / board.RaioRoda * dt;
-            if (rN.y >= RampaSuperficie.SAI_NY && !RampaSuperficie.RampaAFrente(transform.position, rT, 0.3f + v * Mathf.Max(dt, 0.1f), RampaSuperficie.ENTRA_PE_NY))
+            if (rN.y >= RampaSuperficie.SAI_NY && giroVis <= 0.5f && !RampaSuperficie.RampaAFrente(transform.position, rT, 0.3f + v * Mathf.Max(dt, 0.1f), RampaSuperficie.ENTRA_PE_NY))
             { naRampa = false; planoDestino = false; AssentarDepoisDoMove(); }                    // de volta ao chão (P01 skate/bowl: rodas conferidas já neste quadro)
             dtAnim = dt; Colocar();
             if (medirContatos) MedirContatos();
@@ -817,6 +1005,7 @@ namespace PipaVerse
             if (grindando) { board.Girar(rodas); Animar(); return; }                           // no trilho o Animar põe o shape
             // o shape fica embaixo dos pés (o jogador pode ter sido barrado por uma parede no Move), com o caimento do chão
             var rot = rotSolo * (fakie != shapeVirado ? MEIA_VOLTA : Quaternion.identity);
+            if (!naRampa) rot *= GiroLocal;                                                   // 02/12 (item 01): meia-volta visível (na rampa já vem no rotSolo)
             if (tSaidaGrind < TRANS) rot = Quaternion.Slerp(rotBoardSaida, rot, tSaidaGrind / TRANS);   // saiu do trilho: o shape volta a andar reto em 0,2 s
             var pos = transform.position - rot * Vector3.up * (board.AlturaShape - board.AlturaOrigem);
             board.transform.SetPositionAndRotation(pos, rot);
@@ -852,9 +1041,24 @@ namespace PipaVerse
 
         /// <summary>Corpo no clipe do Skater XL do estado atual (com a transição de 0,2 s do anterior e a curva misturada pela
         /// inclinação); a origem do corpo vai para o shape ficar onde o clipe o deixa. No voo o shape segue o clipe.</summary>
+        /// <summary>01/12/2026 (bug do meio-fio): "cima" do corpo — segue a normal do shape suave (corpoInclinaTempo, até corpoInclinaVel
+        /// graus/s) e, fora da rampa de transição, a no máximo corpoInclinaMax graus da vertical.</summary>
+        Vector3 normalCorpo = Vector3.up;
+
         void Animar()
         {
             float dt = dtAnim; dtAnim = 0f; tAndar += dt; tTrans += dt;
+            // 01/12/2026 (bug do meio-fio, vídeo do Eduardo: o corpo "deita" 1–3 quadros e volta): antes o corpo inteiro girava com a
+            // normal do shape NO MESMO QUADRO — uma roda no meio-fio (até 56° de rolagem) deitava o skatista. Agora a inclinação do corpo
+            // vem suave e, fora da rampa de transição (onde o corpo vai exatamente com o shape, como antes), limitada a ±corpoInclinaMax.
+            if (naRampa || grindando) normalCorpo = normalSolo;
+            else
+            {
+                var alvoN = Vector3.RotateTowards(Vector3.up, normalSolo, corpoInclinaMax * Mathf.Deg2Rad, 0f);
+                float angN = Vector3.Angle(normalCorpo, alvoN);
+                float passoN = Mathf.Min(angN * (1f - Mathf.Exp(-dt / Mathf.Max(0.001f, corpoInclinaTempo))), corpoInclinaVel * dt);
+                normalCorpo = Vector3.RotateTowards(normalCorpo, alvoN, passoN * Mathf.Deg2Rad, 0f);
+            }
             // 19/11/2026: com o Shift a remada (entra/ciclo/sai) toca mais rápida = mais remadas por segundo
             if (anim == Anim.RemarEntra || anim == Anim.Remar || anim == Anim.RemarSai) dt *= Mathf.Lerp(1f, shiftRitmo, turbo);
             tAnim += dt;
@@ -866,7 +1070,13 @@ namespace PipaVerse
             {
                 case Anim.Andar:
                     if (!noAr && !naRampa && fr < -0.1f && Mathf.Abs(v) > 0.3f) Trocar(Anim.Frear);          // T32: na rampa não freia com o pé
-                    else if (!noAr && !naRampa && rp && !desc && v < TetoRemada) Trocar(Anim.RemarEntra);    // T32: nem rema
+                    else if (!noAr && !naRampa && rp && !desc && v < TetoRemada)                              // T32: nem rema
+                    {
+                        // 02/12 (item 01): de fakie o clipe da remada empurra para o lado contrário ao que o skate anda ("rema pra
+                        // frente mas tá indo pra trás") — primeiro meia-volta (shape e corpo juntos), depois rema de frente
+                        if (fakie) { fakie = false; MeiaVolta(GIRO_RAMPA); }
+                        else if (giroVis <= 0.5f) Trocar(Anim.RemarEntra);
+                    }
                     break;
                 case Anim.RemarEntra: if (tAnim * 30f >= cEntra.n - 1) Trocar(Anim.Remar, false); break;
                 case Anim.Remar:
@@ -897,12 +1107,17 @@ namespace PipaVerse
                     {
                         // o clipe termina com o shape virado (shove-it 180) e/ou o corpo meia volta (180, bigspin): segue assim
                         if (cp.virado) shapeVirado = !shapeVirado;
-                        if (cp.corpo) fakie = !fakie;                                          // corpo e shape giraram juntos: fakie
+                        bool viraCorpo = cp.corpo;                                             // corpo e shape giraram juntos (180, bigspin)
                         if (giroAtual != null && GIROS.TryGetValue(giroAtual, out var gv))
                         {
-                            if (Mathf.Abs(gv.w) > 1f) fakie = !fakie;
+                            if (Mathf.Abs(gv.w) > 1f) viraCorpo = !viraCorpo;
                             else if (Mathf.Abs(Mathf.Repeat(gv.y, 360f) - 180f) < 1f) shapeVirado = !shapeVirado;
                         }
+                        // VIRA_CORPO_180 — 02/12/2026 (item 09, aprovado pelo Eduardo: "a manobra termina sempre com o corpo de frente para a
+                        // direção em que o skate anda"): antes o 180 deixava o skatista em fakie (corpo de costas para o rumo, W andava
+                        // "de costas"). Agora: se já vinha de fakie, o giro do ar o deixa de frente (fakie = false); se vinha de frente, o
+                        // corpo gira junto com o shape a meia-volta visível do item 01 (giroVis) até ficar de frente para o rumo.
+                        if (viraCorpo) { if (fakie) fakie = false; else MeiaVolta(viraCorpo180Tempo); }
                         giroAtual = null;
                         Trocar(Anim.Andar, false); tAndar = (cp.n - 1 - cp.qPouso) / 30f; cPulo = cOllie;
                     }
@@ -916,7 +1131,8 @@ namespace PipaVerse
             }
             Atual(out var c, out float q);
             // T32 22/11: na rampa o corpo vai no referencial do shape assentado (rumo × normal), como no chão
-            var rotCorpo = naRampa ? rotSolo * (fakie ? MEIA_VOLTA : Quaternion.identity) : Quaternion.FromToRotation(Vector3.up, normalSolo) * Tri.Rot(YawCorpo);
+            var rotCorpo = naRampa ? rotSolo * (fakie ? MEIA_VOLTA : Quaternion.identity) : Quaternion.FromToRotation(Vector3.up, normalCorpo) * Tri.Rot(YawCorpo);   // 01/12: normalCorpo (suave, ±20°)
+            if (!naRampa && !grindando) rotCorpo *= GiroLocal;                                // 02/12 (item 01): meia-volta visível (na rampa já vem no rotSolo)
             var centroChao = transform.position - normalSolo * board.AlturaShape;
             var virada = shapeVirado ? MEIA_VOLTA : Quaternion.identity;
             Vector3 origem;
@@ -927,7 +1143,15 @@ namespace PipaVerse
                 float u = anim == Anim.Pop ? 0f : anim == Anim.Pouso ? 1f : Mathf.Clamp01((q - c.qPop - 0.5f) / ((c.qPouso - c.qPop) * 0.6f));
                 float e = u * u * (3f - 2f * u);
                 Vector4 gv = giroAtual != null && GIROS.TryGetValue(giroAtual, out var g4) ? g4 : Vector4.zero;
-                if (Mathf.Abs(gv.w) > 1f) rotCorpo = Quaternion.AngleAxis(gv.w * e, normalSolo) * rotCorpo;      // 180 / bigspin: corpo junto
+                // 02/12/2026 (item 09, Eduardo: "quando eu faço a manobra de 180 ele não termina a animação e fico bugado"): o clipe
+                // ASSADO aprovado (vm_fs_180/bs_180/bigspin) já gira o corpo ~180° no quadril; este giro calculado só vale para o
+                // clipe NÃO assado (corpo do ollie). Antes os dois somavam: o corpo "desgirava" no ar e virava de costas no fim.
+                if (!c.assado && Mathf.Abs(gv.w) > 1f) rotCorpo = Quaternion.AngleAxis(gv.w * e, normalSolo) * rotCorpo;      // 180 / bigspin: corpo junto
+                // 02/12/2026 (item 12, Eduardo: "quando eu faço a manobra e vou pra subir ali no desnivel q tem da calçada para a grama
+                // tem um bug e o skate entra do chao"): no POP e no POUSO (rodas no chão) a altura do clipe acompanha o chão de AGORA.
+                // Antes ficava presa ao chão do quadro em que começou/pousou: rolando para a grama mais alta nesse meio tempo, o shape
+                // ficava no nível da calçada, dentro da grama.
+                if ((anim == Anim.Pouso || anim == Anim.Pop) && !noAr) yChaoOllie = transform.position.y - board.AlturaShape;
                 origem = new Vector3(centroChao.x, yChaoOllie, centroChao.z) - rotCorpo * c.Pos(0f);
                 var rb = rotCorpo * c.Rot(q) * virada; float folga = anim == Anim.Ar ? FOLGA_VOO : 0f;   // no voo o Unity interpola quadros rápidos: 8 mm de folga sob a sola
                 var pb = origem + rotCorpo * c.Pos(q) + rb * Vector3.up * (board.AlturaOrigem - folga);
@@ -939,6 +1163,15 @@ namespace PipaVerse
                     if (gv.z != 0f) { pivo = centro - rb * Vector3.forward * board.EntreEixos * 0.5f; giro = Quaternion.AngleAxis(-gv.z * e, rb * Vector3.right) * giro; }
                     float desce = (gv.x != 0f || gv.z != 0f ? 0.17f : 0.04f) * Mathf.Sin(Mathf.PI * u);
                     pb = pivo + giro * (pb - pivo) - normalSolo * desce; rb = giro * rb;
+                }
+                // 02/12/2026 (item 12): no voo e no pouso o clipe desenha o shape a partir do chão da DECOLAGEM; pulando da calçada
+                // para a grama (desnível) o shape descia até o nível da calçada, dentro da grama. Objetos sólidos: se qualquer ponto
+                // do shape (rodas, baixo e lixa, também virado no flip) fica abaixo do chão real embaixo dele, corpo e shape sobem
+                // juntos o necessário (os pés continuam no shape).
+                if (anim != Anim.Pop)
+                {
+                    float sobeChao = SobeAcimaDoChao(pb, rb);
+                    if (sobeChao > 0f) { pb += Vector3.up * sobeChao; origem += Vector3.up * sobeChao; }
                 }
                 board.transform.SetPositionAndRotation(pb, rb);
             }
@@ -972,6 +1205,40 @@ namespace PipaVerse
                 j.PoseCenaTransicao(cc_.nome, qc, origem + sobePe, rotCorpo, c.nome, q, 1f - w);
             }
             else j.PoseCena(c.nome, q, origem + sobePe, rotCorpo);
+        }
+
+        /// <summary>02/12/2026 (item 12): quanto (m) o shape desenhado em pb/rb (origem do prefab e rotação, no voo/pouso) está abaixo
+        /// do chão real embaixo dele: as 4 rodas e, ao longo do shape (3 linhas × 9 pontos, pontas levantadas como no P01 V4), o baixo
+        /// e a lixa — no flip a lixa fica para baixo. Raios de cima para baixo na máscara do ChaoMundo, janela de 30 cm acima de cada
+        /// ponto (a mesma do AssentarDepoisDoMove). 0 = nada dentro do chão.</summary>
+        /// <summary>02/12/2026 (item 12): altura (m) do topo plano da lixa acima do chão das rodas (medido 15/10: 0,070; AlturaShape é a caixa com as pontas).</summary>
+        const float LIXA_PLANA = 0.07f;
+        float SobeAcimaDoChao(Vector3 pb, Quaternion rb)
+        {
+            var baseS = pb - rb * Vector3.up * board.AlturaOrigem; float sobe = 0f;
+            foreach (var pr in board.PosRodas) sobe = Mathf.Max(sobe, AbaixoDoChao(baseS + rb * pr));
+            float meioE = board.EntreEixos * 0.5f; var cr = board.CentroRodas;
+            for (int lx = -1; lx <= 1; lx++)
+            for (int k = -4; k <= 4; k++)
+            {
+                float z = cr.z + k * (meioE + 0.2f) / 4f, ponta = Mathf.Max(0f, Mathf.Abs(z - cr.z) - meioE - 0.05f) * 0.364f;
+                sobe = Mathf.Max(sobe, AbaixoDoChao(baseS + rb * new Vector3(lx * 0.08f, 0.03f + ponta, z)));                  // baixo do shape
+                sobe = Mathf.Max(sobe, AbaixoDoChao(baseS + rb * new Vector3(lx * 0.08f, Mathf.Min(board.AlturaShape, LIXA_PLANA + ponta), z)));   // lixa
+            }
+            return sobe > 0.0005f ? Mathf.Min(sobe, 0.3f) + 0.0005f : 0f;
+        }
+
+        /// <summary>02/12/2026 (item 12): quanto (m) o ponto w está abaixo da superfície de chão logo acima dele (até 30 cm); 0 = fora do chão.</summary>
+        float AbaixoDoChao(Vector3 w)
+        {
+            float sobe = 0f;
+            int m = Physics.RaycastNonAlloc(w + Vector3.up * 0.3f, Vector3.down, hitsAssentar, 0.3f, ChaoMundo.Mascara, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < m; i++)
+            {
+                var h = hitsAssentar[i]; if (h.collider == null || h.distance <= 0f || h.collider.GetComponentInParent<Skateboard>() != null || h.collider.GetComponentInParent<Jogador>() != null) continue;
+                sobe = Mathf.Max(sobe, h.point.y - w.y);
+            }
+            return sobe;
         }
 
         // ================================================================ PÉ NA LIXA (19/10/2026)
@@ -1380,7 +1647,7 @@ namespace PipaVerse
             gEncaixe = transform.position - (gA + dir * gS + Vector3.up * board.AlturaShape); tEncaixe = 0f; gLat = 0f;   // sai daqui e encaixa em 0,1 s
             { var lt = LadoTrilho(); var fh0 = velAntes; fh0.y = 0f; float a = Vector3.Dot(fh0, lt);   // 22/11 (T33): para onde ia de lado ao encaixar
               gLadoSaida = Mathf.Abs(a) > 0.3f ? Mathf.Sign(a) : (Vector3.Dot(transform.position - (gA + dir * gS), lt) >= 0f ? 1f : -1f); }
-            grindando = true; noAr = false; vy = 0f; fakie = false; decolou = false;
+            grindando = true; noAr = false; vy = 0f; fakie = false; decolou = false; giroVis = 0f;
             Trocar(Anim.Grind);
             return true;
         }

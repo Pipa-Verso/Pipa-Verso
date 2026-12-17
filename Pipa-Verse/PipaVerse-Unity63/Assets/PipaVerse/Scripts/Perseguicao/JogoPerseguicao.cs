@@ -29,11 +29,11 @@ namespace PipaVerse
         public bool JogadorDeSkate => skate != null && skate.Ativo;
 
         /// <summary>Mundo livre: jogo na tela, fora do Prólogo, de missão da história e de cena (a perseguição não atrapalha roteiro).</summary>
-        public bool MundoLivrePerseguicao => tela == TelaDemo.Jogo && !emPrologo && !MotorHistoria.EmMissao && !MotorHistoria.EmCena
+        public bool MundoLivrePerseguicao => tela == TelaDemo.Jogo && !EmCena
                                             && missao != null && missao.fase == Missao.Fase.Livre && estado != null;
 
         /// <summary>Cães atrás do jogador: jogo na tela, fora do Prólogo e de cena/diálogo (vale também durante missão, como na rua).</summary>
-        public bool MundoLivreParaCaes => tela == TelaDemo.Jogo && !emPrologo && !MotorHistoria.EmCena && estado != null
+        public bool MundoLivreParaCaes => tela == TelaDemo.Jogo && !EmCena && estado != null
                                           && (dialogo == null || !dialogo.Ativo);
 
         /// <summary>
@@ -44,7 +44,11 @@ namespace PipaVerse
         {
             if (estado == null || pipa == null) return;
             pipaCaida = false;
-            Equip.MandarParaLoja(estado.equip, Equip.PipaEquipada(estado.equip));
+            // 02/12/2026 (item 07): no mundo livre a cortada já saiu do equipamento (pipa caída): vai para a loja ELA, nunca a equipada nova
+            bool eraCaida = caidaNaMao != null;
+            var caida = TirarCaidaDoLadrao();
+            if (eraCaida) { if (caida != null && caida.local == "chao") Equip.MandarParaLoja(estado.equip, caida); }
+            else Equip.MandarParaLoja(estado.equip, Equip.PipaEquipada(estado.equip));
             pipa.Sumir();
             estado.Salvar();
             AplicarPipaEquipada();

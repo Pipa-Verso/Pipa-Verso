@@ -38,15 +38,14 @@ namespace PipaVerse
         Dialogo dialogo;
         Inventario inventario;
         Missao missao;
-        /// <summary>Campanha da Bíblia Mestra (capítulos em Resources/Historia/capitulos).</summary>
-        Historia.MotorHistoria historia;
         Dictionary<string, Vector3> pontosHistoria;
         GameObject bagObj, boneObj, roupaCimaObj, roupaBaixoObj;
         CarretelNaMao carretelJogador;
         int moedasMostradas = -1, safiraMostrada = -1;
-        EstadoPipa estadoPipaAnterior;
         Vector3 lojaPipas, lojaRoupas, barbearia;
         static bool irDiretoParaCriacao;
+        /// <summary>01/12/2026: "Modo Online" no menu da cidade (Play direto na cidade no editor): a cidade recarrega e entra no online.</summary>
+        static bool irDiretoParaOnline;
 
         AcessorioDef Acessorio(string id)
         {
@@ -98,9 +97,15 @@ namespace PipaVerse
             // 04/11/2026: o menu inicial agora é a cena leve (TelaAbertura); a cidade só carrega depois da escolha do jogador
             var pedido = TelaAbertura.TomarPedido();
             // "Começar de novo" no menu leve: ele já apagou o save (num teste não apaga: o estado novo fica só na memória)
-            estado = pedido == TelaAbertura.Escolha.ComecarDeNovo ? EstadoDemo.Novo() : EstadoDemo.Carregar();
+            // 01/12/2026 (Modo Online): o save do online, separado (o da história não é gravado); na história, como antes
+            estado = ModoJogo.Online ? EstadoDemo.CarregarOnline() : pedido == TelaAbertura.Escolha.ComecarDeNovo ? EstadoDemo.Novo() : EstadoDemo.Carregar();
+            // 01/12/2026 (Modo Online, carteira no servidor): saldo, itens, equipamento, visual e lojas são os da conta (conta_estado)
+            if (ModoJogo.Online) Online.EntradaOnline.AplicarNoEstado(estado);
             // 06/11/2026 (PP): saindo do quarto do Prólogo, o estado de lá (nome, apelido, avatar) vem junto, sem depender do disco
-            if (pedido == TelaAbertura.Escolha.PrologoNaRua && TomarEstadoDoQuarto() is EstadoDemo doQuarto) estado = doQuarto;
+            // 02/12/2026 (item 4): o mesmo entre o quarto do jogador e a cidade (porta do quarto → calçada; garagem → quarto)
+            vindoDoQuarto = pedido == TelaAbertura.Escolha.SaiuDoQuarto;
+            if ((vindoDoQuarto || ((pedido == TelaAbertura.Escolha.Continuar || pedido == TelaAbertura.Escolha.Online) && NoQuarto))
+                && TomarEstadoDoQuarto() is EstadoDemo doQuarto) estado = doQuarto;
             RecriarResgatesPoste();   // 03/11/2026: pipa que ficou no poste continua com o "E resgatar a pipa" depois de carregar
             var nomes = new string[jogaveis.Length];
             for (int i = 0; i < jogaveis.Length; i++) nomes[i] = jogaveis[i].nome;
@@ -172,11 +177,12 @@ namespace PipaVerse
             telaCarregando.Configurar(menus);
             // começar/continuar passam pela tela de carregamento: o jogo monta por baixo e ela some quando tudo está pronto
             // 15/10/2026 (Bíblia Mestra): jogo novo começa pelo Prólogo; a criação do personagem acontece dentro dele
-            menu.aoComecar = () => JogoNovoComCutscene(IniciarPrologo);   // 16/10: Cutscene 1 (O Adulto) antes do carregamento
+            menu.aoComecar = ComecarJogoNovo;
             menu.aoContinuar = () => ComCarregamento(ContinuarExplorando);
             menu.aoReiniciar = Reiniciar;
             menu.aoVoltar = () => { menu.Mostrar(false); tela = TelaDemo.Jogo; Time.timeScale = 1f; };
             menu.aoMenuInicial = VoltarAoMenuInicial;
+            menu.aoOnline = IrOnlineNaCidade;   // 01/12/2026: "Modo Online" (só aparece quando este é o menu inicial: Play direto na cidade)
             menu.aoMudarSensibilidade = s => rig.sensibilidade = 0.0025f * s;
             menu.aoMudarQualidade = Qualidade;
             menu.AplicarSalvas();
@@ -209,18 +215,9 @@ namespace PipaVerse
             missao.aoJogadorCortar = RecompensaCorte;   // +10 Reelo Coins por pipa cortada (JogoRecompensas)
             missao.aoJogadorAparar = AoApararPipa;      // 29/10/2026 (item 9): pipa aparada vai para a bag (JogoAparar)
 
-            // ------------------------------------------------ campanha (Bíblia Mestra, 15/10/2026)
-            historia = gameObject.AddComponent<Historia.MotorHistoria>();
-            historia.hud = hud;
-            historia.dialogo = dialogo;
-            historia.gps = gps;
-            historia.entrada = entrada;
-            historia.estado = estado;
-            historia.posJogador = () => jogador.Posicao;
-            historia.resolverPonto = PontoHistoria;
-            historia.CarregarCapitulos();
-            RegistrarEventosCapitulo1();
-            missao.aoComecarCampanha = () => historia.Continuar();
+            // 12/12/2026 (Eduardo: "pode tirar todos os capítulos, essas missões não vão mais existir"): o Modo História (capítulos,
+            // Prólogo, tutorial e relô do Digo) foi APAGADO; ficam os marcadores que não são de capítulo (Dona Cida, diárias, Otávio)
+            LigarMarcadoresMissao();
 
             // ------------------------------------------------ lojas, barbearia, colecionáveis (06/11/2026, PP: só na cidade)
             if (!NoQuarto) LojasEColecionaveis();
@@ -228,15 +225,15 @@ namespace PipaVerse
             // ------------------------------------------------ tela inicial
             CameraCenica();
             hud.Moedas(estado.reeloCoins, estado.reeloRubis);
-            // "Começar de novo" (Reiniciar) também é jogo novo: começa pelo Prólogo (15/10/2026; antes ia para a criação antiga e o tutorial)
-            if (irDiretoParaCriacao) { irDiretoParaCriacao = false; JogoNovoComCutscene(IniciarPrologo); }
-            // 06/11/2026 (PP): o Prólogo foi pedido na cidade (a cutscene, se havia, já passou lá): começa direto no quarto
-            else if (irDiretoParaPrologo && NoQuarto) { irDiretoParaPrologo = false; tela = TelaDemo.Menu; ComCarregamento(IniciarPrologo); }
+            // 01/12/2026 (Modo Online): direto para a cidade sem a história (sem Prólogo, sem cutscene)
+            if (ModoJogo.Online && (pedido == TelaAbertura.Escolha.Online || irDiretoParaOnline)) { irDiretoParaOnline = false; tela = TelaDemo.Menu; ComCarregamento(EntrarOnline); }
+            // "Começar de novo" (Reiniciar) também é jogo novo: criação do personagem e o mundo livre
+            else if (irDiretoParaCriacao) { irDiretoParaCriacao = false; ComecarJogoNovo(); }
             // escolha feita no menu leve: segue direto, sem mostrar o menu de novo (a barra continua de onde o menu leve parou)
             else if (pedido == TelaAbertura.Escolha.Continuar) { tela = TelaDemo.Menu; menu.aoContinuar(); }
             else if (pedido == TelaAbertura.Escolha.Comecar || pedido == TelaAbertura.Escolha.ComecarDeNovo) { tela = TelaDemo.Menu; menu.aoComecar(); }
-            // 06/11/2026 (PP): saiu pela porta do quarto do Prólogo: a cidade continua o Prólogo na calçada
-            else if (pedido == TelaAbertura.Escolha.PrologoNaRua) { tela = TelaDemo.Menu; ComCarregamento(ContinuarPrologoNaRua); }
+            // 02/12/2026 (item 4): saiu pela porta do quarto do jogador: o save continua na calçada da G131
+            else if (vindoDoQuarto) { tela = TelaDemo.Menu; ComCarregamento(ModoJogo.Online ? EntrarOnline : ContinuarExplorando); }
             else { menu.Mostrar(true, false, !string.IsNullOrEmpty(estado.nome)); tela = TelaDemo.Menu; }
         }
 
@@ -574,6 +571,7 @@ namespace PipaVerse
             }
             MedidorAtivacao.Marcar("tela de carregamento: avatar, moradores, shaders e trânsito prontos");
             depois?.Invoke();
+            float tDepois = Time.realtimeSinceStartup;   // 07/12/2026 (teleporte): o 'depois' pode levar o jogador para longe (ex.: calçada da G131)
             // 04/11/2026 (agente B): as ~120 crianças das pipas nascem numa corrotina, uma por quadro (Missao.MontarMundo, aberta
             // pelo IniciarLivre acima) — por baixo da tela de carregamento, e não nos primeiros segundos de jogo
             const float CRIANCAS = 120f;
@@ -584,6 +582,11 @@ namespace PipaVerse
                 yield return null;
                 MedidorAtivacao.Quadro("crianças das pipas");
             }
+#if GENIES_SDK
+            // 07/12/2026 (teleporte): se o 'depois' levou o jogador para longe (Jogador.Teleportar, salto grande), os corpos dos NPCs em volta
+            // do destino montam já; a tela de carregamento só sai com eles prontos (no máximo ESPERA_TELA_S depois do 'depois')
+            while (!Avatares.NpcsGenies.DestinoPronto && Time.realtimeSinceStartup - tDepois < Avatares.NpcsGenies.ESPERA_TELA_S) yield return null;
+#endif
             MedidorAtivacao.Quadro("crianças das pipas"); yield return null;
             MedidorAtivacao.Quadro("crianças das pipas"); yield return null;          // um quadro do jogo já montado por baixo
             MedidorAtivacao.Quadro("crianças das pipas");
@@ -627,13 +630,14 @@ namespace PipaVerse
             estado.itens.Add("visual_" + modelo);
             estado.bag = "mochila_azul_laranja";
             estado.itens.Add(estado.bag);
+            if (ModoJogo.Online) Online.EntradaOnline.AplicarNoEstado(estado);   // 01/12/2026: a conta do servidor manda (sem mochila até a missão)
             estado.Salvar();
             criacaoGenies.Mostrar(false);
             AplicarModelo(modelo);
             AplicarEquipamento();
             EntrarNoJogo();
             jogador.Teleportar(spawn);
-            missao.IniciarLivre();
+            missao.IniciarLivre();   // 12/12/2026: sem Prólogo, sem tutorial do Digo: o mundo livre
         }
 
         void FecharBarbearia()
@@ -673,30 +677,84 @@ namespace PipaVerse
             bool menina = jogaveis.Length > modelo && jogaveis[modelo].prefab != null && jogaveis[modelo].prefab.name.Contains("menina");
             estado.bag = menina ? "mochila_kawaii" : "mochila_azul_laranja";
             estado.itens.Add(estado.bag);
+            if (ModoJogo.Online) Online.EntradaOnline.AplicarNoEstado(estado);   // 01/12/2026: a conta do servidor manda (sem mochila até a missão)
             estado.Salvar();
             criacao.Mostrar(false);
             AplicarModelo(modelo);
             AplicarEquipamento();
             EntrarNoJogo();
             jogador.Teleportar(spawn);
-            missao.IniciarLivre();
+            missao.IniciarLivre();   // 12/12/2026: sem Prólogo, sem tutorial do Digo: o mundo livre
         }
+
+        /// <summary>02/12/2026 (item 4): esta cidade veio da porta do quarto do jogador (não volta para o quarto no Continuar).</summary>
+        bool vindoDoQuarto;
 
         void ContinuarExplorando()
         {
+            // 02/12/2026 (Eduardo, item 4: "todo save vai levar ele ao quarto dele"): Continuar no menu da cidade (Play direto na
+            // cidade, MenuNaCidade) também abre o quarto; só não volta quem acabou de sair dele pela porta
+            if (!NoQuarto && !vindoDoQuarto && !PercursoTeste.Pedido && IrParaOQuarto()) return;
             menu.Mostrar(false);
             AplicarModelo(estado.modelo);
             AplicarEquipamento();
             EntrarNoJogo();
-            // 15/10/2026: quem saiu no meio do Prólogo volta para o começo dele
-            if (!estado.campanha.prologoConcluido) { IniciarPrologo(); return; }
-            jogador.Teleportar(spawn);
-            // missão da campanha em andamento: retoma do último passo salvo
-            if (!string.IsNullOrEmpty(estado.campanha.missao)) { missao.SairDoConvite(); historia.Continuar(); }
-            // fez o Prólogo e ainda não respondeu o Digo (nem começou o Capítulo 1): a pergunta de novo
-            else if (!estado.introConcluida && !estado.campanha.capitulosConcluidos.Contains("cap01")) missao.PerguntarTutorialAposPrologo();
-            // 19/10/2026: mundo livre; o próximo capítulo/missão está no marcador do mapa (JogoMarcadores)
-            else missao.IniciarLivre();
+            // 02/12/2026 (item 4): todo save começa no quarto do jogador (cena Quarto); a história segue quando ele sai pela porta
+            if (NoQuarto) { ComecarNoQuarto(); return; }
+            // saiu do quarto: na calçada da porta da G131 (antes: o ponto fixo "spawn" na rua, a 44 m do portão)
+            vindoDoQuarto = false;
+            ColocarNaCalcadaDeCasa(out _);
+            Debug.Log("[Save] continuar: saiu do quarto, na calçada da G131");
+            // 12/12/2026: sem capítulos nem tutorial do Digo: sempre o mundo livre (as missões opcionais estão nos marcadores do mapa)
+            missao.IniciarLivre();
+        }
+
+        /// <summary>
+        /// 01/12/2026 (Eduardo, Modo Online): entra na cidade sem a história — sem Prólogo, sem cutscene, sem a pergunta do Digo e sem
+        /// capítulo: o mundo livre com os empinadores do online (Missao) e as diárias da Dona Cida. Sem personagem ainda (nem no save
+        /// do online nem no da história), abre a criação do personagem, que termina no mesmo mundo livre.
+        /// </summary>
+        void EntrarOnline()
+        {
+            menu.Mostrar(false);
+            AplicarModelo(estado.modelo);
+            AplicarEquipamento();
+            bool semPersonagem = string.IsNullOrEmpty(estado.nome);
+#if GENIES_SDK
+            semPersonagem |= string.IsNullOrEmpty(estado.avatarGenies);
+#endif
+            // 02/12/2026 (item 4, "todo save vai levar ele ao quarto dele"): a criação de personagem nova é na cidade; o save do online
+            // com personagem começa no quarto (como a história) e a cidade continua quando ele sai pela porta, na calçada da G131
+            if (semPersonagem)
+            {
+                if (NoQuarto && TelaAbertura.Passar(TelaAbertura.CIDADE, TelaAbertura.Escolha.Online)) return;
+                AbrirCriacao(); return;
+            }
+            if (NoQuarto) { ComecarNoQuarto(); return; }
+            if (!vindoDoQuarto && !PercursoTeste.Pedido && IrParaOQuarto()) return;
+            EntrarNoJogo();
+            vindoDoQuarto = false;
+            ColocarNaCalcadaDeCasa(out _);
+            Debug.Log("[Save] online: saiu do quarto, na calçada da G131");
+            missao.IniciarLivre();
+            MostrarAvisosModeracao();   // 01/12/2026: aviso da moderação (Termos, seção 11), uma vez
+        }
+
+        /// <summary>01/12/2026: "Modo Online" no menu da cidade (Play direto na cidade): recarrega a cidade já no online (como o Reiniciar).</summary>
+        void IrOnlineNaCidade()
+        {
+            // 01/12/2026: só pelo launcher (bilhete -> sessão -> estado da conta), como no menu leve
+            if (!Online.EntradaOnline.PodeEntrar) { menu.Aviso(Online.EntradaOnline.MsgLauncher); return; }
+            menu.Aviso("Entrando na sua conta...", 0f);
+            Online.EntradaOnline.Conectar(r => { if (this != null) RecarregarNoOnline(); }, msg => { if (this != null) menu.Aviso(msg); });
+        }
+
+        void RecarregarNoOnline()
+        {
+            ModoJogo.Atual = ModoJogo.Tipo.Online;
+            irDiretoParaOnline = true;
+            Time.timeScale = 1f;
+            CargaCidade.Recarregar();
         }
 
         void EsconderCorpo(bool esconder)
@@ -718,7 +776,6 @@ namespace PipaVerse
             EstadoDemo.SemGravar = true;
             Application.runInBackground = true;
             yield return new WaitForSecondsRealtime(1.5f);
-            estado.campanha.prologoConcluido = true; estado.introConcluida = true; estado.campanha.missao = "";
             ContinuarExplorando();
             // "-medir -pc-fraco": a qualidade que uma máquina de 2 GB nova recebe (a escolha manual salva neste PC não vale aqui)
             if (Demo.MenuInicial.MaquinaFraca) Qualidade(0);
@@ -875,9 +932,21 @@ namespace PipaVerse
             EstadoDemo.Apagar();
             Time.timeScale = 1f;
             irDiretoParaCriacao = true;
-            // 06/11/2026 (PP): jogo novo começa no quarto do Prólogo, que é uma cena própria (a cidade sai da memória)
-            if (TelaAbertura.QuartoNoBuild) SceneManager.LoadScene(TelaAbertura.QUARTO);
-            else CargaCidade.Recarregar();   // 06/11/2026 (agente QQ): a cidade pode vir do Addressables (buildIndex -1)
+            // 12/12/2026: sem o Prólogo a criação é na cidade
+            CargaCidade.Recarregar();   // 06/11/2026 (agente QQ): a cidade pode vir do Addressables (buildIndex -1)
+        }
+
+        /// <summary>
+        /// Jogo novo (menu "Começar" e "Começar de novo"). 12/12/2026 (Eduardo: "pode tirar todos os capítulos"): sem Prólogo, sem
+        /// cutscene e sem tutorial — a criação do personagem na cidade, que termina no jogo livre (ConfirmarCriacao*). No quarto, vai
+        /// primeiro para a cidade.
+        /// </summary>
+        void ComecarJogoNovo()
+        {
+            if (NoQuarto && TelaAbertura.Passar(TelaAbertura.CIDADE, TelaAbertura.Escolha.Comecar)) return;
+            menu.Mostrar(false);
+            tela = TelaDemo.Menu;
+            ComCarregamento(AbrirCriacao);
         }
 
         bool voltandoAoMenu;
@@ -987,6 +1056,7 @@ namespace PipaVerse
                 // 18/11/2026 (T5): o carretel é recriado quando o avatar remonta: põe de novo o do nível equipado na mão
                 var carEq = Equip.CarretelEquipado(estado.equip);
                 carretelJogador.UsarCarretel(carEq != null ? carEq.nivel : 1, Equip.LinhaNoCarretel(estado.equip, carEq)?.nivel ?? 1);
+                carretelJogador.UsarCor(CoresCarretel.Equipada(estado.equip));   // 29/11/2026 (item 13): a cor comprada na Reelo Pipas
             }
         }
 
@@ -1006,9 +1076,13 @@ namespace PipaVerse
             // mochila encaixada no corpo Genies no Blender (aprovada): sem moldagem por código
             if (avatarJogador != null && avatarJogador.Pronto)
             {
-                var mg = MochilaGenies(string.IsNullOrEmpty(BagVista) ? "mochila_azul_laranja" : BagVista);
+                // 01/12/2026 (Modo Online): sem mochila até a missão de boas-vindas — bag vazia = nada nas costas (na história, a de sempre)
+                var mg = MochilaGenies(string.IsNullOrEmpty(BagVista) ? (ModoJogo.Online ? "" : "mochila_azul_laranja") : BagVista);
                 // 03/11/2026: sem FormaCorpo — a mochila já vem encaixada do Blender e a moldagem de 29/10 a tirava do lugar
                 if (mg != null) bagObj = Demo.RoupasGenies.Vestir(avatarJogador.Raiz, mg, Tri.CamadaJogador, false);
+                // 06/12/2026 (item 6): a mochila veio do Blender encaixada no corpo nu; com camisa/jaqueta por cima as alças ficavam dentro do
+                // tecido e apareciam através dele (manchas azul-marinho nas costas/axila na bike) — afasta para fora da roupa vestida
+                if (bagObj != null) Demo.MochilaSobreRoupa.Ajustar(bagObj, avatarJogador.Raiz);
                 if (bagObj != null) MateriaisUrp(bagObj);
             }
             if (!string.IsNullOrEmpty(BoneVisto)) boneObj = Vestuario.Vestir(RaizVisual, Acessorio(BoneVisto));
@@ -1110,11 +1184,6 @@ namespace PipaVerse
         // ================================================================ lojas e itens
         void AbrirLoja(string loja)
         {
-            if (!estado.introConcluida)
-            {
-                hud.Toast("Primeiro fala com o Digo, ele tá te esperando!", "neutro", 2f);
-                return;
-            }
 #if GENIES_SDK
             // barbearia é só do avatar Genies (o jogador nunca usa modelo Meshy como visual)
             if (loja == "barbearia" && !avatarJogador.Pronto)
@@ -1195,7 +1264,7 @@ namespace PipaVerse
             // fala/narração na tela o clique não prendia o mouse (o Prólogo começa com falas e o mouse vinha solto do menu). Agora
             // prende também na fala (na conversa enquadrada a câmera segue em quem fala), menos na pergunta (1/2 se clicam);
             // o clique no Continuar segue da UI.
-            if (tela != TelaDemo.Jogo || gps.open || inventario.Aberto || (dialogo.Ativo && dialogo.Perguntando) || escolhendoManobra || Historia.CampoTextoUI.AlgumAberto) return false;   // escolhendo manobra (tecla da vaga vazia, 20/10/2026) o clique é da UI
+            if (tela != TelaDemo.Jogo || gps.open || inventario.Aberto || (dialogo.Ativo && dialogo.Perguntando) || escolhendoManobra) return false;   // escolhendo manobra (tecla da vaga vazia, 20/10/2026) o clique é da UI
             return EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject();
         }
 
@@ -1204,16 +1273,7 @@ namespace PipaVerse
         /// Não na pergunta (o mouse fica solto para os botões), nem com a câmera tomada por outra coisa (conversa enquadrada,
         /// foto/carretel na mão, cena de loja, transição) — senão o giro acumulado daria um pulo da câmera quando ela voltasse.
         /// </summary>
-        bool FalaDeixaOlhar() => !dialogo.Perguntando && !Dialogo.EmConversa && !CorpoNaFoto && cenaLoja == null && !emTransicao;
-
-        /// <summary>Planar com a pipa: junto com a pipa (19/10/2026: o tutorial de planar da demo saiu).</summary>
-        bool PlanarLiberado() => PipaLiberada();
-
-        bool PipaLiberada()
-        {
-            if (emPrologo) return false;   // 15/10/2026: no Prólogo não tem pipa
-            return true;
-        }
+        bool FalaDeixaOlhar() => !dialogo.Perguntando && !Dialogo.EmConversa && cenaLoja == null && !emTransicao;
 
         /// <summary>Antes da jogabilidade: menus, pausa, diálogo. Devolve true se o quadro de jogo deve ser pulado.</summary>
         bool DemoAntesDoJogo(float dt)
@@ -1228,7 +1288,7 @@ namespace PipaVerse
                 // o mundo continua vivo atrás do menu (moradores, pipas)
                 return false;
             }
-            if (esc && !gps.open)
+            if (esc && !gps.open && !(entrada.touchMode && dialogo.Ativo))
             {
                 if (inventario.Aberto) inventario.Fechar();
                 else if (escolhendoManobra) FecharEscolhaManobra();   // 20/10/2026: Esc fecha o seletor de manobra (sem o Tab), não pausa
@@ -1293,7 +1353,7 @@ namespace PipaVerse
             if (tela != TelaDemo.Jogo || dialogo.Ativo || inventario.Aberto || gps.open) { hud.Prompt(""); return; }
             if (EsporteControla) { hud.Prompt(DicaEsporte); return; }                              // quadra/pelada: dica do esporte (16/10)
             if (ReuEmAndamento) { hud.Prompt(""); return; }                                      // 11/11/2026: jogando o réu (JogoReu.cs)
-            var perto = InterativoDoE();   // 11/11/2026 (item 9): o mais próximo; no quarto do Prólogo, o que o jogador olha
+            var perto = Interativos.MaisProximo(jogador.Posicao);
             // bike: subir e descer só no E (Eduardo, 05/10); vale a bike se ela estiver mais perto que o interativo
             if (pedalar != null && pedalar.Ativo)
             {
@@ -1304,7 +1364,7 @@ namespace PipaVerse
                     if (entrada.acoes.interact) perto.aoInteragir?.Invoke();
                     return;
                 }
-                hud.Prompt(pedalar.Animando || Time.time - montouBikeEm > DICA_MONTAR_S ? "" : "F  descer da bike   ·   W pedala   ·   S freia   ·   A/D vira   ·   Shift acelera   ·   Espaço pula (A/D = de lado)   ·   C empina   ·   " + Entrada.LetrasVagas() + " manobras");   // 20/10/2026: teclas das vagas   // montando/descendo: sem dica
+                hud.Prompt(entrada.touchMode && !pedalar.Animando ? "F  descer da bike" : pedalar.Animando || Time.time - montouBikeEm > DICA_MONTAR_S ? "" : "F  descer da bike   ·   W pedala   ·   S freia   ·   A/D vira   ·   Shift acelera   ·   Espaço pula (A/D = de lado)   ·   C empina   ·   " + Entrada.LetrasVagas() + " manobras");   // 20/10/2026: teclas das vagas   // montando/descendo: sem dica
                 if (DescerApertado) pedalar.AlternarMontar(false);   // 22/11/2026 (T28): era o E (o E virou a vaga 2 das manobras)
                 return;
             }
@@ -1323,7 +1383,7 @@ namespace PipaVerse
             }
             if (skate != null && skate.Ativo)
             {
-                hud.Prompt(Time.time - montouSkateEm > DICA_MONTAR_S ? "" : "F  descer do skate   ·   Shift rema   ·   S freia   ·   A/D vira   ·   Espaço ollie   ·   " + Entrada.LetrasVagas() + " manobras equipadas");   // 20/10/2026: eram 1–4
+                hud.Prompt(entrada.touchMode ? "F  descer do skate" : Time.time - montouSkateEm > DICA_MONTAR_S ? "" : "F  descer do skate   ·   Shift rema   ·   S freia   ·   A/D vira   ·   Espaço ollie   ·   " + Entrada.LetrasVagas() + " manobras equipadas");   // 20/10/2026: eram 1–4
                 if (DescerApertado) skate.AlternarMontar(false);     // 22/11/2026 (T28): era o E
                 return;
             }
@@ -1368,15 +1428,9 @@ namespace PipaVerse
                 safiraMostrada = estado.reeloRubis;
                 hud.Moedas(estado.reeloCoins, estado.reeloRubis);
             }
-            // pipa cortada que pousou num telhado escorrega para a rua (dá para buscar a pé)
-            if (pipa.state == EstadoPipa.Perdida && estadoPipaAnterior != EstadoPipa.Perdida)
-            {
-                if (!NavMesh.SamplePosition(pipa.position, out var perto, 1.2f, NavMesh.AllAreas) &&
-                    NavMesh.SamplePosition(pipa.position, out var chao, 40f, NavMesh.AllAreas))
-                    pipa.MoverPara(chao.position + Vector3.up * 0.1f);
-            }
+            // 02/12/2026 (item 05): o "escorrega do telhado para a rua" (NavMesh a 40 m) que ficava aqui foi substituído pelo
+            // Pipa.PousoNaCidade (PipaNaCidade.cs): a cortada do jogador pousa só dentro da cidade, em chão alcançável a pé
             AtualizarPipaCaida();
-            estadoPipaAnterior = pipa.state;
         }
     }
 

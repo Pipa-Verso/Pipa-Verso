@@ -126,6 +126,10 @@ namespace PipaVerse.Centro
             var hud = FindFirstObjectByType<UI.HudUI>();
             hud?.Toast(para == topo ? "Subindo…" : "Descendo…", "neutro", T_VIAGEM);
             PipaVerse.Audio.SonsCidade.Elevador(de.centro, T_VIAGEM);
+#if GENIES_SDK
+            // 07/12/2026 (teleporte): os corpos dos NPCs da outra parada começam a montar já, durante a viagem (a porta fechada é a tela)
+            PipaVerse.Avatares.NpcsGenies.PrepararDestino(para.centro);
+#endif
             yield return new WaitForSeconds(T_VIAGEM);
             // mesma posição e direção relativas na cabine da outra parada
             float giro = Vector3.SignedAngle(Plano(de.frente), Plano(para.frente), Vector3.up);

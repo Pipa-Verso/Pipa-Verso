@@ -64,8 +64,13 @@ namespace PipaVerse.AvatarProprio
         /// <summary>04/11/2026 (agente F, memória): a cidade saiu — destrói os cabelos encaixados (cópias) e zera as cascas.</summary>
         public static void Soltar()
         {
-            if (Application.isPlaying) foreach (var m in encaixados.Values) if (m != null && m.name.EndsWith("_sobChapeu")) Object.Destroy(m);
+            // 11/12/2026 (item 2): o cabelo encaixado que o avatar do jogador (vivo no quarto) ainda usa fica
+            var vivas = Application.isPlaying ? EmUsoVivo.Malhas() : new HashSet<Mesh>();
+            var ficam = new List<KeyValuePair<string, Mesh>>();
+            foreach (var kv in encaixados) if (kv.Value != null && vivas.Contains(kv.Value)) ficam.Add(kv);
+            if (Application.isPlaying) foreach (var m in encaixados.Values) if (m != null && m.name.EndsWith("_sobChapeu") && !vivas.Contains(m)) Object.Destroy(m);
             encaixados.Clear();
+            foreach (var kv in ficam) encaixados[kv.Key] = kv.Value;
             cascas.Clear();
         }
 

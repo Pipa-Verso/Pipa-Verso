@@ -89,13 +89,49 @@ namespace PipaVerse
             peso = l == null ? 0f : Mathf.Clamp01(w);
         }
 
-        void Awake() { m = GetComponent<Morador>(); p = GetComponent<Personagem>(); }
+        void Awake() { m = GetComponent<Morador>(); p = GetComponent<Personagem>(); if (m != null) m.assento = this; }
+
+        /// <summary>29/11/2026 (i11): sentado (ou sentando/levantando) num banco agora — o Morador.NoBanco lê daqui.</summary>
+        public bool Ocupado => lugar != null && peso > 0f;
+
+        /// <summary>
+        /// 29/11/2026 (i11, Eduardo: "npc sentado errado e se movimentando pelo mapa sentado"): outro sistema está com o corpo — o Personagem
+        /// pausado (reação ao golpe, revide, corpo ativo, corrida atrás da pipa animam o esqueleto por conta própria) ou um deles ativo.
+        /// Nesse caso o corpo NÃO está no assento: a pose de sentado (pés soltos, subida, ida à frente, coxa alta, pés ao chão do banco)
+        /// não pode ser aplicada por cima dele — era ela que deixava o morador "sentado" andando/correndo pelo mapa.
+        /// </summary>
+        bool CorpoComOutroSistema()
+        {
+            if (p != null && !p.enabled) return true;
+            if (GetComponent<ReacaoNpc>() is ReacaoNpc r && r.Ativo) return true;
+            if (GetComponent<RevideNpc>() is RevideNpc v && v.Ativo) return true;
+            if (GetComponent<CorredorPipa>() is CorredorPipa c && c.Ativo) return true;
+            var ca = GetComponent<PipaVerse.GTA4.CorpoAtivo>(); if (ca != null && ca.Ocupado) return true;
+            return false;
+        }
+
+        // 29/11/2026 (i11): chão REAL debaixo da chegada do lugar (y do mundo), medido uma vez por lugar. O pé do sentado ia ao y da raiz,
+        // que é o do NavMesh (LugaresCidade: "o NavMesh fica 10–18 cm acima do chão real"): os pés ficavam pendurados 10–18 cm no ar.
+        LugaresCidade.Lugar chaoDe; float chaoLugar = float.NaN;
+        /// <summary>m que o chão real pode ficar do y da chegada (a mesma tolerância do LugaresCidade, BANCO_CHEGADA_CHAO 0,20, com folga).</summary>
+        public static float CHAO_TOL = 0.25f;
+        float ChaoDoLugar()
+        {
+            if (chaoDe != lugar)
+            {
+                chaoDe = lugar; chaoLugar = float.NaN;
+                var c = lugar.chegada;
+                if (Physics.Raycast(c + Vector3.up * 0.6f, Vector3.down, out var h, 3.6f, Tri.MascaraCenario, QueryTriggerInteraction.Ignore) && Mathf.Abs(h.point.y - c.y) <= CHAO_TOL)
+                    chaoLugar = h.point.y;
+            }
+            return float.IsNaN(chaoLugar) ? transform.position.y : chaoLugar;
+        }
 
         void Update()
         {
             if (pes == null) pes = GetComponent<Avatares.PesNoChaoNpc>();
             if (pes == null) return;
-            if (lugar == null || peso <= 0f)
+            if (lugar == null || peso <= 0f || CorpoComOutroSistema())
             {
                 if (subidaSuave != 0f || frenteSuave != 0f || pes.suspenso) { pes.elevacao = 0f; pes.frente = Vector3.zero; pes.suspenso = false; pes.plantarSentado = false; pes.coxaAlto = 0f; pes.maoSobe[0] = pes.maoSobe[1] = 0f; }
                 subidaSuave = frenteSuave = 0f; sentadoHa = 0f; alturaPassos = 0; alturaResolvida = false; frenteDireta = 0f;
@@ -111,7 +147,7 @@ namespace PipaVerse
             {
                 var junta = an.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
                 float borda = junta != null && !float.IsNaN(lugar.borda.x) ? Mathf.Max(0.02f, Vector3.Dot(lugar.borda - junta.position, FrenteDoLugar())) : 0.06f;
-                m.PesNoBanco(sentado && sentadoHa >= ALTURA_ESPERA * 0.5f && pes.Assentado, an.transform, lugar.alturaAssento, transform.position.y, borda);
+                m.PesNoBanco(sentado && sentadoHa >= ALTURA_ESPERA * 0.5f && pes.Assentado, an.transform, lugar.alturaAssento, ChaoDoLugar(), borda);   // i11: chão real (era transform.position.y = NavMesh)
             }
             // 23/11/2026 (Play): a malha só é amostrada com o corpo VISÍVEL (longe/fora da tela o LodPersonagens esconde o avatar e
             // a amostra saía vazia: "0 pontos, sem solução"); uma amostra pela metade recomeça
@@ -262,6 +298,35 @@ namespace PipaVerse
         public static float PARAR_NO_BANCO = 0.02f;
         /// <summary>s em que a raiz vai de onde o NPC parou até o referencial do assento, no começo do cadeira_sentar (casada com o primeiro passo do clipe).</summary>
         public static float MISTURA_RAIZ = 0.25f;
+        /// <summary>04/12/2026 (ep. 6, Mãe/Pai do piquenique, bancos: pé pulando 20–75 cm na troca cadeira_levantar→idle_peso e idle/andar→cadeira_sentar):
+        /// s da mistura na troca com a raiz mudando de referencial; a raiz vai da antiga à nova com o peso do mixer (Personagem.PesoMistura) e cada pé
+        /// vai em linha reta da posição do clipe velho à do novo. Quem testa "ainda na troca" usa o tempo da fase &lt; MISTURA_TROCA (nunca PesoMistura &lt; 1,
+        /// que vale para QUALQUER troca: o Tocar(sentado, 0,3) levaria o corpo sentado de volta).</summary>
+        public static float MISTURA_TROCA = 0.25f;
+        /// <summary>04/12/2026 (ep. 6): centro dos dois pés no 1º quadro de cada clipe, no referencial da raiz e dividido pelo humanScale (x = lado, y = frente),
+        /// lido em pe_caso.txt (Mãe no piquenique 2 e 3, hs 0,8175): idle_peso (0,017…0,0245; 0,003…0,0045) e cadeira_sentar (0; 0,844).</summary>
+        public static readonly Dictionary<string, Vector2> CENTRO_INICIO = new Dictionary<string, Vector2>
+        { { "idle_peso", new Vector2(0.025f, 0.005f) }, { "cadeira_sentar", new Vector2(0f, 1.032f) } };
+        /// <summary>04/12/2026: centro dos dois pés (mundo) agora.</summary>
+        public static bool CentroPes(Personagem p, out Vector3 c)
+        {
+            c = default; var an = p != null ? p.Animator : null;
+            var L = an != null && an.isHuman ? an.GetBoneTransform(HumanBodyBones.LeftFoot) : null;
+            var R = an != null && an.isHuman ? an.GetBoneTransform(HumanBodyBones.RightFoot) : null;
+            if (L == null || R == null) return false;
+            c = (L.position + R.position) * 0.5f; return true;
+        }
+        /// <summary>04/12/2026 (ep. 6): raiz em que o 1º quadro de <paramref name="clipe"/> põe o centro dos pés onde ele está AGORA (pose do clipe velho),
+        /// sem avaliar o clipe novo. Salvaguarda: sem ossos de pé, clipe sem constante ou resultado a mais de 0,25 m da <paramref name="reserva"/>
+        /// (a conta antiga com CLIPE_FRENTE) → a reserva.</summary>
+        public static Vector3 RaizPelosPes(Personagem p, string clipe, float yaw, float chaoY, Vector3 reserva)
+        {
+            reserva.y = chaoY;
+            if (!CentroPes(p, out var c) || !CENTRO_INICIO.TryGetValue(clipe, out var k)) return reserva;
+            var r = c - Tri.Rot(yaw) * (new Vector3(k.x, 0f, k.y) * Hs(p)); r.y = chaoY;
+            var d = r - reserva; d.y = 0f;
+            return d.magnitude > 0.25f ? reserva : r;
+        }
 
         static bool CorpoVisivel(Animator an)
         {

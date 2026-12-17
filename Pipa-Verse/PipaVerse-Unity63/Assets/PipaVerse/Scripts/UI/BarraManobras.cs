@@ -23,9 +23,11 @@ namespace PipaVerse.UI
         /// Quanto o painel "Sua pipa" e a distância da rota sobem para dar lugar ao arco. 20/10/2026: 66 → 88 (o aviso de trocar
         /// pelo inventário fica entre o arco e a distância da rota).
         /// </summary>
-        const float SOBE = 88f;
+        // 08/12/2026 (pente fino de design): 88 → 93 e o aviso 254 → 257 — os vãos aro da vaga 1 → aviso → distância → "Sua pipa"
+        // eram 5 / 6 / 8 un. (com as sombras, 2 / 3 / 5: colados); agora 8 / 8 / 8.
+        const float SOBE = 93f;
         /// <summary>20/10/2026: aviso "Para trocar as manobras, abra o inventário": base logo acima do círculo da vaga 1 (topo ≈ 249).</summary>
-        const float AVISO_Y = 254f, AVISO_L = 300f, AVISO_A = 24f;
+        const float AVISO_Y = 257f, AVISO_L = 300f, AVISO_A = 24f;
         static readonly Color AroAzul = new Color(0.17f, 0.6f, 0.96f), Marinho = new Color(0.09f, 0.13f, 0.33f);
 
         RectTransform raiz, seletor, listaSel, aviso;
@@ -97,7 +99,13 @@ namespace PipaVerse.UI
             // 20/10/2026: aviso permanente em cima do minimapa (pílula escura do HUD, como a distância da rota)
             aviso = Pv.PilulaTinta(raiz, "aviso_trocar", new Vector2(1f, 0f), new Vector2(-MARGEM, AVISO_Y), new Vector2(AVISO_L, AVISO_A), out avisoTxt, 12);
             avisoTxt.text = $"Para trocar as manobras, abra o inventário ({Entrada.NomeTeclaInventario})";
-            avisoTxt.resizeTextForBestFit = true; avisoTxt.resizeTextMinSize = 9; avisoTxt.resizeTextMaxSize = 12;
+            // 08/12/2026 (pente fino de design, visto no Play: o aviso quebrava em 2 linhas e o texto vazava da pílula de 1 linha): a
+            // frase a 12 tem ~290 un. e a caixa do texto era 284 × 8 (margem de 8 nos 4 lados de uma pílula de 24); o melhor-encaixe
+            // não olha a altura, então quebrava em vez de encolher. Agora a letra fica em 12, o texto tem margem só dos lados e a
+            // pílula acompanha a frase numa linha (cresce para a esquerda; o seletor se afasta junto, AbrirSeletor)
+            avisoTxt.resizeTextForBestFit = false;
+            avisoTxt.rectTransform.offsetMin = new Vector2(Pv.E3, 0f); avisoTxt.rectTransform.offsetMax = new Vector2(-Pv.E3, 0f);
+            Pv.AcompanharTexto(aviso, avisoTxt, 0f, 5f, AVISO_L, 420f, AVISO_A);
             SemClique(aviso);
             ConstruirSeletor();
             MostrarNomes(false);   // os nomes só aparecem com o seletor aberto
@@ -146,6 +154,10 @@ namespace PipaVerse.UI
         {
             foreach (var g in itensSel) Destroy(g);
             itensSel.Clear();
+            // 08/12/2026 (pente fino de design): o aviso de trocar acompanha a frase (pode passar de 300): o seletor fica sempre 4 un. à
+            // esquerda dele (com o aviso de 300 é o mesmo lugar de antes, −320)
+            var caixaAviso = aviso.GetComponent<CaixaDoTexto>(); if (caixaAviso != null) caixaAviso.Ajustar();   // largura do texto deste quadro
+            seletor.anchoredPosition = new Vector2(-MARGEM - Mathf.Max(MINI + 136f, aviso.sizeDelta.x + Pv.E1), MARGEM);
             vagaSeletor = vaga;
             tituloSel.text = titulo;
             rodapeSel.text = rodape;
@@ -168,8 +180,12 @@ namespace PipaVerse.UI
                 UIUtil.Ancorar(n.rectTransform, new Vector2(0, 1), new Vector2(50, -2), new Vector2(226, 24)); n.raycastTarget = false;
                 var d = Pv.Texto(linha, "d", o.detalhe, 11, Pv.Mudo, TextAnchor.MiddleLeft);
                 UIUtil.Ancorar(d.rectTransform, new Vector2(0, 0), new Vector2(50, 2), new Vector2(226, 18)); d.raycastTarget = false;
+                // 08/12/2026 (pente fino de design): "na coleção · animação em produção · precisa de pegs" (~280 un.) quebra em 2 linhas nos
+                // 226 e saía por baixo da linha da lista (e encostava no nome): a linha cresce o que a 2ª linha do detalhe precisa
+                float extra = Mathf.Max(0f, Mathf.Ceil(d.cachedTextGeneratorForLayout.GetPreferredHeight(o.detalhe ?? "", d.GetGenerationSettings(new Vector2(226f, 0f))) / d.pixelsPerUnit) - 18f);
+                if (extra > 0f) { linha.sizeDelta = new Vector2(280, 44 + extra); d.rectTransform.sizeDelta = new Vector2(226, 18 + extra); }
                 itensSel.Add(linha.gameObject);
-                y += 50f;
+                y += 50f + extra;
             }
             if (opcoes.Count == 0)
             {
@@ -216,7 +232,7 @@ namespace PipaVerse.UI
         /// </summary>
         public void Mostrar(string novoModo, IList<string> vagas, System.Func<string, string> nome)
         {
-            bool ver = !string.IsNullOrEmpty(novoModo);
+            bool ver = !Entrada.ModoToque && !string.IsNullOrEmpty(novoModo);
             if (raiz.gameObject.activeSelf != ver)
             {
                 raiz.gameObject.SetActive(ver);
@@ -226,6 +242,8 @@ namespace PipaVerse.UI
             if (!ver) { modo = null; return; }
             bool trocouModo = novoModo != modo;
             modo = novoModo;
+            // 02/12/2026 (item 14): a pé (roda "ape") o aviso fala dos itens da bag, não de trocar manobras
+            if (trocouModo) avisoTxt.text = modo == "ape" ? $"Roda a pé: itens da sua bag ({Entrada.NomeTeclaInventario})" : $"Para trocar as manobras, abra o inventário ({Entrada.NomeTeclaInventario})";
             for (int i = 0; i < VAGAS; i++)
             {
                 string id = vagas != null && i < vagas.Count ? vagas[i] : "";

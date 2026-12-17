@@ -6,30 +6,29 @@ using UnityEngine;
 namespace PipaVerse.Demo
 {
     /// <summary>
-    /// Progresso do jogador guardado entre sessões: personagem criado, introdução concluída, inventário, pipa
-    /// equipada, moedas e campanha. Desde 15/10/2026 vai para Persistencia (arquivo local hoje, servidor depois);
-    /// saves antigos do PlayerPrefs são migrados na primeira leitura.
+    /// Progresso do jogador guardado entre sessões: personagem criado, inventário, pipa equipada e moedas.
+    /// Desde 15/10/2026 vai para Persistencia (arquivo local hoje, servidor depois); saves antigos do PlayerPrefs são
+    /// migrados na primeira leitura. 12/12/2026 (Eduardo: "pode tirar todos os capítulos"): os campos da campanha
+    /// ("campanha", "introConcluida") saíram; num save antigo o JsonUtility só ignora as chaves que sobram.
     /// Moedas pela Bíblia Mestra: Reelo Coins e Reelo Rubi (substituem Relo Coin / Relo Safira).
     /// </summary>
     [System.Serializable]
     public class EstadoDemo
     {
-        /// <summary>2 = save com Reelo Coins/Rubi e campanha (15/10/2026).</summary>
+        /// <summary>2 = save com Reelo Coins/Rubi (15/10/2026).</summary>
         public int versao = 2;
         public string nome = "";
-        /// <summary>Apelido que a rua usa (prólogo, cena 2); "" = usa o nome.</summary>
+        /// <summary>Apelido que a rua usa; "" = usa o nome.</summary>
         public string apelido = "";
         /// <summary>índice do modelo escolhido na criação (corpo/rosto/cabelo/roupa)</summary>
         public int modelo = 0;
-        public bool introConcluida;
-        // saldo inicial de todo jogo novo (Novo/Resetar): 19/10/2026, o Eduardo fixou 2000 Reelo Coins + 300 Reelo Rubis
+        // saldo inicial de todo jogo novo (Novo/Resetar): 12/12/2026, o Eduardo mandou 20000 Reelo Coins (era 2000) + 300 Reelo Rubis
         // (apresentação das lojas). Saves já existentes mantêm o saldo que têm.
-        public const int COINS_INICIAIS = 2000, RUBIS_INICIAIS = 300;
+        public const int COINS_INICIAIS = 20000, RUBIS_INICIAIS = 300;
         public int reeloCoins = COINS_INICIAIS;
         public int reeloRubis = RUBIS_INICIAIS;
         /// <summary>Ids de créditos/débitos já aplicados (Carteira): impede pagar o mesmo prêmio duas vezes.</summary>
         public List<string> transacoes = new List<string>();
-        public EstadoCampanha campanha = new EstadoCampanha();
         public List<string> itens = new List<string>();
         // pipa equipada
         public string pipaModelo = "pipa_branca";
@@ -45,6 +44,8 @@ namespace PipaVerse.Demo
         public string roupaBaixo = "";
         /// <summary>definição do avatar Genies (JSON); "" = ainda não criado</summary>
         public string avatarGenies = "";
+        /// <summary>13/12/2026 (T3, CQ): id da conta online dona do <see cref="avatarGenies"/> deste save ("" = de nenhuma conta comprovada).</summary>
+        public string contaOnline = "";
         /// <summary>
         /// 18/11/2026 (T10, Eduardo: "não faz sentido o jogador poder mudar as características físicas toda vez… é só na primeira
         /// vez que ele escolhe"): corpo, pele, cabelo e rosto já foram escolhidos (no espelho, uma vez). Daí em diante o espelho não
@@ -59,17 +60,34 @@ namespace PipaVerse.Demo
         public EstadoSkate skate = new EstadoSkate();
         /// <summary>Manobras de pipa do jogador: coleção e 4 vagas (17/10/2026, ManobrasPipa.cs).</summary>
         public EstadoPipaManobras pipaManobras = new EstadoPipaManobras();
+        /// <summary>
+        /// 02/12/2026 (item 14, Eduardo: "ficar ali tipo na rodinha de skil quando to a pé pra eu selecionar ele pra poder equipar"):
+        /// as 4 vagas da roda A PÉ (a mesma barra das manobras, teclas Q E R T; JogoManobras, modo "ape"). "" = vazia; "skate" = o
+        /// skate guardado na bag. O item 08 (provocações) usa esta mesma lista.
+        /// </summary>
+        public List<string> vagasApe = new List<string> { "", "", "", "" };
         /// <summary>Missões diárias (28/10/2026): cortes do dia e ajudas à Dona Cida (Diarias/RegrasDiarias.cs).</summary>
         public Diarias.EstadoDiarias diarias = new Diarias.EstadoDiarias();
+        /// <summary>09/12/2026: missões "A roda da Vila" com o Otávio (Historia/RodaVila.cs, JogoRodaVila*.cs).</summary>
+        public EstadoRodaVila rodaVila = new EstadoRodaVila();
 
         const string Chave = "pipaverse.demo";   // save antigo (PlayerPrefs)
-        const string ChaveSave = "jogador";
+        /// <summary>
+        /// 01/12/2026 (Modo Online): o save da história continua na chave "jogador"; o online tem a dele ("jogador_online") e nunca
+        /// grava por cima do da história.
+        /// </summary>
+        const string ChaveHistoria = "jogador", ChaveOnline = "jogador_online";
+        static string ChaveSave => ModoJogo.Online ? ChaveOnline : ChaveHistoria;
+        /// <summary>Chave em que ESTE estado grava (a do modo em que foi lido/criado): um estado do online nunca grava na da história,
+        /// mesmo que o modo mude depois (volta ao menu no editor). Fora do JSON.</summary>
+        [System.NonSerialized] string chave;
+        string MinhaChave => string.IsNullOrEmpty(chave) ? ChaveSave : chave;
 
         public static EstadoDemo Carregar()
         {
             var s = Persistencia.Atual.Ler(ChaveSave);
             bool migrar = false;
-            if (string.IsNullOrEmpty(s)) { s = PlayerPrefs.GetString(Chave, ""); migrar = !string.IsNullOrEmpty(s); }
+            if (string.IsNullOrEmpty(s) && !ModoJogo.Online) { s = PlayerPrefs.GetString(Chave, ""); migrar = !string.IsNullOrEmpty(s); }   // 01/12/2026: o save antigo é da história
             if (string.IsNullOrEmpty(s)) return Novo();
             try
             {
@@ -77,24 +95,25 @@ namespace PipaVerse.Demo
                 var j = JObject.Parse(s);
                 if (((int?)j["versao"] ?? 1) < 2)
                 {
-                    // demo → v2: Relo Coin/Safira viram Reelo Coins/Rubi; quem já concluiu a introdução fez o tutorial básico
+                    // demo → v2: Relo Coin/Safira viram Reelo Coins/Rubi
                     e.reeloCoins = (int?)j["reloCoin"] ?? e.reeloCoins;
                     e.reeloRubis = (int?)j["reloSafira"] ?? e.reeloRubis;
-                    e.campanha ??= new EstadoCampanha();
-                    e.campanha.tutorialBasico = e.introConcluida;
                     e.versao = 2;
                     migrar = true;
                 }
                 e.transacoes ??= new List<string>();
-                e.campanha ??= new EstadoCampanha();
                 e.equip ??= new EstadoEquipamento();
+                e.equip.objetosNoBau ??= new List<string>();   // 02/12/2026 (item 4): save antigo = nada no baú (tudo continua na bag)
                 e.bike ??= new EstadoBike();
                 e.skate ??= new EstadoSkate();
                 e.diarias ??= new Diarias.EstadoDiarias();
+                // 09/12/2026: save de antes do arco do Otávio = tudo preservado e o arco liberado (12/12/2026: a M01 sempre liberada)
+                if (RodaVila.Migrar(e)) migrar = true;
                 MigrarFisico(e, j);   // 18/11/2026 (T10): só na memória; o save não é regravado por isto
                 Bike.Normalizar(e.bike); SkateLoja.Normalizar(e.skate);   // saves de antes das peças (17/10/2026)
                 if (!e.equip.migrado) { e.MigrarEquipamento(); migrar = true; }
                 if (e.LimparPipasRemovidas()) migrar = true;   // 18/11/2026 (T4): skins apagadas saem do save e o valor volta
+                e.chave = ChaveSave;
                 if (migrar) e.Salvar();
                 return e;
             }
@@ -103,20 +122,23 @@ namespace PipaVerse.Demo
 
         /// <summary>
         /// 18/11/2026 (T10): save sem o campo <see cref="fisicoEscolhido"/> (de antes do pedido): quem já tem avatar gravado ou já
-        /// passou do Prólogo escolheu o físico e não é obrigado a escolher de novo.
+        /// passou do Prólogo escolheu o físico e não é obrigado a escolher de novo. 12/12/2026: o Prólogo saiu do jogo e o campo
+        /// "campanha" do EstadoDemo; o "prologoConcluido" de um save antigo é lido direto do JSON.
         /// </summary>
         public static void MigrarFisico(EstadoDemo e, JObject j)
         {
             if (e == null || (j != null && j["fisicoEscolhido"] != null)) return;
-            e.fisicoEscolhido = !string.IsNullOrEmpty(e.avatarGenies) || (e.campanha != null && e.campanha.prologoConcluido);
+            e.fisicoEscolhido = !string.IsNullOrEmpty(e.avatarGenies) || ((bool?)(j?["campanha"] as JObject)?["prologoConcluido"] ?? false);
         }
 
         public static EstadoDemo Novo()
         {
             var e = new EstadoDemo();
+            e.chave = ChaveSave;
             e.itens.Add("pipa_branca");
             e.itens.Add("linha_50");
             Equip.Inicial(e.equip);
+            RodaVila.Migrar(e);   // 09/12/2026; 12/12/2026: jogo novo já com a M01 do Otávio liberada (sem tutorial do Digo)
 
             return e;
         }
@@ -125,11 +147,12 @@ namespace PipaVerse.Demo
         public void Resetar()
         {
             var n = Novo();
-            nome = n.nome; apelido = n.apelido; modelo = n.modelo; introConcluida = false;
-            reeloCoins = n.reeloCoins; reeloRubis = n.reeloRubis; transacoes = n.transacoes; campanha = n.campanha;
+            nome = n.nome; apelido = n.apelido; modelo = n.modelo;
+            reeloCoins = n.reeloCoins; reeloRubis = n.reeloRubis; transacoes = n.transacoes;
             itens = n.itens; pipaModelo = n.pipaModelo; linha = n.linha; rabiola = n.rabiola; bone = n.bone; bag = n.bag; avatarGenies = n.avatarGenies;
             roupaCima = n.roupaCima; roupaBaixo = n.roupaBaixo; equip = n.equip; bike = n.bike; skate = n.skate; diarias = n.diarias;
-            fisicoEscolhido = false;   // 18/11/2026 (T10): jogo novo escolhe o físico de novo (no espelho do Prólogo)
+            fisicoEscolhido = false;   // 18/11/2026 (T10): jogo novo escolhe o físico de novo (no espelho)
+            rodaVila = n.rodaVila;     // 09/12/2026: o arco do Otávio volta ao começo
         }
 
         /// <summary>20/10/2026: medição automática (-medir) — nada é gravado no save do jogador.</summary>
@@ -155,14 +178,42 @@ namespace PipaVerse.Demo
         public void Salvar()
         {
             if (SemGravar || SemGravarTeste) return;
-            Persistencia.Atual.Gravar(ChaveSave, JsonUtility.ToJson(this, true));
+            Persistencia.Atual.Gravar(MinhaChave, JsonUtility.ToJson(this, true));
         }
 
         public static void Apagar()
         {
             Persistencia.Atual.Apagar(ChaveSave);
+            if (ModoJogo.Online) return;   // 01/12/2026: o save antigo (PlayerPrefs) é da história; apagar o online não mexe nele
             PlayerPrefs.DeleteKey(Chave);
             PlayerPrefs.Save();
+        }
+
+        /// <summary>
+        /// 01/12/2026 (Modo Online): o estado do online (chave "jogador_online"). Se o
+        /// online ainda não tem personagem, o nome, o apelido e o corpo/rosto/cabelo vêm do save da história — só LIDOS (o save da
+        /// história não é gravado). Moedas, itens, equipamento e diárias do online são só dele. Sem personagem em nenhum dos dois,
+        /// o jogo abre a criação do personagem.
+        /// </summary>
+        public static EstadoDemo CarregarOnline()
+        {
+            var e = Carregar();   // ModoJogo.Online: lê só a chave do online
+            if (string.IsNullOrEmpty(e.nome))
+            {
+                try
+                {
+                    var s = Persistencia.Atual.Ler(ChaveHistoria);
+                    var h = string.IsNullOrEmpty(s) ? null : JsonUtility.FromJson<EstadoDemo>(s);
+                    if (h != null && !string.IsNullOrEmpty(h.nome))
+                    {
+                        e.nome = h.nome; e.apelido = h.apelido; e.modelo = h.modelo; e.avatarGenies = h.avatarGenies ?? "";
+                        MigrarFisico(h, JObject.Parse(s));
+                        e.fisicoEscolhido = h.fisicoEscolhido;
+                    }
+                }
+                catch (System.Exception ex) { Debug.LogWarning($"[Save] online: não deu para ler o personagem da história: {ex.Message}"); }
+            }
+            return e;
         }
 
         /// <summary>
@@ -259,6 +310,8 @@ namespace PipaVerse.Demo
             public string modeloRef = "";
             /// <summary>31/10/2026: aba Masculino/Feminino da Reelo Wear (roupas, bonés e bags); Unissex aparece nas duas.</summary>
             public PipaVerse.AvatarProprio.PublicoPeca publico;
+            /// <summary>29/11/2026 (item 13): cartão de cor do carretel novo (id de <see cref="CoresCarretel"/>; "" = cartão comum).</summary>
+            public string corCarretel = "";
         }
 
         /// <summary>28/10/2026: as 49 pipas-modelo aprovadas entram como skins da Reelo Pipas (preço pela complexidade de cada uma).</summary>
@@ -266,6 +319,9 @@ namespace PipaVerse.Demo
         {
             try { PipasModelos.AdicionarAoCatalogo(Itens); }
             catch (System.Exception e) { Debug.LogError("[Catalogo] pipas-modelo: " + e.Message); }
+            // 09/12/2026: estampas da roda da Vila (prêmio da M03, fora da venda) e o Emblema Da Roda da Vila (M06)
+            try { RodaVila.AdicionarAoCatalogo(Itens); }
+            catch (System.Exception e) { Debug.LogError("[Catalogo] roda da Vila: " + e.Message); }
         }
 
         /// <summary>
@@ -291,7 +347,7 @@ namespace PipaVerse.Demo
             new Item { id = "linha_50", nome = "Linha 50 m", tipo = "linha", preco = 0, metros = 50, descricao = "Carretel básico." },
             new Item { id = "linha_60", nome = "Carretel +10 m", tipo = "linha", preco = 60, metros = 60, descricao = "Linha de 60 m." },
             new Item { id = "linha_70", nome = "Carretel +20 m", tipo = "linha", preco = 110, metros = 70, descricao = "Linha de 70 m." },
-            new Item { id = "rabiola_colorida", nome = "Rabiola colorida", tipo = "rabiola", preco = 40, descricao = "Laços coloridos; a pipa fica mais estável." },
+            new Item { id = "rabiola_colorida", nome = "Rabiola colorida", tipo = "rabiola", preco = 40, descricao = "Fitas coloridas; a pipa fica mais estável." },   // 04/12/2026: rabiola de fitas (os laços saíram do jogo)
             // loja de roupas: bonés, chapéu e mochilas (modelos 3D da pasta "Objetos dos npcs")
             new Item { id = "bone_iranam", nome = "Boné aba reta preto", tipo = "bone", preco = 60, cor = new Color(0.12f, 0.12f, 0.14f), descricao = "Aba reta com detalhe vermelho." },
             new Item { id = "bone_ny", nome = "Boné NY", tipo = "bone", preco = 80, cor = new Color(0.2f, 0.17f, 0.15f), descricao = "Clássico da quebrada." },

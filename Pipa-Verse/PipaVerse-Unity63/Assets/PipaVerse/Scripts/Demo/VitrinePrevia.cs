@@ -257,6 +257,7 @@ namespace PipaVerse.Demo
         {
             bool porAparencia = it.tipo == "componente" || it.tipo == "pipa" || it.tipo == "skin" || it.tipo == "linha" || it.tipo == "bike" || it.tipo == "skate";
             if (!porAparencia) return it.id;
+            if (it.oferta == "completar") return "completar|" + it.nivel;   // 11/12/2026 (item 17a): ícone próprio (linha solta), não o do rolinho
             bool porNivel = (it.tipo == "componente" && it.oferta != "bau") || it.tipo == "linha";
             return $"{it.tipo}|{Parte(it)}|{it.eqTipo}|{(porNivel ? it.nivel : 0)}|{ColorUtility.ToHtmlStringRGBA(it.cor)}|{ColorUtility.ToHtmlStringRGBA(it.CorBaixo)}|{it.material}|{it.linhaNivel}|{it.modeloRef}";
         }
@@ -293,6 +294,7 @@ namespace PipaVerse.Demo
                 camIcone.Render();              // desenha agora (vários por quadro)
                 camIcone.targetTexture = null;
                 Graphics.Blit(rtIconeMsaa, rt);  // resolve o MSAA na imagem do ícone
+                if (!string.IsNullOrEmpty(it.modeloRef)) PipasModelos.SoltarIcone(it.modeloRef, obj);   // 07/12/2026: lote 2 não fica preso na memória
                 obj.SetActive(false);
                 Destroy(obj);
                 icones[chave] = rt;
@@ -321,6 +323,8 @@ namespace PipaVerse.Demo
                 case "linha":
                     // 26/11/2026 (t06, Eduardo: "Linha tem que ser SÓ o rolinho de linha"): "Linha nível N" (comprar, vender, completar,
                     // bag) = só o rolinho do nível, sem carretel; sem o modelo no projeto, fica o de antes
+                    // 11/12/2026 (item 17a): "Completar linha" = só a linha solta, fora do rolinho, para diferenciar
+                    if (it.oferta == "completar") { g = RolinhosLinha.CriarLinhaSolta(it.nivel); if (g != null) break; }
                     if (RolinhosLinha.EhRolinho(it)) { g = RolinhosLinha.Criar(it.nivel); if (g != null) break; }
                     // 18/11/2026 (T5): níveis 1–3 = latinha, garrafa PET, lata de leite (CarreteisQuebrada); a linha à venda aparece enrolada
                     // na latinha, na cor do nível. Carretel à venda vem sem linha; o do jogador, com a linha instalada.
@@ -378,8 +382,12 @@ namespace PipaVerse.Demo
                 case "skate":
                     g = CriarSkate(it);
                     break;
+                case "missao":   // 10/12/2026: o Emblema Da Roda da Vila (prêmio da M06), montado no EmblemaRodaVila
+                    if (it.id == PipaVerse.Historia.RodaVila.EMBLEMA) g = PipaVerse.EmblemaRodaVila.Criar();
+                    break;
             }
             if (g == null) return null;
+            if (!string.IsNullOrEmpty(it.corCarretel)) CoresCarretel.Pintar(g, it.corCarretel);   // 29/11/2026 (item 13): cartão de cor do carretel
             SoAPeca(g, it);
             if (it.tipo == "componente" && it.oferta != "bau") AcabarPipa(g, it.nivel);
             if (it.tipo == "componente") MarcarClose(g, Parte(it));
@@ -688,7 +696,10 @@ namespace PipaVerse.Demo
         static Quaternion? Vista(Catalogo.Item it)
         {
             // 26/11/2026 (t06): rolinho (eixo em X) de 3/4 e um pouco de cima: aparece o furo do tubo e a linha enrolada
-            if (RolinhosLinha.EhRolinho(it)) return Quaternion.Euler(15f, 0f, 0f) * Quaternion.Euler(0f, -35f, 0f);
+            // 11/12/2026 (CQ do item 17a): "Completar linha" é a linha solta: vista de frente (o giro do tubo do rolinho não vale nela)
+            if (RolinhosLinha.EhRolinho(it) && it.oferta != "completar") return Quaternion.Euler(15f, 0f, 0f) * Quaternion.Euler(0f, -35f, 0f);
+            // 10/12/2026: o emblema de frente, um pouco de lado (aparece a espessura da lata)
+            if (it.id == PipaVerse.Historia.RodaVila.EMBLEMA) return Quaternion.Euler(0f, -18f, 0f);
             if (it.tipo == "componente")
                 switch (Parte(it))
                 {
@@ -772,19 +783,7 @@ namespace PipaVerse.Demo
                 rf.Cores(colorida ? new Color(1f, 0.82f, 0.25f) : new Color(0.96f, 0.95f, 0.92f), colorida ? new Color(0.2f, 0.55f, 0.95f) : new Color(0.9f, 0.22f, 0.27f));
                 return g;
             }
-            var malha = PipaVerse.Rabiola.MalhaLaco();
-            var a = PipaVerse.Rabiola.MaterialLaco(colorida ? new Color(1f, 0.82f, 0.25f) : new Color(0.96f, 0.95f, 0.92f));   // 17/10/2026: tira realista
-            var b = PipaVerse.Rabiola.MaterialLaco(colorida ? new Color(0.2f, 0.55f, 0.95f) : new Color(0.9f, 0.22f, 0.27f));
-            for (int i = 0; i < 9; i++)
-            {
-                var l = new GameObject("laco", typeof(MeshFilter), typeof(MeshRenderer));
-                l.transform.SetParent(g.transform, false);
-                // uma curva suave, como no vento
-                l.transform.localPosition = new Vector3(Mathf.Sin(i * 0.55f) * 0.12f, -i * 0.2f, 0f);
-                l.transform.localRotation = Quaternion.Euler(0f, i % 2 == 0 ? 20f : -20f, Mathf.Sin(i * 0.55f) * 12f);
-                l.GetComponent<MeshFilter>().sharedMesh = malha;
-                l.GetComponent<MeshRenderer>().sharedMaterial = i % 2 == 0 ? a : b;
-            }
+            Debug.LogError("[Rabiola] vitrine sem o modelo de fitas (Rabiola_Fitas sem Read/Write?)");   // 03/12/2026: laços antigos apagados
             return g;
         }
 

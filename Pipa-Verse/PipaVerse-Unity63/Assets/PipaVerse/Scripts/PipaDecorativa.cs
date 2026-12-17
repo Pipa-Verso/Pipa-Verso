@@ -64,11 +64,10 @@ namespace PipaVerse
                     rf.Fixar(new[] { new Vector3(0f, meia, 0f), new Vector3(0f, 0f, 0f), new Vector3(0f, -meia, 0f) });
                     return rf.gameObject;
                 }
-                var t = new GameObject("tira", typeof(MeshFilter), typeof(MeshRenderer));
+                // 03/12/2026 (Eduardo: "exclui essa merda desses laços"): sem as fitas, nada de laço antigo — objeto vazio e aviso
+                Debug.LogError("[Rabiola] tira do varal sem o modelo de fitas (Rabiola_Fitas sem Read/Write?)");
+                var t = new GameObject("tira");
                 t.transform.SetParent(transform, false);
-                t.transform.localScale = Vector3.one * (altura / 0.27f);   // a malha do laço tem 27 cm
-                t.GetComponent<MeshFilter>().sharedMesh = Rabiola.MalhaLaco();
-                t.GetComponent<MeshRenderer>().sharedMaterial = Rabiola.MaterialLaco(cima);
                 return t;
             }
             // 11/11/2026 (Eduardo: "coloca rabiola em todas"): toda pipa de cenário tem rabiola; a que não tinha ganha uma curta.

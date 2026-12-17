@@ -12,6 +12,9 @@ namespace PipaVerse.Historia
     public class EscolhaUI : MonoBehaviour
     {
         const int Max = 5;
+        // 08/12/2026 (pente fino de design): medidas do cartão num lugar só (largura, margem lateral do texto e dos botões, topo até
+        // a pergunta, vão pergunta→botões, base, altura e passo dos botões)
+        const float LARG = 720f, MARGEM = 22f, TOPO = 24f, VAO = 14f, BASE = 14f, ALT_BOTAO = 38f, PASSO = 46f;
         RectTransform painel, tagNome;
         Text quemEl, perguntaEl;
         readonly Button[] botoes = new Button[Max];
@@ -44,7 +47,7 @@ namespace PipaVerse.Historia
             for (int i = 0; i < Max; i++)
             {
                 int k = i;
-                botoes[i] = Pv.Botao(painel, "opcao" + i, "", i == 0 ? Pv.Laranja : Pv.Tinta, () => Escolher(k), 660, 38, 16);
+                botoes[i] = Pv.Botao(painel, "opcao" + i, "", i == 0 ? Pv.Laranja : Pv.Tinta, () => Escolher(k), LARG - 2f * MARGEM, ALT_BOTAO, 16);
             }
             painel.gameObject.SetActive(false);
         }
@@ -58,17 +61,22 @@ namespace PipaVerse.Historia
             tagNome.gameObject.SetActive(!string.IsNullOrEmpty(quem));
             tagNome.sizeDelta = new Vector2(Mathf.Max(90f, quemEl.preferredWidth + 34f), 30f);
             perguntaEl.text = pergunta;
-            float altBotoes = n * 46f;
-            float alt = 70f + altBotoes;
-            UIUtil.Ancorar(painel, new Vector2(0.5f, 0f), new Vector2(0, 74), new Vector2(720, alt));
+            // 08/12/2026 (pente fino de design): a faixa da pergunta era fixa (40 un.) e a 2ª linha encostava no 1º botão; agora tem a
+            // altura do texto (mínimo 26 = a mesma altura de cartão de antes com 1 linha) e o cartão cresce junto
+            var cfg = perguntaEl.GetGenerationSettings(new Vector2(LARG - 2f * MARGEM, 0f));
+            float altPergunta = Mathf.Max(26f, Mathf.Ceil(perguntaEl.cachedTextGeneratorForLayout.GetPreferredHeight(pergunta ?? "", cfg) / perguntaEl.pixelsPerUnit));
+            float alt = TOPO + altPergunta + VAO + (n - 1) * PASSO + ALT_BOTAO + BASE;
+            UIUtil.Ancorar(painel, new Vector2(0.5f, 0f), new Vector2(0, 74), new Vector2(LARG, alt));
             perguntaEl.rectTransform.anchorMin = new Vector2(0, 1); perguntaEl.rectTransform.anchorMax = new Vector2(1, 1);
-            perguntaEl.rectTransform.offsetMin = new Vector2(22, -64); perguntaEl.rectTransform.offsetMax = new Vector2(-22, -24);
+            perguntaEl.rectTransform.offsetMin = new Vector2(MARGEM, -(TOPO + altPergunta)); perguntaEl.rectTransform.offsetMax = new Vector2(-MARGEM, -TOPO);
             for (int i = 0; i < Max; i++)
             {
                 botoes[i].gameObject.SetActive(i < n);
                 if (i >= n) continue;
                 botoes[i].GetComponentInChildren<Text>().text = $"{i + 1}  {respostas[i]}";
-                UIUtil.Ancorar((RectTransform)botoes[i].transform, new Vector2(0.5f, 0f), new Vector2(0, 14 + (n - 1 - i) * 46f), new Vector2(660, 38));
+                // 08/12/2026 (pente fino de design): botões com a largura do texto (676 = 720 − 2×22): a borda esquerda alinha com a
+                // pergunta e a etiqueta do nome (antes 660, recuados 8 un.)
+                UIUtil.Ancorar((RectTransform)botoes[i].transform, new Vector2(0.5f, 0f), new Vector2(0, BASE + (n - 1 - i) * PASSO), new Vector2(LARG - 2f * MARGEM, ALT_BOTAO));
             }
             quadroAberto = Time.frameCount;
             painel.gameObject.SetActive(true);

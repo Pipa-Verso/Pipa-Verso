@@ -419,7 +419,7 @@ namespace PipaVerse
             for (int i = 0; i < n; i++)
             {
                 if (modo != Modo.Livre && dirFixa == DirecaoFitas.Tangente) { D[i] = T[i]; velAr[i] = 0f; continue; }
-                if (campo != null && (i & 3) == 0) wv = campo.Amostra(W[i]);   // o vento muda devagar ao longo da corrente: 1 amostra a cada 4 pontos
+                if (campo != null && (i & 3) == 0) { wv = campo.Amostra(W[i]); wv += campo.Turbulencia(W[i], wv); }   // o vento muda devagar ao longo da corrente: 1 amostra a cada 4 pontos (01/12/2026: com o vento miúdo)
                 var a = wv - vel[i]; float u = a.magnitude;
                 velAr[i] = u;
                 var d = Vector3.down + a * (KAR * u);
@@ -442,7 +442,7 @@ namespace PipaVerse
             }
             else if (lod > 3) for (int i = 0; i < n; i++) chao[i] = float.NegativeInfinity;
             var M = transform.worldToLocalMatrix;
-            if (lod == LOD_FAIXA) DesenharFaixa(n, M);
+            if (lod == LOD_FAIXA) DesenharFaixa(n, M, animar, tempo);
             else DesenharFitas(n, L, M, animar, tempo);
             dyn.vertices = V;
             dyn.normals = N;
@@ -515,7 +515,10 @@ namespace PipaVerse
         {
             var mo = molde;
             int k = 1 << lod;
-            float larg = Mathf.Sqrt(k);   // as fitas que ficam engrossam: a franja não afina de longe
+            // 11/12/2026 (Eduardo, item 19: "as rabiolas do céu parecem uma fita preta grossa; têm que ser finas como a rabiola de fitas
+            // nova do Blender"): as fitas que ficam de longe NÃO engrossam mais (antes √k: 2× a 13–26 m e 2,8× a 26–53 m) — têm a
+            // largura da fita do Blender em toda distância
+            float larg = 1f;
             int o = 0, j = 0;
             var fim = W[n - 1];
             for (int q = 0; q < keptFita.Length; q++)
@@ -581,18 +584,60 @@ namespace PipaVerse
         }
 
         /// <summary>Muito longe: uma faixa da largura média das fitas, escorrendo como elas.</summary>
-        void DesenharFaixa(int n, Matrix4x4 M)
+        void DesenharFaixa(int n, Matrix4x4 M, bool animar, float tempo)
         {
             float lf = molde.larguraFaixa;
+            // 01/12/2026 (bug 12): na corrente livre (pipa no ar) a faixa fica de frente para a câmera e tremula. Antes era o plano
+            // da corrente com a franja (de W até W + D·lf): vista de lado, ou com as fitas escorrendo ao longo da corrente (vento
+            // forte, D quase igual a T), virava um risco de largura zero — de longe a rabiola parecia uma linha dura. Agora: a franja
+            // projetada na tela (a parte de D·lf de lado na tela, perpendicular à corrente e à vista), nunca mais fina que FAIXA_MIN
+            // da largura das fitas, e o mesmo tremor das fitas de perto (largura e lado no ritmo do vento relativo). Parada (loja,
+            // fio) fica como era: só é redesenhada quando o objeto mexe, e uma faixa virada para a câmera ficaria velha.
+            var cam = modo == Modo.Livre ? Camera.main : null;
+            if (cam == null)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    var nn = Vector3.Cross(T[i], D[i]);
+                    nn = nn.sqrMagnitude > 1e-8f ? nn.normalized : Ld[i];
+                    var a = W[i]; var b = W[i] + D[i] * lf;
+                    V[2 * i] = M.MultiplyPoint3x4(a); V[2 * i + 1] = M.MultiplyPoint3x4(b);
+                    N[2 * i] = N[2 * i + 1] = M.MultiplyVector(nn);
+                }
+                return;
+            }
+            var olho = cam.transform.position;
+            // 11/12/2026 (item 19): de longe a faixa é FINA — da largura de uma fita (1 cm) ou de 1 px na tela, o que for maior; antes
+            // era a franja inteira (até a largura média das fitas, ~0,3 m, nunca menos de 35% dela) e, contra o sol, virava a fita
+            // preta grossa. A normal fica do lado do sol (a fita de sacola é fina: o sol passa por ela), senão de costas ela fica preta.
+            var sol = RenderSettings.sun != null ? -RenderSettings.sun.transform.forward : Vector3.up;
+            float pxM = Vector3.Distance(olho, W[n / 2 < n ? n / 2 : 0]) / F_PX;
+            float espalha = 0.5f * Mathf.Max(LARGURA_FITA, pxM);
             for (int i = 0; i < n; i++)
             {
-                var nn = Vector3.Cross(T[i], D[i]);
-                nn = nn.sqrMagnitude > 1e-8f ? nn.normalized : Ld[i];
-                var a = W[i]; var b = W[i] + D[i] * lf;
-                V[2 * i] = M.MultiplyPoint3x4(a); V[2 * i + 1] = M.MultiplyPoint3x4(b);
+                var vista = olho - W[i];
+                var lado = Vector3.Cross(T[i], vista);
+                lado = lado.sqrMagnitude > 1e-8f ? lado.normalized : Ld[i];
+                float d = 0f;   // 11/12/2026 (item 19): sem a franja de lado (só a fita fina)
+                float e = espalha, desvio = 0f;
+                if (animar)
+                {
+                    float amp = 0.15f + 0.85f * Mathf.Clamp01(velAr[i] / 6f), fase = i * 0.9f;
+                    e *= 1f + 0.35f * amp * Mathf.Sin(tempo * 7.3f + fase);
+                    desvio = (tremor + 0.12f * lf) * amp * Mathf.Sin(tempo * 9.1f + fase * 1.3f);
+                }
+                float lo = Mathf.Min(0f, d) - e + desvio, hi = Mathf.Max(0f, d) + e + desvio;
+                var nn = vista - T[i] * Vector3.Dot(vista, T[i]);
+                nn = nn.sqrMagnitude > 1e-8f ? nn.normalized : Vector3.Cross(T[i], lado);
+                if (Vector3.Dot(nn, sol) < 0f) nn = -nn;   // 11/12/2026 (item 19): o lado aceso, nunca a sombra preta
+                V[2 * i] = M.MultiplyPoint3x4(W[i] + lado * lo); V[2 * i + 1] = M.MultiplyPoint3x4(W[i] + lado * hi);
                 N[2 * i] = N[2 * i + 1] = M.MultiplyVector(nn);
             }
         }
+        /// <summary>01/12/2026 (bug 12): a faixa de longe nunca fica mais fina que esta fração da largura média das fitas.</summary>
+        const float FAIXA_MIN = 0.35f;
+        /// <summary>11/12/2026 (item 19): largura (m) de uma fita da rabiola do Blender (1 cm × 30 cm): a faixa de longe nunca é mais larga que isto + 1 px.</summary>
+        const float LARGURA_FITA = 0.01f;
 
         // ------------------------------------------------------------------ recursos
         static void Avisar(string s) { if (avisou) return; avisou = true; Debug.LogWarning("[RabiolaFitas] " + s); }

@@ -15,6 +15,11 @@ namespace PipaVerse
     ///    (Animator.cullingMode = CullCompletely); quando volta à tela, tudo religa no mesmo quadro de verificação (0,2 s).
     /// O jogador e a tela de criação de personagem nunca entram.
     /// </summary>
+    // 04/12/2026 (ep. 6, pernas congeladas dos NPCs com gesto — Morador 92/36, Empinador_Caio): o Evaluate manual (Update) rodava na
+    // ordem 0, ANTES do PoseCalculadaGenies.Update (20000) devolver aos ossos o snapshot do quadro anterior; com pesoPernas = 0
+    // (GestosNpc.PosePesoPernas, EmpinarComoJogador andando) as pernas ficavam paradas com o corpo andando (deslize). Na ordem 20001
+    // fica igual ao modo tempo-de-jogo: restaura → anima → captura (LateUpdate) → aplica.
+    [DefaultExecutionOrder(20001)]
     public class LodPersonagens : MonoBehaviour
     {
         public float Perto = 35f;
@@ -41,7 +46,9 @@ namespace PipaVerse
         // sempre e quem o roteiro move SÓ enquanto anda (movel.Andando); parado no lugar volta à animação por distância.
         class Item { public Behaviour b; public Transform ancora; public Avatares.AvatarJogador av; public int nivel; public bool digo; public Demo.PersonagemMovel movel; public bool fixo => Fixo(digo, movel); }
         // p/clipe (20/10/2026): o Personagem que toca neste Animator e o último clipe aplicado — troca de clipe em modo manual aplica na hora
-        class Anim { public Animator a; public AnimatorCullingMode original; public int cada = 1, fase; public float acc; public bool meu, digo; public Demo.PersonagemMovel movel; public Personagem p; public string clipe; public bool fixo => Fixo(digo, movel); }
+        // 04/12/2026 (ep. 6, Eduardo: "nenhum NPC deslizando"): maxDt = intervalo MÁXIMO em segundos entre duas avaliações manuais
+        // (DecidirAnimacao); com o quadro lento (editor a 72 ms) "cada 4 quadros" virava 0,29 s = 1/3 do ciclo do andar
+        class Anim { public Animator a; public AnimatorCullingMode original; public int cada = 1, fase; public float acc, maxDt = 0.25f; public bool meu, digo, fora, distante; public int grafo; public Demo.PersonagemMovel movel; public Personagem p; public string clipe; public bool fixo => Fixo(digo, movel); }
         readonly List<Item> acab = new List<Item>(), pose = new List<Item>();
         // 26/11/2026 (t01): roupa tingida por nível — nunca desligada (a cor da ficha é a identidade); longe usa a cópia pequena
         readonly List<Item> tingir = new List<Item>();
@@ -172,11 +179,25 @@ namespace PipaVerse
                 candidatos.Add((a, dp, digoA, movA));
             }
             LimparMemo();
-            // a troca: devolve os Animators que eu desliguei (a lista nova recomeça) e só então lista os Animators, como antes
-            foreach (var an in anims) if (an.meu && an.a != null) { an.a.enabled = true; if (an.p != null) an.p.ModoManual(false); }   // P04: o grafo volta ao tempo do jogo
+            // Preserva a fase e o tempo acumulado do mesmo grafo. Reativar todos a cada
+            // busca fazia duas trocas de relógio por personagem mesmo sem mudança de LOD.
+            var anteriores = new Dictionary<Animator, Anim>(anims.Count);
+            foreach (var an in anims) if (an.a != null) anteriores[an.a] = an;
             foreach (var c in candidatos)
-                if (c.a != null)   // destruído durante a busca em pedaços
-                    nAnims.Add(new Anim { a = c.a, original = c.a.cullingMode, fase = nAnims.Count, digo = c.digo, movel = c.mov, p = c.dp, clipe = c.dp != null ? c.dp.Animacao : null });
+            {
+                if (c.a == null) continue;
+                int grafo = c.dp != null ? c.dp.QuadroGrafo : -1;
+                if (!anteriores.TryGetValue(c.a, out var item) || item.p != c.dp || item.grafo != grafo)
+                    item = new Anim { a = c.a, original = c.a.cullingMode, fase = nAnims.Count, p = c.dp,
+                        grafo = grafo, clipe = c.dp != null ? c.dp.Animacao : null };
+                else anteriores.Remove(c.a);
+                item.digo = c.digo;
+                item.movel = c.mov;
+                nAnims.Add(item);
+            }
+            foreach (var an in anteriores.Values)
+                if (an.meu && an.p != null && an.p.Animator == an.a && an.grafo == an.p.QuadroGrafo)
+                    an.p.ModoManual(false);
             // componentes destruídos durante a busca em pedaços saem da lista (Aplicar já ignorava b == null)
             nAcab.RemoveAll(x => x.b == null); nPose.RemoveAll(x => x.b == null); nTingir.RemoveAll(x => x.b == null);
             acab.Clear(); acab.AddRange(nAcab); pose.Clear(); pose.AddRange(nPose); tingir.Clear(); tingir.AddRange(nTingir); anims.Clear(); anims.AddRange(nAnims);
@@ -201,6 +222,15 @@ namespace PipaVerse
         // 20/10/2026 (60 fps na alta, sem tirar ninguém da cidade): animação por distância, como nos jogos de mundo aberto. Até Perto a
         // pose é calculada todo quadro; de Perto a Medio na tela a cada 2; mais longe na tela a cada 3; fora da tela a cada 4 — com o
         // tempo somado (ninguém fica mais lento, só a pose de longe atualiza menos vezes). O Animator fica desligado e é avançado à mão.
+        /// <summary>04/12/2026 (ep. 6, ninguém desliza): no modo manual a pose fica parada entre avaliações e o corpo anda — o pé de apoio
+        /// anda junto, na velocidade do corpo (vel), e volta na avaliação seguinte: arrasto = vel × T. Limite: T ≤ DESLIZE_MAX_M / vel,
+        /// com DESLIZE_MAX_M = 0,25 m/s × 0,25 s (o critério do medidor ep6_pe_apoio). A 1,45 m/s: T ≤ 43 ms (60 fps: a cada 2 quadros,
+        /// arrasto 4,8 cm; quadro de 72 ms: todo quadro). O intervalo em QUADROS ("cada") crescia sem limite com o quadro lento.</summary>
+        public static float DESLIZE_MAX_M = 0.0625f;
+        /// <summary>04/12/2026: intervalo máximo (s) para quem NÃO se desloca (idle, sentado, conversar): sem corpo andando não há arrasto
+        /// de pé; só limita a pose "travada" quando o quadro fica lento (4 quadros a 72 ms = 0,29 s).</summary>
+        public static float DT_MAX_PARADO = 0.25f;
+
         void AnimarPorDistancia()
         {
             float dt = Time.deltaTime; int q = Time.frameCount;
@@ -211,15 +241,32 @@ namespace PipaVerse
                 // 03/11/2026: morador desligado (interior aberto, LOD fora) — Animator.Update nele grava um erro com pilha por quadro
                 if (!an.a.gameObject.activeInHierarchy) continue;
                 an.acc += dt;
+                // Fora da distância de desenho, só atualiza a pose em intervalos.
+                // A lógica dos NPCs e o relógio da animação continuam independentes.
+                if (an.distante && an.acc < DT_MAX_PARADO && !an.fixo && cam != null &&
+                    (an.a.transform.position - cam.transform.position).sqrMagnitude > 45f * 45f) continue;
                 // 20/10/2026: o Personagem trocou de clipe (andar/parado/correr) enquanto este Animator está em modo manual — aplica no
                 // mesmo quadro, sem esperar a vez dele (antes a troca só aparecia 2–4 quadros depois, ou nunca se o Update manual falhasse)
                 var clipeAgora = an.p != null ? an.p.Animacao : null;
                 bool trocou = an.p != null && clipeAgora != an.clipe;
-                if (!trocou && (q + an.fase) % an.cada != 0) continue;
+                // 04/12/2026 (ep. 6): enquanto o mixer mistura dois clipes a raiz pode estar sendo levada junto (troca idle↔cadeira_*): pose todo quadro,
+                // senão os pés ficam parados 2–4 quadros e pulam
+                bool misturando = an.p != null && an.p.PesoMistura < 1f;
+                // 04/12/2026 (ep. 6): além da vez em quadros, avalia quando o tempo somado chega ao máximo em segundos (maxDt)
+                // Fora da margem da câmera só a pose perde frequência. O movimento continua.
+                // Reconfere antes de pular para recuperar a pose já no quadro da virada.
+                if (an.fora && !trocou && !misturando && an.acc + dt <= DT_MAX_PARADO && cam != null)
+                {
+                    var v = cam.WorldToViewportPoint(an.a.transform.position + Vector3.up);
+                    if (v.z <= -2f || v.x <= -0.25f || v.x >= 1.25f || v.y <= -0.4f || v.y >= 1.4f) continue;
+                    an.fora = false;
+                }
+                else if (!trocou && !misturando && (q + an.fase) % an.cada != 0 && an.acc + dt <= an.maxDt) continue;   // avalia já se o próximo quadro passaria do limite
                 an.clipe = clipeAgora;
                 // 23/11/2026 (P04): o grafo do Personagem em modo manual, com o Animator ligado (Animator.Update com ele desligado não
                 // mexia nenhum osso: NPC longe deslizando de pernas paradas e corpo recém-montado em pose T)
-                an.p.AvaliarManual(an.acc); an.acc = 0f; AvaliacoesManuais++;
+                // 04/12/2026 (ep. 6): na troca o tempo somado (até 0,25 s) ia todo para o clipe NOVO (Morador 92: t 0,02 → 0,24 num quadro) e a mistura pulava
+                an.p.AvaliarManual(trocou ? Mathf.Min(an.acc, dt) : an.acc); an.acc = 0f; AvaliacoesManuais++;
             }
         }
 
@@ -230,10 +277,11 @@ namespace PipaVerse
         public static int PromovidosAndando; public static long AvaliacoesManuais;
         int promovidosAgora; readonly Dictionary<Animator, Vector4> posAndar = new Dictionary<Animator, Vector4>();
         /// <summary>O personagem está se deslocando? Rótulo andar*/correr* do Personagem ou corpo a mais de 0,15 m/s desde a última decisão.</summary>
-        bool Deslocando(Anim an, Vector3 p)
+        // 04/12/2026 (ep. 6): devolve também a velocidade medida do corpo (m/s), para o limite de arrasto do pé (maxDt)
+        bool Deslocando(Anim an, Vector3 p, out float vel)
         {
-            float t = Time.time; bool veloz = false; if (posAndar.Count > 4000) posAndar.Clear();   // animadores destruídos não se acumulam
-            if (posAndar.TryGetValue(an.a, out var u)) { float dt = t - u.w; if (dt > 0.01f) { float dx = p.x - u.x, dz = p.z - u.z; veloz = (dx * dx + dz * dz) > (0.15f * dt) * (0.15f * dt); } }
+            float t = Time.time; bool veloz = false; vel = 0f; if (posAndar.Count > 4000) posAndar.Clear();   // animadores destruídos não se acumulam
+            if (posAndar.TryGetValue(an.a, out var u)) { float dt = t - u.w; if (dt > 0.01f) { float dx = p.x - u.x, dz = p.z - u.z; vel = Mathf.Sqrt(dx * dx + dz * dz) / dt; veloz = vel > 0.15f; } }
             posAndar[an.a] = new Vector4(p.x, p.y, p.z, t);
             var r = an.p != null ? an.p.Animacao : null;
             return veloz || (r != null && (r.StartsWith("andar") || r.StartsWith("correr")));
@@ -255,9 +303,18 @@ namespace PipaVerse
                 bool naTela = v.z > -2f && v.x > -0.25f && v.x < 1.25f && v.y > -0.4f && v.y < 1.4f;
                 // 20/10/2026: personagem de cena/missão (Digo e quem o roteiro move) é sempre "perto": Animator sempre ligado, todo quadro
                 // 26/11/2026 (ANDAR_NPCS): quem anda/corre NA TELA não fica com a pose parada enquanto a raiz anda (pé deslizando a mais de 35 m)
-                bool andaNaTela = AndandoSemprePose && naTela && Deslocando(an, p);
+                // 04/12/2026 (ep. 6): Deslocando é perguntado para todos (dentro e fora da tela) — o limite em segundos vale também fora
+                // da tela (corte de câmera do episódio, NPC entrando no quadro). Custo: 1 TryGetValue + 1 escrita no dicionário por
+                // personagem a cada 0,2 s.
+                an.distante = Mundo.OrcamentoVideo.AndroidLeve && !an.fixo && d > 45f;
+                bool desloca = Deslocando(an, p, out float vel);
+                bool andaNaTela = AndandoSemprePose && naTela && desloca;
                 int cada = an.fixo || d < Perto ? 1 : !naTela ? 4 : andaNaTela ? (d < Medio ? 1 : 2) : d < Medio ? 2 : 3;
+                if (an.distante && !naTela && !desloca) cada += 2 * Mundo.CenarioAndroid.Cpu;
                 if (andaNaTela && d >= Perto) promovidosAgora++;
+                // pose parada entre avaliações + corpo andando a vel → o pé de apoio arrasta vel·T; T ≤ DESLIZE_MAX_M / vel (6,25 cm)
+                an.maxDt = desloca ? Mathf.Min(DT_MAX_PARADO, DESLIZE_MAX_M / Mathf.Max(vel, 0.25f)) : DT_MAX_PARADO;
+                an.fora = !naTela && cada > 1;
                 if (cada == an.cada) continue;
                 an.cada = cada;
                 if (cada == 1) { if (an.meu) { an.p.ModoManual(false); an.a.enabled = true; an.meu = false; } an.acc = 0f; }
@@ -270,6 +327,13 @@ namespace PipaVerse
                 }
             }
             PromovidosAndando = promovidosAgora;   // 26/11 ANDAR_NPCS
+        }
+
+        void Awake()
+        {
+            if (!Mundo.OrcamentoVideo.AndroidLeve) return;
+            Perto = Mathf.Min(Perto, 17.5f);
+            Medio = Mathf.Min(Medio, 45f);
         }
 
         void Update()

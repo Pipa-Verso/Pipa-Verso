@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipa Verse Online</title>
+<style>
+  :root {
+    --papel: #faf6ee; --cartao: #ffffff; --tinta: #26253a; --mudo: #6f6c82;
+    --laranja: #e07a12; --laranja-claro: #fde9d4; --verde: #2e9d5b; --verde-claro: #dff3e6;
+    --vermelho: #c8372d; --vermelho-claro: #fbe3e0; --azul: #2f6fe0; --azul-claro: #e2ecfd; --linha: #e6e0d4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --papel: #1d1c27; --cartao: #282736; --tinta: #f1eee6; --mudo: #a6a3b5;
+      --laranja: #f39a3d; --laranja-claro: #4a3420; --verde-claro: #1f3a2a; --vermelho-claro: #4a2321; --azul-claro: #1f2c4a; --linha: #3a3948;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papel); color: var(--tinta); font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 940px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 40px 0 6px; padding-top: 10px; border-top: 2px solid var(--linha); }
+  h3 { font-size: 17px; margin: 0 0 4px; }
+  .sub { color: var(--mudo); margin: 0 0 18px; }
+  .indice { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+  .indice a { background: var(--cartao); border: 1px solid var(--linha); border-radius: 99px; padding: 4px 13px; color: var(--tinta); text-decoration: none; font-size: 14px; font-weight: 600; }
+  .caixa { border-radius: 14px; padding: 16px 18px; margin: 14px 0; }
+  .caixa.laranja { background: var(--laranja-claro); }
+  .caixa.vermelha { background: var(--vermelho-claro); }
+  .caixa.azul { background: var(--azul-claro); }
+  .caixa ul, .caixa ol { margin: 6px 0 0; padding-left: 20px; }
+  .progresso { position: sticky; top: 0; z-index: 2; background: var(--papel); padding: 8px 0; border-bottom: 1px solid var(--linha); font-weight: 600; }
+  .barra { height: 6px; background: var(--linha); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--verde); transition: width .2s; }
+  .item { display: grid; grid-template-columns: 26px 1fr; gap: 10px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px; margin: 10px 0; }
+  .item.feito { background: var(--verde-claro); border-color: transparent; }
+  .item input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--verde); }
+  .item p { margin: 4px 0; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag { font-size: 12px; font-weight: 600; border-radius: 99px; padding: 2px 10px; background: var(--papel); border: 1px solid var(--linha); color: var(--mudo); }
+  .tag.bloqueia { background: var(--vermelho); color: #fff; border-color: transparent; }
+  .tag.quem { background: var(--azul); color: #fff; border-color: transparent; }
+  .por { color: var(--mudo); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; background: var(--cartao); border-radius: 12px; overflow: hidden; margin: 10px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { background: var(--laranja-claro); }
+  .tabela { overflow-x: auto; }
+  .fluxo { display: grid; gap: 8px; margin: 10px 0; }
+  .passo { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; }
+  .num { width: 30px; height: 30px; border-radius: 50%; background: var(--laranja); color: #fff; font-weight: 700; display: grid; place-items: center; }
+  code { font-family: Consolas, monospace; font-size: 14px; background: var(--papel); padding: 1px 5px; border-radius: 5px; }
+  @media (max-width: 560px) { h1 { font-size: 25px; } th, td { padding: 8px; } }
+  @media print { body { background: #fff; } .progresso { position: static; } .item, .caixa, .passo { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pipa Verse Online: plano de implementação</h1>
+  <p class="sub">O que precisa estar pronto ANTES de eu começar a lógica online · versão 4 de 21/10/2026 (Hetzner + suas decisões) · servidores alugados, sem máquina própria</p>
+  <nav class="indice">
+    <a href="#arquitetura">1. Como vai funcionar</a>
+    <a href="#historia">1b. História no online</a>
+    <a href="#decisoes">2. Decisões suas</a>
+    <a href="#juridico">3. Empresa e jurídico</a>
+    <a href="#contas">4. Contas e serviços</a>
+    <a href="#tecnico">5. Preparação técnica</a>
+    <a href="#custos">6. Custos</a>
+    <a href="#fases">7. Depois: as fases que eu faço</a>
+  </nav>
+
+  <div class="caixa laranja">
+    <strong>Resumo em uma linha:</strong> o jogo roda em <b>servidores alugados na Hetzner</b> (escolha sua, 21/10): você não compra nem guarda
+    máquina nenhuma, paga uma mensalidade fixa. Contas, carteira de Reelo Coin/Rubi e inventário ficam no <b>Nakama, instalado por mim nesse servidor</b>.
+    Os Rubis são vendidos no <b>site, com Pix e cartão</b>. Para eu começar, faltam <b>suas decisões</b> (seção 2), a <b>parte legal</b> (seção 3)
+    e <b>as contas</b> da seção 4 (a principal é a Hetzner).
+  </div>
+
+  <div class="progresso"><span id="conta">0 de 0 itens prontos</span><div class="barra"><i id="barra"></i></div></div>
+
+  <!-- ============================================================ 1 -->
+  <h2 id="arquitetura">1. Como vai funcionar</h2>
+  <div class="fluxo">
+    <div class="passo"><div class="num">1</div><div><h3>Jogo no PC do jogador (Unity)</h3>
+      Mostra a cidade, lê os controles e manda pedidos ao servidor ("quero cortar essa pipa", "quero comprar essa rabiola"). <b>Não decide nada que valha moeda.</b></div></div>
+    <div class="passo"><div class="num">2</div><div><h3>Servidor da cidade (Hetzner)</h3>
+      O próprio Pipa Verse compilado sem gráfico (Linux), rodando num container Docker no servidor da <b>Hetzner</b>. Ele é o juiz: posição dos
+      jogadores, pipas, cortes, briga. Cada processo = uma cópia da cidade, com 50 a 100 jogadores; mais gente = mais processos ou mais um servidor.
+      Rede do jogo: <b>FishNet</b> (gratuita, feita para mundo aberto).</div></div>
+    <div class="passo"><div class="num">3</div><div><h3>Backend da economia (Hetzner, instalado por mim)</h3>
+      Contas, login, carteira de Reelo Coin e Reelo Rubi com o histórico de cada moeda, inventário, preços das lojas, equipes, torneios,
+      ranking e chat. <b>Nakama</b> (gratuito, código aberto) com o banco de dados <b>PostgreSQL</b>, no mesmo servidor da Hetzner, atrás de HTTPS.
+      Também fica ali o endereço que recebe a confirmação do pagamento da loja. Backup diário do banco fora do servidor.</div></div>
+    <div class="passo"><div class="num">4</div><div><h3>Site com a loja de Rubis</h3>
+      O jogador entra com a mesma conta, compra um pacote com <b>Pix ou cartão</b> (<b>Stripe</b> ou <b>Mercado Pago</b>). Quando o pagamento
+      é confirmado, o site avisa o backend e os Rubis aparecem na carteira. Estorno tira os Rubis de volta.</div></div>
+  </div>
+  <div class="caixa laranja">
+    <strong>Atenção à distância:</strong> a Hetzner <b>não tem datacenter no Brasil</b> (só Europa, EUA e Singapura). Usaremos o de
+    <b>Ashburn (EUA)</b>, o mais perto: ping estimado de 120–150 ms para o Brasil (a medir com o grupo de teste). Para conta, loja e chat isso
+    não importa. Para <b>corte de pipa entre jogadores</b> pode ser sentido. Se no teste da fase 3 o corte ficar ruim, <b>só o servidor da cidade</b>
+    muda para um servidor no Brasil (VPS em São Paulo); Nakama, banco e loja continuam na Hetzner.
+  </div>
+  <div class="caixa azul">
+    <strong>A história acontece DENTRO do online</strong> (decisão sua, 20/10). Não existe modo separado: as missões da Bíblia são as
+    missões do mundo online. Como isso funciona está na seção 1b.
+  </div>
+  <div class="caixa vermelha">
+    <strong>Por que não dá para fazer “sem servidor nenhum”, um jogador hospedando os outros:</strong> quem hospeda controla tudo
+    e pode se dar Rubis, cortar todas as pipas ou trapacear nos torneios. Com moeda vendida por dinheiro real, isso vira prejuízo e
+    problema jurídico. Por isso o juiz fica no servidor alugado. A máquina é da Hetzner; segurança, atualizações e backup eu configuro.
+  </div>
+
+  <!-- ============================================================ 1b -->
+  <h2 id="historia">1b. A história dentro do mundo online</h2>
+  <div class="caixa laranja"><strong>Suas decisões de 20/10:</strong>
+    <ol>
+      <li>A história é jogada <b>sozinho</b>, mas dentro do mundo online.</li>
+      <li>Durante a missão o jogador <b>some para os outros</b>; quando sai dela, volta a aparecer.</li>
+      <li>O que é da história é sozinho, disputas incluídas (contra os personagens). O conteúdo só do online será definido depois.</li>
+      <li>Missão feita <b>não se refaz</b>.</li>
+    </ol>
+  </div>
+  <div class="fluxo">
+    <div class="passo"><div class="num">A</div><div><h3>Fora de missão: cidade compartilhada</h3>
+      O jogador anda pela cidade com todo mundo: vê e é visto, solta pipa, compra nas lojas. Os moradores comuns (trânsito, cachorros, gente
+      na rua) são os mesmos para todos.</div></div>
+    <div class="passo"><div class="num">B</div><div><h3>Começou a missão: o jogador entra na “fase” dele</h3>
+      Ao aceitar a missão (falar com o Digo, chegar no marcador), o servidor tira o jogador da vista dos outros. <b>Eu proponho que seja nos
+      dois sentidos</b>: ele também deixa de ver os outros jogadores, para ninguém atravessar a cena, parar na frente do Digo ou estragar
+      um corte de pipa. Os moradores comuns continuam. Ninguém consegue empurrar, bater ou atropelar quem está em missão.</div></div>
+    <div class="passo"><div class="num">C</div><div><h3>Os personagens da história existem só na fase dele</h3>
+      Digo, Bia, Bruninho, Marreco, os Da Vila, o cachorro do mandado, as varetas, o cartaz: tudo é criado só para quem está na missão.
+      Cada jogador tem o seu Digo. Lugares fechados da história (quarto do Prólogo, oficina do quintal, Hall, laje) são salas privadas.</div></div>
+    <div class="passo"><div class="num">D</div><div><h3>O jogo conta a história; o servidor confere os marcos</h3>
+      O motor de missões que já existe (capítulos em JSON) continua rodando no PC: falas, câmera, escolhas, personagens. O servidor guarda
+      capítulo, missão, passo e escolhas de cada conta, e só ele <b>conclui missão e paga recompensa</b>, uma vez só, conferindo se os passos
+      aconteceram (ex.: o corte de pipa do desafio é validado pelo servidor). Como não há missão repetida, não dá para “farmar” moeda.</div></div>
+    <div class="passo"><div class="num">E</div><div><h3>Acabou a missão: volta para a cidade</h3>
+      O jogador reaparece onde está. Se tiver alguém ou algum carro exatamente ali, ele surge no ponto livre mais perto, para não aparecer
+      dentro de ninguém. Entre uma missão e outra ele está visível normalmente, mesmo no meio de um capítulo.</div></div>
+    <div class="passo"><div class="num">F</div><div><h3>Caiu a internet no meio da missão</h3>
+      Ao voltar, a missão recomeça do início (o jogo já tem esse ponto de reinício). Escolhas e recompensas de missões concluídas nunca se perdem,
+      porque estão no servidor.</div></div>
+    <div class="passo"><div class="num">G</div><div><h3>Prólogo e criação do personagem</h3>
+      Acontecem antes de entrar na cidade, numa sala privada, como já funcionam hoje. Ao terminar, o jogador entra no mundo online.</div></div>
+  </div>
+  <div class="caixa vermelha"><strong>Consequência:</strong> o jogo passa a ser <b>sempre online</b>. Sem internet não se joga, nem a história.
+  O save sai do PC e vai inteiro para a conta.</div>
+
+  <!-- ============================================================ 2 -->
+  <h2 id="decisoes">2. Decisões suas (antes de qualquer código)</h2>
+  <p class="por">Cada uma muda como eu programo. Pode responder direto aqui no chat, uma por uma.</p>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>Primeira versão do online: DECIDIDO (21/10)</h3>
+    <p>Tudo o que tem na história, mais <b>torneios, troca entre jogadores, diárias online, briga e trânsito</b>. Eu continuo fazendo por fases (seção 7) e testando cada uma com o grupo, mas o lançamento só abre com todas prontas.</p>
+    <div class="meta"><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>Jogadores por cidade: DECIDIDO (21/10)</h3>
+    <p><b>64 jogadores</b> por cópia da cidade. Mais gente = mais cópias. Testes na Hetzner de Ashburn; a cidade vai para São Paulo se o ping atrapalhar.</p>
+    <div class="meta"><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>História e online: DECIDIDO (20/10)</h3>
+    <p>A história acontece dentro do online, sozinho, escondido dos outros durante a missão, sem refazer missões (seção 1b). O save vai inteiro para a conta.</p>
+    <div class="meta"><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>Visão durante a missão: DECIDIDO (21/10)</h3>
+    <p>O jogador em missão <b>some para os outros</b>, mas <b>continua vendo</b> os jogadores que não estão em missão. Para eles não estragarem a cena, durante a missão eles viram “fantasmas”: sem colisão, sem poder bater, empurrar, atropelar ou falar com ele, e somem de perto da câmera nas conversas.</p>
+    <div class="meta"><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>Só do online: DECIDIDO (21/10)</h3>
+    <p><b>Disputas de pipa na Praça do Vento, torneios, equipes e eventos.</b> Tudo no mundo compartilhado, com o servidor decidindo o resultado.</p>
+    <div class="meta"><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>Diárias da Dona Cida: DECIDIDO (21/10)</h3>
+    <p>São do <b>online</b>: feitas no mundo compartilhado, renovam todo dia e o servidor paga cada diária uma vez por dia. A regra “missão não se refaz” vale só para a história.</p>
+    <div class="meta"><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>Onde vender/baixar: DECIDIDO (21/10)</h3>
+    <p>No <b>site do Pipa Verse</b> que vamos criar (download do jogo + loja de Rubis + conta). Sem Steam por enquanto, então a loja pode ter botão no jogo levando ao site.</p>
+    <div class="meta"><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>Pacotes de Rubis: DECIDIDO (21/10)</h3>
+    <p>Você aceitou a sugestão: <b>100 / 550 / 1.200 / 2.600 Rubis</b>, com bônus nos maiores. Preços que proponho: <b>R$ 4,90 / R$ 24,90 / R$ 49,90 / R$ 99,90</b> (confirme estes valores). Rubi → Coin pode; Coin nunca vira Rubi nem dinheiro.</p>
+    <div class="meta"><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>Troca entre jogadores: DECIDIDO (21/10)</h3>
+    <p>Sim, <b>só de itens do jogo</b>. <b>Nunca Reelo Coin nem Reelo Rubi.</b> Pelo servidor, com os dois confirmando a troca na tela. Sugiro ainda: troca liberada depois de alguns dias de conta (contra conta falsa) e só entre jogadores da mesma faixa de idade.</p>
+    <div class="meta"><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>Idade: DECIDIDO (21/10)</h3>
+    <p><b>Salas por idade, como no Roblox.</b> Proposta: faixas <b>até 8, 9–12, 13–15, 16–17 e 18+</b>; cada cópia da cidade recebe só uma faixa (ou faixas vizinhas). Abaixo de 13, chat só com frases prontas. De 13 a 17, chat com filtro. Contas até 16 anos ficam ligadas à conta de um responsável, com controle dos pais. Ver o alerta no fim desta seção sobre verificação de idade.</p>
+    <div class="meta"><span class="tag quem">Eduardo + advogado</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>Baús e sorteios: DECIDIDO (21/10)</h3>
+    <p><b>Sem sorteio:</b> o que se compra mostra exatamente o que vem. Isso tira o Pipa Verse da proibição de “loot box” do ECA Digital. O “sorteio 20%” da Bíblia precisa virar outra coisa (ex.: recompensa fixa) ou sair.</p>
+    <div class="meta"><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>Login: DECIDIDO (21/10)</h3>
+    <p><b>E-mail e senha, Google, Steam e Discord.</b> A mesma conta entra no jogo e no site. Login com Steam funciona mesmo sem vender na Steam.</p>
+    <div class="meta"><span class="tag quem">Eduardo</span></div></div></label>
+
+  <div class="caixa vermelha"><strong>3 pontos das suas respostas que precisam de cuidado:</strong>
+    <ol>
+      <li><b>Classificação: proposta “12 anos”</b> (21/10). Hoje o jogo tem briga a mão, com taco, pau e objetos da rua, e nocaute, mas sem sangue, sem arma de fogo, faca ou garrafa (desligadas) e sem palavrão (os xingamentos são “Moleque!”, “Bobo!”). Briga física com lesão é critério de 12. Pesam a favor: sem sorteio (o Roblox subiu para 18 no Brasil justamente pelos itens aleatórios), chat com filtro e compra só com o responsável. <b>As salas 18+ ficam só para separar adultos</b>, com o mesmo conteúdo, para não levar o jogo todo para 18.</li>
+      <li><b>Salas +18 exigem verificação de idade de verdade.</b> O ECA Digital (em vigor desde 17/03/2026) não aceita só “digite sua idade”.
+      Precisa de um serviço de verificação (documento ou estimativa por foto). Isso tem custo por pessoa e entra na Política de Privacidade.
+      Como você tirou o sorteio (d8), o que sobraria proibido para menores é pouco; talvez as salas +18 nem precisem de conteúdo diferente.</li>
+      <li><b>Servidor para 64 jogadores com trânsito e briga</b> (21/10): o que limita é a velocidade de cada núcleo do processador, porque a simulação de uma cidade roda principalmente num núcleo. Testes: Hetzner Cloud CPX22 em Ashburn. Lançamento: <b>servidor dedicado em São Paulo</b> (ex.: Latitude.sh) para as cidades; Nakama, banco e loja continuam na Hetzner. Medição na fase 2 decide o modelo.</li>
+    </ol>
+  </div>
+
+  <!-- ============================================================ 3 -->
+  <h2 id="juridico">3. Empresa e jurídico (para vender moeda com dinheiro real)</h2>
+  <div class="caixa vermelha"><strong>Não é conselho jurídico.</strong> São os pontos que conheço para levar a um advogado e a um contador.
+  Leis e regras mudam; eles confirmam o que vale hoje.</div>
+
+  <label class="item"><input type="checkbox" data-id="j1"><div><h3>CNPJ</h3>
+    <p>Ainda não tem. Sem CNPJ não dá para abrir Stripe/Mercado Pago de empresa nem emitir nota: <b>a loja de Rubis espera</b>. O resto (contas, cidade, pipa, história) eu posso fazer antes. Perguntar ao contador o tipo de empresa (MEI provavelmente não serve).</p>
+    <div class="meta"><span class="tag bloqueia">bloqueia a loja</span><span class="tag quem">contador</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="j2"><div><h3>Nota fiscal das vendas de Rubis</h3>
+    <p>A definir com o contador, depois do CNPJ: emissão automática ligada ao pagamento e impostos no preço.</p>
+    <div class="meta"><span class="tag bloqueia">antes de vender</span><span class="tag quem">contador</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>ECA Digital: DECIDIDO (21/10)</h3>
+    <p>O que o ECA proíbe para menores fica <b>só nas salas +18</b>. Sem sorteio (d8) já não há loot box. Faltam: verificação de idade sem autodeclaração, contas até 16 anos ligadas a um responsável e controle dos pais. Há uma ação no STF (ADI 7999) contra partes da lei; o advogado confirma o que vale na época do lançamento.</p>
+    <div class="meta"><span class="tag quem">Eduardo + advogado</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="j4"><div><h3>Termos de Uso e Política de Privacidade (LGPD)</h3>
+    <p>Você pediu que eu faça. Rascunhos em <code>PipaVerse_Termos_de_Uso.html</code> e <code>PipaVerse_Politica_Privacidade.html</code>, com <b>[PREENCHER]</b> onde falta dado da empresa (razão social, CNPJ, endereço, encarregado de dados). <b>Um advogado precisa revisar antes de publicar.</b></p>
+    <div class="meta"><span class="tag bloqueia">bloqueia a fase 1</span><span class="tag quem">eu + advogado</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="j5"><div><h3>Código de Defesa do Consumidor</h3>
+    <p>Nada definido ainda. Nos Termos deixei uma proposta: arrependimento em até 7 dias da compra para Rubis <b>não gastos</b> (art. 49 do CDC), estorno tira os Rubis da carteira, e o que já foi gasto conta como usado. O advogado confirma.</p>
+    <div class="meta"><span class="tag bloqueia">antes de vender</span><span class="tag quem">advogado</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="j6"><div>\g<1>Proposta: <b>12 anos</b> (ver o alerta da seção 2). Para chegar a 10, a briga teria que perder taco, objetos e nocaute. Fazer a autoclassificação no Ministério da Justiça com o advogado antes de lançar.\g<2>
+    <div class="meta"><span class="tag bloqueia">antes de lançar</span><span class="tag quem">Eduardo + advogado</span></div></div></label>
+
+  <!-- ============================================================ 4 -->
+  <h2 id="contas">4. Contas e serviços para criar</h2>
+  <p class="por">Crie todas com o e-mail da empresa (não pessoal) e ative a verificação em duas etapas. <b>Nunca cole chave de API no chat:</b> salve num arquivo e me diga o caminho.</p>
+
+  <label class="item"><input type="checkbox" data-id="h1"><div><h3>Hetzner: conta e servidor</h3>
+    <p><b>hetzner.com</b> → Cloud. Criar a conta (pedem documento e cartão), criar um projeto “Pipa Verse” e um servidor:
+    <b>Ubuntu 24.04</b>, local <b>Ashburn (US East)</b>, plano <b>CPX22</b> (2 núcleos, 4 GB) para os testes, com IPv4. Os preços da Hetzner
+    subiram em 2026: confira o valor na tela antes de confirmar. Na hora de criar, marcar <b>Backups</b>.</p>
+    <div class="meta"><span class="tag bloqueia">bloqueia a fase 1</span><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="h2"><div><h3>Meu acesso ao servidor (chave SSH)</h3>
+    <p>Eu gero a chave aqui no seu PC e te mostro só a parte <b>pública</b> (ela não é segredo). Você cola essa parte na Hetzner
+    (Security → SSH Keys) antes de criar o servidor. Assim entro sem senha, e o acesso por senha fica desligado.
+    Não precisa me passar senha nem chave de API da Hetzner.</p>
+    <div class="meta"><span class="tag bloqueia">bloqueia a fase 1</span><span class="tag quem">Eduardo + eu</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="h3"><div>\g<1>Para o lançamento, as cidades vão para um <b>servidor dedicado em São Paulo</b> (ex.: Latitude.sh, que tem máquinas AMD de núcleo rápido). Cada cidade de 64 deve usar de 2 a 4 núcleos (estimativa, a medir na fase 2). A Hetzner dedicada (AX) só existe na Europa: ping alto demais para as cidades.\g<2>
+    <div class="meta"><span class="tag">depois da fase 3</span><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="c3"><div><h3>Pagamentos: Stripe ou Mercado Pago (conta de empresa)</h3>
+    <p>Os dois aceitam Pix e cartão no Brasil. Mercado Pago é mais conhecido do público; Stripe tem a melhor integração técnica. Escolher um,
+    abrir a conta com o CNPJ e deixar o <b>modo de teste</b> ativo para mim. Me passar as chaves de teste.</p>
+    <div class="meta"><span class="tag">bloqueia a loja</span><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="c4"><div><h3>Domínio e site da loja</h3>
+    <p>Domínio próprio (ex.: pipaverse.com.br) e onde o site fica. A Vercel que já usamos no site de vagas serve. A loja fica em
+    <code>loja.pipaverse...</code> e o login é o mesmo do jogo.</p>
+    <div class="meta"><span class="tag">bloqueia a loja</span><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="c5"><div><h3>E-mail que o jogo envia</h3>
+    <p>Confirmação de conta, recuperação de senha e recibo de compra. Um serviço de envio (ex.: Resend ou o do provedor do domínio) e um endereço como <code>nao-responda@</code>.</p>
+    <div class="meta"><span class="tag">fase 1</span><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="c6"><div><h3>Repositório Git privado</h3>
+    <p>Hoje o projeto não está em Git. Para o online (servidor + jogo + site), vamos precisar de histórico de versões e de deixar o devops ver
+    o código. GitHub privado, com o Unity configurado para arquivos grandes.</p>
+    <div class="meta"><span class="tag bloqueia">bloqueia a fase 1</span><span class="tag quem">Eduardo / devops</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="c7"><div><h3>Steamworks (só se for vender na Steam)</h3>
+    <p>Taxa de cadastro do app na Steam. Necessário para login com Steam e para compras dentro do jogo pela carteira da Steam.</p>
+    <div class="meta"><span class="tag">se decidir Steam</span><span class="tag quem">Eduardo</span></div></div></label>
+
+  <!-- ============================================================ 5 -->
+  <h2 id="tecnico">5. Preparação técnica no seu PC</h2>
+
+  <label class="item"><input type="checkbox" data-id="t1"><div><h3>Instalar o módulo de servidor do Unity</h3>
+    <p>Unity Hub → Installs → 6000.3.25f1 → Add modules → marcar <b>Linux Dedicated Server Build Support</b> (e <b>Linux Build Support (IL2CPP)</b>).
+    É o que compila o Pipa Verse sem gráfico, para rodar na nuvem.</p>
+    <div class="meta"><span class="tag bloqueia">bloqueia a fase 1</span><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item feito"><input type="checkbox" checked disabled><div><h3>Docker no seu PC: não precisa mais</h3>
+    <p>Com a Hetzner, o Docker fica no servidor e eu instalo lá. Eu envio o build Linux do servidor por SSH.</p>
+    <div class="meta"><span class="tag quem">eu</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="t3"><div><h3>Combinar com as outras sessões: o projeto fica parado na troca</h3>
+    <p>Para ligar o online eu mexo em peças que todo mundo usa (save, moedas, jogador, pipa). Precisa de uma janela de alguns dias sem
+    outras sessões gravando nesses scripts, e uma cópia completa do projeto antes.</p>
+    <div class="meta"><span class="tag bloqueia">bloqueia a fase 1</span><span class="tag quem">Eduardo</span></div></div></label>
+
+  <label class="item"><input type="checkbox" data-id="t4"><div><h3>Grupo de teste</h3>
+    <p>De 5 a 10 pessoas com PC (amigos, equipe) disponíveis em horários marcados para os testes de cada fase. Online só se testa com gente de verdade conectada.</p>
+    <div class="meta"><span class="tag">fase 1</span><span class="tag quem">Eduardo</span></div></div></label>
+
+  <!-- ============================================================ 6 -->
+  <h2 id="custos">6. Custos (estimativa)</h2>
+  <p class="por">Valores aproximados e que mudam com o câmbio e com os planos dos serviços: confira nos sites antes de fechar. Durante o desenvolvimento quase tudo tem plano de teste barato ou grátis.</p>
+  <div class="tabela"><table>
+    <tr><th>Item</th><th>Como cobra</th><th>No desenvolvimento</th><th>No lançamento</th></tr>
+    <tr><td>Hetzner (cidade + Nakama + banco)</td><td>mensalidade fixa por servidor</td><td>1 servidor CPX22: perto de €20/mês + IPv4 ~€0,50 + backups (~20% do plano). Conferir: preços subiram em 2026</td><td>servidores maiores ou mais servidores conforme os jogadores ao mesmo tempo</td></tr>
+    <tr><td>Nakama e PostgreSQL</td><td>gratuitos (código aberto)</td><td>R$ 0</td><td>R$ 0 (só o servidor onde rodam)</td></tr>
+    <tr><td>VPS no Brasil (se precisar)</td><td>mensalidade</td><td>—</td><td>só se o ping dos EUA atrapalhar o corte de pipa</td></tr>
+    <tr><td>Stripe / Mercado Pago</td><td>porcentagem de cada venda</td><td>grátis (modo teste)</td><td>~1% no Pix e ~4–5% no cartão (conferir)</td></tr>
+    <tr><td>Domínio + Vercel + e-mail</td><td>anual / mensal</td><td>baixo</td><td>baixo</td></tr>
+    <tr><td>Contador e advogado</td><td>honorários</td><td>abertura + documentos</td><td>mensal (contador)</td></tr>
+    <tr><td>Steamworks</td><td>taxa única por jogo</td><td colspan="2">só se vender na Steam</td></tr>
+  </table></div>
+
+  <!-- ============================================================ 7 -->
+  <h2 id="fases">7. Depois disso pronto: as fases que eu faço</h2>
+  <p class="por">Cada fase termina com teste com o grupo e a sua aprovação, como no resto do jogo.</p>
+  <div class="fluxo">
+    <div class="passo"><div class="num">1</div><div><h3>Contas e save na nuvem</h3>Login no jogo; carteira de Coin/Rubi, inventário e progresso da história no backend; o save do PC deixa de existir.</div></div>
+    <div class="passo"><div class="num">2</div><div><h3>Cidade online</h3>Até 64 jogadores por cópia, salas por faixa de idade: ver os outros, andar, bike/skate, nomes, chat com filtro, trânsito e moradores iguais para todos. Medição do servidor.</div></div>
+    <div class="passo"><div class="num">3</div><div><h3>Pipa online</h3>Soltar e cortar pipa dos outros com o servidor decidindo o corte; recompensa paga pelo servidor.</div></div>
+    <div class="passo"><div class="num">4</div><div><h3>A história no online</h3>Fase de cada jogador (some para os outros na missão), personagens e objetos
+      só para quem está na missão, salas privadas, progresso e recompensas da história no servidor. Prólogo → Cap. 1 → Cap. 2 testados com o grupo.</div></div>
+    <div class="passo"><div class="num">5</div><div><h3>Lojas e loja de Rubis no site</h3>Lojas do jogo comprando pelo servidor; site com Pix/cartão em modo teste, depois real.</div></div>
+    <div class="passo"><div class="num">6</div><div><h3>Conteúdo só do online</h3>Briga, troca de itens, diárias da Dona Cida, disputas na Praça do Vento, torneios, equipes e eventos, um por vez. Com esta fase pronta, abre o lançamento.</div></div>
+    <div class="passo"><div class="num">7</div><div><h3>Escala e segurança</h3>Mais cópias da cidade, anti-trapaça, painel para você ver vendas, banir e devolver itens.</div></div>
+  </div>
+
+  <div class="caixa laranja">
+    <strong>Para eu começar a fase 1, o mínimo é:</strong> as decisões já estão tomadas; revisão dos termos de uso (<b>j4</b>); conta e servidor na <b>Hetzner</b> com a minha chave SSH (<b>h1, h2</b>);
+    Git (<b>c6</b>); módulo de servidor do Unity (<b>t1</b>) e a janela sem outras sessões (<b>t3</b>). A loja de Rubis pode esperar o CNPJ e o advogado.
+  </div>
+</main>
+<script>
+  (function () {
+    var CHAVE = "pipaverse.plano_online";
+    var feitos = {};
+    try { feitos = JSON.parse(localStorage.getItem(CHAVE) || "{}") || {}; } catch (e) { feitos = {}; }
+    var itens = document.querySelectorAll(".item input[data-id]");
+    function atualizar() {
+      var n = 0;
+      itens.forEach(function (c) { c.closest(".item").classList.toggle("feito", c.checked); if (c.checked) n++; });
+      document.getElementById("conta").textContent = n + " de " + itens.length + " itens prontos";
+      document.getElementById("barra").style.width = (100 * n / itens.length) + "%";
+    }
+    itens.forEach(function (c) {
+      c.checked = !!feitos[c.dataset.id];
+      c.addEventListener("change", function () {
+        if (c.checked) feitos[c.dataset.id] = 1; else delete feitos[c.dataset.id];
+        try { localStorage.setItem(CHAVE, JSON.stringify(feitos)); } catch (e) {}
+        atualizar();
+      });
+    });
+    atualizar();
+  })();
+</script>
+</body>
+</html>

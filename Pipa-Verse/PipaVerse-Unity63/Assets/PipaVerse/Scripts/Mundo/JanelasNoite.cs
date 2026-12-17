@@ -239,6 +239,7 @@ namespace PipaVerse
                 float dist = DIST_MAX;
                 if (RenderSettings.fog && RenderSettings.fogMode == FogMode.Linear && RenderSettings.fogEndDistance > 50f) dist = Mathf.Min(dist, RenderSettings.fogEndDistance);
                 if (Mundo.StreamingSetores.SemLonge) dist = Mathf.Min(dist, Mundo.Horizonte.NaAltura(Mundo.StreamingSetores.Medio, cam.transform.position.y) + 20f);   // 13/11 nevoa_altura rodada6: do telhado o médio sobe (na rua igual)
+                if (cam.cameraType == CameraType.Game) dist *= 1f - .2f * Mundo.CenarioAndroid.Gpu;
                 float d2max = dist * dist;
                 GeometryUtility.CalculateFrustumPlanes(cam, planos);
                 var olho = cam.transform.position;

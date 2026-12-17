@@ -118,13 +118,12 @@ namespace PipaVerse
                 ag.isStopped = false; OlharTravessia(null);
                 return false;
             }
-            ag.isStopped = true;
+            PararAgente();
             // olha para um lado e para o outro da rua (de onde vêm os carros), como gente
             var lado = Vector3.Cross(Vector3.up, eixoTrav);
             float s = Mathf.Repeat(tBeira, 2.4f) < 1.2f ? 1f : -1f;
             OlharTravessia(pontoTrav + eixoTrav * 3f + lado * (9f * s) + Vector3.up * 1.2f);
-            var info = m.info;
-            if (p != null) p.Tocar(info != null && !string.IsNullOrEmpty(info.espera) ? info.espera : "idle_peso", 0.4f);
+            AnimarPelaVelocidade(m.info, dt);
             m.Reposicionar(transform.position, yaw);
             return true;
         }
@@ -143,7 +142,85 @@ namespace PipaVerse
         }
 
         /// <summary>Para no lugar (conversa com o jogador): quem vira o corpo é a VidaNpc.</summary>
-        public void Pausar(bool v) { pausado = v; if (ag != null && ag.enabled && ag.isOnNavMesh) ag.isStopped = v; }
+        public void Pausar(bool v) { pausado = v; if (ag != null && ag.enabled && ag.isOnNavMesh) { if (v) PararAgente(); else ag.isStopped = false; } }
+
+        // 02/12/2026 (lote 01/12, item 06 — Eduardo: "npc andando sem animaçao so flutuando"): parar é parar — junto com o isStopped a
+        // velocidade vai a zero (antes a raiz seguia por inércia, freando a 3,5 m/s², com a pose parada já tocando: deslizava).
+        void PararAgente() { ag.isStopped = true; ag.velocity = Vector3.zero; }
+
+        // 02/12/2026 (item 06): a animação segue a velocidade REAL do corpo em TODOS os ramos (beira da pista, pausado, esperando o grupo,
+        // espera, chegou e andando), como no jogador. Histerese: vai para a espera só depois de 0,3 s abaixo de 0,15 m/s e volta ao andar
+        // acima de 0,25 m/s — antes cada ramo tocava a espera fixa e o acompanhante da dupla trocava de clipe a cada 0,2 s (o andar
+        // recomeçava do quadro 0 e ele ia de pé, flutuando). Medida reaplicável: tools/ue/rs/lote0112_06_medir.cs.
+        // 02/12/2026 (porte b20): junto com a correção b20 de 01/12 (bug 7, "ninguém desliza", vinda da cópia PipaVerse-Web) — a
+        // velocidade que decide é max(agente, deslocamento REAL do corpo, VelocidadeReal): parado mas empurrado pelo desvio dos outros
+        // agentes, o agente diz ~0 e o corpo sai do lugar; aí as pernas andam no ritmo do corpo. Uma lógica só (este método): o
+        // TocarParado da b20 virou este mesmo caminho (com a histerese do item 06).
+        bool andandoAnim; int nDevagar;   // 04/12/2026: quadros (era tDevagar em segundos)
+        void AnimarPelaVelocidade(MoradorInfo info, float dt)
+        {
+            var v = ag.velocity; v.y = 0f; float vel = Mathf.Max(v.magnitude, vReal);
+            // 04/12/2026 (item 4 do avaliador): sai do andar depois de QUADROS_PARA quadros seguidos abaixo de 0,15 m/s (era 0,3 s: com o
+            // piso 0,08 do ritmo o pé ainda andava 0,08 × 0,88 × 0,3 ≈ 2 cm com o corpo parado, e com a vReal suavizada 0,13 m a mais)
+            if (andandoAnim) { if (vel < 0.10f) { if (++nDevagar >= PipaVerse.Demo.PersonagemMovel.QUADROS_PARA) andandoAnim = false; } else nDevagar = 0; }
+            // 04/12/2026 (N2): entra a 0,15 m/s (VEL_ANDA, o mesmo de todos; era 0,25: entre 0,15 e 0,25 o corpo andava na espera) e
+            // sai abaixo de 0,10 (histerese de 0,05 m/s; a 0,10 o andar_natural toca a 0,10 / (0,88 × escala) ≈ 0,11–0,14, acima do piso 0,08)
+            else if (vel > PipaVerse.Demo.PersonagemMovel.VEL_ANDA) { andandoAnim = true; nDevagar = 0; }
+            if (p == null) return;
+            if (andandoAnim) TocarAndar(info, vel);
+            else p.Tocar(info != null && !string.IsNullOrEmpty(info.espera) ? info.espera : "idle_peso", 0.4f);
+        }
+
+        // ---------------- 01/12/2026 (bug 7, ninguém desliza; b20, trazido da PipaVerse-Web em 02/12): o deslocamento de verdade do corpo
+        float vReal, vQuadroAnt, proxDiag; Vector3 posAnt; bool temPosAnt;
+        /// <summary>Velocidade horizontal real do corpo (m/s): menor de dois quadros seguidos (um Warp de 1 quadro não conta), suavizada.</summary>
+        public float VelocidadeReal => vReal;
+        void OnEnable() { temPosAnt = false; vReal = 0f; vQuadroAnt = 0f; if (TryGetComponent<Personagem>(out var pg)) pg.NovoDono(); }   // 04/12/2026 (N5): dono novo para a guarda
+        void MedirVelocidadeReal(float dt)
+        {
+            var pos = transform.position;
+            if (!temPosAnt || dt <= 1e-5f) { posAnt = pos; temPosAnt = true; return; }
+            var d = pos - posAnt; d.y = 0f; posAnt = pos;
+            float vq = d.magnitude / dt;
+            if (vq > 12f) vq = 0f;
+            float filtrada = Mathf.Min(vq, vQuadroAnt);
+            vQuadroAnt = vq;
+            // 04/12/2026 (item 4): sem a suavização exponencial (0,1 s): o ritmo é o deslocamento real do quadro (menor de 2 quadros)
+            vReal = filtrada;
+            if (vReal < 0.01f) vReal = 0f;
+        }
+
+        /// <summary>01/12/2026: velocidade (m/s) acima da qual quem foge troca o andar pelo correr — limite fixo × escala do corpo, independente
+        /// da velocidade natural do clipe de andar (que muda com o andar dos NPCs). Era "natural do andar + 0,5" (≈3,1 m/s com o andar_jogador).
+        /// Usado também pelo CorpoNpcBasquete.</summary>
+        public static float CORRER_ACIMA = 2.8f;
+        /// <summary>04/12/2026 (ep. 6, ninguém desliza): giro máximo (°/s) com o corpo parado (&lt; 0,15 m/s). Pés a 0,23–0,31 m do eixo: 0,25 m/s ÷ 0,31 m = 46°/s.</summary>
+        public static float GIRO_PARADO_GRAUS = 45f;
+        float LimiteCorrer => CORRER_ACIMA * (p != null && p.Animator != null ? p.Animator.transform.lossyScale.y : 1f);
+
+        /// <summary>Toca o andar da ficha no ritmo de <paramref name="vel"/> m/s.</summary>
+        void TocarAndar(MoradorInfo info, float vel)
+        {
+            string a = info != null && !string.IsNullOrEmpty(info.andar) ? info.andar : "andar";
+            // 04/12/2026: caminho único do Personagem (escolha andar_natural/andar_jogador pela mesma velocidade do ritmo; correr com histerese
+            // a partir de max(LimiteCorrer, 0,6 × v_nat_correr), que a caminhada comum, ≤ 1,9 m/s, nunca alcança)
+            p.TocarLocomocao(vel, 0f, a, "correr", LimiteCorrer, 0.3f, 0.25f);   /* 26/11 ANDAR_NPCS: teto do jogador (2,2; era 1,6). O piso FICA 0,08 (com o 0,6 do jogador quem anda a 0,45 m/s teria o pé a 1,3 m/s) */   // 25/11 (ordem do dono): era 0,5
+        }
+
+        /// <summary>01/12/2026: diagnóstico do deslize (PersonagemMovel.DIAG_DESLIZE, desligado por padrão), 1 linha por segundo perto da câmera.</summary>
+        void Diagnostico(string estado)
+        {
+            if (!PipaVerse.Demo.PersonagemMovel.DIAG_DESLIZE || Time.time < proxDiag) return;
+            proxDiag = Time.time + 1f;
+            var cam = Camera.main; float r = PipaVerse.Demo.PersonagemMovel.DIAG_RAIO;
+            if (cam != null && (cam.transform.position - transform.position).sqrMagnitude > r * r) return;
+            var v = ag != null && ag.enabled ? ag.velocity : Vector3.zero; v.y = 0f;
+            string real = p != null ? p.ClipeReal : null;
+            bool clipeAnda = real != null && (real.StartsWith("andar") || real.StartsWith("correr"));
+            bool desliza = vReal > PipaVerse.Demo.PersonagemMovel.VEL_ANDA && !clipeAnda;
+            Debug.Log($"[DESLIZE]{(desliza ? " DESLIZANDO" : "")} {name} (pedestre): vReal={vReal:0.00} vAgente={v.magnitude:0.00} clipe={(p != null ? p.Animacao : null)}/{real} estado={estado} " +
+                      $"parado={(ag != null && ag.enabled && ag.isOnNavMesh && ag.isStopped)}");
+        }
 
         /// <summary>Corre até <paramref name="alvo"/> (fugindo); null volta à rota.</summary>
         public void Fugir(Vector3? alvo)
@@ -152,7 +229,9 @@ namespace PipaVerse
             if (ag == null || !ag.enabled || !ag.isOnNavMesh) return;
             ag.isStopped = false;
             // 11/11/2026: fugindo corre por onde der (cruza a pista); ao voltar à rota, a máscara de pedestre volta (VoltarMascara)
-            if (alvo.HasValue) { ag.areaMask = NavMesh.AllAreas; naBeira = false; ag.speed = Mathf.Max(3.2f, velocidade * 2.4f); ag.SetDestination(alvo.Value); }
+            if (alvo.HasValue) { ag.areaMask = NavMesh.AllAreas; naBeira = false; ag.speed = Mathf.Max(p != null ? p.LimiarCorrer(LimiteCorrer) + 0.1f : 3.2f, velocidade * 2.4f); ag.SetDestination(alvo.Value); }
+            // 04/12/2026 (N1): quem foge vai pelo menos 0,1 m/s acima da ENTRADA no correr deste corpo (LimitesCorrer: adulto 4,12 → 4,22;
+            // criança 0,83: 3,6 → 3,7). Com 3,2 fixo o adulto fugia abaixo da entrada (3,72…4,12) e ficava no andar_jogador a 1,23–1,58×
             else { ag.speed = velocidade; ag.SetDestination(rota[alvo_]); }
         }
         int alvo_ => alvo;
@@ -179,6 +258,9 @@ namespace PipaVerse
         public bool Esperando => esperaGrupo;
         /// <summary>Para onde virar quando parado (acompanhante olha a mesma vitrine / o amigo sentado).</summary>
         public float? OlharParado;
+        /// <summary>02/12/2026 (item 06): o acompanhante do GrupoNpc segue um alvo que anda com o líder — enquanto o líder anda ele não
+        /// entra no "chegou" da agenda (parava e voltava a andar a cada 0,2 s); a velocidade do GrupoNpc faz o encaixe.</summary>
+        public bool Seguindo;
 
         /// <summary>Anda até <paramref name="alvoPos"/> e para lá; null volta à volta de quarteirão.</summary>
         float folgaChegada = 0.2f;
@@ -281,6 +363,7 @@ namespace PipaVerse
         {
             if (ag == null) return;
             float dt = Time.deltaTime;
+            MedirVelocidadeReal(dt);   // 01/12/2026 (bug 7)
             if (revide == null) revide = GetComponent<RevideNpc>();
             bool foraDaNavegacao = (reacao != null && reacao.Ativo) || (revide != null && revide.Ativo);
             if (foraDaNavegacao) { if (ag.enabled) ag.enabled = false; Colisor(false); return; }
@@ -298,42 +381,54 @@ namespace PipaVerse
             var info = m.info;
             if (pausado)
             {
-                ag.isStopped = true;
-                if (p != null) p.Tocar(info != null && !string.IsNullOrEmpty(info.espera) ? info.espera : "idle_peso", 0.4f);
+                PararAgente();
+                AnimarPelaVelocidade(info, dt);
                 yaw = Tri.YawDe(transform);                       // a VidaNpc vira o corpo para o jogador
+                Diagnostico("pausado");
                 return;
             }
             if (fuga.HasValue)
             {
                 var vf = ag.velocity; vf.y = 0f;
                 if (vf.magnitude > 0.2f) { yaw = Mathf.LerpAngle(yaw * Mathf.Rad2Deg, Tri.YawDe(vf) * Mathf.Rad2Deg, 1f - Mathf.Exp(-dt * 10f)) * Mathf.Deg2Rad; transform.rotation = Tri.Rot(yaw); }
-                if (p != null) { float vv = vf.magnitude; string aa = info != null && !string.IsNullOrEmpty(info.andar) ? info.andar : "andar"; float na = p.VelocidadeNatural(aa) ?? 2.6f; string ca = vv > na + 0.5f ? "correr" : vv > 0.15f ? aa : null; if (ca == null) p.Tocar("idle_peso", 0.2f); else { float nat = ca == aa ? na : (p.VelocidadeNatural(ca) ?? 6.2f); p.Tocar(ca, 0.2f, Mathf.Clamp(vv / Mathf.Max(0.3f, nat), PipaVerse.Demo.PersonagemMovel.RITMO_MIN, PipaVerse.Demo.PersonagemMovel.RITMO_CORRER_MAX)); } }   /* 26/11 fuga pelo caminho do jogador (Jogador.cs:762-771): abaixo de andar+0,5 toca o andar, acima o correr, ritmo = velocidade real / natural do clipe (era correr a qualquer velocidade, ritmo v/3,5) */
+                // 01/12/2026: a troca andar→correr é um limite FIXO de velocidade (LimiteCorrer, ~2,8 m/s × escala do corpo), não mais "natural do
+                // andar + 0,5": com o andar novo dos NPCs (andar_natural, ~0,88 m/s) o limite cairia de ~3,1 para ~1,4 m/s e quem foge correria
+                // logo. Velocidade = max(agente, real) (bug 7: o que o corpo anda de fato)
+                // 04/12/2026 (itens 1 e 5): fuga pelo caminho único (Personagem.TocarLocomocao): correr com histerese — entra em
+                // min(saída + 0,4; 2,2 × v_nat_andar), sai em max(0,6 × v_nat_correr; LimiteCorrer) — sem o tremor andar↔correr no limite e sem o
+                // correr preso no piso 0,6 (pé a 0,6 × 6,2 = 3,72 m/s com o corpo a 2,8–3,7). Ritmo = velocidade real / natural do clipe.
+                if (p != null) { float vv = Mathf.Max(vf.magnitude, vReal); string aa = info != null && !string.IsNullOrEmpty(info.andar) ? info.andar : "andar"; if (vv > 0.15f) p.TocarLocomocao(vv, 0f, aa, "correr", LimiteCorrer, 0.2f, 0.2f); else p.Tocar("idle_peso", 0.2f); }
                 m.Reposicionar(transform.position, yaw);
+                Diagnostico("fuga");
                 return;
             }
             if (esperaGrupo && !destino.HasValue)
             {
-                ag.isStopped = true;
-                if (p != null) p.Tocar(info != null && !string.IsNullOrEmpty(info.espera) ? info.espera : "idle_peso", 0.4f);
+                PararAgente();
+                AnimarPelaVelocidade(info, dt);
                 m.Reposicionar(transform.position, yaw);
+                Diagnostico("esperaGrupo");
                 return;
             }
             if (espera > 0f)
             {
-                espera -= dt; ag.isStopped = true;
-                if (p != null) p.Tocar(info != null && !string.IsNullOrEmpty(info.espera) ? info.espera : "idle_peso", 0.4f);
+                espera -= dt; PararAgente();
+                AnimarPelaVelocidade(info, dt);
                 if (espera <= 0f) { ag.isStopped = false; Proximo(); }
+                Diagnostico("espera");
                 return;
             }
             if (destino.HasValue)
             {
                 // agenda: chegando, para; a AgendaNpc decide o que fazer (e anima, se AgendaAnima)
-                if (!ag.pathPending && ag.remainingDistance <= ag.stoppingDistance + folgaChegada)
+                // 02/12 (item 06): o acompanhante seguindo o líder que anda não "chega" (ver Seguindo)
+                if (!Seguindo && !ag.pathPending && ag.remainingDistance <= ag.stoppingDistance + folgaChegada)
                 {
-                    ag.isStopped = true;
-                    if (p != null && !AgendaAnima) p.Tocar(info != null && !string.IsNullOrEmpty(info.espera) ? info.espera : "idle_peso", 0.4f);
+                    PararAgente();
+                    if (!AgendaAnima) AnimarPelaVelocidade(info, dt);
                     if (OlharParado.HasValue) { yaw = Mathf.LerpAngle(yaw * Mathf.Rad2Deg, OlharParado.Value * Mathf.Rad2Deg, 1f - Mathf.Exp(-dt * 4f)) * Mathf.Deg2Rad; transform.rotation = Tri.Rot(yaw); }
                     m.Reposicionar(transform.position, yaw);
+                    Diagnostico("chegou");
                     return;
                 }
             }
@@ -342,22 +437,27 @@ namespace PipaVerse
                 // parada rara no caminho (olha a rua) — a maioria segue direto
                 if (rnd.NextDouble() < 0.06) espera = 2f + (float)rnd.NextDouble() * 4f; else Proximo();
             }
-            if (Travessia(dt)) return;                 // 11/11/2026: parado na beira da pista, olhando o trânsito
+            if (Travessia(dt)) { Diagnostico("beira da rua"); return; }   // 11/11/2026: parado na beira da pista, olhando o trânsito
             // gira para onde anda (suave) e anima pela velocidade real
+            // 04/12/2026 (ep. 6, Morador 92: girando parado com o idle, pés rodando 40 cm em volta da raiz): a direção é a do próximo canto do caminho
+            // (steeringTarget); a translação é freada por cos² Δ (Δ = olhar × caminho; ≥ 90° = não anda, mas segue girando: nunca trava) e, com o
+            // corpo parado (vReal < 0,15), o giro fica em GIRO_PARADO_GRAUS/s (pé ≤ 0,25 m/s). Sem caminho: velocidade de sempre.
             var v = ag.velocity; v.y = 0f; float vel = v.magnitude;
-            if (vel > 0.15f) yaw = Mathf.LerpAngle(yaw * Mathf.Rad2Deg, Tri.YawDe(v) * Mathf.Rad2Deg, 1f - Mathf.Exp(-dt * 8f)) * Mathf.Deg2Rad;
-            transform.rotation = Tri.Rot(yaw);
-            if (p != null)
+            var quer = ag.steeringTarget - transform.position; quer.y = 0f;
+            if (ag.hasPath && quer.sqrMagnitude > 0.0004f)
             {
-                if (vel > 0.15f)
-                {
-                    string a = info != null && !string.IsNullOrEmpty(info.andar) ? info.andar : "andar";
-                    float nat = p.VelocidadeNatural(a) ?? 1.4f;
-                    p.Tocar(a, 0.3f, Mathf.Clamp(vel / Mathf.Max(0.3f, nat), PipaVerse.Demo.PersonagemMovel.RITMO_MIN, PipaVerse.Demo.PersonagemMovel.RITMO_CORRER_MAX));   /* 26/11 ANDAR_NPCS: teto do jogador (2,2; era 1,6). O piso FICA 0,08 (com o 0,6 do jogador quem anda a 0,45 m/s teria o pé a 1,3 m/s) */   // 25/11 (ordem do dono): era 0,5
-                }
-                else p.Tocar(info != null && !string.IsNullOrEmpty(info.espera) ? info.espera : "idle_peso", 0.4f);
+                float yawGraus = yaw * Mathf.Rad2Deg, yawQuer = Tri.YawDe(quer) * Mathf.Rad2Deg;
+                float cq = Mathf.Max(0f, Mathf.Cos(Mathf.DeltaAngle(yawGraus, yawQuer) * Mathf.Deg2Rad));
+                ag.speed = velocidade * cq * cq;
+                float giro = Mathf.DeltaAngle(yawGraus, Mathf.LerpAngle(yawGraus, yawQuer, 1f - Mathf.Exp(-dt * 8f)));
+                if (vReal < 0.15f) giro = Mathf.Clamp(giro, -GIRO_PARADO_GRAUS * dt, GIRO_PARADO_GRAUS * dt);
+                yaw = (yawGraus + giro) * Mathf.Deg2Rad;
             }
+            else ag.speed = velocidade;
+            transform.rotation = Tri.Rot(yaw);
+            AnimarPelaVelocidade(info, dt);   // 02/12 (item 06): o mesmo método de todos os ramos (com a histerese)
             m.Reposicionar(transform.position, yaw);   // o morador guarda onde está (props, reações, LOD)
+            Diagnostico(destino.HasValue ? "indo (agenda)" : "rota");
         }
     }
 

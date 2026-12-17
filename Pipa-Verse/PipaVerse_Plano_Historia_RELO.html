@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plano da História RÉLO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --papel:#fffaf0; --fundo:#f4ead6; --tinta:#26253a; --tinta2:#55536b;
+  --laranja:#ff9d45; --verde:#5cc98a; --roxo:#8a6cf0; --amarelo:#ffd84a; --vermelho:#ef6a5b; --azul:#5aa9f0;
+  --linha:#26253a22;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.55 Nunito,system-ui,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 16px 80px}
+h1,h2,h3{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;letter-spacing:.3px;margin:0}
+h1{font-size:clamp(34px,6vw,58px);line-height:1}
+h2{font-size:clamp(24px,3.4vw,32px);margin:0 0 14px}
+h3{font-size:20px;margin:0 0 8px}
+p{margin:0 0 10px}
+.card{background:var(--papel);border:3px solid var(--tinta);border-radius:24px;box-shadow:0 6px 0 var(--tinta);padding:22px 22px 18px;margin:0 0 26px}
+.hero{background:var(--tinta);color:var(--papel);box-shadow:0 6px 0 #000}
+.hero .sub{color:#d9d4ec;font-size:18px;max-width:760px;margin-top:12px}
+.eti{display:inline-block;font-family:"Lilita One";font-size:14px;background:var(--laranja);color:var(--tinta);border:2px solid var(--tinta);border-radius:999px;padding:2px 12px;margin-bottom:12px}
+.hero .eti{border-color:var(--papel)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.mini{background:#fff;border:2px solid var(--tinta);border-radius:18px;padding:14px 16px}
+ul{margin:6px 0 6px;padding-left:20px} li{margin:3px 0}
+.chip{display:inline-block;font-size:12px;font-weight:800;border:2px solid var(--tinta);border-radius:999px;padding:0 9px;margin:0 4px 0 0;vertical-align:1px;white-space:nowrap}
+.tem{background:var(--verde)} .adap{background:var(--amarelo)} .novo{background:var(--vermelho);color:#fff} .ele{background:var(--roxo);color:#fff}
+.tab{width:100%;border-collapse:collapse;font-size:15px}
+.tab th{font-family:"Lilita One";font-weight:400;text-align:left;border-bottom:3px solid var(--tinta);padding:8px 8px}
+.tab td{border-bottom:1px dashed var(--linha);padding:8px;vertical-align:top}
+.scroll{overflow-x:auto}
+.decisao{border-left:6px solid var(--laranja);background:#fff;border-radius:14px;padding:12px 14px;margin:0 0 10px;border-top:2px solid var(--tinta);border-right:2px solid var(--tinta);border-bottom:2px solid var(--tinta)}
+.decisao b{font-size:16px}
+.reco{color:var(--tinta2);font-size:14.5px;margin-top:4px}
+.fase{position:relative;padding-left:58px}
+.num{position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;background:var(--laranja);border:3px solid var(--tinta);font-family:"Lilita One";font-size:22px;display:flex;align-items:center;justify-content:center}
+details{border:2px solid var(--tinta);border-radius:16px;background:#fff;margin:10px 0;padding:0 14px}
+summary{cursor:pointer;font-family:"Lilita One";font-size:18px;padding:12px 0;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ ";color:var(--laranja)}
+details[open] summary::before{content:"− "}
+details>div{padding:0 0 12px}
+.legenda{font-size:14px;color:var(--tinta2)}
+.agora{background:var(--amarelo)}
+.agora li{margin:6px 0}
+.pipinhas{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pp{border:2px solid var(--tinta);border-radius:12px;padding:4px 10px;font-weight:800;font-size:14px;background:#fff}
+.lei{font-size:14px;background:#fff;border:2px dashed var(--tinta);border-radius:14px;padding:10px 14px}
+@media (max-width:560px){.card{padding:18px 14px}.fase{padding-left:0}.num{position:static;margin-bottom:8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section class="card hero">
+  <span class="eti">Plano de implementação · 13/10/2026</span>
+  <h1>RÉLO — a história</h1>
+  <p class="sub">Leitura do <b>Relo City.pdf</b> (24 páginas: prólogo, 11 capítulos, epílogo, escolhas, resenhas, progressão e pós‑campanha), cruzada com o que já existe no Unity (<i>PipaVerse-Unity63</i>). Aqui está o que precisamos fazer, o que eu preciso de você e o que ainda falta.</p>
+</section>
+
+<!-- RESUMO -->
+<section class="card">
+  <h2>1. A história em uma tela</h2>
+  <p>O jogador começa <b>adulto e cansado</b>, acha uma caixa da infância, gira o carretel com as iniciais dele e do Digo e <b>acorda criança</b> (11–13 anos) no antigo quarto, nas <b>últimas semanas das férias</b>. Com o Digo, ele constrói uma pipa e reúne a turma (<b>Marreco, Bia, Tico e Lekinho</b>). A equipe atravessa os campeonatos dos 6 bairros e conquista uma pipinha em cada um. No caminho, o sucesso transforma a brincadeira em obrigação: a equipe <b>racha</b>, perde para a <b>Linha de Frente do Deivid</b>, se reconstrói no Circuito das Bandeiras e vence o <b>Grande Rélo</b> na Arena. No fim, ele volta ao presente e manda uma mensagem ao Digo: “Ainda solta?”</p>
+  <div class="pipinhas">
+    <span class="pp">🟡 Vila do Alto: Amarela</span><span class="pp">🔵 Laje Nova: Azul</span><span class="pp">🟢 Parque Solto: Verde</span><span class="pp">⚪ Centro Reelo: Cinza</span><span class="pp">🤍 Praça do Vento: Branca</span><span class="pp">🏆 Arena Reelo: Dourada</span>
+  </div>
+  <p style="margin-top:12px" class="legenda">Regras de tom do documento: não há armas nem crime como tema, e briga física nunca resolve nada. Todo conflito acontece no céu e nas relações. Depois de toda grande vitória ou derrota vem uma <b>resenha jogável</b>, nunca uma cinemática.</p>
+</section>
+
+<!-- LEGENDA -->
+<section class="card">
+  <h2>2. Como ler este plano</h2>
+  <p><span class="chip tem">JÁ TEMOS</span> já existe no jogo e serve como está &nbsp; <span class="chip adap">ADAPTAR</span> existe, mas precisa mudar &nbsp; <span class="chip novo">NOVO</span> não existe, fazer do zero &nbsp; <span class="chip ele">EDUARDO</span> depende de você</p>
+  <div class="lei">Leis do projeto que continuam valendo: <b>uma coisa por vez</b>, testada em Play com você · toda animação <b>feita à mão no Blender, ao vivo</b>, e aprovada (nunca Mixamo) · <b>nada vai para o Unity</b> sem a sua ordem · NPCs <b>só Genies</b> · assets <b>somente free</b> · versão boa = cópia datada antes de mexer · procurar antes de afirmar.</div>
+</section>
+
+<!-- DECISÕES -->
+<section class="card">
+  <h2>3. Decisões que só você pode tomar <span class="chip ele">EDUARDO</span></h2>
+  <p class="legenda">Encontrei pontos em que a história bate de frente com o que a demo tem hoje. Preciso da sua resposta antes de começar o motor da campanha. Em cada item deixo a minha sugestão.</p>
+
+  <div class="decisao"><b>1. Lutas estilo GTA × “sem violência física”</b><br>O documento proíbe briga física como solução. Hoje temos 7 golpes aprovados, morador que revida e ObjetosNaBriga.
+  <div class="reco">Sugestão: desligar socos e revide <b>durante a campanha</b> (crianças) e manter só no modo livre/online, se você quiser.</div></div>
+
+  <div class="decisao"><b>2. A estátua do Digo na Arena</b><br>Na história o Digo é criança e <b>ainda não é lenda</b>. A missão 1 da demo usa a estátua dele.
+  <div class="reco">Sugestão: tirar a estátua da campanha (no passado ela não existe) e deixá-la só no presente/pós‑campanha, onde o Digo adulto é a lenda.</div></div>
+
+  <div class="decisao"><b>3. O que acontece com as 6 missões da demo</b><br>(bike até a estátua, prédio do Centro, carretel no lago, rabiola, treino na Praça, +100 Relo Coin)
+  <div class="reco">Sugestão: a campanha <b>substitui</b> a demo. Reaproveito os pedaços que servem (mergulho, escalada, GPS, treino de corte) dentro dos capítulos. A demo fica guardada numa cópia datada.</div></div>
+
+  <div class="decisao"><b>4. GPS × “o Digo aponta por memória”</b><br>A missão 1.1 pede: <i>“em vez de marcadores tradicionais, aponta lugares por memórias”</i>.
+  <div class="reco">Sugestão: no Prólogo e no Cap. 1, sem GPS (o Digo guia e fala). Do Cap. 2 em diante, o GPS volta como “mapa que a turma desenhou”.</div></div>
+
+  <div class="decisao"><b>5. Corpo de criança (11–13 anos)</b><br>O jogador é um avatar Genies em tamanho de adulto. O Digo novo tem 1,62 m. A turma inteira precisa parecer criança.
+  <div class="reco">Sugestão: primeiro testo se o Genies aceita corpo/escala infantil sem quebrar as animações aprovadas. Se não aceitar, aplico uma escala única para todas as crianças (jogador, turma e rivais) e mostro antes.</div></div>
+
+  <div class="decisao"><b>6. Adulto do prólogo e do epílogo</b><br>O documento diz que não vemos o rosto do adulto.
+  <div class="reco">Sugestão: câmera em primeira pessoa (só mãos, caixa e celular), o que dispensa um modelo de adulto. O epílogo final fica com dois adultos de costas, a câmera seguindo a linha até a pipa.</div></div>
+
+  <div class="decisao"><b>7. Vozes</b><br>São cerca de 12 personagens com fala (turma, rivais, Deivid, Dona Neusa, a voz da mãe), e a voz clonada foi reprovada.
+  <div class="reco">Sugestão: a campanha sai <b>com texto em balão</b> (já temos BalaoCartoon). O Digo grava as falas-chave e as outras vozes entram depois, se você conseguir quem grave.</div></div>
+
+  <div class="decisao"><b>8. Online</b><br>O documento chama o RÉLO de “mundo aberto online”, mas a campanha em si é para um jogador só, e o online é o pós‑campanha.
+  <div class="reco">Sugestão: fazer a campanha inteira para um jogador primeiro. O online (servidor, contas, Hall da Fama online, temporadas) vira um projeto separado, depois.</div></div>
+
+  <div class="decisao"><b>9. Nome do jogo e moedas</b><br>O jogo se chama “RÉLO” ou continua “Pipa Verse”? Relo Coin e as lojas entram na campanha (compra de linha, papel e vareta) ou só no online?
+  <div class="reco">Sugestão: manter Relo Coin como dinheiro de criança (troco, fiado da Dona Neusa) para material de pipa.</div></div>
+
+  <div class="decisao"><b>10. Tamanho da primeira entrega</b>
+  <div class="reco">Sugestão: <b>fatia vertical = Prólogo + Capítulo 1 + Capítulo 2</b>, jogável do começo ao fim, antes de abrir o Cap. 3. É onde nascem quase todos os sistemas que o resto usa.</div></div>
+</section>
+
+<!-- O QUE JÁ TEMOS -->
+<section class="card">
+  <h2>4. O que a demo já entrega para a história</h2>
+  <div class="grid g3">
+    <div class="mini"><span class="chip tem">JÁ TEMOS</span><h3>Reelo City</h3>Os 6 bairros da história existem com esses nomes: Vila do Alto, Laje Nova, Parque Solto, Centro Reelo, Praça do Vento e Arena Reelo.</div>
+    <div class="mini"><span class="chip tem">JÁ TEMOS</span><h3>Empinar e cortar</h3>Pipa por mouse, recolher com manivela, CombateLinha e a IA de rival (<code>Rival.cs</code>), que empina e corta.</div>
+    <div class="mini"><span class="chip tem">JÁ TEMOS</span><h3>Movimento</h3>Escadas de agarrar (312), escalar laje, planar com a pipa, mergulho, BMX e elevadores. Serve para as perseguições de mandado pelos telhados.</div>
+    <div class="mini"><span class="chip tem">JÁ TEMOS</span><h3>Cidade viva</h3>93 moradores com ficha e agenda, 6 gestos aprovados, cães, gatos, galinhas, trânsito, dia/noite e sons.</div>
+    <div class="mini"><span class="chip adap">ADAPTAR</span><h3>Criação do personagem</h3>CriacaoGenies (rosto, cabelo, roupa). Precisa virar “fragmentos de memória” dentro do quarto: espelho, cama, caderno.</div>
+    <div class="mini"><span class="chip adap">ADAPTAR</span><h3>Diálogo</h3><code>Dialogo.cs</code> + balões. Hoje só tem <b>2 opções</b>; a história pede até <b>5</b> (Missão 7.2) e precisa guardar cada escolha.</div>
+    <div class="mini"><span class="chip adap">ADAPTAR</span><h3>Vento</h3><code>Vento.cs</code> é <b>um vento só para a cidade</b>. A história pede um vento por bairro: irregular, de corredor, canalizado, aberto, simulado na Arena.</div>
+    <div class="mini"><span class="chip adap">ADAPTAR</span><h3>Missões e save</h3><code>Missao.cs</code> (1.378 linhas, tudo num arquivo) e <code>EstadoDemo</code>. Precisa virar um motor de capítulos com o save da campanha.</div>
+    <div class="mini"><span class="chip adap">ADAPTAR</span><h3>Digo</h3>Digo novo com animações feitas à mão (andar, correr e acenar aprovados; parado e falar aguardando). Precisa ser criança e de muitas animações novas.</div>
+    <div class="mini"><span class="chip adap">ADAPTAR</span><h3>Pipa procedural</h3><code>Pipa.ConstruirMalha</code> já gera a pipa por código. É a base para o jogador <b>construir</b> a própria pipa.</div>
+    <div class="mini"><span class="chip adap">ADAPTAR</span><h3>Cachorro e Dona da venda</h3><code>Cachorro.cs</code> e a “Dona da venda” já existem. Viram o cachorro que leva o mandado (1.2) e a <b>Dona Neusa</b> do fiado (Cap. 4).</div>
+    <div class="mini"><span class="chip tem">JÁ TEMOS</span><h3>UI Pipaverso</h3>Menu, carregamento, HUD, mapa e balões no visual novo. Também serve para o título “Capítulo 1 · O vento já virou”.</div>
+  </div>
+</section>
+
+<!-- SISTEMAS NOVOS -->
+<section class="card">
+  <h2>5. Sistemas novos que a história exige</h2>
+  <div class="scroll">
+  <table class="tab">
+    <tr><th>Sistema</th><th>Para quê na história</th><th>Onde aparece</th><th>Tamanho</th></tr>
+    <tr><td><span class="chip novo">NOVO</span> Motor de capítulos e missões</td><td>Missões descritas em dados (um arquivo por missão: objetivos, falas, gatilhos), no lugar do Missao.cs monolítico</td><td>Tudo</td><td>Grande</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Escolhas e consequências</td><td>Guardar as escolhas e os medidores: confiança do Digo, união da equipe, liderança, oferta do Deivid, contou/não contou a verdade, estado da primeira pipa</td><td>1.3, 3.4, 4.1, 4.4, 7.2, 7.5, 8.9, 9.4, 9.5, final, epílogo</td><td>Médio</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Companheiros (a turma)</td><td>5 crianças seguindo o jogador, correndo atrás de mandado, com funções (corredor, olheiro, artesã, registro)</td><td>Cap. 3 em diante</td><td>Grande</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Vento por bairro + indicadores</td><td>Ler o vento por sacolas, folhas, roupas no varal e outras pipas; “virada de vento”; prova vendada (9.2)</td><td>1.3, 3.2, 5.3, 9.2, Arena</td><td>Médio</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Mandado (pipa cortada caindo)</td><td>Pipa solta caindo com física, ponto de queda, corrida de NPCs, cachorro que pega, “apara”</td><td>1.2, 4, 8.2, 9.5, final</td><td>Médio</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Oficina: construir a pipa</td><td>Escolher vareta, papel, rabiola e formato; ajustar o cabresto; imperfeições que ficam</td><td>2.2, 2.4, 3.1, 6.2, 8.5</td><td>Grande</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Editor de símbolo/bandeira</td><td>Assinatura da pipa, nome, cores, símbolo, frase da equipe; a bandeira física com as pipinhas presas e o remendo</td><td>2.3, 3.5, 4, 8, 9, 11</td><td>Médio</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Formatos de campeonato</td><td>Leitura de vento, X1, X2, X3, X5, recuperação de mandado, batalha aberta, precisão, altura/estabilidade, festival da gigante</td><td>Cap. 4 a 11</td><td>Grande</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Formação e reserva</td><td>6 integrantes, 5 em campo, 1 olheiro/reserva; trocar entre rodadas</td><td>4.2, 5.5, 11</td><td>Pequeno</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Equipes rivais com IA</td><td>Os da Vila, As do Alto, Os Livres do Parque, Linha de Frente: cada uma com um estilo (provoca, vertical, estilo, fria/coordenada)</td><td>Cap. 2 a 11</td><td>Médio (parte do Rival.cs)</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Resenhas jogáveis</td><td>Momentos sociais: conversas opcionais, comer, consertar, foto, empinar livre, silêncio sem objetivo</td><td>Fim de todo capítulo</td><td>Médio</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Fotos e memórias</td><td>Câmera do Lekinho, foto da equipe que <b>muda no epílogo</b>, memórias colecionáveis, a lembrança escolhida (8.9)</td><td>3, 7.4, 8.8, 8.9, epílogo</td><td>Médio</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Hall da Fama</td><td>Pipas, fotos e nomes antigos; o espaço vazio; o nome da equipe que aparece no fim</td><td>1.4, 10.1, 11</td><td>Médio (cenário + lógica)</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Cinemáticas leves</td><td>Câmera roteirizada, título de capítulo, a HUD que some quando a 1ª pipa voa, transição presente/passado</td><td>Prólogo, 2.4, 11, epílogo</td><td>Médio</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Calendário das férias + progressão</td><td>Dias até o “último domingo”, níveis 1 a 11 (de “Criança que voltou” a “Lenda do rélo”)</td><td>Tudo</td><td>Pequeno</td></tr>
+    <tr><td><span class="chip novo">NOVO</span> Celular do presente</td><td>Notificações no prólogo; conversa “Ainda solta?” no epílogo</td><td>Prólogo, epílogo</td><td>Pequeno</td></tr>
+  </table>
+  </div>
+</section>
+
+<!-- FASES -->
+<section class="card">
+  <h2>6. Ordem de implementação</h2>
+  <p class="legenda">Cada fase só começa quando a anterior estiver aprovada por você em Play. Dentro de cada fase vale a lei de uma coisa por vez.</p>
+
+  <div class="fase"><div class="num">0</div>
+  <h3>Fundação (eu faço; você só confere)</h3>
+  <ul>
+    <li>Escrever o <b>GDD da campanha</b> no repositório (<code>design/narrativa/</code>): capítulos, missões, falas e escolhas, a partir do PDF.</li>
+    <li><b>Mapa da história na Reelo City</b>: em que casa/laje/rua cada cena acontece (casa do jogador, casa do Digo, primeira laje, oficina da Bia, barraco da equipe, Hall da Fama…). Mostro na planta para você aprovar.</li>
+    <li>Motor de capítulos/missões + escolhas + save da campanha (com a demo preservada numa cópia datada).</li>
+    <li>Diálogo com até 5 opções, nome de quem fala, gatilho por lugar (“memórias” do Digo).</li>
+  </ul></div>
+
+  <div class="fase"><div class="num">1</div>
+  <h3>Fatia vertical: Prólogo + Cap. 1 + Cap. 2</h3>
+  <details><summary>Prólogo · A Caixa</summary><div>
+    <ul>
+      <li><span class="chip novo">NOVO</span> Apartamento pequeno do adulto em 1ª pessoa, com notificações e ruído.</li>
+      <li><span class="chip novo">NOVO</span> Caixa: foto com o rosto apagado pela luz, papel colorido, pipinha dourada, carretel riscado com as iniciais.</li>
+      <li><span class="chip novo">NOVO</span> Girar o carretel → o som da linha cresce → transição.</li>
+      <li><span class="chip adap">ADAPTAR</span> Criação no <b>quarto de infância</b> (cenário novo): espelho = rosto/cabelo, roupas na cama = estilo, caderno = nome, voz fora do quarto = apelido.</li>
+      <li><span class="chip novo">NOVO</span> Portão: o Digo criança (“Vai ficar aí parado? O vento já virou. Cola aí.”). 3 respostas: abraçar / disfarçar / provocar → animação de <b>abraço</b> (Blender).</li>
+      <li><span class="chip novo">NOVO</span> Os dois correm pela rua → vista da cidade cheia de pipas → título <b>RÉLO · Capítulo 1 · O vento já virou</b>.</li>
+    </ul></div></details>
+  <details><summary>Capítulo 1 · O vento já virou</summary><div>
+    <ul>
+      <li>1.1 <b>Cola aí</b>: o Digo guia pela Vila do Alto com falas de memória (“Ali foi onde tu caiu…”). Ensina andar, conversar, interagir.</li>
+      <li>1.2 <b>Caiu!</b>: perseguição do mandado por telhado e portão; um <b>cachorro leva a pipa</b>; aparece o <b>Marreco</b>, que divide o material se o jogador desviou o cachorro.</li>
+      <li>1.3 <b>Tu esqueceu mesmo?</b>: escolha entre admitir e inventar desculpa; leitura do vento (sacolas, folhas, varal, outras pipas).</li>
+      <li>1.4 <b>O Hall</b>: Praça do Vento, Hall da Fama, o espaço vazio. “Um dia nós vai colocar nosso nome aí.”</li>
+      <li>1.5 <b>Sem pipa</b> + resenha sentados na calçada (nome da antiga dupla) + gancho da oficina no quintal.</li>
+    </ul></div></details>
+  <details><summary>Capítulo 2 · A nossa primeira</summary><div>
+    <ul>
+      <li>2.1 <b>Material emprestado</b>: aparece a <b>Bia</b>; oficina dela; um pequeno conserto.</li>
+      <li>2.2 <b>Mede direito</b>: construir a pipa (vareta, papel, rabiola, formato), com imperfeições que ficam.</li>
+      <li>2.3 <b>A assinatura</b>: primeiro símbolo + nome da pipa.</li>
+      <li>2.4 <b>Corre!</b>: o primeiro voo falha 2 vezes; ajustar o cabresto; na 3ª a pipa sobe, <b>a HUD some</b>, o Digo fica em silêncio: “Aí. Agora voltou.”</li>
+      <li>2.5 <b>Primeiro desafio</b>: Bruninho e Os da Vila; amistoso perdido de propósito no roteiro (ensina o corte).</li>
+      <li>Resenha na primeira laje (comer, consertar o papel) + cartaz do Campeonato da Vila.</li>
+    </ul></div></details>
+  </div>
+
+  <div class="fase" style="margin-top:18px"><div class="num">2</div>
+  <h3>Cap. 3 e 4: a equipe e o Campeonato da Vila</h3>
+  <ul>
+    <li>Recrutar Marreco (caidouros), Tico (virada de vento), Lekinho (teste de replay), Bia (pedido de desculpa do Digo).</li>
+    <li>Barraco da equipe: nome, símbolo, cores, assinatura, frase. A mochila (já temos mochilas aprovadas) e o treino cômico.</li>
+    <li>Campeonato: inscrição na Praça, formação/reserva, primeiro corte com o <b>grito do Digo</b>, a pipa perdida (confiar no Marreco), final contra o Bruninho → <b>Pipinha Amarela</b>; festa na rua com o fiado da Dona Neusa.</li>
+  </ul></div>
+
+  <div class="fase"><div class="num">3</div>
+  <h3>Cap. 5, 6 e 7: fora de casa</h3>
+  <ul>
+    <li><b>Laje Nova</b>: Duda e As do Alto, telhado alheio (pedir ao morador), vento de corredor, festival local, eliminatória vertical → <b>Azul</b>.</li>
+    <li><b>Parque Solto</b>: festival com categorias, a pipa <b>gigante</b> segurada por todos, Bia assina, resenha aberta → <b>Verde</b>; primeiro encontro com o Deivid.</li>
+    <li><b>Centro Reelo</b>: QG da Linha de Frente, a escolha de 5 caminhos, configurações de equipamento, “vídeo perfeito”, classificatória entre prédios → <b>Cinza</b>; a foto da vitória muda conforme o caminho; o Digo confronta o jogador.</li>
+  </ul></div>
+
+  <div class="fase"><div class="num">4</div>
+  <h3>Cap. 8, 9 e 10: perder, reconstruir, chegar</h3>
+  <ul>
+    <li><b>Perder juntos</b>: derrota obrigatória, a <b>bandeira rasga</b>, a Vila vazia para o jogador, o carretel no quarto (voltar ou ficar), uma reconciliação com cada um, o Digo na laje, a bandeira costurada com o remendo à mostra.</li>
+    <li><b>Circuito das Bandeiras</b> (ordem livre): ensinar na Vila, competir vendado na Laje Nova, construir junto no Parque, a última oferta do Deivid no Centro, o mandado lendário (troféu × criança em perigo).</li>
+    <li><b>Praça do Vento</b>: nome no mural, X1 do Marreco, X3, o corte do Lekinho, Digo × Bruninho → <b>Branca</b>; “Escolhi o caminho que tem gente.”</li>
+  </ul></div>
+
+  <div class="fase"><div class="num">5</div>
+  <h3>Cap. 11 + Epílogo</h3>
+  <ul>
+    <li>Arena lotada, entrada cerimonial, altura/estabilidade, recuperação, X5, semifinal contra a Duda, conversa com o Deivid no intervalo, final em 3 rodadas, o <b>último mandado</b> com todos os papéis → <b>Dourada</b>.</li>
+    <li>Hall da Fama: a primeira pipa e o nome da equipe no espaço vazio.</li>
+    <li>Epílogo: a última resenha na laje, a voz que chama, o carretel entregue (“Então leva. Mas traz de volta.”), o presente com a foto mudada, o celular, dois adultos empinando.</li>
+  </ul></div>
+
+  <div class="fase"><div class="num">6</div>
+  <h3>Pós‑campanha online (projeto separado)</h3>
+  <p>Digo adulto como personagem oficial, temporadas, Hall da Fama online com replays, novas cidades, resenha livre. Só depois da campanha pronta, e com a sua decisão sobre servidor.</p></div>
+</section>
+
+<!-- PERSONAGENS / CENÁRIOS / ANIMAÇÕES -->
+<section class="card">
+  <h2>7. O que falta produzir (inventário)</h2>
+  <div class="grid g2">
+    <div class="mini"><h3>Personagens novos (Genies)</h3>
+      <ul>
+        <li><b>Turma:</b> Marreco, Bia, Tico, Lekinho</li>
+        <li><b>Digo criança</b> (o Digo novo, em escala de criança)</li>
+        <li><b>Rivais:</b> Bruninho + Os da Vila (4) · Duda + As do Alto (4) · Os Livres do Parque (~5) · Deivid + Linha de Frente (4)</li>
+        <li><b>Coadjuvantes:</b> Dona Neusa (a dona da venda), a voz da mãe, o morador do telhado (5.2), a criança em perigo (9.5), torcida da Arena</li>
+      </ul>
+      <p class="legenda">São cerca de 30 crianças Genies. VRAM: ~23 MB cada; cabe, com LOD.</p></div>
+    <div class="mini"><h3>Cenários / lugares</h3>
+      <ul>
+        <li>Apartamento do adulto (pequeno, 1ª pessoa)</li>
+        <li>Quarto de infância (interior)</li>
+        <li>Casa e portão do jogador, oficina no quintal do Digo</li>
+        <li>Oficina da Bia · barraco da equipe · <b>a primeira laje</b></li>
+        <li><b>Hall da Fama</b> na Praça do Vento</li>
+        <li>QG da Linha de Frente (armários, troféus)</li>
+        <li>Estruturas de festival no Parque · cartazes · arquibancada lotada</li>
+      </ul>
+      <p class="legenda">Tudo no Blender ao vivo, com assets de Elementos Cenario, aprovado antes de ir ao Unity.</p></div>
+    <div class="mini"><h3>Animações (à mão no Blender)</h3>
+      <ul>
+        <li>Abraço · sentar na calçada/laje · comer</li>
+        <li>Correr atrás de mandado, pular muro, pegar pipa no ar (apara)</li>
+        <li>Construir: cortar papel, amarrar vareta, ajustar cabresto, costurar bandeira</li>
+        <li>Comemorar (grito do Digo), frustrado, tropeçar (2.4)</li>
+        <li>Filmar com câmera (Lekinho) · segurar a pipa gigante em grupo</li>
+        <li>Cachorro correndo com a pipa na boca</li>
+        <li>Girar o carretel (mãos em 1ª pessoa)</li>
+      </ul></div>
+    <div class="mini"><h3>Objetos</h3>
+      <ul>
+        <li>6 pipinhas (amarela, azul, verde, cinza, branca, dourada)</li>
+        <li>Carretel com as duas iniciais · caixa · fotografia (3 versões)</li>
+        <li>Bandeira da equipe (com pipinhas, rasgada, remendada)</li>
+        <li>Câmera do Lekinho · caderno escolar · espelho</li>
+        <li>Pipa gigante · varetas, papel, rabiola, cabresto</li>
+        <li>Cartaz do campeonato · convite com o verso escrito</li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- O QUE PRECISO DE VOCÊ -->
+<section class="card">
+  <h2>8. O que eu vou precisar de você <span class="chip ele">EDUARDO</span></h2>
+  <div class="grid g2">
+    <div class="mini"><h3>Agora (para começar)</h3>
+      <ul>
+        <li>Responder as <b>10 decisões</b> da seção 3.</li>
+        <li>Confirmar a <b>fatia vertical</b> (Prólogo + Cap. 1 + 2) como primeira entrega.</li>
+        <li>Dizer se o PDF é a <b>versão final</b> ou se ainda vai mudar.</li>
+      </ul></div>
+    <div class="mini"><h3>Durante a produção</h3>
+      <ul>
+        <li><b>Referência visual</b> de cada personagem novo (ou deixo que eu proponha no Genies e você aprova).</li>
+        <li>Aprovação de cada cenário e de cada animação no Blender, ao vivo.</li>
+        <li>Teste em Play de cada missão, uma por vez.</li>
+        <li>Revisar as <b>gírias e falas</b> (o documento tem o tom; o resto das falas eu escrevo e você aprova).</li>
+      </ul></div>
+    <div class="mini"><h3>Áudio</h3>
+      <ul>
+        <li>O Digo gravar as falas-chave da história (faço um roteiro de gravação em HTML como o das 24 falas).</li>
+        <li>Decidir quem grava a voz da mãe / voz adulta (prólogo e epílogo usam <b>a mesma voz</b>).</li>
+        <li>Música local: só free (posso listar as opções).</li>
+      </ul></div>
+    <div class="mini"><h3>Ainda em aberto do que já existe</h3>
+      <ul>
+        <li>Digo novo: <b>parado</b> e <b>falar</b> aguardam a sua aprovação.</li>
+        <li>Falas da demo que o Digo vai gravar (PipaVerse_Falas_Digo_Gravacao.html).</li>
+        <li>Balões de fala, sons da cidade e fachadas aguardam o seu OK em Play.</li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- AGORA -->
+<section class="card agora">
+  <h2>9. O que fazemos agora</h2>
+  <ol>
+    <li><b>Você</b> responde as decisões da seção 3 (pode ser só “segue as sugestões” no que concordar).</li>
+    <li><b>Eu</b> escrevo o GDD da campanha no repositório e o <b>mapa da história na planta da Reelo City</b> e mostro para você aprovar onde cada cena acontece.</li>
+    <li><b>Eu</b> faço o motor de capítulos + escolhas + save (sem mexer na demo, que fica em cópia datada) e testo em Play.</li>
+    <li>Começamos o <b>Prólogo</b>, peça por peça: quarto de infância no Blender → criação por fragmentos → portão com o Digo → título.</li>
+  </ol>
+  <p class="legenda" style="margin-top:8px">Riscos que já vejo: memória do Unity (já caiu com Vulkan “low memory”), ~30 crianças Genies na Arena e o volume de animações à mão. Por isso a ordem é fatia vertical primeiro, para medir antes de crescer.</p>
+</section>
+
+</div>
+</body>
+</html>

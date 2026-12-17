@@ -91,6 +91,7 @@ namespace PipaVerse.UI
         /// <summary>A dica <paramref name="id"/> está na vez (na tela ou só escondida por um bloqueio).</summary>
         public bool Mostrando(string id) => atual != null && atual.def.id == id;
         /// <summary>A dica está visível neste quadro.</summary>
+        public string TextoToque { get; private set; }
         public bool Visivel => cartao != null && cartao.gameObject.activeSelf && alfa > 0.01f;
 
         public void Configurar(Canvas canvas, Entrada entrada)
@@ -119,7 +120,8 @@ namespace PipaVerse.UI
             linha1.resizeTextForBestFit = true; linha1.resizeTextMinSize = 13; linha1.resizeTextMaxSize = 19;
             linha2 = Pv.Texto(cartao, "linha2", "", 12, Pv.Mudo, TextAnchor.MiddleLeft);
             linha2.horizontalOverflow = HorizontalWrapMode.Wrap;
-            linha2.resizeTextForBestFit = true; linha2.resizeTextMinSize = 10; linha2.resizeTextMaxSize = 12;
+            // 08/12/2026: a linha2 fica em 12 (descia até 10, abaixo do mínimo) e quebra em quantas linhas precisar; o cartão cresce (AtualizarTexto)
+            linha2.resizeTextForBestFit = false;
             foreach (var g in cartao.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;   // não segura clique nem toque
             cartao.gameObject.SetActive(false);
         }
@@ -206,7 +208,7 @@ namespace PipaVerse.UI
             float fade = config.segundosFade;
             float alvo = escondida || resta < fade ? 0f : 1f;
             alfa = fade <= 0f ? alvo : Mathf.MoveTowards(alfa, alvo, dt / fade);
-            grupo.alpha = alfa;
+            grupo.alpha = entrada.touchMode ? 0f : alfa;
             // fica ativo (para o rodapé reservar o lugar) só enquanto aparece; escondida sai da pilha
             bool ativo = !escondida || alfa > 0.01f;
             if (cartao.gameObject.activeSelf != ativo) cartao.gameObject.SetActive(ativo);
@@ -227,6 +229,11 @@ namespace PipaVerse.UI
             var d = atual.def;
             var t = m == 2 ? d.toque : m == 1 ? d.controle : d.teclado;
             t ??= d.teclado ?? new TextoDicaControle();
+            if (entrada.touchMode)
+            {
+                TextoToque = (t.linha1 + " " + t.linha2).Trim().Replace("<color=#ed7e2e>", "").Replace("</color>", "");
+                return;
+            }
             sobre.text = d.sobretitulo;
             teclaTxt.text = t.tecla;
             linha1.text = t.linha1;
@@ -235,16 +242,23 @@ namespace PipaVerse.UI
             float wTecla = Mathf.Clamp(teclaTxt.preferredWidth + 28f, TECLA_MIN, TECLA_MAX);
             float x0 = 18f + wTecla + 16f;
             linha1.resizeTextForBestFit = false;
-            float wTexto = Mathf.Max(linha1.preferredWidth, linha2.preferredWidth * 0.95f);
+            float wTexto = Mathf.Max(linha1.preferredWidth, linha2.preferredWidth);   // 08/12/2026: sem o × 0,95 (a linha2 não encolhe mais)
             linha1.resizeTextForBestFit = true;
             float w = Mathf.Clamp(x0 + wTexto + 22f, LARG_MIN, LARG_MAX);
-            cartao.sizeDelta = new Vector2(w, ALTURA);
             float wCol = w - x0 - 18f;
+            // 08/12/2026 (pente fino de design, visto no Play: "A pipa vai para o lado do mouse e baixa o bico: é assim que se corta outra
+            // linha." tinha a última linha ABAIXO da borda do cartão): a linha2 longa (460 un. numa coluna de 418; a do Q, 588 em 504)
+            // quebrava em 2 linhas numa caixa de 1 (16 un.) num
+            // cartão de altura fixa; agora a caixa da linha2 tem a altura das linhas dela e o cartão cresce junto, com a mesma margem de
+            // baixo do cartão de 1 linha (6 un. abaixo da caixa)
+            var cfg2 = linha2.GetGenerationSettings(new Vector2(wCol, 0f));
+            float h2 = Mathf.Max(16f, Mathf.Ceil(linha2.cachedTextGeneratorForLayout.GetPreferredHeight(linha2.text, cfg2) / linha2.pixelsPerUnit));
+            cartao.sizeDelta = new Vector2(w, Mathf.Max(ALTURA, 50f + h2 + 6f));
             UIUtil.Ancorar(tecla, new Vector2(0f, 0.5f), new Vector2(18f, 3f), new Vector2(wTecla, 46f));
             UIUtil.Ancorar(teclaSombra, new Vector2(0f, 0.5f), new Vector2(18f, -2f), new Vector2(wTecla, 46f));
             UIUtil.Ancorar(sobre.rectTransform, new Vector2(0f, 1f), new Vector2(x0, -9f), new Vector2(wCol, 15f));
             UIUtil.Ancorar(linha1.rectTransform, new Vector2(0f, 1f), new Vector2(x0, -25f), new Vector2(wCol, 24f));
-            UIUtil.Ancorar(linha2.rectTransform, new Vector2(0f, 1f), new Vector2(x0, -50f), new Vector2(wCol, 16f));
+            UIUtil.Ancorar(linha2.rectTransform, new Vector2(0f, 1f), new Vector2(x0, -50f), new Vector2(wCol, h2));
         }
     }
 }

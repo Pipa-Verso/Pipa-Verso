@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace PipaVerse
@@ -91,6 +91,34 @@ namespace PipaVerse
             }
             grade = new Dictionary<long, int[]>(porCel.Count);
             foreach (var kv in porCel) grade[kv.Key] = kv.Value.ToArray();
+        }
+
+        /// <summary>
+        /// 11/12/2026 (item 4): o ponto de poste/cabo mais perto de <paramref name="p"/> (até <paramref name="raio"/> m) e a direção dele ali.
+        /// Usado para pendurar de novo, depois de carregar o save, a pipa do jogador que ficou no fio.
+        /// </summary>
+        public static bool MaisPerto(Vector3 p, float raio, out Vector3 ponto, out Vector3 eixo)
+        {
+            ponto = default; eixo = Vector3.right;
+            if (!lido) Ler();
+            if (trechos.Length == 0) return false;
+            int x0 = Mathf.FloorToInt((p.x - raio) / CEL), x1 = Mathf.FloorToInt((p.x + raio) / CEL);
+            int z0 = Mathf.FloorToInt((p.z - raio) / CEL), z1 = Mathf.FloorToInt((p.z + raio) / CEL);
+            float melhor = raio * raio; bool achou = false;
+            for (int x = x0; x <= x1; x++)
+                for (int z = z0; z <= z1; z++)
+                {
+                    if (!grade.TryGetValue(Chave(x, z), out var l)) continue;
+                    foreach (int i in l)
+                    {
+                        var t = trechos[i]; var ab = t.b - t.a; float L2 = ab.sqrMagnitude;
+                        var q = L2 > 1e-8f ? t.a + ab * Mathf.Clamp01(Vector3.Dot(p - t.a, ab) / L2) : t.a;
+                        float d2 = (q - p).sqrMagnitude;
+                        if (d2 >= melhor) continue;
+                        melhor = d2; ponto = q; eixo = L2 > 1e-8f ? ab.normalized : Vector3.up; achou = true;
+                    }
+                }
+            return achou;
         }
 
         /// <summary>

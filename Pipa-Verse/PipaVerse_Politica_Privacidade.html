@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipa Verse Privacidade</title>
+<style>
+  :root { --papel: #faf6ee; --cartao: #ffffff; --tinta: #26253a; --mudo: #6f6c82; --laranja: #e07a12; --laranja-claro: #fde9d4; --vermelho-claro: #fbe3e0; --amarelo: #ffe98a; --linha: #e6e0d4; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --papel: #1d1c27; --cartao: #282736; --tinta: #f1eee6; --mudo: #a6a3b5; --laranja: #f39a3d; --laranja-claro: #4a3420; --vermelho-claro: #4a2321; --amarelo: #5a4a10; --linha: #3a3948; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papel); color: var(--tinta); font: 16px/1.6 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 34px 0 6px; padding-top: 10px; border-top: 2px solid var(--linha); color: var(--laranja); }
+  .sub { color: var(--mudo); margin: 0 0 18px; }
+  .rascunho { background: var(--vermelho-claro); border-radius: 14px; padding: 14px 18px; margin: 14px 0 22px; }
+  .p { background: var(--amarelo); padding: 0 5px; border-radius: 4px; font-weight: 600; }
+  li { margin: 4px 0; }
+  .tabela { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--cartao); margin: 10px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { background: var(--laranja-claro); }
+  @media print { .rascunho { display: none; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Política de Privacidade do Pipa Verse</h1>
+  <p class="sub">Versão <span class="p">[PREENCHER: número]</span> · em vigor desde <span class="p">[PREENCHER: data]</span></p>
+
+  <div class="rascunho"><strong>RASCUNHO, não publicar ainda.</strong> Escrito em 21/10/2026 com base na LGPD (Lei 13.709/2018) e no ECA Digital
+  (Lei 15.211/2025), a partir do plano online. Não é parecer jurídico: <b>um advogado precisa revisar</b>. Os trechos em amarelo dependem do CNPJ,
+  dos serviços escolhidos ou de uma decisão. Esta caixa some na impressão.</div>
+
+  <h2>1. Quem cuida dos seus dados</h2>
+  <p>O controlador é <span class="p">[PREENCHER: razão social]</span>, CNPJ <span class="p">[PREENCHER]</span>, <span class="p">[PREENCHER: endereço]</span>.
+  O encarregado de dados (DPO) é <span class="p">[PREENCHER: nome]</span>, no e-mail <span class="p">[PREENCHER: privacidade@...]</span>.</p>
+
+  <h2>2. Quais dados coletamos</h2>
+  <div class="tabela"><table>
+    <tr><th>Dado</th><th>Para quê</th><th>Base legal (LGPD)</th></tr>
+    <tr><td>E-mail, senha (guardada cifrada), apelido, data de nascimento</td><td>Criar e proteger a conta; definir a faixa de idade</td><td>Execução do contrato (art. 7º, V)</td></tr>
+    <tr><td>Identificador e e-mail do Google, Steam ou Discord, se você entrar por eles</td><td>Login sem senha</td><td>Execução do contrato</td></tr>
+    <tr><td>Resultado da verificação de idade (só a faixa: “18+ confirmado”, por exemplo)</td><td>Cumprir o ECA Digital e liberar salas por idade</td><td>Obrigação legal (art. 7º, II)</td></tr>
+    <tr><td>E-mail do responsável e o vínculo com a conta do menor</td><td>Contas até 16 anos e controle dos pais</td><td>Obrigação legal; consentimento do responsável (art. 14)</td></tr>
+    <tr><td>Progresso da história, inventário, carteira de Coin/Rubi, trocas, diárias, torneios</td><td>Fazer o jogo funcionar e evitar fraude</td><td>Execução do contrato</td></tr>
+    <tr><td>Mensagens do chat e denúncias</td><td>Moderação e segurança dos jogadores</td><td>Legítimo interesse (art. 7º, IX) e proteção de menores</td></tr>
+    <tr><td>IP, tipo de computador, versão do jogo, registros de conexão e de jogo</td><td>Conexão, anti-trapaça, correção de erros; guarda exigida pelo Marco Civil</td><td>Obrigação legal; legítimo interesse</td></tr>
+    <tr><td>Compras: valor, data, pacote, situação do pagamento e código da transação</td><td>Entregar os Rubis, reembolsos, nota fiscal</td><td>Execução do contrato; obrigação legal</td></tr>
+  </table></div>
+  <p><b>Não recebemos</b> o número do seu cartão nem os dados do seu banco: o pagamento é feito direto em
+  <span class="p">[PREENCHER: Stripe ou Mercado Pago]</span>. <b>Não guardamos</b> a foto ou o documento usados na verificação de idade:
+  quem faz a verificação é <span class="p">[PREENCHER: serviço de verificação]</span>, que nos devolve só o resultado.</p>
+
+  <h2>3. Crianças e adolescentes</h2>
+  <ul>
+    <li>Coletamos o mínimo necessário e sempre no melhor interesse da criança e do adolescente.</li>
+    <li>Contas de menores começam com as opções mais protetoras ligadas (chat limitado, perfil fechado, compras bloqueadas até o responsável liberar).</li>
+    <li>Para menores de 12 anos, pedimos o consentimento específico de um dos pais ou do responsável.</li>
+    <li><b>Não usamos dados de menores para publicidade direcionada nem para traçar perfil de consumo</b>, e não vendemos dados de ninguém.</li>
+    <li>O responsável pode ver os dados da conta do menor, mudar as permissões e pedir a exclusão a qualquer momento.</li>
+  </ul>
+
+  <h2>4. Com quem compartilhamos</h2>
+  <ul>
+    <li><b>Hetzner Online</b>: servidores onde o jogo e os dados ficam.</li>
+    <li><span class="p">[PREENCHER: Stripe ou Mercado Pago]</span>: pagamentos.</li>
+    <li>Google, Steam e Discord: só se você escolher entrar por eles.</li>
+    <li><span class="p">[PREENCHER: serviço de verificação de idade]</span> e <span class="p">[PREENCHER: serviço de e-mail]</span>.</li>
+    <li>Autoridades, quando a lei ou uma ordem judicial exigir.</li>
+  </ul>
+
+  <h2>5. Dados fora do Brasil</h2>
+  <p>Os servidores ficam <span class="p">[CONFIRMAR: nos Estados Unidos (Ashburn)]</span>. Essa transferência internacional segue o art. 33 da LGPD,
+  com cláusulas contratuais aprovadas pela ANPD. <span class="p">[ADVOGADO: conferir o contrato da Hetzner]</span></p>
+
+  <h2>6. Por quanto tempo guardamos</h2>
+  <div class="tabela"><table>
+    <tr><th>Dado</th><th>Prazo</th></tr>
+    <tr><td>Conta, progresso e inventário</td><td>Enquanto a conta existir; apagados em até 30 dias depois da exclusão</td></tr>
+    <tr><td>Registros de conexão (IP, data e hora)</td><td>6 meses (Marco Civil da Internet, art. 15)</td></tr>
+    <tr><td>Compras e notas fiscais</td><td>5 anos (obrigação fiscal) <span class="p">[CONTADOR: confirmar]</span></td></tr>
+    <tr><td>Mensagens do chat</td><td><span class="p">[DECIDIR: ex. 90 dias]</span>; mensagens denunciadas, até o fim da análise</td></tr>
+    <tr><td>Resultado da verificação de idade</td><td>Enquanto a conta existir</td></tr>
+  </table></div>
+
+  <h2>7. Segurança</h2>
+  <p>Conexões cifradas (HTTPS), senhas guardadas com hash, acesso aos servidores só por chave, cópias de segurança diárias e acesso aos dados
+  restrito a quem precisa. Se houver um incidente que possa causar dano, avisamos você e a ANPD.</p>
+
+  <h2>8. Seus direitos</h2>
+  <p>Pela LGPD (art. 18) você pode: saber quais dados temos, receber uma cópia, corrigir, pedir a exclusão, revogar consentimentos e levar seus
+  dados para outro serviço. Peça pelo site, na área da conta, ou pelo e-mail do encarregado. Respondemos em até 15 dias.
+  Você também pode reclamar na ANPD.</p>
+
+  <h2>9. Cookies no site</h2>
+  <p>O site usa só os cookies necessários para manter você conectado e para a loja funcionar.
+  <span class="p">[DECIDIR: se usar estatísticas de visita, pedir consentimento e listar aqui]</span></p>
+
+  <h2>10. Mudanças nesta Política</h2>
+  <p>Mudanças importantes são avisadas no jogo e por e-mail antes de valerem.</p>
+</main>
+</body>
+</html>

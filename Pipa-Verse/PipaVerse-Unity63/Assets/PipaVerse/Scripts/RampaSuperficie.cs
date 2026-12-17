@@ -85,6 +85,31 @@ namespace PipaVerse
             return false;
         }
 
+        /// <summary>01/12/2026 (bug do meio-fio): face inclinada mínima (m, de altura OU de comprimento) para ser rampa de transição.</summary>
+        public const float RAMPA_MINIMA = 0.3f;
+        /// <summary>
+        /// 01/12/2026 (bug do meio-fio, vídeo do Eduardo: o skate encosta no meio-fio e segue ANDANDO AO LONGO da borda): há rampa de
+        /// verdade perto de p na direção dir — um trecho contínuo de chão inclinado (normal.y abaixo de <paramref name="ny"/>, sondado na
+        /// vertical a cada 10 cm, de <paramref name="atras"/> m atrás até <paramref name="alcance"/> m à frente) com pelo menos
+        /// <paramref name="minimo"/> m de comprimento ou de altura? Antes o shape inclinado por uma roda no meio-fio (ou o chanfro de
+        /// 10 cm da quina) bastava para entrar no modo rampa, que puxa o rumo para "morro abaixo" e alinhava o skate com a borda.
+        /// </summary>
+        public static bool RampaDeVerdade(Vector3 p, Vector3 dir, float minimo = RAMPA_MINIMA, float ny = 0.97f, float atras = 0.6f, float alcance = 2.0f)
+        {
+            dir.y = 0f; if (dir.sqrMagnitude < 1e-6f) return false; dir.Normalize();
+            const float PASSO = 0.1f;
+            int nTrecho = 0; float yMin = 0f, yMax = 0f;
+            for (float x = -atras; x <= alcance + 1e-4f; x += PASSO)
+            {
+                bool inclinado = ChaoVertical(p + dir * x, out var pt, out var n) && n.y < ny;
+                if (!inclinado) { nTrecho = 0; continue; }
+                if (nTrecho == 0) { yMin = yMax = pt.y; }
+                nTrecho++; yMin = Mathf.Min(yMin, pt.y); yMax = Mathf.Max(yMax, pt.y);
+                if ((nTrecho - 1) * PASSO >= minimo - 1e-4f || yMax - yMin >= minimo) return true;   // extensão entre a 1ª e a última amostra
+            }
+            return false;
+        }
+
         /// <summary>Empurra o centro de uma roda (raio r) para fora da malha: leque de raios no plano da roda (frente f, cima up);
         /// o mais curto que r manda sair o que falta. Numa rampa de facetas a roda toca duas faces na quina e não entra em nenhuma.</summary>
         /// <summary>P01 V6: as duas rodas (centro = origem + up·r + frente·z) fora da malha; devolve a origem empurrada pelo que a roda
@@ -144,14 +169,17 @@ namespace PipaVerse
         /// normal e o centro dela fica a r da malha; duas passadas (a segunda sonda onde as rodas ficaram). Devolve o ponto do
         /// plano de baixo das rodas sob a origem e a rotação (frente = da roda de trás para a da frente).
         /// </summary>
-        public static void Assentar(Vector3 p, Vector3 t, Vector3 n, float zTras, float zFrente, float r, out Vector3 origem, out Quaternion rot, float baixoTabua = -1f)
+        public static void Assentar(Vector3 p, Vector3 t, Vector3 n, float zTras, float zFrente, float r, out Vector3 origem, out Quaternion rot, float baixoTabua = -1f, bool apoioDeck = false)
         {
             origem = p; rot = Quaternion.LookRotation(t, n);
             Vector3 f = t, up = n, baseP = p;
             for (int passada = 0; passada < 2; passada++)
             {
                 var qb = baseP + f * zTras; var qf = baseP + f * zFrente;
-                if (!Sondar(qb + up * r, up, out var pb, out var nb, 0.5f, 1.4f) || Vector3.Angle(nb, up) > NORMAL_MAX || (pb - qb).magnitude > 0.35f) { pb = qb; nb = up; }
+                if (!Sondar(qb + up * r, up, out var pb, out var nb, 0.5f, 1.4f) || Vector3.Angle(nb, up) > NORMAL_MAX || (pb - qb).magnitude > 0.35f)
+                {   // i10 29/11: entrando no bowl pela borda (apoioDeck), a roda de trás apoia no deck atrás da quina
+                    if (!(apoioDeck && ApoioNoDeck(qb, up, r, zFrente - zTras, out pb, out nb))) { pb = qb; nb = up; }
+                }
                 if (!Sondar(qf + up * r, up, out var pf, out var nf, 0.5f, 1.4f) || Vector3.Angle(nf, up) > NORMAL_MAX || (pf - qf).magnitude > 0.35f) { pf = qf; nf = up; }
                 var cb = pb + nb * r; var cf = pf + nf * r;
                 Afastar(ref cb, f, up, r);                                                        // roda de trás encostada, nunca dentro
@@ -215,15 +243,75 @@ namespace PipaVerse
             return menor - r;
         }
 
+        /// <summary>i10 29/11/2026: face de onde a quina é conferida (normal.y acima disto = rampa inclinada, não vertical) e face que
+        /// conta como "em pé" (normal.y abaixo disto: o coping, o beiral embaixo dele, o muro).</summary>
+        public const float QUINA_NY_RAMPA = 0.2f, QUINA_NY_FACE = 0.05f;
+        /// <summary>i10 29/11/2026: o último <see cref="Passo"/> desceu pela borda em pé do bowl (<see cref="QuinaParaDentro"/>).</summary>
+        public static bool UltimoPassoBorda { get; private set; }
+
+        /// <summary>
+        /// i10 29/11/2026 — entrar no bowl pela borda (drop-in): saindo do deck (normal quase em pé para cima) e com transição de verdade
+        /// logo à frente (chão de 0,25 ≤ normal.y &lt; ENTRA_NY descendo no rumo, até 1 m adiante), acha a parede logo abaixo da quina com
+        /// raios horizontais de volta para a borda (a cada 4 cm, de 2 a 62 cm abaixo). Se uma face de rampa (normal.y ≥ 0,25) aparece
+        /// até 0,3 m abaixo, é ela (quarter); senão é a primeira face em pé (coping/muro de 10 cm do bowl). O rumo vira para baixo na
+        /// face o quanto ia contra ela; a parte de lado fica.
+        /// </summary>
+        static bool QuinaParaDentro(Vector3 p, Vector3 n, Vector3 t, float v, float dt, out Vector3 pW, out Vector3 nW, out Vector3 tW)
+        {
+            pW = p; nW = n; tW = t;
+            if (n.y < 0.9f) return false;                                                       // só do deck/chão quase plano
+            var th = t; th.y = 0f; if (th.sqrMagnitude < 1e-4f) return false; th.Normalize();
+            bool transicao = false;
+            for (float x = 0.25f; x <= 1.0f + 1e-4f && !transicao; x += 0.25f)
+            {
+                int k = Physics.RaycastNonAlloc(p + th * x + Vector3.up * 0.3f, Vector3.down, hits, 3f, ChaoMundo.Mascara, QueryTriggerInteraction.Ignore);
+                float alto = float.MinValue; Vector3 nc = Vector3.up;
+                for (int i = 0; i < k; i++) { var h = hits[i]; if (Ignorar(h.collider) || h.distance <= 0f) continue; if (h.point.y > alto) { alto = h.point.y; nc = h.normal; } }
+                if (alto > float.MinValue && nc.y >= 0.25f && nc.y < ENTRA_NY && Vector3.Dot(nc, th) > 0.05f) transicao = true;
+            }
+            if (!transicao) return false;                                                       // muro do fundo do deck, degrau: não é entrada de rampa
+            float alcance = 0.35f + v * dt; bool achou = false; Vector3 pP = p, nP = n;
+            for (float h = 0.02f; h <= 0.62f + 1e-4f; h += 0.04f)
+            {
+                var o = p + th * (alcance + 0.3f) - Vector3.up * h;
+                int k = Physics.RaycastNonAlloc(o, -th, hits, alcance + 0.4f, ChaoMundo.Mascara, QueryTriggerInteraction.Ignore);
+                float melhor = float.MaxValue; RaycastHit hb = default; bool ok = false;
+                for (int i = 0; i < k; i++) { var hh = hits[i]; if (Ignorar(hh.collider) || hh.distance <= 0f) continue; if (hh.distance < melhor) { melhor = hh.distance; hb = hh; ok = true; } }
+                if (!ok) continue;
+                if (Vector3.Dot(hb.normal, th) < 0.25f || hb.normal.y < -0.2f) { if (!achou) return false; break; }   // o 1º sólido não é a parede da transição
+                if (hb.normal.y >= 0.25f) { pP = hb.point; nP = hb.normal; achou = true; break; }    // face de rampa logo abaixo: é ela
+                if (!achou) { pP = hb.point; nP = hb.normal; achou = true; }                          // 1ª face em pé (coping/muro)
+                if (h > 0.3f) break;
+            }
+            if (!achou) return false;
+            var lat = t - nP * Vector3.Dot(t, nP);
+            var desce = Vector3.ProjectOnPlane(Vector3.down, nP);
+            var t2 = lat + (desce.sqrMagnitude > 1e-6f ? desce.normalized : Vector3.zero) * Mathf.Max(0f, Vector3.Dot(t, nP));
+            if (t2.sqrMagnitude < 1e-6f) return false;
+            pW = pP; nW = nP; tW = t2.normalized;
+            return true;
+        }
+
+        /// <summary>i10 29/11/2026: entrando no bowl pela borda, a roda de trás ainda está no deck ATRÁS da face em pé (a sonda pela
+        /// normal da face, horizontal, passa por cima dele): procura o deck na vertical, um raio de roda para trás da face.</summary>
+        static bool ApoioNoDeck(Vector3 qb, Vector3 up, float r, float L, out Vector3 pb, out Vector3 nb)
+        {
+            pb = qb; nb = up;
+            if (up.y > 0.5f) return false;
+            var atras = up; atras.y = 0f; if (atras.sqrMagnitude < 1e-4f) return false; atras = -atras.normalized;
+            if (!Sondar(qb + atras * r + Vector3.up * r, Vector3.up, out var p2, out var n2, 0.5f, 1.4f) || n2.y < 0.9f || (p2 - qb).magnitude > L) return false;
+            pb = p2; nb = n2; return true;
+        }
+
         /// <summary>
         /// Um passo na superfície. p = ponto da superfície sob a origem, n = normal, t = rumo (unitário, no plano), v ≥ 0 (m/s).
         /// Gravidade ao longo da superfície, atrito de rolamento (·g) e de ar (·v²), giro (rad/s, + = direita) da componente de
         /// lado da gravidade e de giroExtra (guidão/trucks). Se a velocidade inverteu (parou no alto e voltou), t e v são virados e
         /// inverteu = true. Devolve 0 = seguiu na superfície, 1 = saiu subindo pelo lábio (vert), 2 = perdeu a superfície (beirada).
         /// </summary>
-        public static int Passo(ref Vector3 p, ref Vector3 n, ref Vector3 t, ref float v, float g, float atrito, float arrasto, float giroExtra, float dt, out bool inverteu)
+        public static int Passo(ref Vector3 p, ref Vector3 n, ref Vector3 t, ref float v, float g, float atrito, float arrasto, float giroExtra, float dt, out bool inverteu, bool quinaBike = false)
         {
-            inverteu = false;
+            inverteu = false; UltimoPassoBorda = false;
             var gp = Vector3.down * g; var ap = gp - n * Vector3.Dot(gp, n);
             v += Vector3.Dot(ap, t) * dt;
             v = Mathf.MoveTowards(v, 0f, atrito * g * dt);
@@ -233,7 +321,13 @@ namespace PipaVerse
             float giro = Vector3.Dot(ap, lado) / Mathf.Max(v, 1.5f) + giroExtra;
             t = (Quaternion.AngleAxis(giro * dt * Mathf.Rad2Deg, n) * t).normalized;
             var alvo = p + t * v * dt;
-            if (!Sondar(alvo, n, out var p1, out var n1) || Vector3.Angle(n1, n) > NORMAL_MAX || (p1 - alvo).magnitude > 0.3f + v * dt)
+            bool segue = Sondar(alvo, n, out var p1, out var n1) && Vector3.Angle(n1, n) <= NORMAL_MAX && (p1 - alvo).magnitude <= 0.3f + v * dt;
+            // i10 29/11/2026 (bike): saindo de uma face que NÃO é vertical (topo do quarter, 67°: normal.y 0,39), a face em pé do coping
+            // (normal.y 0: a 23° da face, dentro dos 50° de NORMAL_MAX) era aceita como "continuação da rampa": a bike passava para a
+            // face de 7 cm do coping (deitada, de lado: normal horizontal), andava ao longo dela e o vert saía com essa normal (o
+            // personagem "deitado na quina"). Face em pé depois de face inclinada = a quina, não a rampa.
+            if (segue && quinaBike && n.y > QUINA_NY_RAMPA && n1.y < QUINA_NY_FACE) segue = false;
+            if (!segue)
             {
                 // P01 23/11: borda convexa descendo (a entrada do bowl, o "drop-in"): logo abaixo do alvo, na vertical, há uma rampa
                 // que DESCE no rumo (normal virada para a frente, até ~75°) e perto (≤ 0,35 m + v·dt) → a roda acompanha a borda e o
@@ -244,6 +338,11 @@ namespace PipaVerse
                 {
                     var t2 = Vector3.ProjectOnPlane(t, n2); if (t2.sqrMagnitude > 1e-6f) { p = p2; n = n2; t = t2.normalized; return 0; }
                 }
+                // i10 29/11/2026 (bike, vídeo 35–45 s): borda do BOWL. Ali a transição termina em 10 cm em pé + coping (normal.y < 0,25
+                // até 0,6 m abaixo da borda) e o raio vertical acima não acha "rampa a até 0,35 m": voltava 2 sem mover e o Pedalar
+                // entrava de novo na rampa no quadro seguinte — a bike ficava parada na borda, de frente para dentro.
+                if (quinaBike && t.y <= 0.1f && v <= ROLL_IN_VMAX && QuinaParaDentro(p, n, t, v, dt, out var pW, out var nW, out var tW))
+                { p = pW; n = nW; t = tW; UltimoPassoBorda = true; return 0; }
                 return t.y > LIP_TY ? 1 : 2;
             }
             var t1 = Vector3.ProjectOnPlane(t, n1); if (t1.sqrMagnitude > 1e-6f) t = t1.normalized;

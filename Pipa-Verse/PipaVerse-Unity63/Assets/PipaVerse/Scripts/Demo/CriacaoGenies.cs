@@ -104,6 +104,32 @@ namespace PipaVerse.Demo
             }
         }
         bool NaAbaPublico(EntradaCatalogo e) => Publico.NaAba(e.publico, AbaMasculina);
+        /// <summary>
+        /// 02/12/2026 (item 06, Eduardo: "as roupas do modo aleatório são roupas que não tem ali para escolher"): a ÚNICA fonte das
+        /// peças de roupa de uma categoria — a grade, as sub-abas e o Aleatório usam esta mesma lista (catálogo do espelho, aba
+        /// Masculino/Feminino aberta). Antes o Aleatório filtrava pelo corpo sorteado e a grade pela aba escolhida: vestia peça
+        /// que a aba mostrada não tinha.
+        /// </summary>
+        IEnumerable<EntradaCatalogo> PecasDaGrade(CatalogoAvatar cat, string categoria) =>
+            cat == null ? Enumerable.Empty<EntradaCatalogo>() : cat.Lista(TipoPeca.Roupa, categoria).Where(NaAbaPublico);
+
+        bool Autorizada(EntradaCatalogo e) => filtroPosse == null || filtroPosse(e);
+
+        // Na prévia é possível experimentar peças da loja sem comprar ou mudar a bag.
+        EntradaCatalogo EmPrevia()
+        {
+            if (filtroPosse == null || avatar == null || avatar.Montado == null) return null;
+            var cat = CatalogoAvatar.Instancia;
+            foreach (var id in avatar.Montado.pecas)
+            {
+                var e = cat.Entrada(id);
+                if (e != null && e.tipo == TipoPeca.Roupa && !Autorizada(e)) return e;
+            }
+            return null;
+        }
+
+        /// <summary>12/12/2026 (T3, lobby online): peças que o jogador pode vestir (null = todas, como antes).</summary>
+        public System.Func<EntradaCatalogo, bool> filtroPosse;
         readonly List<(string categoria, string nome)> categoriasRoupas = new List<(string, string)>();
 
         /// <summary>Sub-abas de cada aba (id, rótulo). Roupas usa as categorias do catálogo.</summary>
@@ -111,14 +137,14 @@ namespace PipaVerse.Demo
         {
             switch (a)
             {
-                case Aba.Corpo: return new List<(string, string)> { ("tipo", "Corpo"), ("medidas", "Medidas") };
+                case Aba.Corpo: return new List<(string, string)> { ("tipo", "Corpo"), ("medidas", "Tronco"), ("proporcoes", "Proporções") };
                 case Aba.Pele: return new List<(string, string)> { ("tom", "Tom de pele") };
                 case Aba.Cabelo: return new List<(string, string)> { ("cabelo", "Cabelo"), ("cor_cabelo", "Cor do cabelo"), ("barba", "Barba"), ("cor_barba", "Cor da barba") };
                 case Aba.Rosto: return new List<(string, string)> { ("cor_olhos", "Cor dos olhos"), ("cor_sobr", "Cor sobrancelha"), ("olhos", "Olhos"), ("sobrancelhas", "Sobrancelhas"), ("nariz", "Nariz"), ("boca", "Boca"), ("queixo", "Queixo") };
                 default:
                     // 31/10/2026: só as categorias com peça na aba Masculino/Feminino atual (todas, se o catálogo não responder)
                     var cat = CatalogoAvatar.Instancia;
-                    var com = cat == null ? categoriasRoupas : categoriasRoupas.Where(c => cat.Lista(TipoPeca.Roupa, c.categoria).Any(NaAbaPublico)).ToList();
+                    var com = cat == null ? categoriasRoupas : categoriasRoupas.Where(c => PecasDaGrade(cat, c.categoria).Any()).ToList();
                     return (com.Count > 0 ? com : categoriasRoupas).Select(c => (c.categoria, c.nome)).ToList();
             }
         }
@@ -126,7 +152,8 @@ namespace PipaVerse.Demo
         // traços por sub-aba (ids do catálogo, AvatarFeatureStat do Genies)
         static readonly Dictionary<string, string[]> TracosDaSub = new Dictionary<string, string[]>
         {
-            ["medidas"] = new[] { "Body_NeckThickness", "Body_ShoulderBroadness", "Body_ChestBustline", "Body_ArmsThickness", "Body_WaistThickness", "Body_BellyFullness", "Body_HipsThickness", "Body_HipSize", "Body_LegsThickness" },
+            ["medidas"] = new[] { "Body_NeckThickness", "Body_ShoulderBroadness", "Body_ChestBustline", "Body_ArmsThickness", "Body_WaistThickness" },
+            ["proporcoes"] = new[] { "Body_BellyFullness", "Body_HipsThickness", "Body_HipSize", "Body_LegsThickness" },
             ["olhos"] = new[] { "Eyes_Size", "Eyes_VerticalPosition", "Eyes_Spacing", "Eyes_Rotation" },
             ["sobrancelhas"] = new[] { "EyeBrows_Thickness", "EyeBrows_Length", "EyeBrows_VerticalPosition", "EyeBrows_Spacing" },
             ["nariz"] = new[] { "Nose_Width", "Nose_Length", "Nose_VerticalPosition", "Nose_Tilt", "Nose_Projection" },
@@ -207,7 +234,11 @@ namespace PipaVerse.Demo
                 var veu = UIUtil.Painel(raiz, "veu", new Color(Pv.Papel.r, Pv.Papel.g, Pv.Papel.b, 0.55f)); UIUtil.Esticar(veu); veu.GetComponent<Image>().raycastTarget = false;
             }
             var molduraPrev = Pv.Cartao(raiz, "moldura_previa", Pv.Creme, 28f, 7f);
-            UIUtil.Ancorar(molduraPrev, new Vector2(0.5f, 0.5f), new Vector2(-250, -8), new Vector2(496, 616));
+            // 08/12/2026 (pente fino de design): a moldura da prévia (496×616 em x -250) e o painel (500×620 em x +250) ficavam a
+            // 2 un. um do outro (as bordas dos dois cartões se encostavam) e com o topo/pé desalinhados em 2 un. Agora os dois têm
+            // 500×620 e ficam em ±262: vão de 24 entre eles e margens iguais (128) dos dois lados da tela. A prévia (máscara, cantos,
+            // "carregando") segue a moldura, com a mesma margem de 8 (raio 28 − 8 = 20, concêntrico)
+            UIUtil.Ancorar(molduraPrev, new Vector2(0.5f, 0.5f), new Vector2(-262, -8), new Vector2(500, 620));
 
             // prévia 3D à esquerda (arrastar gira; roda do mouse aproxima)
             // 06/11/2026 (agente RR, recado do QQ: 32 MB sempre alocados): a RT nasce ao abrir a tela (GarantirRt) e é destruída ao fechar
@@ -215,7 +246,7 @@ namespace PipaVerse.Demo
             // arredondados, concêntrica com a moldura creme (raio 28 - margem 8 = 20); antes os cantos da imagem eram retos
             var mascaraPrev = Pv.Arredondado(raiz, "mascara_previa", Color.white, 20f);
             mascaraPrev.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            UIUtil.Ancorar(mascaraPrev.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-250, -8), new Vector2(480, 600));
+            UIUtil.Ancorar(mascaraPrev.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-262, -8), new Vector2(484, 604));   // 08/12/2026: segue a moldura (era -250, 480×600)
             var pgo = new GameObject("preview", typeof(RectTransform), typeof(RawImage), typeof(ArrastoPreview));
             pgo.transform.SetParent(mascaraPrev.rectTransform, false);
             preview = pgo.GetComponent<RawImage>();
@@ -223,7 +254,7 @@ namespace PipaVerse.Demo
             UIUtil.Esticar(preview.rectTransform);
             // 21/10/2026 (2ª): o Mask recorta por stencil, sem antisserrilhado (borda em degraus de pixel); por cima, em cada canto,
             // um quarto de moldura creme com o arco suave (mesmo raio 20, mesmo centro) esconde os degraus
-            CantosSuaves(raiz, new Vector2(-250, -8), new Vector2(480, 600), 20f, Pv.Creme);
+            CantosSuaves(raiz, new Vector2(-262, -8), new Vector2(484, 604), 20f, Pv.Creme);   // 08/12/2026: segue a máscara
             var arrasto = pgo.GetComponent<ArrastoPreview>();
             arrasto.aoArrastar = d => giro -= d.x * 0.35f;
             arrasto.aoRolar = r => zoomAlvo = Mathf.Clamp01(zoomAlvo + r * 0.1f);
@@ -247,12 +278,12 @@ namespace PipaVerse.Demo
             CriarLuzesEstudio();
             UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += AntesDeDesenhar;
             UnityEngine.Rendering.RenderPipelineManager.endCameraRendering += DepoisDeDesenhar;
-            var dica = Pv.Texto(raiz, "dica", "arraste para girar · roda do mouse aproxima", 13, Pv.Mudo, TextAnchor.MiddleCenter);
-            UIUtil.Ancorar(dica.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-250, -336), new Vector2(480, 20));
+            var dica = Pv.Texto(raiz, "dica", "Arraste para girar · roda do mouse aproxima", 13, Pv.Mudo, TextAnchor.MiddleCenter);   // 08/12/2026 (pente fino): maiúscula no início, como os outros textos da tela
+            UIUtil.Ancorar(dica.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-262, -336), new Vector2(480, 20));   // 08/12/2026: centrada sob a moldura (era -250)
 
             // painel à direita
             var painel = Pv.Cartao(raiz, "painel", Pv.Papel, 28f, 7f);
-            UIUtil.Ancorar(painel, new Vector2(0.5f, 0.5f), new Vector2(250, -8), new Vector2(500, 620));
+            UIUtil.Ancorar(painel, new Vector2(0.5f, 0.5f), new Vector2(262, -8), new Vector2(500, 620));   // 08/12/2026: 250 → 262 (vão de 24 para a prévia)
             titulo = Pv.Texto(painel, "titulo", "Crie seu personagem", 30, Pv.Tinta, TextAnchor.MiddleLeft, true);
             UIUtil.Ancorar(titulo.rectTransform, new Vector2(0, 1), new Vector2(20, -12), new Vector2(330, 38));   // 03/11: 460 → 330 (cabe o Voltar)
             // 03/11/2026: Voltar (Esc) no canto de cima — sai sem confirmar (espelho/guarda-roupa desfazem; barbearia = Sair)
@@ -269,7 +300,7 @@ namespace PipaVerse.Demo
             UIUtil.Esticar(ct.rectTransform, 12);
             ct.supportRichText = false;
             var ph = Pv.Texto(campo, "ph", "Seu nome em Reelo City", 17, Pv.Rotulo);
-            UIUtil.Esticar(ph.rectTransform, 10);
+            UIUtil.Esticar(ph.rectTransform, 12);   // 08/12/2026 (pente fino de design): 10 → 12, a mesma margem do texto digitado (ele pulava 2 un. ao digitar)
             nomeCampo.textComponent = ct;
             nomeCampo.placeholder = ph;
             nomeCampo.characterLimit = 16;
@@ -279,8 +310,10 @@ namespace PipaVerse.Demo
             for (int i = 0; i < abas.Length; i++)
             {
                 var (a, nome) = abas[i];
-                var b = Pv.Botao(painel, "aba_" + nome, nome, Color.white, () => MudarAba(a), 86, 34, 17);
-                UIUtil.Ancorar((RectTransform)b.transform, new Vector2(0, 1), new Vector2(20 + i * 92, -106), new Vector2(86, 34));
+                // 08/12/2026 (pente fino de design): 86 de largura e passo 92 fechavam a fileira em 474 (margem 26 à direita e 20 à
+                // esquerda); o campo do nome e as sub-abas fecham em 480. Agora a largura divide os 460 (vão 6, como as sub-abas)
+                var b = Pv.Botao(painel, "aba_" + nome, nome, Color.white, () => MudarAba(a), LARG_ABA, 34, 17);
+                UIUtil.Ancorar((RectTransform)b.transform, new Vector2(0, 1), new Vector2(20 + i * PASSO_ABA, -106), new Vector2(LARG_ABA, 34));
                 botoesAba[a] = b;
             }
             // sub-abas: bloco fixo, em até duas fileiras, sempre todas visíveis (14/10: a fileira rolável escondia Sapatos etc.)
@@ -317,9 +350,11 @@ namespace PipaVerse.Demo
             UIUtil.Ancorar((RectTransform)ok.transform, new Vector2(0, 0), new Vector2(174, 16), new Vector2(306, 46));
             okTexto = ok.GetComponentInChildren<Text>();
 
-            carregando = UIUtil.Painel(raiz, "carregando", new Color(Pv.Papel.r, Pv.Papel.g, Pv.Papel.b, 0.55f));
-            UIUtil.Ancorar(carregando, new Vector2(0.5f, 0.5f), new Vector2(-250, -8), new Vector2(480, 600));
-            var ctx = Pv.Texto(carregando, "t", "carregando…", 22, Pv.Tinta, TextAnchor.MiddleCenter, true);
+            // 08/12/2026 (pente fino de design): o véu de "carregando" tinha cantos retos por cima dos cantos redondos da prévia
+            // (raio 20) — agora arredondado como a máscara, no mesmo lugar dela; texto com maiúscula e "..." como os outros avisos
+            carregando = Pv.Arredondado(raiz, "carregando", new Color(Pv.Papel.r, Pv.Papel.g, Pv.Papel.b, 0.55f), 20f).rectTransform;
+            UIUtil.Ancorar(carregando, new Vector2(0.5f, 0.5f), new Vector2(-262, -8), new Vector2(484, 604));
+            var ctx = Pv.Texto(carregando, "t", "Carregando...", 22, Pv.Tinta, TextAnchor.MiddleCenter, true);
             UIUtil.Esticar(ctx.rectTransform);
             carregando.gameObject.SetActive(false);
 
@@ -329,6 +364,24 @@ namespace PipaVerse.Demo
         Text okTexto;
         RectTransform areaGrade;
         GridLayoutGroup layoutGrade;
+        /// <summary>08/12/2026 (pente fino de design): largura das 5 abas dividindo os 460 do painel, com vão de 6.</summary>
+        const float LARG_ABA = (460f - 4f * 6f) / 5f, PASSO_ABA = LARG_ABA + 6f;
+
+        /// <summary>
+        /// 08/12/2026 (pente fino de design): as abas visíveis ficam juntas a partir da esquerda, na ordem de sempre. Na barbearia
+        /// (só Cabelo e Rosto) elas ficavam soltas no meio da fileira, nas vagas 3 e 4, com o espaço de Corpo e Pele vazio.
+        /// </summary>
+        void ArrumarAbas()
+        {
+            int k = 0;
+            for (var a = Aba.Corpo; a <= Aba.Roupas; a++)
+            {
+                if (!botoesAba.TryGetValue(a, out var b) || !b.gameObject.activeSelf) continue;
+                var r = (RectTransform)b.transform;
+                r.anchoredPosition = new Vector2(20f + k * PASSO_ABA, r.anchoredPosition.y);
+                k++;
+            }
+        }
         public string RoupaCimaLocal => roupaLocalCimaId;
         public string RoupaBaixoLocal => roupaLocalBaixoId;
 
@@ -364,6 +417,7 @@ namespace PipaVerse.Demo
             botoesAba[Aba.Corpo].gameObject.SetActive(!barbearia);
             botoesAba[Aba.Pele].gameObject.SetActive(!barbearia);
             botoesAba[Aba.Roupas].gameObject.SetActive(!barbearia);
+            ArrumarAbas();   // 08/12/2026 (pente fino de design): na barbearia, Cabelo e Rosto a partir da esquerda
             giro = 0f;
             MudarAba(barbearia ? Aba.Cabelo : Aba.Corpo);
         }
@@ -371,6 +425,7 @@ namespace PipaVerse.Demo
         void MudarAba(Aba a)
         {
             aba = a;
+            VoltarAoTopo();
             foreach (var kv in botoesAba)
                 if (kv.Value.targetGraphic is Image face) face.color = kv.Key == a ? Pv.Amarelo : Color.white;   // amarelo = aba ativa
             var subs = SubAbas(a);
@@ -429,8 +484,16 @@ namespace PipaVerse.Demo
             MudarAba(Aba.Roupas);
         }
 
+        void VoltarAoTopo()
+        {
+            if (areaGrade == null || grade == null) return;
+            areaGrade.GetComponent<ScrollRect>().StopMovement();
+            grade.anchoredPosition = Vector2.zero;
+        }
+
         void MudarSub(string id)
         {
+            VoltarAoTopo();
             sub = id; ultimaSub[aba] = id;
             if (aba == Aba.Roupas) categoriaRoupa = id;
             foreach (var kv in botoesSub) if (kv.Value.targetGraphic is Image face) face.color = kv.Key == id ? Pv.Amarelo : Pv.Creme;
@@ -470,7 +533,7 @@ namespace PipaVerse.Demo
             var m = avatar != null ? avatar.Montado : null;
             if (m == null && (a != Aba.Roupas || roupasLocais.Length == 0))
             {
-                statusTexto.text = "Preparando o avatar…";
+                statusTexto.text = "Preparando o avatar...";   // 08/12/2026 (pente fino): "..." como as telas de carregamento
                 return;
             }
             var cat = CatalogoAvatar.Instancia;
@@ -482,6 +545,8 @@ namespace PipaVerse.Demo
                 if (TracosDaSub.TryGetValue(sub, out var tracos))
                 {
                     foreach (var id in tracos) if (cat.atributos.Any(x => x.id == id)) LinhaTraco(m, id);
+                    if (tracos.Length * 58 + 12 > areaGrade.rect.height)
+                        statusTexto.text = "Role para ver todas as medidas.";
                 }
                 else switch (sub)
                 {
@@ -499,7 +564,7 @@ namespace PipaVerse.Demo
                         foreach (var h in cat.Lista(TipoPeca.Cabelo, "Hair").OrderBy(x => x.nome))
                         {
                             var id = h.id;
-                            CelulaIcone(Icone(h), h.nome, m.Vestida(id), () => Aplicar(() => m.Vestir(id), Preencher));
+                            CelulaIcone(h, h.nome, m.Vestida(id), () => Aplicar(() => m.Vestir(id), Preencher));
                         }
                         break;
                     case "cor_cabelo": Cores("Hair"); break;
@@ -508,7 +573,7 @@ namespace PipaVerse.Demo
                         foreach (var bb in cat.Lista(TipoPeca.Barba))
                         {
                             var id = bb.id;
-                            CelulaIcone(Icone(bb), bb.nome, m.Vestida(id), () => Aplicar(() => m.Vestir(id), Preencher));
+                            CelulaIcone(bb, bb.nome, m.Vestida(id), () => Aplicar(() => m.Vestir(id), Preencher));
                         }
                         break;
                     case "cor_barba": Cores("FacialHair"); break;
@@ -529,26 +594,26 @@ namespace PipaVerse.Demo
                             }, Preencher));
                         }
                         if (m != null)
-                            foreach (var w in cat.Lista(TipoPeca.Roupa, categoriaRoupa))
+                            foreach (var w in PecasDaGrade(cat, categoriaRoupa))   // 31/10/2026: aba Masculino/Feminino
                             {
-                                if (!NaAbaPublico(w)) continue;   // 31/10/2026: aba Masculino/Feminino
                                 var id = w.id;
-                                CelulaIcone(Icone(w), w.nome, m.Vestida(id), () => Aplicar(() =>
+                                CelulaIcone(w, w.nome, m.Vestida(id), () => Aplicar(() =>
                                 {
                                     LimparRoupaLocalDaCategoria(categoriaRoupa);
                                     MarcarVagaDoCatalogo(categoriaRoupa);
                                     if (m.Vestida(id)) m.Tirar(id); else m.Vestir(id);
                                     SincronizarVagasDeFora();
-                                }, Preencher));
+                                }, Preencher), !Autorizada(w));
                                 total++;
                             }
-                        if (total == 0) statusTexto.text = "Nenhuma peça nesta categoria.";
+                        if (EmPrevia() != null) statusTexto.text = "Só prévia. Troque a peça da loja antes de salvar.";
+                        else if (total == 0) statusTexto.text = "Nenhuma peça nesta categoria.";
                         break;
                 }
             }
             catch (Exception e)
             {
-                statusTexto.text = "não deu para mostrar as opções";
+                statusTexto.text = "Não deu para mostrar as opções.";   // 08/12/2026 (pente fino): maiúscula e ponto, como os outros avisos desta linha
                 Debug.LogWarning("AvatarProprio: opções " + a + ": " + e);
             }
         }
@@ -622,6 +687,7 @@ namespace PipaVerse.Demo
             sl.onValueChanged.AddListener(x =>
             {
                 if (Mathf.Abs(x) < 0.06f) x = 0f;   // encaixa no normal
+                ultimaMudancaTraco = Time.unscaledTime;   // T5 (12/12/2026): enquanto o traço muda, a câmera da prévia não se reenquadra
                 Aplicar(() => m.DefinirAtributo(id, x));
             });
             // 16/10/2026 (Eduardo: "nenhum desses controles dá pra mexer e eles não estão modificando nada"): as imagens do
@@ -851,10 +917,18 @@ namespace PipaVerse.Demo
             b.onClick.AddListener(() => clique());
         }
 
-        void CelulaIcone(Sprite icone, string nome, bool marcado, Action clique)
+        void CelulaIcone(EntradaCatalogo entrada, string nome, bool marcado, Action clique, bool previa = false)
         {
             var b = Celula(marcado);
-            if (icone != null)
+            var icone = Icone(entrada);
+            if (!string.IsNullOrEmpty(entrada.miniaturaAndroid))
+            {
+                var img = new GameObject("miniatura", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+                img.transform.SetParent(b.transform, false);
+                UIUtil.Esticar(img.rectTransform,6);
+                MiniaturaRoupa.Ligar(img,entrada.miniaturaAndroid);
+            }
+            else if (icone != null)
             {
                 var im = UIUtil.Imagem(b.transform, "icone", icone, Color.white);
                 im.preserveAspect = true;
@@ -864,6 +938,14 @@ namespace PipaVerse.Demo
             {
                 var t = Pv.Texto(b.transform, "t", nome, 12, Pv.Tinta, TextAnchor.MiddleCenter);
                 UIUtil.Esticar(t.rectTransform, 4);
+                Pv.Caber(t);   // 08/12/2026 (pente fino de design): nome longo de peça sem ícone fica dentro da célula 80×80 (não vaza para a vizinha)
+            }
+            if (previa)
+            {
+                var faixa = UIUtil.Imagem(b.transform, "loja", null, Pv.Roxo);
+                UIUtil.Ancorar(faixa.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 3), new Vector2(70, 18));
+                var t = Pv.Texto(faixa.transform, "t", "Prévia", 12, Color.white, TextAnchor.MiddleCenter, true);
+                UIUtil.Esticar(t.rectTransform);
             }
             b.onClick.AddListener(() => clique());
         }
@@ -966,12 +1048,22 @@ namespace PipaVerse.Demo
             }
         }
 
+#if UNITY_ANDROID && !UNITY_EDITOR
+        int trocasAndroid;
+#endif
         void Aplicar(Action acao, Action depois = null)
         {
             if (avatar == null || avatar.Montado == null) return;
             try { acao(); }
-            catch (Exception e) { Debug.LogWarning("AvatarProprio: mudança falhou: " + e); statusTexto.text = "não deu para aplicar"; }
+            catch (Exception e) { Debug.LogWarning("AvatarProprio: mudança falhou: " + e); statusTexto.text = "Não deu para aplicar."; }   // 08/12/2026 (pente fino): maiúscula e ponto
             depois?.Invoke();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (depois != null && ++trocasAndroid >= 4)
+            {
+                trocasAndroid = 0;
+                CatalogoAvatar.SoltarNaoUsadas();
+            }
+#endif
         }
 
         /// <summary>
@@ -1020,15 +1112,17 @@ namespace PipaVerse.Demo
             }
             if (roupas)
             {
-                // na criação completa a roupa segue o corpo sorteado; no guarda-roupa, a aba Masculino/Feminino aberta
-                Func<EntradaCatalogo, bool> publico = visual ? (x => Publico.NaAba(x.publico, m.Masculino)) : (Func<EntradaCatalogo, bool>)NaAbaPublico;
+                // na criação completa a roupa segue o corpo sorteado (a aba Masculino/Feminino volta a seguir o corpo, e a grade
+                // abre nela); no guarda-roupa, a aba aberta. 02/12/2026 (item 06): as peças vêm de PecasDaGrade — a mesma lista
+                // que a grade mostra; nada que o jogador não ache ali.
+                if (visual) abaPublicoEscolhida = null;
                 foreach (var grupo in new[] { new[] { "Shirt", "Hoodie", "Jacket" }, new[] { "Pants", "Shorts", "Skirt" }, new[] { "Shoes" } })
                     Passo("roupa " + grupo[0], () =>
                     {
-                        var comPeca = grupo.Where(k => cat.Lista(TipoPeca.Roupa, k).Any(publico)).ToList();
+                        var comPeca = grupo.Where(k => PecasDaGrade(cat, k).Any(Autorizada)).ToList();
                         var c = Um(comPeca);
                         if (c == null) return;
-                        var w = Um(cat.Lista(TipoPeca.Roupa, c).Where(publico).ToList());
+                        var w = Um(PecasDaGrade(cat, c).Where(Autorizada).ToList());
                         if (w == null) return;
                         LimparRoupaLocalDaCategoria(c);
                         MarcarVagaDoCatalogo(c);
@@ -1039,7 +1133,9 @@ namespace PipaVerse.Demo
             Passo("cores finais", m.AplicarCores);
             avisoPendente = falhas == 0 ? "Sorteado! Clique de novo para outro." : "Parte do sorteio não deu certo (veja o console).";
             statusTexto.text = avisoPendente;
-            Preencher();
+            // 02/12/2026 (item 06): refaz também as sub-abas — antes só a grade era refeita e o botão Masculino/Feminino e as
+            // categorias ficavam os de ANTES do sorteio (vídeo: "Masculino" amarelo com a grade já mostrando as peças femininas)
+            MudarAba(aba);
         }
 
         // 15/10/2026 — Prólogo (Bíblia Mestra): a criação acontece por fragmentos de memória. O espelho define corpo, pele,
@@ -1089,12 +1185,21 @@ namespace PipaVerse.Demo
             var rtRoupas = (RectTransform)botoesAba[Aba.Roupas].transform;
             if (posRoupas == null) posRoupas = rtRoupas.anchoredPosition;
             rtRoupas.anchoredPosition = roupas ? new Vector2(20, posRoupas.Value.y) : posRoupas.Value;
+            ArrumarAbas();   // 08/12/2026 (pente fino de design): as visíveis juntas a partir da esquerda (vale para todas as etapas)
             MudarAba(roupas ? Aba.Roupas : Aba.Corpo);
         }
 
         void Confirmar()
         {
             if (ocupado > 0) return;
+            var previa = EmPrevia();
+            if (previa != null)
+            {
+                abaPublicoEscolhida = previa.publico == PublicoPeca.Unissex ? AbaMasculina : previa.publico == PublicoPeca.Masculino;
+                ultimaSub[Aba.Roupas] = previa.categoria;
+                MudarAba(Aba.Roupas);
+                return;
+            }
             if (modoEtapa)
             {
                 var cb = aoEtapaPronta;
@@ -1208,7 +1313,7 @@ namespace PipaVerse.Demo
                 }
             }
             zoom = Mathf.Lerp(zoom, zoomAlvo, Time.unscaledDeltaTime * 6f);
-            float altura = AlturaPersonagem(raizVisivel);
+            float altura = AlturaVista(raizVisivel);
             var centro = alvo.position + Vector3.up * Mathf.Lerp(altura * 0.55f, altura * 0.9f, zoom);
             float dist = Mathf.Lerp(altura * 2.8f, altura * 1.25f, zoom);
             var dir = Quaternion.Euler(0f, giro, 0f) * (alvo.rotation * Vector3.back);
@@ -1217,9 +1322,23 @@ namespace PipaVerse.Demo
         }
 
         float alturaCache;
+        // T5 (12/12/2026, Eduardo: "ta bugando quando tento arrumar ali ele fica vibrando"): arrastando um traço, a altura das malhas
+        // lida no meio do quadro saía até 7 cm maior (sonda t5: 1,576 → 1,647 m) e a câmera pulava 11 cm de uma vez a cada remedição.
+        // Agora: sem remedir enquanto um traço muda (e 0,3 s depois), e a câmera vai até a altura nova suave, como o zoom.
+        float ultimaMudancaTraco = -10f, alturaVista;
+        int quadroVista = -10;
+        float AlturaVista(Transform r)
+        {
+            float a = AlturaPersonagem(r);
+            if (alturaVista <= 0.3f || Time.frameCount - quadroVista > 1) alturaVista = a;   // prévia acabou de abrir: já no lugar
+            else alturaVista = Mathf.Lerp(alturaVista, a, Time.unscaledDeltaTime * 6f);
+            quadroVista = Time.frameCount;
+            return alturaVista;
+        }
+
         float AlturaPersonagem(Transform r)
         {
-            if (alturaCache > 0.3f && Time.frameCount % 30 != 0) return alturaCache;
+            if (alturaCache > 0.3f && (Time.frameCount % 30 != 0 || Time.unscaledTime - ultimaMudancaTraco < 0.3f)) return alturaCache;
             // altura pelas malhas do avatar visível (o osso da cabeça nem sempre está disponível)
             float topo = 0f;
             bool achou = false;

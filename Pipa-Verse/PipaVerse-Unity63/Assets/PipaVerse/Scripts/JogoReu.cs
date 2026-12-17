@@ -115,10 +115,8 @@ namespace PipaVerse
                 var pe = alvo.PeDoPoste;
                 var item = Equip.NoPoste(e).OrderBy(i => (new Vector2(i.posteX - pe.x, i.posteZ - pe.z)).sqrMagnitude).FirstOrDefault();
                 if (item != null && (new Vector2(item.posteX - pe.x, item.posteZ - pe.z)).sqrMagnitude < 1f) reuItemUid = item.uid;
-                bool semPipa = Equip.PipaEquipada(e) == null;
-                if (reuItemUid != null && !semPipa && !Equip.CabeNaBag(e, "pipa") && !Equip.CabeNoBau(e, 1)) { hud.Toast("A bag e o baú estão cheios: abra espaço para trazer a pipa.", "neutro", 3f); return false; }
             }
-            else if (!Equip.CabeNaBag(e, "pipa") && !Equip.CabeNoBau(e, 1)) { hud.Toast("A bag e o baú estão cheios: não cabe a pipa achada.", "neutro", 3f); return false; }
+            // 02/12/2026 (item 4): o baú do quarto não tem limite — a pipa sempre tem para onde ir (bag ou baú)
 
             if (reu == null)
             {
@@ -297,7 +295,7 @@ namespace PipaVerse
                 }
                 item.rasgada = c.resgatadaRasga;   // 11/11/2026 Eduardo: a resgatada pelo réu também volta rasgada e precisa de conserto (Equip.Restaurar)
                 RemoverResgatePoste(item.uid);
-                msg = destino == "bag" ? $"Você tirou {item.nome} do fio com o réu! Está com você de novo." : $"Você tirou {item.nome} do fio com o réu! A bag está cheia: ela foi para o baú da sua casa.";
+                msg = destino == "bag" ? $"Você tirou {item.nome} do fio com o réu! Está com você de novo." : $"Você tirou {item.nome} do fio com o réu! {Equip.MsgMochilaCheia}";
                 if (item.rasgada) msg += " Ela rasgou no fio: restaure na bag (Enter) antes de soltar.";
             }
             else if (reuDoJogador)
@@ -307,12 +305,11 @@ namespace PipaVerse
             }
             else
             {
-                string local = Equip.CabeNaBag(e, "pipa") ? "bag" : Equip.CabeNoBau(e, 1) ? "bau" : null;
-                if (local == null) { hud.Toast($"A pipa de {dono} soltou do fio, mas a bag e o baú estão cheios.", "neutro", 3f); reuAlvo.Resgatar(); ReuErros++; ReuUltimo = "sem espaço"; return; }
+                string local = Equip.LocalParaNovo(e, "pipa");   // 02/12/2026 (item 4): bag cheia = baú do quarto (sem limite)
                 var achada = Equip.CriarPipa(e, c.nivelPipaAchada, "achada", local, $"Pipa achada de {dono}");
                 if (achada != null) achada.rasgada = c.resgatadaRasga;   // 11/11/2026 Eduardo: volta rasgada, precisa de conserto
                 msg = local == "bag" ? $"Você pegou a pipa de {dono} do fio com o réu! Quem pega fica: está na sua bag (Enter)."
-                                     : $"Você pegou a pipa de {dono} do fio com o réu! A bag está cheia: foi para o baú da sua casa.";
+                                     : $"Você pegou a pipa de {dono} do fio com o réu! {Equip.MsgMochilaCheia}";
                 if (achada != null && achada.rasgada) msg += " Ela rasgou no fio: restaure antes de soltar.";
             }
             reuAlvo.Resgatar();

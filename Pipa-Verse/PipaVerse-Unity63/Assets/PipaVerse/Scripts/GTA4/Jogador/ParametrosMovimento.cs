@@ -13,7 +13,9 @@ namespace PipaVerse.GTA4
         [Header("Velocidades (m/s)")]
         // 12/11/2026 (Eduardo, vídeo "Andar devagar"): andar = metade do correr antigo (2,0 → 2,6); correr +19 % (5,2 → 6,2);
         // trote e sprint (desligados abaixo) na mesma proporção do correr
-        public float andar = 2.6f;
+        // 01/12/2026 (Eduardo, vídeo do andar: passo curto e rápido, braço de avião): andar 2,6 → 1,6 com o andar_natural (Walk_Loop da
+        // Quaternius, Jogador.ANDAR_NOVO, 0,88 m/s a 1×): o mesmo número do Jogador.andar. O correr fica.
+        public float andar = 1.6f;
         public float trotar = 4.1f;
         public float correr = 6.2f;
         public float sprint = 7.8f;

@@ -35,6 +35,8 @@ namespace PipaVerse
                 if (bi < 0 && ossoBind != null && (bi = System.Array.IndexOf(bones, ossoBind)) >= 0) osso = ossoBind;
                 if (bi < 0) continue;
                 var mesh = smr.sharedMesh;
+                // 03/12/2026: peça do avatar sem malha (ou malha não legível) derrubava o carregamento da cidade em 93%
+                if (mesh == null || !mesh.isReadable) continue;
                 var bw = mesh.boneWeights;
                 var vs = mesh.vertices;
                 var bind = mesh.bindposes[bi];

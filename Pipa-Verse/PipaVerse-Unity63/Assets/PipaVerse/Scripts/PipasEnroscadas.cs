@@ -53,7 +53,13 @@ namespace PipaVerse
                 for (int i = 0; i < l.Count && n > MAXIMO_NPC; i++)
                     if (l[i] != p && l[i].donoNpc && l[i].Enroscada) { l[i].Resgatar(); n--; TiradasPeloLimite++; }
             }
-            while (l.Count > MAXIMO) { instancia.setorEm.Remove(l[0]); l[0].Destruir(); l.RemoveAt(0); }
+            // 11/12/2026 (item 4): o limite só tira as de NPC (a mais velha primeiro); a do jogador fica no fio até ele jogar o réu
+            while (l.Count > MAXIMO)
+            {
+                int i = l.FindIndex(x => x.donoNpc);
+                if (i < 0) break;
+                instancia.setorEm.Remove(l[i]); l[i].Destruir(); l.RemoveAt(i);
+            }
             if (l.Count > MaiorNumero) MaiorNumero = l.Count;
         }
 

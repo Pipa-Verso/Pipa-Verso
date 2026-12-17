@@ -49,6 +49,10 @@ namespace PipaVerse
         float minRelE = float.NaN, minRelD = float.NaN; bool saltoQ;
         // 16/11/2026 (t17 rodada20): tempo desde que o IK relativo começou (entrada parado→andando)
         float tRel;
+        // 02/12/2026 (lote 01/12 item 07, pouso planando): o IK religa sem a memória de antes de desligar (chão do patamar de onde pulou)
+        bool religar = true;
+        /// <summary>02/12/2026 (item 07): quadros em que o chão de um pé saiu da faixa possível (memória velha) e foi preso; tem de ficar 0.</summary>
+        public int chaoForaDaFaixa;
         /// <summary>Estado do último quadro (testes).</summary>
         public string depuracao;
         static int mascara;
@@ -246,6 +250,8 @@ namespace PipaVerse
 
         // 25/11/2026 (P04 TORNOZELO_JOGADOR): LEI −35…+20° em todo quadro, com a mesma medida do censo (canela × pé − neutro do repouso do Avatar).
         public static float TZ_CIMA = 19f, TZ_BAIXO = -34f;
+        /// <summary>02/12/2026 (item 07): joelho dobra no máximo 140° (LEI / classe Biomecanica) = ângulo interno coxa×canela ≥ 40°.</summary>
+        public static float JOELHO_MAX_GRAUS_INTERNO = 180f - 140f;
         Animator anTz; float[] neutroTz;
         float[] NeutroTornozelos()
         {
@@ -302,7 +308,24 @@ namespace PipaVerse
             if (dt <= 0f) return;
             float alvoPeso = Liberado() ? 1f : 0f;
             peso = Mathf.MoveTowards(peso, alvoPeso, dt * 5f);
-            if (peso <= 0f) { offQuadril = 0f; baseAnt = float.NaN; return; }
+            if (peso <= 0f)
+            {
+                offQuadril = 0f; baseAnt = float.NaN;
+                // 02/12/2026 (item 07): desligado = esquece o chão, o apoio e a posição dos pés (no pouso do planador o chão guardado era o
+                // da laje de onde pulou, metros acima: as pernas dobravam para cima por trás do corpo)
+                temChaoE = temChaoD = false; normalE = normalD = Vector3.up; apoioE = apoioD = 1f;
+                minRelE = minRelD = float.NaN; tRel = 0f; religar = true;
+                return;
+            }
+            // 01/12/2026 (b20, vídeo: ao soltar a escada de agarrar as pernas dobravam até a cabeça por 1–3 quadros; trazido da PipaVerse-Web
+            // em 02/12 e juntado ao item 07 — uma religação só): voltando a ligar, o piso dos pés recomeça na raiz e o cache das sondas
+            // (piso do topo da laje, 3 m acima) é jogado fora, como no Configurar
+            if (religar)
+            {
+                antE = peE.position; antD = peD.position; religar = false;
+                chaoE = chaoD = raiz.position.y;
+                for (int i = 0; i < 4; i++) cacheOk[i] = false;
+            }
 
             float baseY = raiz.position.y;
             relQ = Relativo();
@@ -370,7 +393,7 @@ namespace PipaVerse
             var frente = raiz.forward;
             if (!rel || Mathf.Abs(alvoE - (aE.y + desloc)) > 0.0005f || normalE.y < 0.999f) Perna(coxaE, joelhoE, peE, alvoE, normalE, apoioE, frente);
             if (!rel || Mathf.Abs(alvoD - (aD.y + desloc)) > 0.0005f || normalD.y < 0.999f) Perna(coxaD, joelhoD, peD, alvoD, normalD, apoioD, frente);
-            depuracao = $"alvoE={alvoE:F3} peE={peE.position.y:F3} apoioE={apoioE:F2} alvoD={alvoD:F3} peD={peD.position.y:F3} apoioD={apoioD:F2} quadril={offQuadril:F3}";
+            depuracao = $"alvoE={alvoE:F3} peE={peE.position.y:F3} apoioE={apoioE:F2} alvoD={alvoD:F3} peD={peD.position.y:F3} apoioD={apoioD:F2} quadril={offQuadril:F3} chaoE={chaoE - baseY:F3} chaoD={chaoD - baseY:F3} foraFaixa={chaoForaDaFaixa}";
             Calibrar(dt);
         }
 
@@ -491,6 +514,7 @@ namespace PipaVerse
                     bool pontaAcima = a2 && y2 > chao + 0.003f;
                     if (perto && PisoEm(slot + 1, pe + frente * 0.22f, baseY, out float y3, out _) && y3 > y + 0.003f) { y = y3; n = Vector3.up; if (y3 > chao + 0.003f) pontaAcima = true; }
                     chao = tem ? Mathf.MoveTowards(chao, y, (y > chao ? (pontaAcima ? float.MaxValue : 4f) : 1.5f) * dt) : y;
+                    chao = NaFaixa(chao, baseY);
                     normal = Vector3.Slerp(normal, n, 1f - Mathf.Exp(-dt * 18f)).normalized;
                     tem = true;
                     return;
@@ -500,8 +524,19 @@ namespace PipaVerse
             // 16/11/2026 (t17 rodada21): IK relativo — o pé APOIADO sobe na hora (pousando no degrau o piso vinha do balanço ~2 cm abaixo e
             // subia a 18/s: o calcanhar entrava 18,8 → 1,6 mm nos 5 quadros do pouso); descer continua suave
             chao = tem ? (relQ && y > chao ? y : Mathf.Lerp(chao, y, k)) : y;
+            chao = NaFaixa(chao, baseY);
             normal = Vector3.Slerp(normal, n, k).normalized;
             tem = true;
+        }
+
+        /// <summary>02/12/2026 (item 07): o chão do pé fica na mesma faixa que <see cref="PisoEm"/> aceita; fora dela só pode ser memória
+        /// velha — prende e conta (<see cref="chaoForaDaFaixa"/>).</summary>
+        float NaFaixa(float chao, float baseY)
+        {
+            float min = baseY - desceMax - 0.03f, max = baseY + sobeMax + 0.03f;
+            if (chao >= min && chao <= max) return chao;
+            chaoForaDaFaixa++;
+            return Mathf.Clamp(chao, min, max);
         }
 
         bool PisoEm(int slot, Vector3 pe, float baseY, out float y, out Vector3 n)
@@ -544,6 +579,13 @@ namespace PipaVerse
         {
             var alvo = pe.position;
             alvo.y = Mathf.Lerp(alvo.y, alvoY, peso);
+            // 02/12/2026 (item 07, LEI do CLAUDE.md: joelho só 0…140°): o pé nunca fica mais perto do quadril do que a perna alcança com o
+            // joelho a 140° (ângulo interno 40°), nem acima da coxa — IK.DoisOssos aceitava fechar o joelho até ~180°
+            var c = coxa.position;
+            float la = (joelho.position - c).magnitude, lb = (pe.position - joelho.position).magnitude;
+            float dMin2 = la * la + lb * lb - 2f * la * lb * Mathf.Cos(JOELHO_MAX_GRAUS_INTERNO * Mathf.Deg2Rad);
+            float hx = alvo.x - c.x, hz = alvo.z - c.z;
+            alvo.y = Mathf.Min(alvo.y, c.y - Mathf.Sqrt(Mathf.Max(0f, dMin2 - hx * hx - hz * hz)));
             // joelho sempre para a frente do corpo
             var dica = joelho.position + frente * 0.5f;
             var rotPe = pe.rotation;

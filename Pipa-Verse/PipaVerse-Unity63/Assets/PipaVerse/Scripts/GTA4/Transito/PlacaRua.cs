@@ -21,12 +21,16 @@ namespace PipaVerse.GTA4
             go.transform.SetParent(transform, false);
             var cv = go.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 11;
             var sc = go.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1280, 720); sc.matchWidthOrHeight = 0.5f;
+            // 08/12/2026 (pente fino de design): a mesma escala do relógio logo acima e do HUD em 4:3/16:10/ultralarga (com o match fixo
+            // em 0,5 a placa saía de outro tamanho e fora da margem direita do relógio e do vento)
+            go.AddComponent<EscalaResponsiva>();
             grupo = go.GetComponent<CanvasGroup>(); grupo.alpha = 0f; grupo.blocksRaycasts = false; grupo.interactable = false;
             var cartao = Pv.CartaoEm(go.transform, "placa", new Vector2(1, 1), new Vector2(-16, -108), new Vector2(260, 34), null, 17f, 4f);
             texto = Pv.Texto(cartao, "nome", "", 17, Pv.Tinta, TextAnchor.MiddleCenter, true);
             texto.rectTransform.anchorMin = Vector2.zero; texto.rectTransform.anchorMax = Vector2.one;
             texto.rectTransform.offsetMin = new Vector2(10, 0); texto.rectTransform.offsetMax = new Vector2(-10, 0);
             texto.raycastTarget = false;
+            Pv.Caber(texto, 12, 17);   // 08/12/2026 (pente fino de design): nome de rua/bairro longo encolhe dentro da placa em vez de vazar dela
         }
 
         void Update()

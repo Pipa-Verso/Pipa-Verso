@@ -15,8 +15,11 @@ namespace PipaVerse
         const float PAREDE_CLIPE = 0.85f, ALTURA_CLIPE = 2.80f, QUADRIL_EM_PE = 0.745f;
         const float Q_SALTO = 12f, Q_PEGA = 26f;          // quadros: sai do chão / mãos na quina
         public const float MIN = 2.4f, MAX = 3.25f;
+        // 01/12/2026 (vídeo: subir na laje levava 4,0 s, 121 quadros a 30 q/s): 2× → ~2,0 s; segurando Shift mais 1,4× (~1,4 s).
+        // Só o relógio muda: o ajuste de altura e os contatos são pelo quadro.
+        const float FPS = 30f * 2f, FATOR_SHIFT = 1.4f;
         Jogador j; CharacterController cc;
-        Vector3 origem; Quaternion rot; float dif, t, topo; bool ativo;
+        Vector3 origem; Quaternion rot; float dif, quadroT, topo; bool ativo;
         public bool Ativo => ativo;
 
         void Awake() { j = GetComponent<Jogador>(); cc = GetComponent<CharacterController>(); }
@@ -28,7 +31,7 @@ namespace PipaVerse
             var w = new Vector3(paraDentro.x, 0f, paraDentro.z).normalized;
             rot = Quaternion.LookRotation(w, Vector3.up);
             var p = new Vector3(borda.x, pes.y, borda.z) - w * PAREDE_CLIPE;
-            origem = p; topo = topoY; dif = (topoY - pes.y) - ALTURA_CLIPE; t = 0f; ativo = true;
+            origem = p; topo = topoY; dif = (topoY - pes.y) - ALTURA_CLIPE; quadroT = 0f; ativo = true;
             j.congelado = true; j.poseFixa = "idle"; j.PesoCena = 1f;
             if (cc != null) cc.enabled = false;
             j.facing = Tri.YawDe(w); j.transform.rotation = Tri.Rot(j.facing);
@@ -39,9 +42,10 @@ namespace PipaVerse
         void Update()
         {
             if (!ativo) return;
-            t += Time.deltaTime;
+            var it = j.UltimaIntencao;
+            quadroT += Time.deltaTime * FPS * (it != null && it.run ? FATOR_SHIFT : 1f);
             int q = PoseCalculadaGenies.Quadros(CLIPE);
-            float quadro = Mathf.Min(t * 30f, q - 1);
+            float quadro = Mathf.Min(quadroT, q - 1);
             Aplicar(quadro);
             if (quadro >= q - 1) Terminar();
         }
