@@ -1,0 +1,5 @@
+import bpy, sys, importlib, numpy as np; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa, blusa; importlib.reload(camisa); importlib.reload(blusa)
+pts, _ = blusa.curva_gola_medida(blusa.BABY, camisa.corpo_bvh())
+print(len(pts)); L = sum((pts[i] - pts[i-1]).length for i in range(len(pts))); print('comprimento', round(L, 3))
+for i in (0, 1, 5, 10, 20, 40, len(pts)//2, len(pts)-20, len(pts)-1): print(i, tuple(round(c, 4) for c in pts[i]))

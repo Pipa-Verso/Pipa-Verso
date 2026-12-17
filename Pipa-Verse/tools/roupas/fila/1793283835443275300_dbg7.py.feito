@@ -1,0 +1,6 @@
+import bpy, sys, importlib, bmesh; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import bone; importlib.reload(bone)
+cr = bone.cranio_bvh(); bm = bmesh.new(); bm.faces.layers.int.new('peca')
+vs, topo = bone.copa(bm, bone.GARI, cr)
+for i in range(4, 16): print(i, [round(vs[i][j].co.z, 3) for j in range(5)], [round((vs[i][j].co - bone.C).length, 3) for j in range(3)])
+bm.free()

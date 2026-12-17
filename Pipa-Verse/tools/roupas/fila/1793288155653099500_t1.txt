@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\roupas\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\roupas\fila\1793288155653099500_t1.py", line 3, in <module>
+    t0 = time.time(); tx.fazer('Bone_gari', tx.GARI_BONE); print('s', round(time.time() - t0, 1))
+                      ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas\texturas.py", line 277, in fazer
+    m, final, rug, met = material_assar(o, cfg)
+                         ~~~~~~~~~~~~~~^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas\texturas.py", line 118, in material_assar
+    var = A.math('MULTIPLY_ADD', lum.outputs[0], cfg.get('var', 0.55), 1 - cfg.get('var', 0.55) * 0.5)   # variação de fio
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas\texturas.py", line 83, in math
+    no = self.nt.nodes.new('ShaderNodeMath'); no.operation = op; no.use_clamp = clamp
+                                                                 ^^^^^^^^^^^^
+TypeError: bpy_struct: item.attr = val: ShaderNodeMath.use_clamp expected True/False or 0/1, not float

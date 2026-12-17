@@ -1,0 +1,8 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import foto; importlib.reload(foto)
+bpy.data.objects['A4_teste_ext'].hide_viewport = True
+foto.ver('a45_r2_a', ['Corpo_F', 'A4_Regata'], '34', perto=((0.10, -0.02, 1.10), 0.22))
+foto.ver('a45_r2_b', ['Corpo_F', 'A4_Regata'], 'costas', perto=((0.08, 0.06, 1.10), 0.22))
+foto.ver('a45_r2_c', ['Corpo_F', 'A4_Regata'], 'lado', perto=((0.12, 0.02, 1.06), 0.25))
+foto.ver('a45_r2_d', ['Corpo_F', 'A4_Regata'], 'frente', perto=((0.0, 0.0, 1.06), 0.45))
+bpy.data.objects['A4_teste_ext'].hide_viewport = False

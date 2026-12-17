@@ -1,0 +1,9 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import foto; importlib.reload(foto)
+col = bpy.data.collections['Moletons']; foto.hdri()
+for n in range(1, 7):
+    for o in col.objects: o.hide_viewport = o.hide_render = (o.name != f'Moletom_M{n}')
+    foto.ver(f'q14_M{n}_frente', ['Corpo_F', 'Moletons'], 'frente', perto=((0, 0, 0.92), 1.5))
+    foto.ver(f'q14_M{n}_costas', ['Corpo_F', 'Moletons'], 'costas', perto=((0, 0, 0.92), 1.5))
+    foto.ver(f'q14_M{n}_perto', ['Corpo_F', 'Moletons'], '34', perto=((0.02, -0.03, 1.03), 0.50))
+for o in col.objects: o.hide_viewport = o.hide_render = o.name.endswith('_base')

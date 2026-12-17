@@ -1,0 +1,19 @@
+import bpy, sys, importlib, numpy as np; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import poses as P, corretivo as C, foto; importlib.reload(P); importlib.reload(C); importlib.reload(foto)
+foto.hdri()
+CJ = [('Camisa_gari', 'Calca_gari', 'Esq_F', ['Corpo_F', 'Gari'], 0.0, 'F'), ('Camisa_policial_M', 'Calca_policial_M', 'Esq_M', ['Corpo_M', 'Policial'], 1.2, 'M'),
+      ('Camisa_policial', 'Calca_policial', 'Esq_F', None, 0, 'Fp'), ('Camisa_gari_M', 'Calca_gari_M', 'Esq_M', None, 0, 'Mg')]
+for cn, kn, en, cols, x0, tag in CJ:
+    print('CORR', cn, C.fazer(cn, kn, en))
+    cam = bpy.data.objects[cn]; cal = bpy.data.objects[kn]; esq = bpy.data.objects[en]; sk = cam.data.shape_keys.key_blocks['sentado']
+    P.zerar(esq); sk.value = 0
+    kv, kt, _ = P.malha(cal); cv, ct, ce = P.malha(cam); S3 = P.cobertos(kv, cv, ct)
+    for pose, val in (('sentar', 1.0), ('agachar', 1.0), ('sentar', 0.5), ('passo', 0.0)):
+        P.aplicar(esq, pose); sk.value = val
+        kv1, _, _ = P.malha(cal); cv1, _, _ = P.malha(cam)
+        f = P.furos(kv1, S3, cv1, ct); e = P.esticar(cv, cv1, ce)
+        print(f'CORR {tag} {pose} v={val}: calça×camisa {len(f)}' + (f' (máx {f[0][0]*1000:.1f} mm)' if f else '') + f' | esticar p1 {np.percentile(e,1):.2f} p99 {np.percentile(e,99):.2f}')
+        if cols and val == 1.0:
+            foto.ver(f'co_{tag}_{pose}_34', cols, '34', perto=((x0, -0.15, 0.80), 0.75))
+            foto.ver(f'co_{tag}_{pose}_lado', cols, 'lado', perto=((x0, -0.15, 0.80), 0.75))
+    P.zerar(esq); sk.value = 0

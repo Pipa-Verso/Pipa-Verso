@@ -1,0 +1,163 @@
+# Planar com a pipa (05/10/2026). Eduardo: "quando o jogador pular ou cair de um prédio alto ou de um pulo duplo ele pega a
+# pipa e começa a planar com a pipa e ao chegar no chão a pipa é guardada". Esta é a pose do VOO (laço de 2 s); pegar e
+# guardar vêm depois, uma de cada vez.
+# Pegada de asa-delta: as duas mãos fecham na vareta atravessada da pipa do jogo (Pipa.ConstruirMalha × 1,8: vareta de
+# 1,51 m, Ø 2,9 cm), 30 cm para cada lado do centro, palmas para a frente, polegar por baixo. Pipa com o bico 20° acima do
+# horizonte. Corpo pendurado: tronco 10° para a frente, pernas juntas com joelhos meio dobrados ficando para trás (arrasto),
+# pés soltos (tornozelo dentro de 20° acima / 35° abaixo). Balanço de pêndulo em torno da vareta: rolagem ±3° e arfagem
+# ±1,5°; a pipa rola ±2,5° adiantada; as pernas mexem um pouco, cada uma no seu tempo.
+# Grava SÓ a ação "planar" (nova) e a do objeto "pipa_planar".
+import bpy, math, bmesh
+from mathutils import Vector, Matrix, Quaternion
+FONTE = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\base_subir_escada_mao_fonte.py"
+src = open(FONTE, encoding="utf-8").read(); src = src[:src.index("# ---- escada de referência")]
+g = {}; exec(compile(src, FONTE, "exec"), g)
+G = g["G"]; P = g["P"]; Wm = g["Wm"]; setW = g["setW"]; rotW = g["rotW"]; ik2 = g["ik2"]; upd = g["upd"]
+O, F, L, U, EIXO = g["O"], g["F"], g["L"], g["U"], g["EIXO"]
+RF = g["RF"]; quadro_mao = g["quadro_mao"]; OFF = g["OFF"]; envolver = g["envolver"]; folga_dedos = g["folga_dedos"]
+ANG0 = g["ANG0"]; LEG = g["LEG"]
+sc = bpy.context.scene
+NOME = "planar"; CICLO = 60; N = CICLO + 1
+
+# ---- pipa do jogo (mesmas medidas do Pipa.ConstruirMalha, escala 1,8)
+ESC = 1.8; R_VAR = 0.016 * ESC / 2; Y_CRUZ = 0.08 * ESC
+PEGA = 0.30                                    # mão a 30 cm do centro da vareta
+BICO = math.radians(20)
+g["RAIO"] = R_VAR
+
+def malha_pipa():
+    ob = bpy.data.objects.get("pipa_planar")
+    if ob: return ob
+    me = bpy.data.meshes.new("pipa_planar"); bm = bmesh.new()
+    top, right, bottom, left, cen = [Vector(v) * ESC for v in ((0, 0.55, 0), (0.42, 0.08, 0), (0, -0.45, 0), (-0.42, 0.08, 0), (0, 0.08, 0.02))]
+    vs = [bm.verts.new(v) for v in (top, right, bottom, left, cen)]
+    for a, b in ((0, 3), (3, 2), (2, 1), (1, 0)): bm.faces.new((vs[a], vs[b], vs[4]))
+    # varetas por baixo da vela (encostadas no papel), como numa pipa de verdade
+    for comp, rot, cy in ((1.0 * ESC, None, 0.05 * ESC), (0.84 * ESC, 'Z', Y_CRUZ)):
+        r = bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=R_VAR, radius2=R_VAR, depth=comp)
+        M = Matrix.Rotation(math.radians(90), 4, 'X')                 # cilindro ao longo de Y
+        if rot: M = Matrix.Rotation(math.radians(90), 4, 'Z') @ M
+        bmesh.ops.transform(bm, matrix=Matrix.Translation((0, cy, -R_VAR)) @ M, verts=r["verts"])
+    bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new("pipa_planar", me); sc.collection.objects.link(ob)
+    vela = bpy.data.materials.new("pipa_planar_vela"); vela.diffuse_color = (0.95, 0.35, 0.12, 1)
+    pau = bpy.data.materials.new("pipa_planar_vareta"); pau.diffuse_color = (0.54, 0.42, 0.27, 1)
+    me.materials.append(vela); me.materials.append(pau)
+    for p in me.polygons: p.material_index = 0 if p.index < 4 else 1
+    return ob
+pipa = malha_pipa(); pipa.rotation_mode = 'QUATERNION'
+if pipa.animation_data: pipa.animation_data_clear()
+
+def eixos_pipa(rol):
+    """Eixos da pipa no mundo: X = direita dela, Y = bico, Z = normal da vela (para cima)."""
+    q = Quaternion(F, math.radians(rol))
+    y = q @ (F * math.cos(BICO) + U * math.sin(BICO)); x = q @ (-L)
+    return x, y, x.cross(y).normalized()
+
+# ---- balanço (fração t do ciclo)
+def rol_corpo(t): return 3.0 * math.sin(2 * math.pi * t)
+def arf_corpo(t): return 1.5 * math.sin(2 * math.pi * t * 2 + 0.8)
+def rol_pipa(t): return 2.5 * math.sin(2 * math.pi * t + 0.9)          # a pipa vai na frente, o corpo vem atrás
+def joelho(l, t): return 22.0 + 6.0 * math.sin(2 * math.pi * t + (0.0 if l == "Left" else 2.4))
+
+DEDOS = None; BARRA = None; LOG = []
+def pose(fr):
+    global DEDOS, BARRA
+    t = fr / CICLO
+    for pb in G.pose.bones: pb.matrix_basis.identity()
+    upd()
+    # tronco pendurado: um pouco para a frente, cabeça olhando adiante e para baixo
+    rotW("Hips", Quaternion(EIXO, math.radians(-10)))
+    rotW("Spine1", Quaternion(EIXO, math.radians(2)))
+    rotW("Neck", Quaternion(EIXO, math.radians(4)))
+    rotW("Head", Quaternion(EIXO, math.radians(6)))
+    for l, s in (("Left", 1), ("Right", -1)):
+        rotW(l + "Shoulder", Quaternion(F, math.radians(s * 14)))      # clavículas sobem com os braços para cima
+    if BARRA is None:
+        # vareta acima dos ombros, 8 cm à frente: a mão fica a 94% do braço esticado
+        meio = (P("LeftArm") + P("RightArm")) * 0.5
+        braco = (P("LeftForeArm") - P("LeftArm")).length + (P("LeftHand") - P("LeftForeArm")).length
+        x, y, z = eixos_pipa(0)
+        Rm = quadro_mao("Left", (U + L * 0.12).normalized(), F)
+        h = 0.3
+        for _ in range(60):
+            barra = meio + F * 0.08 + U * h
+            no = barra + L * PEGA - F * (R_VAR + 0.021) + U * 0.016
+            d = (no - Rm @ OFF["Left"] - P("LeftArm")).length
+            h += (0.94 * braco - d) * 0.8
+        BARRA = barra; LOG.append(f"vareta {h:.3f} m acima dos ombros, braço {braco:.3f}")
+    # pêndulo em torno da vareta
+    q = Quaternion(F, math.radians(rol_corpo(t))) @ Quaternion(EIXO, math.radians(arf_corpo(t)))
+    Mh = Wm("Hips")
+    setW("Hips", Matrix.Translation(BARRA) @ q.to_matrix().to_4x4() @ Matrix.Translation(-BARRA) @ Mh)
+    # pernas juntas, joelhos dobrados ficando para trás, pés soltos
+    pes = {}
+    for l in ("Left", "Right"):
+        fora = L if l == "Left" else -L
+        A = P(l + "UpLeg"); la = (P(l + "Leg") - A).length; lb = (P(l + "Foot") - P(l + "Leg")).length
+        k = math.radians(joelho(l, t))
+        dist = math.sqrt(la * la + lb * lb + 2 * la * lb * math.cos(k))      # quadril -> tornozelo com o joelho dobrado k
+        baixo = q @ (Quaternion(EIXO, math.radians(-10)) @ -U)              # "para baixo" do corpo pendurado
+        alvo = A + (baixo - F * 0.22 - fora * 0.035).normalized() * dist
+        ik2(l + "UpLeg", l + "Leg", l + "Foot", alvo, A + F * 0.6 + baixo * 0.3)
+        # pé solto: aponta para baixo ~22° em relação à canela (lei: no máximo 35°)
+        p = 0.0
+        for _ in range(120):
+            Rf = Quaternion(EIXO, math.radians(-p)).to_matrix() @ RF[l]
+            canela = (P(l + "Foot") - P(l + "Leg")).normalized()
+            Mref = (q @ Quaternion(EIXO, math.radians(-10))).to_matrix()
+            tz = math.degrees(canela.angle(Quaternion(EIXO, math.radians(-p)) @ (Mref @ F))) - ANG0
+            if tz > -22: p += 1.0
+            else: break
+        Rf = (q @ Quaternion(EIXO, math.radians(-10))).to_matrix() @ Quaternion(EIXO, math.radians(-p)).to_matrix() @ RF[l]
+        Mf = Wm(l + "Foot"); Rn = Rf.to_4x4(); Rn.translation = Mf.translation; setW(l + "Foot", Rn @ Matrix.Diagonal(Mf.to_scale().to_4d()))
+        pes[l] = round(tz)
+    # pipa: rola em torno do bico, centro da vareta no lugar
+    x, y, z = eixos_pipa(rol_pipa(t))
+    Mp = Matrix((x, y, z)).transposed().to_4x4(); Mp.translation = BARRA - y * Y_CRUZ
+    pipa.matrix_world = Mp
+    # mãos fechadas na vareta (pegada por cima, palma para a frente)
+    qp = Quaternion(F, math.radians(rol_pipa(t)))
+    erros = {}
+    for l in ("Left", "Right"):
+        fora = L if l == "Left" else -L
+        c = BARRA + qp @ (fora * PEGA)
+        Rm = quadro_mao(l, qp @ (U + fora * 0.12).normalized(), qp @ F)
+        no = c + qp @ (-F * (R_VAR + 0.021) + U * 0.016)
+        alvo = no - Rm @ OFF[l]
+        ik2(l + "Arm", l + "ForeArm", l + "Hand", alvo, P(l + "Arm") + fora * 0.40 - F * 0.12 - U * 0.05)
+        Mh2 = Wm(l + "Hand"); Rn = Rm.to_4x4(); Rn.translation = Mh2.translation
+        setW(l + "Hand", Rn @ Matrix.Diagonal(Mh2.to_scale().to_4d()))
+        erros[l] = round((P(l + "Hand") - alvo).length, 4)
+    # dedos: pegada calculada uma vez (a mão não se mexe em relação à vareta) e repetida — sem tremor
+    if DEDOS is None:
+        for l in ("Left", "Right"):
+            fora = L if l == "Left" else -L
+            envolver(l, BARRA + fora * PEGA, 1.0)
+        DEDOS = {n: tuple(G.pose.bones[n].rotation_euler) for n in (f"{l}Hand{d}{k}" for l in ("Left", "Right") for d in ("Thumb", "Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3))}
+        LOG.append("folga dedos E %.4f D %.4f" % (folga_dedos("Left", BARRA + L * PEGA), folga_dedos("Right", BARRA - L * PEGA)))
+    else:
+        for n, e in DEDOS.items():
+            pb = G.pose.bones[n]; pb.rotation_mode = 'XYZ'; pb.rotation_euler = e
+        upd()
+    return erros, pes
+
+old = bpy.data.actions.get(NOME)
+if old: bpy.data.actions.remove(old)
+acao = bpy.data.actions.new(NOME); acao.use_fake_user = True; G.animation_data.action = acao
+for i in range(N):
+    erros, pes = pose(i)
+    for pb in G.pose.bones:
+        if pb.name.endswith("Bind"): continue
+        pb.keyframe_insert("location", frame=i)
+        pb.keyframe_insert("rotation_quaternion" if pb.rotation_mode == 'QUATERNION' else "rotation_euler", frame=i)
+    pipa.keyframe_insert("location", frame=i); pipa.keyframe_insert("rotation_quaternion", frame=i)
+    if i % 10 == 0: LOG.append(f"{i:2d} erroIK E {erros['Left']} D {erros['Right']} tornozelo E {pes['Left']} D {pes['Right']}")
+if pipa.animation_data and pipa.animation_data.action:
+    pipa.animation_data.action.name = "pipa_planar"; pipa.animation_data.action.use_fake_user = True
+# o carretel e a linha do empinar não aparecem no voo (a pipa está na mão)
+for n in ("carretel_manivela", "linha_empinar"):
+    o = bpy.data.objects.get(n)
+    if o: o.hide_set(True)
+sc.frame_start = 0; sc.frame_end = CICLO - 1; sc.frame_set(0); sc.render.fps = 30
+print("\n".join(LOG))

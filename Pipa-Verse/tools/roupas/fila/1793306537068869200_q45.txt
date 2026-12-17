@@ -1,0 +1,52 @@
+BASE Tenis_base 6861 vert 9832 tri
+BASE Slide_base 2524 vert 4352 tri
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Tenis_T1 ok 9832 faces
+TNX Tenis_T1 29.6
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Tenis_T2 ok 9832 faces
+TNX Tenis_T2 26.8
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Tenis_T3 ok 9832 faces
+TNX Tenis_T3 29.8
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Tenis_T4 ok 9832 faces
+TNX Tenis_T4 32.2
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\roupas\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\roupas\fila\1793306537068869200_q45.py", line 15, in <module>
+    t0 = time.time(); tx.fazer(nome, tx.TN[n]); print('TNX', nome, round(time.time() - t0, 1))
+                      ~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas\texturas.py", line 576, in fazer
+    alb, nor, ms = gravar(o, s, cfg)
+                   ~~~~~~^^^^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas\texturas.py", line 540, in gravar
+    a = cor.copy(); a[..., 3] = 1.0; c_alb = salvar(a, nome + '_AlbedoTransparency', True)
+                                             ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas\texturas.py", line 538, in salvar
+    im.pixels.foreach_set(np.clip(arr, 0, 1).ravel()); im.filepath_raw = f"{TEX}/{arq}.png"; im.file_format = 'PNG'; im.save()
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: expected sequence size 0, got 16777216

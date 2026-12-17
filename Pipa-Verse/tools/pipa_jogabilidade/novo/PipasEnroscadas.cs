@@ -1,0 +1,48 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PipaVerse
+{
+    /// <summary>
+    /// 30/10/2026: as pipas que enroscaram em poste ou cabo (<see cref="Pipa.AoEnroscar"/>) ficam lá, penduradas e balançando no
+    /// vento, como nos fios de verdade. Até <see cref="MAXIMO"/> ao mesmo tempo (passou, a mais velha some); longe da câmera não são
+    /// calculadas (paradas onde estavam).
+    /// </summary>
+    public class PipasEnroscadas : MonoBehaviour
+    {
+        public const int MAXIMO = 40;
+        const float LONGE = 160f;
+        static PipasEnroscadas instancia;
+        readonly List<Pipa> presas = new List<Pipa>();
+
+        /// <summary>Quantas estão penduradas agora (para a medição).</summary>
+        public static int Quantas => instancia != null ? instancia.presas.Count : 0;
+
+        /// <summary>Uma pipa que acabou de enroscar passa a ficar pendurada no mundo.</summary>
+        public static void Adicionar(Pipa p)
+        {
+            if (instancia == null) instancia = new GameObject("PipasEnroscadas").AddComponent<PipasEnroscadas>();
+            var l = instancia.presas;
+            l.Add(p);
+            while (l.Count > MAXIMO) { l[0].Destruir(); l.RemoveAt(0); }
+        }
+
+        void Update()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            var cam = Camera.main;
+            for (int i = presas.Count - 1; i >= 0; i--)
+            {
+                var p = presas[i];
+                if (!p.Enroscada) { p.Destruir(); presas.RemoveAt(i); continue; }
+                if (cam != null && (cam.transform.position - p.position).sqrMagnitude > LONGE * LONGE) continue;
+                p.Update(dt, p.position, null);
+            }
+        }
+
+        void OnDestroy()
+        {
+            if (instancia == this) instancia = null;
+        }
+    }
+}

@@ -1,0 +1,21 @@
+import bpy, sys, importlib, bmesh; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa, texturas as tx, foto, ali_45 as A
+for m in (camisa, tx, foto, A): importlib.reload(m)
+C = A.cfgs_texturas()
+o = bpy.data.objects.get('A5_Lenco')
+if o: bpy.data.objects.remove(o, do_unlink=True)
+camisa.objeto('A5_Lenco', A.lenco5(), 'A5_Acessorios', (0.55, 0.05, 0.06, 1)); tx.fazer('A5_Lenco', C['LENCO5'])
+bm = bmesh.new(); bm.from_mesh(bpy.data.objects['A5_Lenco'].data)
+print('lenço: laços de borda', [len(l) for l in camisa.lacos_borda(bm)])
+tx.fazer('A4_Calca_Pink', C['CALCA_PINK']); tx.fazer('A4_Calca_Azul', C['CALCA_AZUL'])
+bpy.ops.wm.save_mainfile()
+foto.hdri()
+for x in bpy.data.collections['Corpo_F'].objects: x.hide_viewport = x.hide_render = x.get('papel') == 'roupa'
+for c in ('A4_Calca', 'A7_Calca', 'A5_Acessorios'):
+    for ob in bpy.data.collections[c].objects: ob.hide_viewport = ob.hide_render = ob.name not in ('A4_Calca_Pink', 'A7_Calca_Vermelha', 'A5_Lenco')
+foto.ver('a45_FIM5_lenco', ['Corpo_F', 'A5_Acessorios'], '34', perto=((0, 0.0, 1.38), 0.40))
+foto.ver('a45_FIM5_lenco_lado', ['Corpo_F', 'A5_Acessorios'], 'lado', perto=((0, 0.02, 1.38), 0.40))
+foto.ver('a45_FIM4_barra', ['Corpo_F', 'A4_Calca'], '34', perto=((0.09, -0.04, 0.10), 0.40))
+foto.ver('a45_FIM7_aba', ['Corpo_F', 'A7_Calca'], 'frente', perto=((0.03, -0.06, 0.08), 0.16))
+foto.ver('a45_FIM7_aba2', ['Corpo_F', 'A7_Calca'], '34', perto=((0.03, -0.06, 0.08), 0.16))
+print('FIM')

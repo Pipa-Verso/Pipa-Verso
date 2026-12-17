@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\roupas\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\roupas\fila\1793364897615993600_dbg_b7.py", line 3, in <module>
+    pts, _ = blusa.curva_gola_medida(blusa.BABY, camisa.corpo_bvh())
+             ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas\blusa.py", line 271, in curva_gola_medida
+    pts = lado_d + reamostrar(costas, passo, fechado=False) + lado_e
+                   ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas\blusa.py", line 171, in reamostrar
+    t = (s - L[k]) / max(1e-9, L[k + 1] - L[k]); out.append(P[k].lerp(P[k + 1], t))
+                               ~^^^^^^^
+IndexError: list index out of range

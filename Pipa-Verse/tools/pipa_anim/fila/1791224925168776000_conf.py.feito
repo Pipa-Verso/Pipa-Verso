@@ -1,0 +1,8 @@
+import bpy
+G = bpy.data.objects["Genies"]; G.animation_data.action = bpy.data.actions["recolher_pipa"]
+car = bpy.data.objects["carretel_manivela"]
+print("arquivo", bpy.data.filepath, "acao G", G.animation_data.action.name, "acao car", car.animation_data.action.name if car.animation_data and car.animation_data.action else None)
+sc = bpy.context.scene; sc.frame_start = 0; sc.frame_end = 17
+for fr in (0, 9):
+    sc.frame_set(fr)
+    print(fr, "maoD", tuple(round(v,3) for v in G.matrix_world @ G.pose.bones["RightHand"].head), "maoE", tuple(round(v,3) for v in G.matrix_world @ G.pose.bones["LeftHand"].head))

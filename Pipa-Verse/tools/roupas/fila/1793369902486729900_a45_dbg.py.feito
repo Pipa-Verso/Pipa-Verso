@@ -1,0 +1,17 @@
+import bpy, sys, importlib, bmesh; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa, camiseta, ali_45 as A
+for m in (camisa, camiseta, A): importlib.reload(m)
+pre = A.regata_pre()
+bm = A.regata_ext(pre)
+for l in camisa.lacos_borda(bm):
+    n=len(l); ruins=[]
+    for i in range(n):
+        a=l[i-1].co; b=l[i].co; c=l[(i+1)%n].co
+        u=(b-a); w=(c-b)
+        if u.length<1e-6 or w.length<1e-6: ruins.append((i,'zero')); continue
+        ang=u.angle(w)*57.3
+        if ang>50: ruins.append((i,round(ang),tuple(round(x,3) for x in b), round(u.length*1000,1), round(w.length*1000,1)))
+    print('laco',n,'z %.3f'%(sum(v.co.z for v in l)/n), 'ruins',len(ruins), ruins[:8])
+# vertices non-manifold
+nm=[v for v in bm.verts if v.is_boundary and sum(1 for e in v.link_edges if e.is_boundary)!=2]
+print('nao-manifold', len(nm), [tuple(round(x,3) for x in v.co) for v in nm[:10]])

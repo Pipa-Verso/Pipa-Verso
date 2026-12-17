@@ -1,0 +1,10 @@
+import bpy, sys; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa
+from mathutils import Vector
+c = camisa.corpo_bvh(); o=bpy.data.objects['A4_teste_ext']; me=o.data
+from mathutils.bvhtree import BVHTree
+g = BVHTree.FromPolygons([v.co for v in me.vertices],[tuple(p.vertices) for p in me.polygons])
+for z in (0.96,0.98,1.0,1.02,1.04,1.06,1.08):
+    for y in (0.0,0.03,0.06):
+        h=c.ray_cast(Vector((0.0,y,z)),Vector((1,0,0)),0.5); h2=g.ray_cast(Vector((0.0,y,z)),Vector((1,0,0)),0.5)
+        print(z,y,'pele x', h[0] and round(h[0].x,3), 'roupa x', h2[0] and round(h2[0].x,3))

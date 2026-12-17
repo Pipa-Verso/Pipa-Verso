@@ -1,0 +1,64 @@
+# camisa do gari completa (geometria): base + gola + bainhas + vista embutida + faixas refletivas (tronco e mangas)
+import bpy, sys, importlib, numpy as np; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa, detalhes as dt, foto; importlib.reload(camisa); importlib.reload(dt); importlib.reload(foto)
+from mathutils import Vector
+P = dict(camisa.GARI, pe_gola=0.026, folga_pescoco=0.007, aba_gola=0.042, abre_aba=0.004,
+         z_gola_costas=1.178, z_gola_lados=1.184, z_gola_frente=1.140)
+bm = camisa.base(P)
+lay = bm.faces.layers.int.new('peca')
+camisa.gola(bm, P)
+for f in bm.faces:
+    if f[lay] == 0 and min(v.co.z for v in f.verts) > 1.125 and all(abs(v.co.x) < 0.11 for v in f.verts): pass
+for l in camisa.lacos_borda(bm):
+    z = sum(v.co.z for v in l) / len(l)
+    if z < 1.1: camisa.bainha(bm, l)
+camisa.dobra_manga_regular(bm, P)
+# vista embutida (frente, do pé da gola à barra), 3 cm, um pouco à direita do centro (lado do botão)
+# a vista assenta só no tecido (sem a gola) e a gola passa POR CIMA dela (pontas não podem ser furadas pela vista)
+import bmesh as _b
+def so_tags(bm, tags):
+    t = _b.new(); m = {}; lay_ = bm.faces.layers.int.get('peca')
+    for f in bm.faces:
+        if f[lay_] not in tags: continue
+        vv = []
+        for v in f.verts:
+            if v not in m: m[v] = t.verts.new(v.co)
+            vv.append(m[v])
+        try: t.faces.new(vv)
+        except ValueError: pass
+    r = dt.bvh(t); t.free(); return r
+alvo = so_tags(bm, {0})
+O, D = dt.frente(-0.016, 0.016, P['z_barra'] + 0.004, 1.146, 4, 37)
+dt.grade(bm, alvo, O, D, eleva=0.0012, tag=1)
+vista = so_tags(bm, {1})
+gola_v = set(v for f in bm.faces if f[lay] == 9 for v in f.verts)
+from mathutils import Vector as _V
+for v in gola_v:
+    h = vista.ray_cast(v.co + _V((0, -0.05, 0)), _V((0, 1, 0)), 0.2)      # vista atrás deste ponto da gola?
+    if h[0] is not None and h[0].y - 0.0015 < v.co.y and abs(v.co.x) < 0.020: v.co.y = h[0].y - 0.0015
+# faixas refletivas (limão / prata / limão, 5 cm) feitas do próprio tecido: tronco na altura da foto e perto da boca da manga
+from mathutils import Vector
+dt.faixa_corte(bm, (0, 0, 0), (0, 0, 1), 0.773, 0.827, filtro=lambda co: camisa.braco(np.array(co)) is None, tags_base=(0, 1))
+for lado in (1, -1):
+    S, ax, L = camisa.eixo_braco(lado)
+    s1 = P['manga'] * L - 0.014; s0 = s1 - 0.045
+    dt.faixa_corte(bm, Vector(S), Vector(ax), s0, s1, filtro=lambda co, lado=lado: co.x * lado > 0.17)
+o = camisa.objeto('Camisa_gari', bm, 'Gari', (0.85, 0.22, 0.04, 1))
+# cor por peça, só para ver
+LAR = (0.85, 0.22, 0.04, 1)
+cores = {0: LAR, 1: (0.80, 0.20, 0.04, 1), 2: (0.75, 0.95, 0.10, 1), 9: LAR, 10: LAR}
+ordem = sorted(cores); mats = []
+for k in ordem:
+    c = cores[k]
+    m = bpy.data.materials.get(f'ver_gari_{k}') or bpy.data.materials.new(f'ver_gari_{k}'); m.use_nodes = True
+    m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = c; m.use_backface_culling = False
+    mats.append(m)
+o.data.materials.clear()
+for m in mats: o.data.materials.append(m)
+la = o.data.attributes.get('peca')
+for p in o.data.polygons: p.material_index = ordem.index(la.data[p.index].value) if la.data[p.index].value in ordem else 0
+print('camisa', len(o.data.vertices), 'vért', sum(len(p.vertices)-2 for p in o.data.polygons), 'tri')
+foto.ver('a4_frente', ['Corpo_F', 'Gari'], 'frente')
+foto.ver('a4_34', ['Corpo_F', 'Gari'], '34')
+foto.ver('a4_costas', ['Corpo_F', 'Gari'], 'costas')
+foto.ver('a4_manga', ['Corpo_F', 'Gari'], 'frente', perto=((0.26, 0.0, 1.0), 0.35))

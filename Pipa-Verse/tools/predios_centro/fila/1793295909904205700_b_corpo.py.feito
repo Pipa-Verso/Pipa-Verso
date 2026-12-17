@@ -1,0 +1,30 @@
+# T31: mede o CORPO de cada prédio limpo (sem a placa/terreno chato embaixo): pegada x/y e altura, por objeto
+import bpy, os, json
+from mathutils import Vector
+P = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\cenarios\Casas\Predios\limpos"
+OUT = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\agentes_21-10\APROVACAO_29-10\T31_predios_feios\corpo_limpos.json"
+res = {}
+for f in sorted(os.listdir(P)):
+    if not f.endswith(".glb"): continue
+    bpy.data.batch_remove(list(bpy.data.objects)); bpy.ops.outliner.orphans_purge(do_recursive=True)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(P, f))
+    dg = bpy.context.evaluated_depsgraph_get()
+    tudo = []; corpo = []; placas = []
+    for o in bpy.data.objects:
+        if o.type != "MESH": continue
+        bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        mn = Vector((min(v.x for v in bb), min(v.y for v in bb), min(v.z for v in bb))); mx = Vector((max(v.x for v in bb), max(v.y for v in bb), max(v.z for v in bb)))
+        tudo.append((o.name, mn, mx, len(o.data.polygons)))
+    zmin = min(t[1].z for t in tudo)
+    for n, mn, mx, np_ in tudo:
+        d = mx - mn
+        chato = d.z < 1.2 and mn.z < zmin + 1.5 and d.x * d.y > 40
+        (placas if chato else corpo).append((n, mn, mx, np_))
+    if not corpo: corpo = tudo
+    mn = Vector((min(t[1].x for t in corpo), min(t[1].y for t in corpo), min(t[1].z for t in corpo)))
+    mx = Vector((max(t[2].x for t in corpo), max(t[2].y for t in corpo), max(t[2].z for t in corpo)))
+    res[f] = {"corpo": [round(mx.x - mn.x, 1), round(mx.y - mn.y, 1), round(mx.z - mn.z, 1)], "z0": round(mn.z, 2), "placas": [p[0] for p in placas][:8], "nplacas": len(placas), "obj": len(tudo)}
+    print(f, res[f])
+json.dump(res, open(OUT, "w", encoding="utf8"), indent=1)
+bpy.data.batch_remove(list(bpy.data.objects)); bpy.ops.outliner.orphans_purge(do_recursive=True)
+print("FIM")

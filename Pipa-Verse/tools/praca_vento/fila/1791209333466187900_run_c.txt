@@ -1,0 +1,22 @@
+biblioteca: ['LIB_Arbusto_A', 'LIB_Arbusto_B', 'LIB_Arvore_A', 'LIB_Arvore_B', 'LIB_Arvore_Willow', 'LIB_Arvore_grande', 'LIB_Arvore_grande_claro', 'LIB_Arvore_grande_escuro', 'LIB_Arvore_media', 'LIB_Arvore_media2', 'LIB_Arvore_media2_claro', 'LIB_Arvore_media2_escuro', 'LIB_Arvore_media_claro', 'LIB_Arvore_media_escuro', 'LIB_Banco', 'LIB_Flores_1', 'LIB_Flores_2', 'LIB_Flores_3', 'LIB_Lixeira', 'LIB_Palmeira3D_1', 'LIB_Palmeira3D_2', 'LIB_Palmeira3D_3', 'LIB_Porta_sacada', 'LIB_Poste_globo', 'LIB_Poste_rua', 'LIB_Poste_rua_caixa']
+  etapa biblioteca: 0.2 s
+chão ok 12 quarteirões
+  etapa chao: 0.3 s
+canteiros: 58 | sem borda interna (contorno estreito): 0
+  etapa canteiros: 1.5 s
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\praca_vento\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\praca_vento\fila\1791209333466187900_run_c.py", line 8, in <module>
+    t = time.time(); G.etapa(e); print(f"  etapa {e}: {time.time() - t:.1f} s")
+                     ~~~~~~~^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\praca_vento\gerar_praca.py", line 1083, in etapa
+    ETAPAS[nome]()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\praca_vento\gerar_praca.py", line 512, in etapa_vegetacao
+    ob = inst(f"Arbusto_{n_arb + 1:04d}", lib, p, col, h=h); ob.location.z = Z_CALC + 0.24; n_arb += 1
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\praca_vento\praca_lib.py", line 382, in inst
+    if h: ob.scale = (h / LIB_H[lib],) * 3
+                          ~~~~~^^^^^
+KeyError: 'LIB_Flores_2'

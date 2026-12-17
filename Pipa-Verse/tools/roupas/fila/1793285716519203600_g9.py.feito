@@ -1,0 +1,7 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import foto; importlib.reload(foto)
+G = ['Corpo_F', 'Gari']; o = bpy.data.objects['Camisa_gari']
+foto.ver('g9_a', G, '34', perto=((-0.03, -0.09, 0.80), 0.12))
+w = o.modifiers.new('fio', 'WIREFRAME'); w.thickness = 0.0003; w.use_replace = False
+foto.ver('g9_a_fio', G, '34', perto=((-0.03, -0.09, 0.80), 0.12))
+o.modifiers.remove(w)

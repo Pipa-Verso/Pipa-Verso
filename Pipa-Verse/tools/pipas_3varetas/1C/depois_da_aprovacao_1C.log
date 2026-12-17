@@ -1,0 +1,42 @@
+relatorio_antes mantido
+sem resposta em 300s
+    if bpy.context.active_object is not None:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Context' object has no attribute 'active_object'
+Location: exportar_unity.py:72
+Traceback (most recent call last):
+  File "D:\Pipa Verse\Pipa-Verse\tools\historia\cap2\pipa\modelos_ref\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Pipa Verse\Pipa-Verse\tools\historia\cap2\pipa\modelos_ref\fila\1794430227927238900__exp24.py", line 2, in <module>
+    exec(compile(open("D:/Pipa Verse/Pipa-Verse/tools/historia/cap2/pipa/modelos_ref/exportar_unity.py", encoding="utf-8").read(), "exportar_unity.py", "exec"), {"__name__": "__fila__", "bpy": bpy, "SO": ['Raia_estrela_laranja','Raia_raios_rosa','Raia_faixas_azul','Raia_chevron','Raia_cruz_azul','Raia_estrela_roxa','Plastico_rosa_preto','Plastico_azul','Plastico_amarelo_preto','Plastico_verde_preto','Plastico_rosa','Plastico_amarelo','Plastico_laranja','Plastico_preto_laranja','Plastico_azul_escuro','Plastico_azul_laranja','Andorinha','Andorinha_arco_iris','Cobra','Libelula','Passaro','Patang','Peixe_delta','Sereia']})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "exportar_unity.py", line 111, in <module>
+    exportar(f"{OUT}/{nome}_LOD{lod}.glb", objs)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "exportar_unity.py", line 72, in exportar
+    bpy.ops.export_scene.gltf(filepath=arq, export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                              export_texcoords=True, export_normals=True, export_tangents=True, export_materials='EXPORT', export_image_format='NONE',
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                              export_skins=True, export_animations=False)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Error: Python: Traceback (most recent call last):
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_gltf2\__init__.py", line 1409, in execute
+    res = gltf2_blender_export.save(context, export_settings)
+  File "C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_gltf2\blender\exp\export.py", line 23, in save
+    if bpy.context.active_object is not None:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Context' object has no attribute 'active_object'
+Location: exportar_unity.py:72
+
+relatorio 49
+materiais 81
+sem resposta em 300s
+sem resposta em 1500s
+sem resposta em 300s
+ 3800  Delta Prisma Azul
+ 3800  Delta Prisma Vermelha
+49 pipas; preço de 1050 a 3800
+catálogo 44
+PRONTO: agora (com ordem) bash pipas_3varetas/1B/instalar2.sh

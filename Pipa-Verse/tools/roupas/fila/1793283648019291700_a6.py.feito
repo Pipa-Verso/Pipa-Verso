@@ -1,0 +1,19 @@
+import bpy, sys, importlib, numpy as np, bmesh; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa, bone, foto
+for m in (camisa, bone, foto): importlib.reload(m)
+P = bone.GARI
+cr = bone.cranio_bvh()
+bm = bmesh.new(); lay = bm.faces.layers.int.new('peca')
+vs, topo = bone.copa(bm, P, cr)
+for l in camisa.lacos_borda(bm):
+    if len(l) > 20: camisa.bainha(bm, l, comp=0.012, esp=0.002)
+bone.aba(bm, P, vs)
+bone.botao_topo(bm, topo)
+o = camisa.objeto('Bone_gari', bm, 'Gari', (0.92, 0.42, 0.05, 1))
+print('boné', len(o.data.vertices), 'vért', sum(len(p.vertices)-2 for p in o.data.polygons), 'tri')
+foto.ver('a6_bone34', ['Corpo_F', 'Gari'], '34', perto=((0, 0.0, 1.38), 0.6))
+foto.ver('a6_bone_lado', ['Corpo_F', 'Gari'], 'lado', perto=((0, 0.0, 1.38), 0.6))
+foto.ver('a6_bone_frente', ['Corpo_F', 'Gari'], 'frente', perto=((0, 0.0, 1.38), 0.6))
+foto.ver('a6_tudo34', ['Corpo_F', 'Gari'], '34')
+bm2 = bmesh.new(); bm2.from_mesh(o.data); bm2.normal_update()
+fora = sum(1 for f in bm2.faces if f.normal.dot(f.calc_center_median() - bone.C) > 0); print('faces com normal para fora', fora, 'de', len(bm2.faces))

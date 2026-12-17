@@ -1,0 +1,7 @@
+import bpy
+sc=bpy.context.scene
+r=bpy.ops.render.render(write_still=False)
+print("ret",r)
+im=bpy.data.images.get("Render Result"); print("img",im)
+p=r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\predios_centro\fotos_limpos\_teste.png"
+im.save_render(p); import os; print(os.path.exists(p), os.path.getsize(p))

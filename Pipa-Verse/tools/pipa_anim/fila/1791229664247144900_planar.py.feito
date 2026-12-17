@@ -1,0 +1,176 @@
+# Planar com a pipa (05/10/2026), v2. Eduardo: "quando o jogador pular ou cair de um prédio alto ou de um pulo duplo ele
+# pega a pipa e começa a planar com a pipa e ao chegar no chão a pipa é guardada". Esta é a pose do VOO; pegar e guardar
+# vêm depois, uma de cada vez.
+# Pedidos sobre a v1 (vareta): pegada no CABRESTO (os dedos na vareta atravessavam o papel), "a pipa tá muito grande",
+# "o corpo precisa ficar mais inclinado para trás", "quando fizer o movimento de direita ou de esquerda o corpo precisa ser
+# jogado um pouco mais para um lado ou para o outro".
+# - Pipa do jogo (Pipa.ConstruirMalha) em escala 1,3 (era 1,8): 1,09 m de largura. Bico 20° acima do horizonte.
+# - Cabresto: duas pernas da vareta do meio até o nó, 50 cm abaixo da vela; as duas mãos fecham na linha logo abaixo do
+#   nó (direita em cima, esquerda embaixo), palmas para a frente, cotovelos para fora.
+# - Corpo inteiro pendurado no nó, 18° para trás (pés à frente da linha), joelhos um pouco dobrados, pés soltos.
+# - Curva (como o empinar_lados): laço de 2 s, quadro 0 = curva para a direita, 15 = reto, 30 = curva para a esquerda; o
+#   corpo é jogado 14° para o lado da curva em volta do nó, a pipa inclina 15° para o mesmo lado e a cabeça olha para lá.
+#   No jogo o mouse escolhe o quadro.
+# Grava SÓ a ação "planar" (nova), a do objeto "pipa_planar" e a da curva "cabresto_planar".
+import bpy, math, bmesh
+from mathutils import Vector, Matrix, Quaternion
+FONTE = r"C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\animacao\base_subir_escada_mao_fonte.py"
+src = open(FONTE, encoding="utf-8").read(); src = src[:src.index("# ---- escada de referência")]
+g = {}; exec(compile(src, FONTE, "exec"), g)
+G = g["G"]; P = g["P"]; Wm = g["Wm"]; setW = g["setW"]; rotW = g["rotW"]; ik2 = g["ik2"]; upd = g["upd"]
+O, F, L, U, EIXO = g["O"], g["F"], g["L"], g["U"], g["EIXO"]
+RF = g["RF"]; quadro_mao = g["quadro_mao"]; OFF = g["OFF"]; envolver = g["envolver"]; folga_dedos = g["folga_dedos"]
+ANG0 = g["ANG0"]
+sc = bpy.context.scene
+NOME = "planar"; CICLO = 60; N = CICLO + 1
+
+ESC = 1.3; R_VAR = 0.016 * ESC / 2
+BICO = math.radians(20)
+CAB = 0.50                                     # vela -> nó do cabresto
+R_LINHA = 0.004                                # linha do cabresto (barbante grosso, Ø 8 mm)
+INCLINA = 18.0                                 # corpo para trás (pés à frente)
+ROL_CORPO, ROL_PIPA, OLHA = 14.0, 15.0, 15.0   # na curva
+
+# ---- pipa (recria com o tamanho novo)
+old = bpy.data.objects.get("pipa_planar")
+if old:
+    me_old = old.data; bpy.data.objects.remove(old)
+    if me_old.users == 0: bpy.data.meshes.remove(me_old)
+me = bpy.data.meshes.new("pipa_planar"); bm = bmesh.new()
+top, right, bottom, left, cen = [Vector(v) * ESC for v in ((0, 0.55, 0), (0.42, 0.08, 0), (0, -0.45, 0), (-0.42, 0.08, 0), (0, 0.08, 0.02))]
+vs = [bm.verts.new(v) for v in (top, right, bottom, left, cen)]
+for a, b in ((0, 3), (3, 2), (2, 1), (1, 0)): bm.faces.new((vs[a], vs[b], vs[4]))
+for comp, rot, cy in ((1.0 * ESC, None, 0.05 * ESC), (0.84 * ESC, 'Z', 0.08 * ESC)):
+    r = bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=R_VAR, radius2=R_VAR, depth=comp)
+    M = Matrix.Rotation(math.radians(90), 4, 'X')
+    if rot: M = Matrix.Rotation(math.radians(90), 4, 'Z') @ M
+    bmesh.ops.transform(bm, matrix=Matrix.Translation((0, cy, -R_VAR)) @ M, verts=r["verts"])
+bm.to_mesh(me); bm.free()
+pipa = bpy.data.objects.new("pipa_planar", me); sc.collection.objects.link(pipa); pipa.rotation_mode = 'QUATERNION'
+for nome_m, cor in (("pipa_planar_vela", (0.95, 0.35, 0.12, 1)), ("pipa_planar_vareta", (0.54, 0.42, 0.27, 1))):
+    m = bpy.data.materials.get(nome_m) or bpy.data.materials.new(nome_m); m.diffuse_color = cor; me.materials.append(m)
+for p in me.polygons: p.material_index = 0 if p.index < 4 else 1
+FRENTE_C, TRAS_C = 0.35 * ESC, -0.25 * ESC     # pontos do cabresto na vareta do meio (Y local)
+Y_NO = 0.08 * ESC + 0.04                       # nó um pouco à frente do centro da vela
+
+# ---- cabresto + linha até as mãos (curva animada)
+cab = bpy.data.objects.get("cabresto_planar")
+if cab is None:
+    cu = bpy.data.curves.new("cabresto_planar", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = R_LINHA * 0.5
+    for n in (3, 2):
+        sp = cu.splines.new('POLY'); sp.points.add(n - 1)
+    cab = bpy.data.objects.new("cabresto_planar", cu); sc.collection.objects.link(cab)
+    mt = bpy.data.materials.get("linha_planar") or bpy.data.materials.new("linha_planar"); mt.diffuse_color = (0.92, 0.9, 0.85, 1)
+    cu.materials.append(mt)
+if cab.data.animation_data: cab.data.animation_data_clear()
+
+def lado(t): return math.cos(2 * math.pi * t)          # +1 curva para a direita (quadro 0), -1 para a esquerda (30)
+
+DEDOS = None; NO = None; LOG = []
+def pose(fr):
+    global DEDOS, NO
+    t = fr / CICLO; s = lado(t)
+    for pb in G.pose.bones: pb.matrix_basis.identity()
+    upd()
+    for l, sg in (("Left", 1), ("Right", -1)):
+        rotW(l + "Shoulder", Quaternion(F, math.radians(sg * 12)))     # clavículas sobem com os braços para cima
+    rotW("Spine2", Quaternion(EIXO, math.radians(-3)))
+    if NO is None:
+        # nó acima da cabeça, 12 cm à frente dos ombros: a mão de cima fica a 85% do braço esticado
+        meio = (P("LeftArm") + P("RightArm")) * 0.5
+        braco = (P("RightForeArm") - P("RightArm")).length + (P("RightHand") - P("RightForeArm")).length
+        Rm = quadro_mao("Right", L, F)
+        h = 0.3
+        for _ in range(80):
+            no = meio + F * 0.12 + U * h
+            c = no - U * 0.05
+            d = (c - F * (R_LINHA + 0.021) + L * 0.016 - Rm @ OFF["Right"] - P("RightArm")).length
+            h += (0.85 * braco - d) * 0.8
+        NO = no; LOG.append(f"nó {h:.3f} m acima dos ombros, braço {braco:.3f}")
+    # corpo inteiro pendurado no nó: para trás e jogado para o lado da curva
+    q = Quaternion(F, math.radians(-ROL_CORPO * s)) @ Quaternion(EIXO, math.radians(-INCLINA))
+    Mh = Wm("Hips")
+    setW("Hips", Matrix.Translation(NO) @ q.to_matrix().to_4x4() @ Matrix.Translation(-NO) @ Mh)
+    # cabeça olha adiante (compensa a inclinação) e para o lado da curva
+    rotW("Neck", Quaternion(q @ EIXO, math.radians(-7)))
+    rotW("Head", Quaternion(q @ EIXO, math.radians(-6)))
+    rotW("Neck", Quaternion(q @ U, math.radians(-OLHA * s * 0.5)))
+    rotW("Head", Quaternion(q @ U, math.radians(-OLHA * s * 0.5)))
+    Fc, Uc, Lc = q @ F, q @ U, q @ L                                   # eixos do corpo pendurado
+    # pernas: joelhos um pouco dobrados para a frente, pés soltos; na curva as pernas ficam um pouco para fora
+    pes = {}
+    for l in ("Left", "Right"):
+        fora = Lc if l == "Left" else -Lc
+        A = P(l + "UpLeg"); la = (P(l + "Leg") - A).length; lb = (P(l + "Foot") - P(l + "Leg")).length
+        k = math.radians(24.0)
+        dist = math.sqrt(la * la + lb * lb + 2 * la * lb * math.cos(k))
+        alvo = A + (-Uc + Fc * 0.10 - fora * 0.02 + Lc * (0.05 * s)).normalized() * dist
+        ik2(l + "UpLeg", l + "Leg", l + "Foot", alvo, A + Fc * 0.6 - Uc * 0.3)
+        p = 0.0; Rq = q.to_matrix()
+        for _ in range(120):
+            canela = (P(l + "Foot") - P(l + "Leg")).normalized()
+            tz = math.degrees(canela.angle(Rq @ (Quaternion(EIXO, math.radians(-p)) @ F))) - ANG0
+            if tz > -22: p += 1.0
+            else: break
+        Rf = Rq @ Quaternion(EIXO, math.radians(-p)).to_matrix() @ RF[l]
+        Mf = Wm(l + "Foot"); Rn = Rf.to_4x4(); Rn.translation = Mf.translation; setW(l + "Foot", Rn @ Matrix.Diagonal(Mf.to_scale().to_4d()))
+        pes[l] = round(tz)
+    # mãos fechadas na linha logo abaixo do nó (a linha acompanha o corpo): palmas para a frente, polegar para cima
+    corda = -Uc
+    maos = {"Right": NO + corda * 0.05, "Left": NO + corda * 0.145}
+    erros = {}; desvio = {}
+    for l in ("Right", "Left"):
+        dedos = Lc if l == "Right" else -Lc                             # dedos apontam para o meio
+        c = maos[l]
+        Rm = quadro_mao(l, dedos, Fc)
+        alvo = c - Fc * (R_LINHA + 0.021) + dedos * 0.016 - Rm @ OFF[l]
+        ik2(l + "Arm", l + "ForeArm", l + "Hand", alvo, P(l + "Arm") - dedos * 0.45 + Fc * 0.10 - Uc * 0.10)
+        Mh2 = Wm(l + "Hand"); Rn = Rm.to_4x4(); Rn.translation = Mh2.translation
+        setW(l + "Hand", Rn @ Matrix.Diagonal(Mh2.to_scale().to_4d()))
+        erros[l] = round((P(l + "Hand") - alvo).length, 4)
+        ante = (P(l + "Hand") - P(l + "ForeArm")).normalized()
+        desvio[l] = round(math.degrees(ante.angle(dedos)))             # punho: antebraço x direção dos dedos
+    # dedos: pegada calculada uma vez (mão parada em relação à linha) e repetida — sem tremor
+    if DEDOS is None:
+        g["L"] = corda.copy(); g["RAIO"] = R_LINHA                      # eixo da "barra" = a linha
+        for l in ("Right", "Left"): envolver(l, maos[l], 1.0)
+        LOG.append("folga dedos D %.4f E %.4f" % (folga_dedos("Right", maos["Right"]), folga_dedos("Left", maos["Left"])))
+        g["L"] = L
+        DEDOS = {n: tuple(G.pose.bones[n].rotation_euler) for n in (f"{l}Hand{d}{k}" for l in ("Left", "Right") for d in ("Thumb", "Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3))}
+    else:
+        for n, e in DEDOS.items():
+            pb = G.pose.bones[n]; pb.rotation_mode = 'XYZ'; pb.rotation_euler = e
+        upd()
+    # pipa inclinada para o lado da curva, em volta do nó
+    qp = Quaternion(F, math.radians(ROL_PIPA * s))
+    y = qp @ (F * math.cos(BICO) + U * math.sin(BICO)); x = qp @ (-L); z = x.cross(y).normalized()
+    Op = NO - y * Y_NO + z * CAB
+    Mp = Matrix((x, y, z)).transposed().to_4x4(); Mp.translation = Op
+    pipa.matrix_world = Mp
+    frente = Op + y * FRENTE_C - z * 2 * R_VAR; tras = Op + y * TRAS_C - z * 2 * R_VAR
+    ponta = maos["Left"] + corda * 0.14
+    return erros, pes, desvio, (frente, NO.copy(), tras), (NO.copy(), ponta)
+
+old = bpy.data.actions.get(NOME)
+if old: bpy.data.actions.remove(old)
+acao = bpy.data.actions.new(NOME); acao.use_fake_user = True; G.animation_data.action = acao
+for i in range(N):
+    erros, pes, desvio, v_cab, v_linha = pose(i)
+    for pb in G.pose.bones:
+        if pb.name.endswith("Bind"): continue
+        pb.keyframe_insert("location", frame=i)
+        pb.keyframe_insert("rotation_quaternion" if pb.rotation_mode == 'QUATERNION' else "rotation_euler", frame=i)
+    pipa.keyframe_insert("location", frame=i); pipa.keyframe_insert("rotation_quaternion", frame=i)
+    for sp, pts in zip(cab.data.splines, (v_cab, v_linha)):
+        for pt, v in zip(sp.points, pts):
+            pt.co = (*v, 1); pt.keyframe_insert("co", frame=i)
+    if i % 5 == 0: LOG.append(f"{i:2d} erroIK D {erros['Right']} E {erros['Left']} tornozelo E {pes['Left']} D {pes['Right']} punho D {desvio['Right']}° E {desvio['Left']}°")
+if pipa.animation_data and pipa.animation_data.action:
+    pipa.animation_data.action.name = "pipa_planar"; pipa.animation_data.action.use_fake_user = True
+if cab.data.animation_data and cab.data.animation_data.action:
+    cab.data.animation_data.action.name = "cabresto_planar"; cab.data.animation_data.action.use_fake_user = True
+for n in ("carretel_manivela", "linha_empinar"):
+    o = bpy.data.objects.get(n)
+    if o: o.hide_set(True)
+sc.frame_start = 0; sc.frame_end = CICLO - 1; sc.frame_set(0); sc.render.fps = 30
+print("\n".join(LOG))

@@ -1,0 +1,22 @@
+campão ok: área 16107 m² | platô a 0.475 m
+  etapa campao: 0.2 s
+canteiros: 48 | sem borda interna (contorno estreito): 0
+  etapa canteiros: 1.5 s
+quadra ok
+  etapa quadra: 0.2 s
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\praca_vento\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\praca_vento\fila\1791210321092553300_run_f.py", line 8, in <module>
+    t = time.time(); G.etapa(e); print(f"  etapa {e}: {time.time() - t:.1f} s")
+                     ~~~~~~~^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\praca_vento\gerar_praca.py", line 1084, in etapa
+    ETAPAS[nome]()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\praca_vento\gerar_praca.py", line 905, in etapa_canto_sudoeste
+    ob = inst(f"Jardineira_planta_{i + 1}", rng.choice(["LIB_Flores_1", "LIB_Flores_2", "LIB_Flores_3", "LIB_Arbusto_A"]), V(jx + dx, jy + dy), col, h=rng.uniform(0.8, 1.3), parent=e4)
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\praca_vento\praca_lib.py", line 382, in inst
+    if h: ob.scale = (h / LIB_H[lib],) * 3
+                          ~~~~~^^^^^
+KeyError: 'LIB_Flores_1'

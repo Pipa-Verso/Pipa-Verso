@@ -1,0 +1,11 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa, calca, jeans, shorts, bermuda, detalhes, texturas as tx, ali_45 as A
+for m in (camisa, calca, jeans, shorts, bermuda, detalhes, tx, A): importlib.reload(m)
+for n in ('A4_teste_calca', 'A4_Calca_Pink'):
+    o = bpy.data.objects.get(n)
+    if o: bpy.data.objects.remove(o, do_unlink=True)
+bm = A.cargo_montar()
+o = camisa.objeto('A4_Calca_Pink', bm, 'A4_Calca', (0.80, 0.08, 0.40, 1))
+print(len(o.data.vertices), 'verts', len(o.data.polygons), 'faces')
+tx.fazer('A4_Calca_Pink', A.cfgs_texturas()['CALCA_PINK'])
+bpy.ops.wm.save_mainfile()

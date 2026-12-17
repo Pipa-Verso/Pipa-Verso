@@ -1,0 +1,13 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa
+from mathutils import Vector
+corpo = camisa.corpo_bvh()
+for n in ('A4_teste_int','A4_teste_ext'):
+    o = bpy.data.objects[n]; me = o.data
+    ruins = []
+    for v in me.vertices:
+        h = corpo.find_nearest(v.co)
+        d = (v.co - h[0]).dot(h[1])
+        if d < 0.002: ruins.append((round(d*1000,1), tuple(round(c,3) for c in v.co)))
+    ruins.sort()
+    print(n, len(me.vertices), 'perto/dentro da pele', len(ruins), ruins[:12])

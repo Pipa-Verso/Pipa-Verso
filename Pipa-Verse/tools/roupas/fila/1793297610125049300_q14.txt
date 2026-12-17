@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\roupas\blender_fila.py", line 32, in _rodar
+    exec(compile(codigo, caminho, "exec"), {"__name__": "__fila__", "bpy": bpy})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Usuário\Documents\Pipa Verse\Pipa-Verse\tools\roupas\fila\1793297610125049300_q14.py", line 10, in <module>
+    t0 = time.time(); tx.fazer(nome, tx.ML[n]); print('MLX', nome, round(time.time() - t0, 1))
+                      ~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas\texturas.py", line 387, in fazer
+    s = assar(o, m, final, rug, met, cfg)
+  File "C:\Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas\texturas.py", line 306, in assar
+    o.data.materials.clear(); o.data.materials.append(m)
+                              ~~~~~~~~~~~~~~~~~~~~~~~^^^
+TypeError: IDMaterials.append(): error with argument 1, "material" -  Function.material expected a Material type, not NodeSocketFloat

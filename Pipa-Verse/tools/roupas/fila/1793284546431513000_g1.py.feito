@@ -1,0 +1,10 @@
+import bpy, sys, importlib, math; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import foto; importlib.reload(foto)
+bpy.data.objects['Sol'].data.angle = math.radians(10)
+G = ['Corpo_F', 'Gari']
+foto.ver('g1_frente', G, 'frente'); foto.ver('g1_34', G, '34'); foto.ver('g1_costas', G, 'costas'); foto.ver('g1_lado', G, 'lado')
+foto.ver('g1_gola', G, '34', perto=((0, -0.02, 1.13), 0.35))
+foto.ver('g1_manga', G, 'frente', perto=((0.25, 0.0, 1.0), 0.35))
+foto.ver('g1_barra', G, '34', perto=((0.08, -0.04, 0.66), 0.35))
+foto.ver('g1_bone', G, '34', perto=((0, 0.0, 1.42), 0.45))
+foto.ver('g1_canela', G, '34', perto=((0.06, 0.0, 0.24), 0.35))

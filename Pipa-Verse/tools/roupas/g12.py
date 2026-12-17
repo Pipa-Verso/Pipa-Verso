@@ -1,0 +1,5 @@
+import bpy, sys, importlib; sys.path.insert(0, r"D:/Pipa Verse/Pipa-Verse/tools/roupas")
+import foto; importlib.reload(foto)
+foto.ver('g12_a', ['Corpo_F', 'Blusas'], 'frente', perto=((0.045, -0.01, 1.165), 0.06))
+foto.ver('g12_b', ['Corpo_F', 'Blusas'], '34', perto=((0.045, -0.01, 1.165), 0.07))
+foto.ver('g12_c', ['Corpo_F', 'Blusas'], 'lado', perto=((0.05, 0.0, 1.17), 0.08))

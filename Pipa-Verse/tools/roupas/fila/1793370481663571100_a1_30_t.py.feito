@@ -1,0 +1,6 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import foto, ali_1; importlib.reload(ali_1)
+j = bpy.data.objects['A1_Jaqueta']; V = ali_1.VAR['rosa']
+ali_1.previa(j, ali_1.regioes_jaqueta(V), ali_1._lin(V['corpo']), [])
+foto.ver('a1_t_semfranzido', ['A1_Jaqueta'], 'sola', perto=((0.40, 0.07, 0.93), 0.12))
+ali_1.previa(j, ali_1.regioes_jaqueta(V), ali_1._lin(V['corpo']), ali_1.franzidos_jaqueta())

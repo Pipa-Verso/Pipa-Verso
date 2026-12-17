@@ -1,0 +1,11 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import foto; importlib.reload(foto)
+from mathutils import Vector
+foto.hdri()
+# vitrine vista de trás/lado, como na captura do Eduardo
+foto.ver('q20_vitrine_lado', ['Vitrine_Moletons'], '34', perto=((3.25, 0.0, 1.0), 4.0))
+cam = bpy.context.scene.camera
+c = Vector((5.0, 0.05, 1.05)); cam.location = c + Vector((1.6, 1.4, 0.25)); cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
+cam.data.lens = 50
+bpy.context.scene.render.filepath = r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas/fotos/q20_vitrine_tras.png"
+bpy.ops.render.render(write_still=True)

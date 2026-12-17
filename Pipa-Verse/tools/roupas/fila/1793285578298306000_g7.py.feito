@@ -1,0 +1,15 @@
+# conferência da boca da manga: as duas mangas, 6 ângulos cada (frente, costas, cima, baixo, de fora ao longo do braço, de dentro)
+import bpy, sys, importlib, numpy as np; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import foto, camisa; importlib.reload(foto)
+from mathutils import Vector
+for c in bpy.data.collections:
+    lc = bpy.context.view_layer.layer_collection.children.get(c.name)
+    if lc and c.name != 'Foto': lc.hide_viewport = c.name not in ('Corpo_F', 'Gari')
+P = camisa.GARI
+for lado, nm in ((1, 'E'), (-1, 'D')):
+    S, ax, L = camisa.eixo_braco(lado); c = Vector(S + ax * (P['manga'] * L - 0.01))
+    AX = Vector(ax); e1, e2 = camisa._base_braco(ax); E1, E2 = Vector(e1), Vector(e2)
+    vistas = {'frente': Vector((0, -1, 0)), 'costas': Vector((0, 1, 0)), 'cima': Vector((0, 0, 1)), 'baixo': Vector((0, 0, -1)),
+              'boca': (AX * 1.0 + Vector((0, -0.5, 0.2))).normalized(), 'diag': (AX * 0.6 + Vector((0, -0.7, 0.4))).normalized()}
+    for k, d in vistas.items():
+        foto.foto(f'g7_{nm}_{k}', None, c + d * 0.20, c, 50)

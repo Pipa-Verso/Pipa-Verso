@@ -1,0 +1,13 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa, camiseta, ali_45 as A
+for m in (camisa, camiseta, A): importlib.reload(m)
+P = A.REG_INT
+bm = A.regata_pre()
+Gc = A.g_cava(P['cava']); G = lambda p: min(Gc(p), (P['x_braco'] - abs(p.x)) / 0.03)
+print('antes', len(bm.verts), [len(l) for l in camisa.lacos_borda(bm)])
+A.refinar(bm, G, perto=0.6, voltas=2)
+print('refinado', len(bm.verts), 'faces>4', sum(1 for f in bm.faces if len(f.verts)>4))
+A.cortar(bm, G)
+for l in camisa.lacos_borda(bm):
+    gs=[G(v.co) for v in l]
+    print('laco', len(l), 'minx %.3f z %.3f-%.3f'%(min(abs(v.co.x) for v in l), min(v.co.z for v in l), max(v.co.z for v in l)), 'G min %.4f max %.4f'%(min(gs), max(gs)))

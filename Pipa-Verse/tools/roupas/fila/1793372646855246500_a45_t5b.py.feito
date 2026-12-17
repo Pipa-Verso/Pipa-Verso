@@ -1,0 +1,11 @@
+import bpy, sys, importlib, bmesh; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa, camiseta, calca, jeans, shorts, bermuda, detalhes, blusa, foto, ali_45 as A
+for m in (camisa, camiseta, calca, jeans, shorts, bermuda, detalhes, blusa, foto, A): importlib.reload(m)
+o = bpy.data.objects.get('A5_teste_saia')
+if o: bpy.data.objects.remove(o, do_unlink=True)
+bs = A.saia5_montar()
+camisa.objeto('A5_teste_saia', bs, 'A5_Saia', (0.35, 0.48, 0.70, 1))
+bm = bmesh.new(); bm.from_mesh(bpy.data.objects['A5_teste_top'].data)
+print('top: laços de borda', [(len(l), round(sum(v.co.z for v in l)/len(l),3)) for l in camisa.lacos_borda(bm)])
+foto.ver('a45_t5b_frente', ['Corpo_F', 'A5_Top', 'A5_Saia'], 'frente', perto=((0, 0.02, 0.72), 0.6))
+foto.ver('a45_t5b_34', ['Corpo_F', 'A5_Top', 'A5_Saia'], '34', perto=((0, 0.02, 0.72), 0.6))

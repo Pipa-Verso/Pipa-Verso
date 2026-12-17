@@ -1,0 +1,12 @@
+import bpy
+win = bpy.context.window_manager.windows[0]
+for area in win.screen.areas:
+    if area.type != "VIEW_3D": continue
+    reg = next(r for r in area.regions if r.type == "WINDOW"); sp = area.spaces.active
+    sp.clip_start = 0.5; sp.clip_end = 5000
+    sp.region_3d.view_perspective = "PERSP"
+    with bpy.context.temp_override(window=win, area=area, region=reg):
+        bpy.ops.object.select_all(action="DESELECT")
+        bpy.ops.view3d.view_all(center=False)
+        bpy.ops.view3d.view_orbit(angle=0.6, type="ORBITUP")
+print("enquadrado")

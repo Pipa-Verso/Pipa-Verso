@@ -1,0 +1,13 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa, camiseta, foto, ali_45 as A
+for m in (camisa, camiseta, foto, A): importlib.reload(m)
+if not bpy.data.objects.get('A4_Ref_babylook_0_roupa'):
+    import importar_pecas as ip; importlib.reload(ip)
+    ip.importar("WardrobeGear/b0b7ace895beac01", 'A4_Ref_babylook', False)
+bi = A.regata_int(); A.bainhas(bi, A.REG_INT)
+camisa.objeto('A4_teste_int', bi, 'A4_Regata', (0.03, 0.03, 0.03, 1))
+be = A.regata_ext(); A.bainhas(be, A.REG_EXT)
+camisa.objeto('A4_teste_ext', be, 'A4_Regata', (0.25, 0.25, 0.28, 1))
+for x in bpy.data.collections['Corpo_F'].objects: x.hide_viewport = x.hide_render = x.get('papel') == 'roupa'
+for v in ('frente', '34', 'lado', 'costas'):
+    foto.ver('a45_r1_' + v, ['Corpo_F', 'A4_Regata'], v, perto=((0, 0.02, 1.05), 0.75))

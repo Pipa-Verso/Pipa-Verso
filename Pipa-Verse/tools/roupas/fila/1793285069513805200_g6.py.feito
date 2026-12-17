@@ -1,0 +1,7 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import foto; importlib.reload(foto)
+for c in bpy.data.collections:
+    lc = bpy.context.view_layer.layer_collection.children.get(c.name)
+    if lc and c.name != 'Foto': lc.hide_viewport = c.name not in ('Corpo_F', 'Gari')
+foto.foto('g6_boca_como_eduardo', None, (0.47, -0.16, 0.93), (0.27, 0.04, 1.0), 50)
+foto.foto('g6_boca_como_eduardo2', None, (-0.47, -0.16, 0.93), (-0.27, 0.04, 1.0), 50)

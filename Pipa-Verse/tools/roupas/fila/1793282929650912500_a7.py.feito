@@ -1,0 +1,113 @@
+# farda do policial (geometria): camisa (gola, vista com 5 botões, 2 bolsos com lapela e botão, platinas com botão,
+# etiqueta POLICE sobre o bolso esquerdo, cordão prateado no ombro esquerdo), calça e boné com escudo
+import bpy, sys, importlib, numpy as np, bmesh; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa, calca, bone, detalhes as dt, foto
+for m in (camisa, calca, bone, dt, foto): importlib.reload(m)
+from mathutils import Vector
+AZUL = (0.035, 0.045, 0.085, 1)
+P = dict(camisa.POLICIAL, z_peito=1.0, pe_gola=0.026, folga_pescoco=0.007, aba_gola=0.042, abre_aba=0.004,
+         z_gola_costas=1.178, z_gola_lados=1.184, z_gola_frente=1.140)
+bm = camisa.base(P); lay = bm.faces.layers.int.new('peca')
+camisa.gola(bm, P)
+for l in camisa.lacos_borda(bm):
+    if sum(v.co.z for v in l) / len(l) < 1.1: camisa.bainha(bm, l)
+alvo = dt.bvh(bm)
+# vista com botões (3,4 cm)
+O, D = dt.frente(-0.017, 0.017, P['z_barra'] + 0.004, 1.128, 4, 34)
+dt.grade(bm, alvo, O, D, eleva=0.0014, tag=1)
+alvo = dt.bvh(bm)
+# bolsos (7,5 x 8,5 cm) com lapela (8 x 3 cm) — o do lado esquerdo do boneco (+X) fica sob a etiqueta
+for lado in (1, -1):
+    x0, x1 = (0.030, 0.105) if lado > 0 else (-0.105, -0.030)
+    O, D = dt.frente(x0, x1, 0.945, 1.030, 8, 9)
+    dt.grade(bm, alvo, O, D, eleva=0.0016, tag=3)
+alvo = dt.bvh(bm)
+for lado in (1, -1):
+    x0, x1 = (0.027, 0.108) if lado > 0 else (-0.108, -0.027)
+    xm = (x0 + x1) / 2
+    O, D = dt.frente(x0, x1, 1.002, 1.036, 9, 4)
+    # lapela com bico no meio (desce 6 mm no centro)
+    for i in range(9):
+        u = i / 8; bico = 0.006 * (1 - abs(u - 0.5) * 2)
+        O[i][0] = O[i][0] - Vector((0, 0, bico))
+    dt.grade(bm, alvo, O, D, eleva=0.0036, tag=4)
+# etiqueta POLICE (7 x 2,2 cm) acima do bolso esquerdo do boneco
+O, D = dt.frente(0.032, 0.102, 1.048, 1.071, 8, 3)
+dt.grade(bm, alvo, O, D, eleva=0.0022, tag=6)
+alvo = dt.bvh(bm)
+# platinas: tira do pé da gola até a costura do ombro, 4 cm, com ponta perto da gola
+for lado in (1, -1):
+    O, Dd = [], []
+    for i in range(4):
+        o_lin = []
+        for j in range(10):
+            s = j / 9; x = lado * (0.060 + 0.090 * s); y = 0.045 - 0.021 + 0.042 * i / 3
+            o_lin.append(Vector((x, y, 1.40)))
+        O.append(o_lin); Dd.append([Vector((0, 0, -1))] * 10)
+    dt.grade(bm, alvo, O, Dd, eleva=0.0030, tag=5)
+alvo = dt.bvh(bm)
+# botões: 5 na vista, 1 em cada lapela, 1 em cada platina
+botoes = [(Vector((0, -0.5, z)), Vector((0, 1, 0))) for z in (1.100, 1.010, 0.920, 0.830, 0.740)]
+botoes += [(Vector((0.0675, -0.5, 1.012)), Vector((0, 1, 0))), (Vector((-0.0675, -0.5, 1.012)), Vector((0, 1, 0)))]
+botoes += [(Vector((lado * 0.072, 0.045, 1.40)), Vector((0, 0, -1))) for lado in (1, -1)]
+for p, d in botoes: dt.botao(bm, alvo, p, d, raio=0.0068, alto=0.0030, tag=7)
+# cordão prateado: do ombro esquerdo do boneco, desce pela frente em laço até o bolso e volta por baixo do braço
+pts = []
+ombro = Vector((0.125, 0.045, 1.13)); bolso = Vector((0.100, -0.08, 0.99)); axila = Vector((0.150, 0.040, 1.02))
+for k in range(26):
+    t = k / 25
+    q = ombro * (1 - t) ** 2 + bolso * 2 * t * (1 - t) + axila * t * t
+    h = alvo.find_nearest(q); n = h[1] if h[1].dot(q - Vector((0, 0.03, q.z))) > 0 else -h[1]
+    pts.append(h[0] + n * 0.0055)
+dt.tubo(bm, pts, raio=0.0030, seg=8, tag=8)
+pts2 = [p + Vector((0.004, -0.002, -0.012)) * (1 if 3 < i < 23 else 0) for i, p in enumerate(pts)]
+dt.tubo(bm, pts2, raio=0.0026, seg=8, tag=8)
+o = camisa.objeto('Camisa_policial', bm, 'Policial', AZUL)
+cores = {0: AZUL, 1: AZUL, 3: AZUL, 4: AZUL, 5: AZUL, 6: (0.1, 0.1, 0.12, 1), 7: (0.75, 0.75, 0.78, 1), 8: (0.8, 0.8, 0.82, 1)}
+o.data.materials.clear(); ordem = sorted(cores)
+for k in ordem:
+    m = bpy.data.materials.get(f'ver_pol_{k}') or bpy.data.materials.new(f'ver_pol_{k}'); m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = cores[k]
+    b.inputs['Metallic'].default_value = 1.0 if k in (7, 8) else 0.0; b.inputs['Roughness'].default_value = 0.3 if k in (7, 8) else 0.8
+    m.use_backface_culling = False; o.data.materials.append(m)
+la = o.data.attributes.get('peca')
+for p in o.data.polygons: p.material_index = ordem.index(la.data[p.index].value) if la.data[p.index].value in ordem else 0
+print('camisa policial', len(o.data.vertices), 'vért', sum(len(p.vertices)-2 for p in o.data.polygons), 'tri')
+# calça
+Pc = calca.POLICIAL
+bm = calca.base(Pc); bm.faces.layers.int.new('peca')
+for l in camisa.lacos_borda(bm):
+    z = sum(v.co.z for v in l) / len(l); camisa.bainha(bm, l, comp=0.014 if z < 0.5 else 0.010)
+alvo = dt.bvh(bm)
+O, D = dt.anel_tronco(Pc['z_cos'] - 0.036, Pc['z_cos'] - 0.001, 96, 4)
+dt.grade(bm, alvo, O, D, eleva=0.0015, tag=3, fechar_u=True)
+alvo = dt.bvh(bm)
+for a in (-62, -118, -10, -170, 55, 125):
+    r = np.radians(a); d = Vector((np.cos(r), np.sin(r), 0)); c = Vector((0, 0.03, 0))
+    O = [[c + d * 0.5 + Vector((0, 0, Pc['z_cos'] - 0.040 + 0.042 * j / 3)) + d.cross(Vector((0, 0, 1))) * (-0.006 + 0.012 * i) for j in range(4)] for i in range(2)]
+    dt.grade(bm, alvo, O, [[-d] * 4 for _ in range(2)], eleva=0.0032, tag=4)
+oc = camisa.objeto('Calca_policial', bm, 'Policial', AZUL)
+print('calça policial', len(oc.data.vertices), 'vért', sum(len(p.vertices)-2 for p in oc.data.polygons), 'tri')
+# boné com escudo
+Pb = bone.POLICIAL; cr = bone.cranio_bvh()
+bm = bmesh.new(); bm.faces.layers.int.new('peca')
+vs, topo = bone.copa(bm, Pb, cr)
+for l in camisa.lacos_borda(bm):
+    if len(l) > 20: camisa.bainha(bm, l, comp=0.012, esp=0.002)
+bone.aba(bm, Pb, vs); bone.botao_topo(bm, topo)
+alvo = dt.bvh(bm)
+# escudo (6,5 x 7 cm) na frente da copa: topo reto com cantos, laterais que afinam até a ponta de baixo
+def escudo(u, v):
+    x = abs(u - 0.5) * 2
+    if v > 0.75: return x < 0.92
+    return x < 0.92 * (v / 0.75) ** 0.6
+O, D = dt.frente(-0.033, 0.033, 1.445, 1.512, 12, 13)
+dt.grade(bm, alvo, O, D, eleva=0.0018, tag=6, mascara=escudo)
+ob = camisa.objeto('Bone_policial', bm, 'Policial', AZUL)
+print('boné policial', len(ob.data.vertices), 'vért', sum(len(p.vertices)-2 for p in ob.data.polygons), 'tri')
+for x in (o, oc, ob): x.location.x = 1.2
+for x in bpy.data.collections['Policial'].objects: x.location.x = 1.2
+foto.ver('a7_frente', ['Corpo_M', 'Policial'], 'frente')
+foto.ver('a7_34', ['Corpo_M', 'Policial'], '34')
+foto.ver('a7_peito', ['Corpo_M', 'Policial'], '34', perto=((1.2, -0.05, 1.05), 0.5))
+foto.ver('a7_bone', ['Corpo_M', 'Policial'], 'frente', perto=((1.2, -0.05, 1.42), 0.45))

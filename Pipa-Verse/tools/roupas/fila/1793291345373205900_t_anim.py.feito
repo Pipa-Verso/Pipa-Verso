@@ -1,0 +1,11 @@
+import bpy, sys, importlib, numpy as np; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import poses as P, foto; importlib.reload(P); importlib.reload(foto)
+gen = bpy.data.objects['Genies_teste']
+esq = bpy.data.objects['Esq_F']; P.zerar(esq)
+print('ANIM escala/erro', P.preparar_genies(esq, gen))
+# confere: no quadro 0 de uma ação, os pés do nosso esqueleto vão para onde vão os do Genies
+P.seguir(esq, gen, 'andar_jeito_1_APROVADA', 10, sem_raiz=False)
+for n in ('LeftFootBind', 'RightHandBind', 'HeadBind'):
+    a = esq.matrix_world @ esq.pose.bones[n].head; b = gen.matrix_world @ gen.pose.bones[n].head
+    print('ANIM', n, round((a - b).length * 1000, 1), 'mm')
+P.zerar(esq)

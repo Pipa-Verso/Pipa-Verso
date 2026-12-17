@@ -1,0 +1,5 @@
+import bpy, sys, importlib; sys.path.insert(0, r"C:/Users/Usuário/Documents/Pipa Verse/Pipa-Verse/tools/roupas")
+import pesos, poses as P, preparar, ali_pesos as AP
+for m in (pesos, P, preparar, AP): importlib.reload(m)
+print('ANTES', AP.medir_dentro('A1_Jaqueta', 'F', ('bracos_cima', 'bracos_frente', 'torcer')))
+AP.rodar(['A1_Jaqueta'], ('bracos_cima', 'bracos_frente', 'torcer'))

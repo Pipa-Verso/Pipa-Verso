@@ -1,0 +1,928 @@
+using System.Collections.Generic;
+using PipaVerse.UI;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace PipaVerse.Demo
+{
+    /// <summary>
+    /// Mundo vivo da campanha: a molecada empinando nos lugares de empinar (Praça do Vento, Pracinha da Vila, Arena, Laje Nova e
+    /// soltos pelas ruas), cortes entre ela, quem corre atrás da pipa cortada, chuva, e a pergunta do Digo no fim do Prólogo.
+    /// 19/10/2026 (Eduardo): a missão antiga da demo (bike até a Arena, torre do Centro, carretel na Laje Nova, rabiola no Parque,
+    /// treinamento na Praça do Vento) foi APAGADA — "ela não serve mais pra nada". As missões são as do Modo História (MotorHistoria),
+    /// começadas nos marcadores do mapa (JogoMarcadores).
+    /// </summary>
+    public class Missao : MonoBehaviour
+    {
+        /// <summary>Instante (s) em que a mão chega no objeto na animação "pegar_chao" (captura CMU 26_09 ajustada no Blender).</summary>
+        const float T_PEGA = 2.03f;
+        /// <summary>Inativa = antes do mundo ligar (menu, Prólogo); Livre = mundo ligado (molecada empinando, cortes valendo).</summary>
+        public enum Fase { Inativa, Livre }
+
+        public Fase fase = Fase.Inativa;
+        // referências (o Jogo preenche)
+        public Jogador jogador;
+        public Personagem digoP;
+        public PersonagemMovel digo;
+        public Dialogo dialogo;
+        public HudUI hud;
+        public GpsMapa gps;
+        public Pipa pipaJogador;
+        public Vento vento;
+        public Entrada entrada;
+        public EstadoDemo estado;
+        public ModeloJogavel[] criancas;
+        public System.Action<Transform, int> vestir;
+        public System.Func<GameObject> carretel;
+        public ModeloJogavel modeloCachorro;
+        /// <summary>O jogador cortou uma pipa (o Jogo dá a recompensa: JogoRecompensas).</summary>
+        public System.Action aoJogadorCortar;
+        /// <summary>29/10/2026 (item 9): o jogador aparou a pipa de um empinador (nome do dono); o Jogo põe a pipa na bag.</summary>
+        public System.Action<string> aoJogadorAparar;
+        /// <summary>29/10/2026 (item 9): segundos que a pipa do jogador fica embolada na linha do moleque antes de se soltar e cair.</summary>
+        const float SOLTA_DO_MOLEQUE = 5f;
+
+        void OnEnable() => Pipa.AoAparar += AoAparar;
+        void OnDisable() => Pipa.AoAparar -= AoAparar;
+
+        /// <summary>29/10/2026 (item 9): a pipa cortada embolada na linha do jogador chegou na mão dele (recolheu a linha).</summary>
+        void AoAparar(Pipa quem, Pipa aparada)
+        {
+            if (quem == null || quem != pipaJogador) return;
+            var dono = praca_.Find(e => e.kite == aparada);
+            if (dono == null) return;
+            dono.bot.AoCortar(true);   // a criança solta outra pipa daqui a 7 s
+            aoJogadorAparar?.Invoke(dono.nome);
+        }
+        public Vector3 spawn;
+
+        class Empinador
+        {
+            public GameObject go;
+            public Personagem p;
+            public PersonagemMovel movel;
+            public Pipa kite;
+            public Rival bot;
+            public Vector3 posto;
+            public string nome;
+            /// <summary>0 = Praça do Vento (onde a molecada corta entre si); 1+ = Vila, Arena e Laje Nova; 4+ = soltos nas ruas.</summary>
+            public int grupo;
+            public bool correndo, voltando;
+            public float perseguindo, repath;
+            /// <summary>Tempo restante da animação de pegar a pipa do chão (0 = não está pegando).</summary>
+            public float pegando, pegandoDur;
+            /// <summary>Tempo somado enquanto a pipa está longe e pula passos (17/10, desempenho com ~130 pipas).</summary>
+            public float acumulado; public int passo;
+            /// <summary>04/11/2026: fora da tela e longe — não calculada neste passo (nem entra no combate de linhas).</summary>
+            public bool parada;
+            /// <summary>Mão direita no instante da pega (espaço do NPC), medida uma vez na animação dele.</summary>
+            public Vector3? maoPegar;
+            /// <summary>Ponto (pés) de onde a mão alcança a pipa caída, fixado na primeira vez que ela fica perto.</summary>
+            public Vector3? pontoPegar; public Vector3 frentePegar;
+            /// <summary>Chuva etapa 4: 0 empinando, 1 recolhendo a pipa, 2 no abrigo (ou parado esperando sair da vista),
+            /// 3 sumido (fora da vista), 4 voltando ao posto.</summary>
+            public int chuva; public float chuvaEspera; public bool chuvaAbrigo;
+            /// <summary>03/11/2026: passeando em volta do posto com a pipa no ar (PassearEmpinadores) e quando sai o próximo passeio.</summary>
+            public bool passeando; public float proximoPasseio = -1f;
+            /// <summary>11/11/2026 (tarefa 4b): em cruzamento agora e se, neste cruzamento, ela serra (sorteado uma vez).</summary>
+            public bool emCruz, serra;
+        }
+
+        readonly List<Empinador> praca_ = new List<Empinador>();
+        /// <summary>21/10/2026 (Eduardo: pipas espalhadas): onde cada pipa da molecada fica no céu (EspacoPipas), na mesma ordem de
+        /// praca_. Toda criança entra "vazia" e ganha o lugar na corrotina PlanejarCeu.</summary>
+        readonly List<EspacoPipas.Ocupada> pipasNoCeu = new List<EspacoPipas.Ocupada>();
+        /// <summary>A corrotina do céu está rodando (PlanejarCeu).</summary>
+        bool planejandoCeu;
+        /// <summary>Conta do céu por quadro (ms): o planejamento roda aos poucos, sem travar o jogo.</summary>
+        const float MS_CEU_POR_QUADRO = 4f;
+        Camera camPassos;
+        readonly CombateLinha combate = new CombateLinha();
+        Cachorro cachorro;
+        bool pracaMontada;
+        /// <summary>Centro do Campão (platô de grama da Praça do Vento, medido: c 740; 147, ±101 × ±55 m).</summary>
+        static readonly Vector3 PRACA_VENTO = new Vector3(775f, 0.4f, 36f);   // 07/10: Praça +35 x −111 z
+        static readonly string[] Criancas = { "Léo", "Bia", "Kauã", "Nina", "Rafa", "Duda", "Théo", "Lara", "Davi", "Malu" };
+
+        /// <summary>Liga o mundo: a molecada empinando em todos os lugares e os cortes valendo (fim do Prólogo, jogo salvo).</summary>
+        public void IniciarLivre()
+        {
+            // 04/11/2026 (plano de otimização, travadas): as ~120 crianças (praça, bairros e soltos) eram criadas TODAS no quadro do
+            // "Continuar" — medido: 3,0 s na build (5,3 s depois de recarregar a cidade; 8,1 s no editor: Personagem.Awake, malhas,
+            // pipas, raios de busca). Agora a mesma criação, na mesma ordem e com as mesmas sementes, roda aos poucos
+            // (MS_CRIANCAS_POR_QUADRO por quadro); o céu é planejado quando a última criança existe. Ninguém a menos.
+            if (!montandoMundo && (!pracaMontada || !bairrosMontados)) StartCoroutine(MontarMundo());
+            // 21/10/2026 (Eduardo: pipas espalhadas): o lugar de cada pipa no céu, aos poucos (alguns ms por quadro)
+            else if (!montandoMundo && !planejandoCeu && pipasNoCeu.Exists(o => o.vazia)) StartCoroutine(PlanejarCeu());
+            fase = Fase.Livre;
+            if (digo != null) digo.travaAnim = false;
+        }
+
+        /// <summary>Entrada da campanha (retomar um capítulo): o mundo liga e o Digo fica livre para a missão.</summary>
+        public void SairDoConvite()
+        {
+            IniciarLivre();
+            hud.Dica("");
+        }
+
+        /// <summary>Começa a campanha (Capítulo 1) — ligado pelo Jogo ao MotorHistoria.</summary>
+        public System.Action aoComecarCampanha;
+
+        /// <summary>
+        /// 15/10/2026 — fim do Prólogo (Bíblia Mestra): o Digo pergunta se o jogador quer o tutorial (Capítulo 1) ou sair explorando.
+        /// 19/10/2026 (Eduardo): explorar = mundo livre com o Capítulo 1 marcado no mapa; pisar no marcador começa a missão.
+        /// </summary>
+        public void PerguntarTutorialAposPrologo()
+        {
+            IniciarLivre();
+            if (digo != null)
+            {
+                digo.gameObject.SetActive(true);
+                // o Digo pergunta de perto (se ficou para trás na corrida, chega junto do jogador)
+                if (Vector3.Distance(digo.transform.position, jogador.Posicao) > 4f)
+                {
+                    var perto = jogador.Posicao + jogador.transform.forward * 1.8f;
+                    if (digo.agente != null && digo.agente.isOnNavMesh) digo.agente.Warp(perto); else digo.transform.position = perto;
+                }
+                digo.OlharPara(jogador.Posicao);
+                digo.travaAnim = true;
+            }
+            if (digoP != null) digoP.Tocar(digoP.Tem("falar") ? "falar" : "idle_peso", 0.3f);
+            hud.Objetivo("");
+            dialogo.Falar(() => dialogo.Perguntar("Digo", "Quer que eu te mostre as paradas de novo, ou tu prefere sair andando por aí?",
+                    "Bora, me mostra", () => { if (digo != null) digo.travaAnim = false; aoComecarCampanha?.Invoke(); }, "Vou explorar sozinho", Explorar),
+                Dialogo.F("Digo", "Tu tá estranho hoje, hein. Parece que esqueceu até o caminho da praça."));
+        }
+
+        /// <summary>Explorar sozinho: lojas e pipa liberadas; o Capítulo 1 fica no marcador do mapa (JogoMarcadores, marcadores.json).</summary>
+        void Explorar()
+        {
+            estado.introConcluida = true;
+            estado.Salvar();
+            if (digo != null) digo.travaAnim = false;
+            hud.Toast("Pipa liberada! Aperte F para empinar. O Capítulo 1 está marcado no mapa (M).", "bom", 4f);
+        }
+
+        /// <summary>04/11/2026: ms de criação de crianças por quadro (cada uma custa ~25 ms na build: sai uma por quadro).</summary>
+        const float MS_CRIANCAS_POR_QUADRO = 6f;
+        readonly System.Diagnostics.Stopwatch relogioCriar = new System.Diagnostics.Stopwatch();
+        bool montandoMundo;
+        /// <summary>04/11/2026: a molecada ainda está sendo criada aos poucos (a tela de carregamento pode esperar por isto).</summary>
+        public bool MontandoMundo => montandoMundo;
+        /// <summary>Crianças já criadas (praça, bairros e soltos).</summary>
+        public int CriancasCriadas => praca_.Count;
+        bool Estourou() => relogioCriar.Elapsed.TotalMilliseconds >= MS_CRIANCAS_POR_QUADRO;
+
+        /// <summary>04/11/2026: a praça, os bairros e os soltos (mesma ordem e sementes de antes), aos poucos; depois o céu.</summary>
+        System.Collections.IEnumerator MontarMundo()
+        {
+            montandoMundo = true;
+            try
+            {
+                relogioCriar.Restart();
+                var a = GarantirPracaViva(); while (a.MoveNext()) { yield return a.Current; relogioCriar.Restart(); }
+                var b = GarantirBairrosEmpinando(); while (b.MoveNext()) { yield return b.Current; relogioCriar.Restart(); }
+            }
+            finally { montandoMundo = false; relogioCriar.Stop(); }
+            if (!planejandoCeu && pipasNoCeu.Exists(o => o.vazia)) StartCoroutine(PlanejarCeu());
+        }
+
+        System.Collections.IEnumerator GarantirPracaViva()
+        {
+            if (pracaMontada) yield break;
+            pracaMontada = true;
+            // sempre na Praça do Vento (13/10: agora monta desde o início, quando "praca" ainda é a Pracinha da Vila)
+            // dez moradores empinando ao redor da praça
+            int seed = 11;
+            float Rand() { seed = (int)((seed * 16807L) % 2147483647L); return seed / 2147483647f; }
+            // do lado de onde vem o vento: as pipas sobem por cima da praça, sem bater nas casas
+            var contraVento = -vento.DirecaoBase();
+            var lado = new Vector3(-contraVento.z, 0f, contraVento.x);
+            // 17/10/2026 (Eduardo): de 20 a 30 empinando em cada lugar — duas fileiras ao longo da borda de onde vem o vento
+            int n = PorLugar(Rand);
+            for (int i = 0; i < n; i++)
+            {
+                float u = n > 1 ? (i - (n - 1) * 0.5f) / ((n - 1) * 0.5f) : 0f; // −1..1 ao longo da borda
+                var pos = PRACA_VENTO + contraVento * (6f + (i % 2) * 4.5f + Rand() * 2f) + lado * (u * 26f + (Rand() - 0.5f) * 1.5f);
+                if (NavMesh.SamplePosition(pos, out var hit, 4f, NavMesh.AllAreas)) pos = hit.position;
+                CriarEmpinador(i, NomeCrianca(i), pos, 0, Rand, desvio: u * 22f + (Rand() - 0.5f) * 6f);
+                if (Estourou()) yield return null;
+            }
+            Debug.Log($"[Missao] {n} empinadores na Praça do Vento");
+            // cachorro dormindo perto da praça
+            if (modeloCachorro != null && modeloCachorro.prefab != null)
+            {
+                var cgo = new GameObject("Cachorro");
+                cgo.transform.position = PRACA_VENTO + new Vector3(-9f, 0f, 6f);
+                cachorro = cgo.AddComponent<Cachorro>();
+                cachorro.Configurar(modeloCachorro);
+            }
+            if (pipaJogador != null)
+            {
+                pipaJogador.canCutLines = true;
+                pipaJogador.canBeCut = true;
+                pipaJogador.requiresActivePull = true;
+            }
+        }
+
+        // 13/10/2026 (Eduardo): com a pipa liberada, a molecada empina também na Vila do Relo, na Arena e na Laje Nova
+        // (os pontos abertos onde a pipa do jogador subiu no teste de 12/10)
+        static readonly string[] CriancasBairros = { "Gui", "Ana", "Pedro", "Sofia", "Enzo", "Yasmin", "Caio", "Lívia", "Igor", "Bela", "João", "Mel", "Biel", "Luna", "Vitor" };
+        /// <summary>17/10/2026 (Eduardo): "de 20 a 30 NPCs empinando" em cada lugar de empinar.</summary>
+        const int EMPINADORES_MIN = 20, EMPINADORES_MAX = 30;
+        /// <summary>20/10/2026 (60 fps em PC com placa de 2 GB): na máquina fraca, 10 a 14 por lugar e 4 soltos por bairro.</summary>
+        const int EMPINADORES_MIN_FRACA = 10, EMPINADORES_MAX_FRACA = 14, SOLTOS_FRACA = 4;
+        /// <summary>Soltos pelas ruas (calçadas, vielas e lajes abertas) da Vila, da Laje Nova e da Praça do Vento.</summary>
+        const int SOLTOS_POR_BAIRRO = 10;
+        static int PorLugar(System.Func<float> Rand)
+        {
+            int min = MenuInicial.MaquinaFraca ? EMPINADORES_MIN_FRACA : EMPINADORES_MIN, max = MenuInicial.MaquinaFraca ? EMPINADORES_MAX_FRACA : EMPINADORES_MAX;
+            if (Mundo.OrcamentoVideo.Minimo) { min = Mathf.Min(min, 6); max = Mathf.Min(max, 8); }   // 06/11 (RR): perfil mínimo
+            return min + Mathf.Min(max - min, (int)(Rand() * (max - min + 1)));
+        }
+        static readonly string[] NomesExtras = { "Kaique", "Manu", "Lucas", "Isa", "Arthur", "Clara", "Miguel", "Alice", "Heitor", "Valentina",
+            "Samuel", "Helena", "Gael", "Laura", "Bento", "Cecília", "Noah", "Maitê", "Ravi", "Lorena", "Juninho", "Bruna", "Wesley", "Taís",
+            "Diego", "Jade", "Matheus", "Pietra", "Ryan", "Agatha", "Erick", "Vitória", "Nicolas", "Larissa", "Kevin", "Bianca", "Felipe", "Sara",
+            "Gabriel", "Yara", "Thiago", "Rebeca", "Murilo", "Esther", "Breno", "Ayla", "Danilo", "Giovana", "Otávio", "Maria" };
+        /// <summary>Nome da i-ésima criança: os da praça, os dos bairros e os extras; se acabar, repete com número.</summary>
+        static string NomeCrianca(int i)
+        {
+            int total = Criancas.Length + CriancasBairros.Length + NomesExtras.Length;
+            int k = i % total;
+            string n = k < Criancas.Length ? Criancas[k] : k < Criancas.Length + CriancasBairros.Length ? CriancasBairros[k - Criancas.Length] : NomesExtras[k - Criancas.Length - CriancasBairros.Length];
+            return i < total ? n : $"{n} {i / total + 1}";
+        }
+        /// <summary>Pracinha da Vila: onde a molecada empinava antes das missões novas (ponto "praca" do manifesto, x espelhado).</summary>
+        static readonly Vector3 PRACINHA_VILA = new Vector3(-26f, 6f, -26f);
+        bool bairrosMontados;
+
+        System.Collections.IEnumerator GarantirBairrosEmpinando()
+        {
+            if (bairrosMontados || criancas == null || criancas.Length == 0) yield break;
+            bairrosMontados = true;
+            // pipa liberada: a molecada não corta a linha uma da outra (na praça 7 de 10 viviam correndo atrás de pipa caída);
+            // quem corta é o jogador e o Digo
+            // 11/11/2026 (Eduardo: "precisa ser justo, as crianças precisam poder cortar, o jogador não pode ganhar sempre"): config
+            foreach (var e in praca_) e.kite.canCutLines = AjustesCorteLinha.Atual.criancasCortam;
+            var lugares = new[] { PRACINHA_VILA, new Vector3(371f, 0f, 49f), new Vector3(-33.5f, 0.3f, 233f) };
+            int seed = 29, idx = praca_.Count;
+            float Rand() { seed = (int)((seed * 16807L) % 2147483647L); return seed / 2147483647f; }
+            var contraVento = -vento.DirecaoBase();
+            var lado = new Vector3(-contraVento.z, 0f, contraVento.x);
+            // Vila (13/10, Eduardo: "no mesmo lugar do NPC que varre e do que fica sentado na cadeira, como era antes das missões novas"):
+            // a Pracinha da Vila (ponto "praca" do reelo_city.json), com o mesmo arranjo de antes — do lado de onde vem o vento
+            // 17/10: 20 a 30 — a faixa abre para os lados e para trás conforme enche (2,2 m entre um e outro)
+            int naVila = 0, querVila = PorLugar(Rand);
+            for (int i = 0; i < 400 && naVila < querVila; i++)
+            {
+                if (Estourou()) yield return null;   // 04/11/2026: aos poucos (MontarMundo)
+                float abre = 1f + i / 80f;
+                var pos = PRACINHA_VILA + contraVento * (4f + Rand() * 7f * abre) + lado * ((Rand() - 0.5f) * 20f * abre);
+                if (!NavMesh.SamplePosition(pos, out var hv, 4f, NavMesh.AllAreas)) continue;
+                pos = hv.position;
+                if (praca_.Exists(e => e.grupo == 1 && (e.posto - pos).sqrMagnitude < 2.2f * 2.2f)) continue;
+                // 21/10/2026 (pipas espalhadas): colado em parede, debaixo de laje ou de árvore a linha entra no cenário — ali ninguém empina
+                if (!EspacoPipas.TemCeu(pos + Vector3.up * 1.3f, vento.DirecaoBase())) continue;
+                CriarEmpinador(idx, NomeCrianca(idx), pos, 1, Rand, desvio: Vector3.Dot(pos - PRACINHA_VILA, lado) * 1.2f + (Rand() - 0.5f) * 8f);
+                idx++; naVila++;
+            }
+            Debug.Log($"[Missao] {naVila} empinadores na Pracinha da Vila");
+            for (int g = 1; g < lugares.Length; g++)
+            {
+                int postos = 0, quer = PorLugar(Rand);
+                for (int tent = 0; tent < 400 && postos < quer; tent++)
+                {
+                    if (Estourou()) yield return null;   // 04/11/2026: aos poucos (MontarMundo)
+                    // do lado de onde vem o vento, espalhados numa faixa que abre conforme enche: as pipas sobem por cima do lugar
+                    float abre = 1f + tent / 80f;
+                    var pos = lugares[g] + contraVento * (3f + Rand() * 9f * abre) + lado * ((Rand() - 0.5f) * 30f * abre);
+                    // a superfície de verdade (na Arena o gramado fica 3 m acima do NavMesh antigo): raio de cima, depois o NavMesh nela
+                    if (!Physics.Raycast(new Vector3(pos.x, 80f, pos.z), Vector3.down, out var chao, 120f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (!NavMesh.SamplePosition(chao.point, out var hit, 1.5f, NavMesh.AllAreas) || Mathf.Abs(hit.position.y - chao.point.y) > 0.6f) continue;
+                    pos = hit.position;
+                    // céu aberto em cima: o raio de cima bateu no chão (não em laje, toldo ou árvore); longe dos outros do grupo
+                    if (chao.normal.y < 0.8f) continue;
+                    // nunca na rua nem na calçada
+                    var nc = chao.collider.name.ToLowerInvariant();
+                    if (nc.Contains("asfalto") || nc.Contains("rua") || nc.Contains("calcada") || nc.Contains("calçada") || nc.Contains("guia") || nc.Contains("estrada") || nc.Contains("pista")) continue;
+                    if (praca_.Exists(e => e.grupo == g + 1 && (e.posto - pos).sqrMagnitude < 2.5f * 2.5f)) continue;
+                    if (!EspacoPipas.TemCeu(pos + Vector3.up * 1.3f, vento.DirecaoBase())) continue;   // 21/10/2026: idem
+                    CriarEmpinador(idx, NomeCrianca(idx), pos, g + 1, Rand, desvio: Vector3.Dot(pos - lugares[g], lado) * 1.2f + (Rand() - 0.5f) * 8f);
+                    idx++; postos++;
+                }
+                Debug.Log($"[Missao] {postos} empinadores no lugar {g + 1} ({lugares[g]})");
+            }
+            idxSoltos = idx;
+            var soltos = PovoarSoltos(Rand); while (soltos.MoveNext()) yield return soltos.Current;
+        }
+
+        /// <summary>04/11/2026: próximo índice de criança para os soltos (era <c>ref int idx</c>; corrotina não aceita ref).</summary>
+        int idxSoltos;
+
+        /// <summary>
+        /// 17/10/2026 (Eduardo): alguns soltos pelas ruas da Vila, da Laje Nova e da Praça do Vento — na calçada, na viela ou na laje,
+        /// nunca no asfalto (por onde passa carro), com céu aberto em cima e o caminho da pipa livre até onde ela fica.
+        /// </summary>
+        System.Collections.IEnumerator PovoarSoltos(System.Func<float> Rand)
+        {
+            var bairros = new[] { ("Vila", new Vector3(0f, 0f, -50f), new Vector2(150f, 180f)), ("Laje Nova", new Vector3(-10f, 0f, 323f), new Vector2(165f, 125f)),
+                ("Praça do Vento", new Vector3(771f, 0f, 40f), new Vector2(184f, 124f)) };
+            var aFavor = vento.DirecaoBase();
+            for (int b = 0; b < bairros.Length; b++)
+            {
+                var (nomeB, c, meia) = bairros[b];
+                int grupo = 4 + b, postos = 0;
+                for (int tent = 0; tent < 3000 && postos < (MenuInicial.MaquinaFraca ? SOLTOS_FRACA : SOLTOS_POR_BAIRRO); tent++)
+                {
+                    if (Estourou()) yield return null;   // 04/11/2026: aos poucos (MontarMundo)
+                    var pos = new Vector3(c.x + (Rand() * 2f - 1f) * meia.x * 0.9f, 0f, c.z + (Rand() * 2f - 1f) * meia.y * 0.9f);
+                    if (!Physics.Raycast(new Vector3(pos.x, 120f, pos.z), Vector3.down, out var chao, 200f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (chao.normal.y < 0.8f) continue;
+                    var nc = chao.collider.name.ToLowerInvariant();
+                    if (nc.Contains("asfalto") || nc.Contains("estrada") || nc.Contains("pista") || nc.Contains("agua") || nc.Contains("água") || nc.Contains("lago")) continue;
+                    if (!NavMesh.SamplePosition(chao.point, out var hit, 1.5f, NavMesh.AllAreas) || Mathf.Abs(hit.position.y - chao.point.y) > 0.6f) continue;
+                    var p = hit.position;
+                    // longe dos lugares de empinar (30 m) e de outro solto (25 m)
+                    if (praca_.Exists(e => (e.posto - p).sqrMagnitude < (e.grupo >= 4 ? 25f * 25f : 30f * 30f))) continue;
+                    // o caminho da pipa (a favor do vento, subindo) livre: não nasce para dentro de parede, fio ou árvore
+                    float alcance = 14f + Rand() * 10f, altura = 10f + Rand() * 8f;
+                    var mao = p + Vector3.up * 1.4f;
+                    var ate = aFavor * alcance + Vector3.up * altura;
+                    if (Physics.Raycast(mao, ate.normalized, ate.magnitude, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (Physics.Raycast(mao, Vector3.up, 12f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (!EspacoPipas.TemCeu(p + Vector3.up * 1.3f, aFavor, 5)) continue;   // 21/10/2026: idem (solto escolhe o lado)
+                    CriarEmpinador(idxSoltos, NomeCrianca(idxSoltos), p, grupo, Rand, alcance, altura, (Rand() - 0.5f) * 6f);
+                    idxSoltos++; postos++;
+                }
+                Debug.Log($"[Missao] {postos} empinadores soltos na rua ({nomeB})");
+            }
+        }
+
+        /// <summary>
+        /// 21/10/2026 (Eduardo: "Precisa espalhar mais essas pipas pelo céu, elas não podem ficar muito perto umas das outras."):
+        /// o lugar no céu de cada criança ainda "vazia", aos poucos (MS_CEU_POR_QUADRO ms de conta por quadro), pelo
+        /// EspacoPipas.PlanejarCeu: primeiro o lugar espalhado pelas molas de cada turma (Praça do Vento, Pracinha da Vila, Arena,
+        /// Laje Nova), depois a busca de cada uma e por fim os soltos. Mesmo código, ordem e sementes da medição (tools/ue/rs/t17_medir3.cs).
+        /// </summary>
+        System.Collections.IEnumerator PlanejarCeu()
+        {
+            planejandoCeu = true;
+            var aFavor = vento.DirecaoBase();
+            int n = Mathf.Min(praca_.Count, pipasNoCeu.Count);
+            var grupoDe = new int[n]; var al = new float[n]; var at = new float[n]; var de = new float[n];
+            for (int k = 0; k < n; k++) { var b = praca_[k].bot; grupoDe[k] = praca_[k].grupo; al[k] = b.alcance; at[k] = b.altura; de[k] = b.desvio; }
+            var planos = new List<EspacoPipas.Plano>(); int semCeu = 0;
+            var passos = EspacoPipas.PlanejarCeu(grupoDe, pipasNoCeu, aFavor, al, at, de, MS_CEU_POR_QUADRO, k =>
+            {
+                var b = praca_[k].bot; b.alcance = al[k]; b.altura = at[k]; b.desvio = de[k];
+                var lugar = EspacoPipas.Alvo(pipasNoCeu[k].mao, aFavor, al[k], at[k], de[k]);
+                b.fase = EspacoPipas.FaseOnda(lugar, aFavor);
+                // 30/10/2026: lugar com prédio, árvore, poste ou fio no caminho da linha: essa criança não empina (enroscaria na subida)
+                b.esperarCeu = !EspacoPipas.CeuLivre(pipasNoCeu[k].mao, lugar);
+                if (b.esperarCeu) semCeu++;
+            }, planos);
+            float t0 = Time.realtimeSinceStartup;
+            while (passos.MoveNext()) yield return null;
+            foreach (var p in planos)
+                Debug.Log($"[Missao] céu da turma {p.grupo}: {p.alcance.Length} pipas, menor folga {p.folgaMin:0.00}, {p.ruins} abaixo do mínimo, {p.msConta} ms de conta");
+            Debug.Log($"[Missao] céu de {n} pipas pronto em {Time.realtimeSinceStartup - t0:0.0} s; {semCeu} sem céu livre (não empinam)");
+            planejandoCeu = false;
+        }
+
+        /// <summary>Uma criança empinando no posto: modelo da praça, carretel, pipa colorida e a IA de empinar (Rival).</summary>
+        void CriarEmpinador(int i, string nome, Vector3 pos, int grupo, System.Func<float> Rand, float? alcance = null, float? altura = null, float? desvio = null)
+        {
+            {
+                var mj = criancas[i % criancas.Length];
+                var prefab = mj.prefab;
+                var raiz = new GameObject($"Empinador_{nome}");
+                raiz.layer = Tri.CamadaMoradores;
+                raiz.transform.position = pos;
+                var inst = Instantiate(prefab, raiz.transform);
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                var p = raiz.AddComponent<Personagem>();
+                // (o Awake já rodou no AddComponent: reconfigura com os clipes deste modelo)
+                p.Reconfigurar(mj.clipes, mj.meta, "idle_peso");
+#if GENIES_SDK
+                // 15/10/2026: sem corpo Meshy — a criança aparece quando o Genies dela monta (NpcsGenies, perto do jogador)
+                Avatares.NpcsGenies.RemoverMeshy(raiz);
+#endif
+                var mv = raiz.AddComponent<PersonagemMovel>();
+                mv.Configurar();
+                mv.animParado = "pipa_parado";
+                mv.travaAnim = true;
+                p.TocarAgora("idle_peso");
+                vestir?.Invoke(raiz.transform, i);
+                Objetos.Carretel(raiz.transform, carretel?.Invoke());
+                var cor = Color.HSVToRGB(Rand(), 0.75f, 0.95f);
+                var kite = new Pipa(vento, cor) { owner = nome, tail = true, leve = true };   // 20/10/2026: pipa leve (Pipa.leve)
+                kite.canCutLines = grupo == 0 || AjustesCorteLinha.Atual.criancasCortam;   // 11/11/2026: todas cortam (config)
+                kite.canBeCut = true;
+                kite.cerol = AjustesCorteLinha.Atual.cerolCrianca;
+                kite.CoresRabiola(cor, i % 3 == 0 ? new Color(0.98f, 0.97f, 0.94f) : Color.HSVToRGB(Rand(), 0.8f, 0.95f));
+                // 28/10/2026 (Eduardo: "cada NPC esteja com um modelo de pipa diferente"): cada criança com uma das 49 pipas-modelo
+                // aprovadas, dadas em sequência de um baralho embaralhado (a mesma turma nunca repete)
+                var modeloNpc = PipasModelos.ParaNpc();
+                if (modeloNpc != null) kite.TrocarModeloRef(modeloNpc);
+                kite.MalhaSobDemanda();   // 07/11/2026 (agente QQ, b10): o corpo só existe à mostra e perto da câmera
+                float al = 16f + Rand() * 18f, at = 12f + Rand() * 15f, de = (Rand() - 0.5f) * 16f;
+                // 21/10/2026 (Eduardo: "Precisa espalhar mais essas pipas pelo céu, elas não podem ficar muito perto umas das outras."):
+                // carretel de EspacoPipas.LINHA_NPC m; o lugar no céu sai do EspacoPipas na corrotina PlanejarCeu (aqui entra "vazia" e
+                // fica com o jeito sorteado só enquanto a pipa ainda está subindo — a subida leva ≥ 7 s, o céu fica pronto antes)
+                float fal = alcance ?? al, fat = altura ?? at, fde = desvio ?? de;
+                kite.maxLine = EspacoPipas.LINHA_NPC;
+                var maoPlano = pos + Vector3.up * 1.3f;
+                pipasNoCeu.Add(new EspacoPipas.Ocupada { mao = maoPlano, alvo = maoPlano, vazia = true });
+                var bot = new Rival(p, kite, vento) { aggression = 0f, assist = 9f, alcance = fal, altura = fat, desvio = fde,
+                    firmeza = EspacoPipas.FIRMEZA, sobraLinha = EspacoPipas.SOBRA_LINHA, relogioUnico = true, vivo = true,
+                    ancoraCeu = maoPlano };   // 03/11/2026: o lugar no céu sai da mão do posto (passeando, a pipa fica no lugar)
+                // 20/10/2026 (Eduardo: "os NPCs precisam ter as mesmas animações do jogador. Tem que ser idêntico."): os clipes, as
+                // poses calculadas e o carretel de manivela do jogador, com a linha saindo do punho (EmpinarComoJogador)
+                raiz.AddComponent<EmpinarComoJogador>().Configurar(bot, null);
+                bot.esperarCeu = true;   // 30/10/2026: só solta a pipa quando o PlanejarCeu der o lugar dela (livre de poste e fio)
+                var e = new Empinador { go = raiz, p = p, movel = mv, kite = kite, bot = bot, posto = pos, nome = nome, grupo = grupo };
+                praca_.Add(e);
+            }
+        }
+
+        // ------------------------------------------------------------ cortes e perseguições
+        /// <summary>Um corte em andamento: quem caça vai para cima da linha da vítima.</summary>
+        class Corte
+        {
+            public Empinador cortador, vitima;
+            public float t;
+            public bool feito;
+            /// <summary>03/11/2026: o cortador só ganha canCutLines durante o corte (fora dele vale o da turma, que também
+            /// decide o combate com a pipa do jogador); <c>defende</c> = a vítima dá linha quando a pipa dele chega.</summary>
+            public bool podiaCortar, defende;
+        }
+
+        /// <summary>Fecha o corte em andamento: o cortador volta ao canCutLines da turma.</summary>
+        void FimCorte()
+        {
+            if (corte?.cortador?.kite != null) corte.cortador.kite.canCutLines = corte.podiaCortar;
+            corte = null;
+        }
+        Corte corte;
+        readonly CombateLinha combateCorte = new CombateLinha();
+        float proximoCorte = 35f;
+
+        Pipa PipaDe(Empinador e) => e?.kite;
+        string NomeDe(Empinador e) => e == null ? "alguém" : e.nome;
+
+        /// <summary>Passo fixo do corte: cruzamento de linhas de verdade; se demorar, a linha cede.</summary>
+        void PassoCorte(float dt)
+        {
+            if (corte == null || corte.feito) return;
+            corte.t += dt;
+            var pc = PipaDe(corte.cortador);
+            var pv = corte.vitima.kite;
+            if (pc == null || !pv.Active || !pc.Active) { if (corte.t > 20f) FimCorte(); return; }
+            bool cortou = false;
+            foreach (var ev in combateCorte.Update(dt, new[] { pc, pv }))
+                if (ev.corte && ev.loser == pv) cortou = true;
+            // 11/11/2026 (tarefa 4): a linha cedeu no tempo do roteiro: o "tec" da linha arrebentando no ponto mais perto das duas
+            if (!cortou && corte.t > 14f) { var onde = CombateLinha.PontoEntre(pc, pv); pv.Cortar(); cortou = true; PipaVerse.Audio.SomLinhaCortando.Tocar(onde, false); }
+            if (!cortou) return;
+            corte.feito = true;
+            if (corte.cortador?.kite != null) corte.cortador.kite.canCutLines = corte.podiaCortar;
+            if (pv.Active) pv.Cortar();
+            if (Vector3.Distance(jogador.Posicao, pv.position) < 90f) PipaVerse.Audio.SomPlim.Tocar(pv.position);   // 29/10/2026 (item 9): "plim" do corte
+            if (corte.cortador != null) corte.cortador.p.Tocar("comemorar", 0.2f);
+            if (Vector3.Distance(jogador.Posicao, corte.vitima.go.transform.position) < 70f)
+                hud.Toast($"{Primeira(NomeDe(corte.cortador))} cortou a pipa do {corte.vitima.nome}!", "bom", 2.6f);
+            CorrerAtras(corte.vitima);
+        }
+
+        static string Primeira(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1);
+
+        /// <summary>A vítima corre atrás da pipa cortada (acompanhando a queda) e o cachorro vai junto.</summary>
+        void CorrerAtras(Empinador v)
+        {
+            v.correndo = true;
+            v.voltando = false;
+            v.perseguindo = 0f;
+            v.repath = 0f;
+            v.movel.travaAnim = false;
+            v.movel.animParado = "idle";
+            v.p.Tocar("frustrado", 0.15f);
+            if (cachorro != null && v.grupo == 0) cachorro.Seguir(v.go.transform);
+        }
+
+        /// <summary>Quadro a quadro: persegue a pipa enquanto cai; pega quando ela pousa perto.</summary>
+        void AtualizarPerseguicoes(float dt)
+        {
+            foreach (var v in praca_)
+            {
+                if (!v.correndo || v.voltando) continue;
+                // abaixa e pega a pipa caída; ela vai para a mão no meio do movimento
+                if (v.pegando > 0f)
+                {
+                    float antes = v.pegando;
+                    v.pegando -= dt;
+                    // a pipa vai para a mão no instante em que a mão chega nela (T_PEGA da animação)
+                    float marco = v.pegandoDur - T_PEGA;
+                    // a mão vai até a pipa real (IK depois da animação), com peso subindo até o instante da pega
+                    float ta = v.pegandoDur - v.pegando;
+                    var ik = MaoAlcanca.Em(v.go);
+                    ik.alvo = v.kite.position + Vector3.up * 0.03f;
+                    ik.descidaAlvo = Mathf.Clamp((v.maoPegar?.y ?? 0.3f) - 0.06f, 0f, 0.35f);
+                    ik.peso = ta <= T_PEGA ? Mathf.SmoothStep(0f, 1f, (ta - (T_PEGA - 0.8f)) / 0.8f)
+                                           : Mathf.SmoothStep(0f, 1f, ((T_PEGA + 0.5f) - ta) / 0.5f);
+                    if (antes > marco && v.pegando <= marco && v.kite.state == EstadoPipa.Perdida)
+                    {
+                        if (ik.mao != null) MaoAlcanca.distanciaNaPega = Vector3.Distance(ik.mao.position, ik.alvo);
+                        v.kite.Pegar();
+                    }
+                    if (v.pegando <= 0f) ik.peso = 0f;
+                    if (v.pegando > 0f) continue;
+                }
+                v.perseguindo += dt;
+                var k = v.kite;
+                v.repath -= dt;
+                bool pousou = k.state == EstadoPipa.Perdida;
+                if (v.repath <= 0f && v.perseguindo > 0.8f && !(pousou && v.maoPegar.HasValue))
+                {
+                    v.repath = 0.5f;
+                    v.movel.Ir(new Vector3(k.position.x, v.go.transform.position.y, k.position.z), 5.4f);
+                }
+                var a = k.position; a.y = 0f;
+                var b = v.go.transform.position; b.y = 0f;
+                float d = Vector3.Distance(a, b);
+                if (pousou && d < 3.5f && v.p.Tem("pegar_chao") && v.pegandoDur == 0f)
+                {
+                    // ponto exato: virado para a pipa, a mão direita (no instante da pega) cai sobre ela
+                    if (!v.maoPegar.HasValue && v.p.MaoDireitaNoInstante("pegar_chao", T_PEGA, out var mao)) v.maoPegar = mao;
+                    var m = v.maoPegar ?? new Vector3(0.15f, 0f, 0.25f);
+                    if (!v.pontoPegar.HasValue)
+                    {
+                        var fr = a - b; fr = fr.sqrMagnitude > 1e-4f ? fr.normalized : v.go.transform.forward;
+                        var dir = Vector3.Cross(Vector3.up, fr);
+                        var pt = a - fr * m.z - dir * m.x; pt.y = v.go.transform.position.y;
+                        v.pontoPegar = pt; v.frentePegar = fr;
+                    }
+                    var alvo = v.pontoPegar.Value; var frente = v.frentePegar;
+                    var aqui = v.go.transform.position; aqui.y = alvo.y;
+                    if (Vector3.Distance(aqui, alvo) > 0.12f)
+                    {
+                        // aproximação fina: o agente para a 5 cm do ponto (o padrão é 40 cm)
+                        if (v.movel.agente != null) v.movel.agente.stoppingDistance = 0.05f;
+                        if (v.repath <= 0f) { v.repath = 0.3f; v.movel.Ir(alvo, 1.6f); }
+                        continue;
+                    }
+                    v.movel.Parar();
+                    if (v.movel.agente != null) v.movel.agente.stoppingDistance = 0.4f;
+                    // último ajuste (até 25 cm): o NPC fica exatamente no ponto em que a mão cai sobre a pipa
+                    if (v.movel.agente != null && v.movel.agente.enabled) v.movel.agente.Warp(alvo); else v.go.transform.position = alvo;
+                    v.movel.OlharPara(v.go.transform.position + frente);
+                    v.pegandoDur = Mathf.Max(0.8f, v.p.Duracao("pegar_chao"));
+                    v.pegando = v.pegandoDur;
+                    v.movel.travaAnim = true; // o PersonagemMovel não troca para a espera no meio
+                    v.p.TocarAgora("pegar_chao");
+                    continue;
+                }
+                if ((pousou && d < 1.8f) || v.pegandoDur > 0f || v.perseguindo > 45f || k.state == EstadoPipa.Guardada)
+                {
+                    // 11/11/2026 (tarefa 4): "pegou a pipa de volta" só quando pegou mesmo (pousou perto / animação de pegar). Saía
+                    // também quando ela desistia (45 s) e quando a pipa já estava guardada (o jogador aparou), parecendo que as linhas
+                    // tinham se soltado sem corte
+                    bool pegou = (pousou && d < 1.8f) || v.pegandoDur > 0f;
+                    v.pegandoDur = 0f; v.pontoPegar = null;
+                    v.movel.travaAnim = false;
+                    if (k.state == EstadoPipa.Cortada) k.state = EstadoPipa.Perdida;
+                    if (k.state == EstadoPipa.Perdida) k.Pegar();
+                    v.movel.Parar();
+                    v.p.Tocar("comemorar", 0.2f);
+                    if (pegou && Vector3.Distance(jogador.Posicao, v.go.transform.position) < 50f) hud.Toast($"{v.nome} pegou a pipa de volta!", "neutro", 2f);
+                    v.voltando = true;
+                    if (cachorro != null && v.grupo == 0) cachorro.Seguir(null);
+                    var vv = v;
+                    vv.movel.Ir(vv.posto, 2.4f, () => { vv.movel.animParado = "pipa_parado"; vv.movel.travaAnim = true; vv.correndo = false; vv.voltando = false; vv.bot.AoCortar(true); });
+                }
+            }
+        }
+
+        /// <summary>De tempos em tempos uma criança vai para cima da linha de outra da mesma turma (cortes entre a molecada).
+        /// 03/11/2026 (Eduardo: "não vejo nenhum NPC tentando cortar a pipa um do outro"): era só na Praça do Vento, a cada 40–70 s,
+        /// em qualquer canto do mapa. Agora em todas as turmas, a cada CORTE_INTERVALO, e só com o cortador onde o jogador vê.</summary>
+        void AgendarCortes(float dt)
+        {
+            if (corte != null && !corte.feito) return;
+            proximoCorte -= dt;
+            if (proximoCorte > 0f) return;
+            proximoCorte = Random.Range(EspacoPipas.CORTE_INTERVALO_MIN, EspacoPipas.CORTE_INTERVALO_MAX);
+            if (corte != null) FimCorte();
+            var livres = praca_.FindAll(e => e.kite.Active && !e.correndo && e.kite.lineLength > 15f && e.chuva == 0);
+            var olho = jogador.Posicao;
+            float raio2 = EspacoPipas.CORTE_RAIO_VISIVEL * EspacoPipas.CORTE_RAIO_VISIVEL;
+            var perto = livres.FindAll(e => (e.kite.position - olho).sqrMagnitude < raio2 && livres.Exists(o => o != e && o.grupo == e.grupo));
+            if (perto.Count == 0) { proximoCorte = 5f; return; }   // ninguém à vista: tenta de novo logo
+            var cortador = perto[Random.Range(0, perto.Count)];
+            var turma = livres.FindAll(e => e != cortador && e.grupo == cortador.grupo);
+            // a vítima é a da pipa mais perto da pipa do cortador (é a linha que ele alcança), não a da mão mais perto
+            turma.Sort((x, y) => (x.kite.position - cortador.kite.position).sqrMagnitude.CompareTo((y.kite.position - cortador.kite.position).sqrMagnitude));
+            corte = new Corte { cortador = cortador, vitima = turma[0], t = 0f, podiaCortar = cortador.kite.canCutLines, defende = Random.value < EspacoPipas.DEFESA_CHANCE };
+            cortador.kite.canCutLines = true;
+        }
+
+        // ------------------------------------------------------------ combate da pipa do jogador com a molecada
+        /// <summary>
+        /// Pipas que entram no combate de linhas neste passo. 04/11/2026 (medido: o combate, que compara todo par de linhas, era
+        /// 6 ms do quadro e 86 ms com as pipas paradas encostadas): ficam de fora as paradas (fora da tela) e as que estão a mais de
+        /// <see cref="EspacoPipas.COMBATE_RAIO"/> do jogador — menos o corte programado (cortador e vítima) e quem está engatado.
+        /// </summary>
+        Pipa[] PipasEmCombate()
+        {
+            combatentes.Clear();
+            combatentes.Add(pipaJogador);
+            var olho = jogador != null ? jogador.Posicao : Vector3.zero;
+            float r2 = EspacoPipas.COMBATE_RAIO * EspacoPipas.COMBATE_RAIO;
+            foreach (var e in praca_)
+            {
+                var k = e.kite;
+                bool doCorte = corte != null && !corte.feito && (corte.cortador == e || corte.vitima == e);
+                // 11/11/2026 (tarefa 4): cruzada (presa até o corte) fica no combate mesmo longe/fora da tela
+                bool engate = k.EngateEm != null || (pipaJogador != null && pipaJogador.EngateEm == k) || combate.Cruzada(k);
+                if (doCorte || engate || (!e.parada && (k.position - olho).sqrMagnitude < r2)) combatentes.Add(k);
+            }
+            // quem está engatado leva junto a pipa em que está preso (o par continua sendo calculado)
+            for (int i = 0, n = combatentes.Count; i < n; i++) { var em = combatentes[i] != null ? combatentes[i].EngateEm : null; if (em != null && !combatentes.Contains(em)) combatentes.Add(em); }
+            return combatentes.ToArray();
+        }
+        readonly List<Pipa> combatentes = new List<Pipa>();
+
+        string Dono(Pipa kite)
+        {
+            if (kite == pipaJogador) return "você";
+            foreach (var e in praca_) if (e.kite == kite) return e.nome;
+            return "morador";
+        }
+
+        void RecolherPipasCortadas()
+        {
+            foreach (var e in praca_)
+                if (!e.correndo && !e.kite.Embolada && (e.kite.state == EstadoPipa.Cortada || e.kite.state == EstadoPipa.Perdida)) CorrerAtras(e);   // embolada na linha do jogador: não corre (item 9)
+        }
+
+        void PassoLivre(float dt)
+        {
+            foreach (var ev in combate.Update(dt, PipasEmCombate()))
+            {
+                if (!ev.corte || ev.loser == null) continue;
+                // 29/10/2026 (item 9): "plim" no corte; a cortada fica embolada pela rabiola na linha de quem ganhou o Rélo
+                bool comJogador = ev.loser == pipaJogador || ev.winner == pipaJogador;
+                if (comJogador) PipaVerse.Audio.SomPlim.Tocar();
+                else if (Vector3.Distance(jogador.Posicao, ev.loser.position) < 90f) PipaVerse.Audio.SomPlim.Tocar(ev.loser.position);
+                if (ev.loser == pipaJogador)
+                {
+                    hud.Toast($"{Dono(ev.winner)} cortou sua pipa! Vá buscar.", "ruim", 2.4f);
+                    // na linha do moleque ela embola uns segundos e se solta (cai para o jogador buscar, como sempre): NPC não captura
+                    ev.loser.Embolar(ev.winner, ev.fracaoVencedor, SOLTA_DO_MOLEQUE);
+                }
+                else if (ev.winner == pipaJogador)
+                {
+                    aoJogadorCortar?.Invoke();
+                    hud.Toast($"Você cortou a pipa de {Dono(ev.loser)}! {Jogo.TextoRecompensaCorte} Recolha a linha para aparar.", "bom", 3f);
+                    jogador.personagem?.Tocar("comemorar");
+                    ev.loser.Embolar(ev.winner, ev.fracaoVencedor);   // fica na linha do jogador até ele recolher (aparar)
+                }
+                // 11/11/2026 (tarefa 4): corte entre a molecada perto do jogador também é avisado (como no corte roteirizado)
+                else if (Vector3.Distance(jogador.Posicao, ev.loser.position) < 70f)
+                    hud.Toast($"{Primeira(Dono(ev.winner))} cortou a pipa do {Dono(ev.loser)}!", "bom", 2.6f);
+            }
+            RecolherPipasCortadas();
+        }
+
+        public bool EmContato(Pipa k) => combate.EmContato(k);
+
+        /// <summary>18/10/2026 (missão 2.5): durante o amistoso com o Bruninho a molecada da praça não corta ninguém.</summary>
+        public void MolecadaCorta(bool v) { foreach (var e in praca_) e.kite.canCutLines = v && (e.grupo == 0 || AjustesCorteLinha.Atual.criancasCortam); }
+
+        /// <summary>Passo fixo: pipas dos empinadores, cortes entre eles e o combate com a pipa do jogador.</summary>
+        public void PassoFixo(float dt)
+        {
+            if (fase == Fase.Inativa) return;
+            // 17/10/2026 (desempenho, placa de 2 GB): pipa a mais de 150 m do jogador (100 m em PC fraco) é calculada 1 passo a cada 3,
+            // com o tempo somado — de longe o movimento é o mesmo; perto, todo passo
+            // 20/10/2026 (60 fps, PC de 2 GB): o cálculo das pipas era ~8 ms do quadro. Escalonado por distância ao jogador (como nos
+            // jogos de mundo aberto): até 50 m todo passo, até 120 m 1 em 2, até 250 m 1 em 4, além 1 em 8 (tempo somado). Quem caça
+            // ou corre atrás de pipa é calculado sempre.
+            float esc = MenuInicial.MaquinaFraca ? 0.7f : 1f;
+            if (camPassos == null) camPassos = Camera.main;
+            var olho = jogador.Posicao;
+            ChuvaEmpinadores(dt);                                    // chuva etapa 4
+            PM_Pipas.Begin();
+            foreach (var e in praca_)
+            {
+                bool cacando = corte != null && !corte.feito && corte.cortador == e;
+                e.acumulado += dt;
+                float d2 = Mathf.Min((e.kite.position - olho).sqrMagnitude, (e.go.transform.position - olho).sqrMagnitude);
+                bool vitimaAgora = corte != null && !corte.feito && corte.vitima == e;
+                e.parada = false;
+                int cada = cacando || e.correndo ? 1 : d2 < 50f * 50f * esc * esc ? 1 : d2 < 120f * 120f * esc * esc ? 2 : d2 < 250f * 250f * esc * esc ? 4 : 8;
+                // 04/11/2026 (medido: as 120 pipas eram 9,7 ms do quadro no editor, 80% do Jogo.Update): fora da tela e a mais de
+                // PARADA_FORA_DA_TELA m a pipa não é calculada — fica onde está e volta a andar ao entrar na tela (no máximo
+                // ACUMULADO_MAX do tempo parado é dado de uma vez). Quem caça, é a vítima ou corre atrás de pipa segue sempre.
+                if (PararForaDaTela && !cacando && !vitimaAgora && !e.correndo && camPassos != null && d2 > EspacoPipas.PARADA_FORA_DA_TELA * EspacoPipas.PARADA_FORA_DA_TELA)
+                {
+                    var vp = camPassos.WorldToViewportPoint(e.kite.position);
+                    if (vp.z < 0f || vp.x < -0.2f || vp.x > 1.2f || vp.y < -0.2f || vp.y > 1.3f) { e.acumulado = Mathf.Min(e.acumulado, EspacoPipas.ACUMULADO_MAX); e.parada = true; continue; }
+                }
+                if (cada > 1 && (++e.passo % cada) != 0) continue;
+                // 03/11/2026: o tempo somado é dado todo, em pedaços de até PASSO_MAX (antes cortado em 0,1 s: a pipa de longe
+                // andava em câmera lenta e parecia travada); acima de ACUMULADO_MAX (travada do jogo) o resto é descartado
+                float resto = Mathf.Min(e.acumulado, EspacoPipas.ACUMULADO_MAX);
+                e.acumulado = 0f;
+                bool vitima = corte != null && !corte.feito && corte.vitima == e;
+                // 11/11/2026 (tarefa 4b): no cruzamento a criança serra (o Rival puxa com contact) com a chance da config, sorteada
+                // uma vez por cruzamento: nem sempre ganha, nem sempre perde
+                bool emc = combate.EmContato(e.kite) || combateCorte.EmContato(e.kite);
+                if (emc && !e.emCruz) e.serra = Random.value < AjustesCorteLinha.Atual.chanceCriancaSerrar;
+                e.emCruz = emc;
+                e.bot.contact = emc && e.serra;
+                while (resto > 1e-5f)
+                {
+                    float h = Mathf.Min(resto, EspacoPipas.PASSO_MAX);
+                    resto -= h;
+                    if (!e.correndo && e.chuva == 0)                      // chuva etapa 4: na chuva o Rival não relança
+                    {
+                        e.bot.aggression = cacando ? 1f : 0f;
+                        e.bot.Update(h, cacando ? corte.vitima.kite : null);
+                        // a vítima que se defende dá linha quando a pipa do cortador chega (a pipa dela foge para longe)
+                        if (vitima && corte.defende && corte.cortador.kite.Active
+                            && (corte.cortador.kite.position - e.kite.position).sqrMagnitude < EspacoPipas.DEFESA_DIST * EspacoPipas.DEFESA_DIST
+                            && e.kite.lineLength < e.kite.maxLine - 1f)
+                        { e.bot.controls.release = true; e.bot.controls.pull = false; }
+                    }
+                    // 20/10/2026: sem o Rival neste passo (recolhendo na chuva), a linha continua presa ao punho/manivela de agora,
+                    // como a do jogador (Jogador.PosicaoMao a cada passo) — antes ficava no ponto do último passo do Rival
+                    else if (e.kite.Active && e.p != null && e.p.PosicaoMaoDireita(out var maoAgora)) e.bot.hand = maoAgora;
+                    e.kite.Update(h, e.bot.hand, e.bot.controls);
+                }
+            }
+            PM_Pipas.End();
+            PM_Corte.Begin(); PassoCorte(dt); PM_Corte.End();
+            PM_Livre.Begin(); PassoLivre(dt); PM_Livre.End();
+        }
+        /// <summary>Teste de desempenho: falso = toda pipa calculada mesmo fora da tela (como antes de 04/11/2026).</summary>
+        public static bool PararForaDaTela = true;
+        static readonly Unity.Profiling.ProfilerMarker PM_Pipas = new Unity.Profiling.ProfilerMarker("PV.Missao.Pipas"),
+            PM_Corte = new Unity.Profiling.ProfilerMarker("PV.Missao.Corte"), PM_Livre = new Unity.Profiling.ProfilerMarker("PV.Missao.Combate");
+
+        // ------------------------------------------------------------ chuva (etapa 4, 19/10/2026)
+        // (19/10/2026: o Digo não empina mais fora de missão — o trecho dele na chuva saiu com a missão da demo)
+
+        /// <summary>
+        /// Chuva etapa 4: com chuva (fora de missão e de cena — GTA4.ChuvaPopulacao), cada empinador recolhe a pipa no seu tempo
+        /// (1–21 s), vai andando para a vaga de abrigo mais perto (marquise/toldo até 60 m, AbrigosChuva) e fica lá olhando a rua;
+        /// sem vaga, fica parado e some quando sai da vista. Secou: quem sumiu volta ao posto FORA DA VISTA; quem se abrigou volta
+        /// andando; os dois soltam a pipa de novo (o Rival relança sozinho).
+        /// </summary>
+        void ChuvaEmpinadores(float dt)
+        {
+            bool recolher = GTA4.ChuvaPopulacao.EmpinadoresRecolhem, seco = GTA4.ChuvaPopulacao.Seco;
+            foreach (var e in praca_)
+            {
+                if (e.go == null) continue;
+                switch (e.chuva)
+                {
+                    case 0:
+                        if (!recolher || e.correndo || e.pegandoDur > 0f) { e.chuvaEspera = 0f; break; }
+                        if (e.chuvaEspera <= 0f) e.chuvaEspera = Time.time + 1f + GTA4.ChuvaPopulacao.Sorteio(e.go.GetInstanceID(), 31) * 20f;
+                        if (Time.time < e.chuvaEspera) break;
+                        e.chuva = 1;
+                        e.bot.controls.pull = false; e.bot.controls.release = false; e.bot.controls.baixar = false; e.bot.controls.steer = 0f;
+                        if (e.kite.Active) e.kite.Recolher();
+                        break;
+                    case 1:                                              // a linha vem enrolando (kite.Update no laço) até a pipa chegar na mão
+                        if (seco) { e.chuva = 0; e.chuvaEspera = 0f; break; }   // parou antes: o Rival segue (ou relança)
+                        if (e.kite.state == EstadoPipa.Perdida && GTA4.VistaCamera.Escondido(e.kite.position, 25f)) e.kite.Pegar();
+                        if (e.kite.Active && Time.time > e.chuvaEspera + 30f && GTA4.VistaCamera.Escondido(e.kite.position, 25f)) e.kite.Guardar();
+                        if (e.kite.Active || e.kite.state == EstadoPipa.Cortada) break;
+                        e.movel.travaAnim = false; e.movel.animParado = "idle_peso";
+                        Vector3 ab = default, olhar = default;
+                        e.chuvaAbrigo = e.movel.agente != null && e.movel.agente.enabled && e.movel.agente.isOnNavMesh
+                                        && GTA4.AbrigosChuva.Reservar(e, e.go.transform.position, 60f, out ab, out olhar);
+                        if (e.chuvaAbrigo)
+                        {
+                            var ee = e; var ol = olhar;
+                            e.movel.Ir(ab, 2.6f, () => ee.movel.OlharPara(ol));
+                        }
+                        else e.p.Tocar("idle_peso", 0.3f);
+                        e.chuva = 2;
+                        break;
+                    case 2:
+                        if (seco)
+                        {
+                            GTA4.AbrigosChuva.Liberar(e);
+                            if (e.chuvaAbrigo && e.movel.agente != null && e.movel.agente.enabled && e.movel.agente.isOnNavMesh)
+                            {
+                                var ee = e; e.chuva = 4;
+                                e.movel.Ir(e.posto, 2.2f, () => RetomarEmpinador(ee));
+                            }
+                            else RetomarEmpinador(e);
+                        }
+                        else if (!e.chuvaAbrigo && GTA4.VistaCamera.Escondido(e.go.transform.position, 25f)) { e.go.SetActive(false); e.chuva = 3; }
+                        break;
+                    case 3:
+                        if (seco && GTA4.VistaCamera.Escondido(e.posto, 25f))
+                        {
+                            e.go.SetActive(true);
+                            if (e.movel.agente != null && e.movel.agente.enabled) { e.movel.agente.Warp(e.posto); e.movel.Parar(); }
+                            else e.go.transform.position = e.posto;
+                            RetomarEmpinador(e);
+                        }
+                        break;
+                    case 4:                                              // voltando ao posto (RetomarEmpinador ao chegar)
+                        if (!e.movel.Andando) RetomarEmpinador(e);
+                        break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 03/11/2026 (Eduardo: "os NPCs que empinam estão todos parados; eles precisam andar enquanto empinam"): com a pipa no ar,
+        /// cada criança perto do jogador dá uns passos em volta do posto (até EspacoPipas.PASSEIO_RAIO), devagar, pelo NavMesh
+        /// (NavMesh.Raycast: o caminho reto não passa por parede/obstáculo), longe dos vizinhos (PASSEIO_DIST_VIZINHO), e para de
+        /// novo virada para a pipa. Pernas da caminhada + braços de empinar: EmpinarComoJogador. A pipa fica no lugar planejado.
+        /// Quem caça, é a vítima, corre atrás de pipa, está na chuva ou pegando a pipa não passeia.
+        /// </summary>
+        void PassearEmpinadores()
+        {
+            var olho = jogador != null ? jogador.Posicao : Vector3.zero;
+            float alc2 = EspacoPipas.PASSEIO_ALCANCE_JOGADOR * EspacoPipas.PASSEIO_ALCANCE_JOGADOR;
+            for (int i = 0; i < praca_.Count; i++)
+            {
+                var e = praca_[i];
+                if (e.go == null || e.movel == null || e.movel.agente == null) continue;
+                bool emCorte = corte != null && !corte.feito && (corte.cortador == e || corte.vitima == e);
+                bool pode = !e.correndo && !e.voltando && e.chuva == 0 && e.pegandoDur <= 0f && !emCorte
+                            && e.kite.state == EstadoPipa.Voando && e.kite.lineLength > 20f && e.go.activeInHierarchy
+                            && e.movel.agente.enabled && e.movel.agente.isOnNavMesh;
+                if (e.passeando)
+                {
+                    // parou de poder (corte, pipa caiu...): para; quem assume (CorrerAtras, chuva) dá o próximo Ir
+                    if (!pode && !e.correndo && e.chuva == 0) e.movel.Parar();
+                    if (!pode || !e.movel.Andando) { e.passeando = false; e.bot.andando = false; }
+                    else e.bot.andando = true;
+                    continue;
+                }
+                e.bot.andando = false;
+                if (!pode) { e.proximoPasseio = -1f; continue; }
+                if (e.proximoPasseio < 0f) { e.proximoPasseio = Time.time + Random.Range(EspacoPipas.PASSEIO_ESPERA_MIN, EspacoPipas.PASSEIO_ESPERA_MAX); continue; }
+                if (Time.time < e.proximoPasseio) continue;
+                e.proximoPasseio = Time.time + Random.Range(EspacoPipas.PASSEIO_ESPERA_MIN, EspacoPipas.PASSEIO_ESPERA_MAX);
+                var aqui = e.go.transform.position;
+                if ((aqui - olho).sqrMagnitude > alc2) continue;          // longe do jogador: fica parado (ninguém vê)
+                if (!AcharPasseio(e, i, aqui, out var destino)) continue;
+                var ee = e;
+                e.passeando = true; e.bot.andando = true;
+                e.movel.Ir(destino, EspacoPipas.PASSEIO_VEL, () => { ee.passeando = false; ee.bot.andando = false; });
+            }
+        }
+
+        /// <summary>Ponto do passeio: no disco do posto, no NavMesh, com caminho reto livre e longe dos outros empinadores.</summary>
+        bool AcharPasseio(Empinador e, int idx, Vector3 aqui, out Vector3 destino)
+        {
+            destino = aqui;
+            float viz2 = EspacoPipas.PASSEIO_DIST_VIZINHO * EspacoPipas.PASSEIO_DIST_VIZINHO;
+            for (int tent = 0; tent < 6; tent++)
+            {
+                var r = Random.insideUnitCircle * EspacoPipas.PASSEIO_RAIO;
+                var c = e.posto + new Vector3(r.x, 0f, r.y);
+                if ((c - aqui).sqrMagnitude < 0.64f) continue;           // passo curto demais (< 0,8 m): só giraria no lugar
+                if (!NavMesh.SamplePosition(c, out var hit, 0.6f, NavMesh.AllAreas)) continue;
+                if (Mathf.Abs(hit.position.y - e.posto.y) > 0.5f) continue;   // nada de descer da laje nem subir no banco
+                if (NavMesh.Raycast(aqui, hit.position, out _, NavMesh.AllAreas)) continue;   // parede, borda ou obstáculo no caminho
+                bool perto = false;
+                for (int j = 0; j < praca_.Count && !perto; j++)
+                {
+                    if (j == idx || praca_[j].go == null) continue;
+                    var o = praca_[j];
+                    if ((o.posto - e.posto).sqrMagnitude > 144f) continue;
+                    if ((o.go.transform.position - hit.position).sqrMagnitude < viz2 || (o.posto - hit.position).sqrMagnitude < viz2) perto = true;
+                }
+                if (perto) continue;
+                destino = hit.position;
+                return true;
+            }
+            return false;
+        }
+
+        void RetomarEmpinador(Empinador e)
+        {
+            e.movel.animParado = "pipa_parado"; e.movel.travaAnim = true;
+            e.chuva = 0; e.chuvaEspera = 0f; e.chuvaAbrigo = false;
+            e.bot.AoCortar(false);                                       // relança na hora (o Rival vê a pipa guardada)
+        }
+
+        /// <summary>Quadro visual: quem corre atrás da pipa cortada e os cortes agendados.</summary>
+        public void Atualizar(float dt)
+        {
+            AtualizarPerseguicoes(dt);
+            PassearEmpinadores();
+            if (fase == Fase.Livre) AgendarCortes(dt);
+        }
+    }
+}

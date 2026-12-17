@@ -1,0 +1,12 @@
+import bpy, sys, importlib; sys.path.insert(0, r"D:/Pipa Verse/Pipa-Verse/tools/roupas")
+import camisa, ali_jeans as aj; importlib.reload(aj)
+import foto; importlib.reload(foto)
+bm = aj.calca_flare()
+o = camisa.objeto('A9_Calca_azul', bm, 'A9_Calca', (0.2, 0.3, 0.5, 1)); bm.free()
+aj.conferir(o)
+c = bpy.data.objects.get('A9_Calca_cinza')
+if c: c.hide_viewport = True
+V = aj.A9['azul']; aj.previa('A9_Calca_azul', aj.cfg_a9(V), aj.pintores_a9(V))
+foto.ver('aj_9q_frente', ['Corpo_F', 'A9_Calca'], 'frente')
+foto.ver('aj_9q_lado', ['Corpo_F', 'A9_Calca'], 'lado')
+foto.ver('aj_9q_barra', ['Corpo_F', 'A9_Calca'], '34', perto=((0.05, -0.02, 0.15), 0.28))
