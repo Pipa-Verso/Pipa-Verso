@@ -1,0 +1,133 @@
+I07 — calçada remendada (imagens/item07_calcada_remendada.png) — 29–30/11/2026 — PROVA
+Tudo foi feito por leitura de arquivo e por conta: a cena e as malhas em YAML, lidas com Python. O Unity NÃO foi aberto.
+Nada foi gravado em Assets/ProjectSettings. Não há .cs, então não há o que compilar.
+md5 de partida (o aplicador recusa se algum mudar):
+  ReeloCity.unity a8bbebab…  (não muda)
+  Calcadas_t18.asset 9f62be3f…
+  Preenchimento_frestas_t18.asset 03d3cf16…
+  Bairro_Parque_Calcada_externa.asset c2818114…
+  Calcada_externa_colisao.asset 5cdbca47…
+
+== 1. Onde é a foto (pela conta, cruzando os sinais da foto com a cena) ==
+Sinais da foto:
+  a) faixa AMARELA DUPLA contínua, uma faixa larga para cada lado, sem canteiro;
+  b) calçada larga cor de areia, com palmeira e poste alternados na beira DE FORA, longe da guia;
+  c) do outro lado da rua, ao fundo, uma cerca;
+  d) a rua curva para a direita no fim.
+Como cruzei:
+- amarela_dupla.py: separa as amarelas DUPLAS contínuas da Sinalizacao_amarela. Só existem 6 trechos (617 m):
+  * Rua da Vila prolongada (z 65): tem casas dos dois lados (Vila_Casas, CasasNovas z 81). Descartada.
+  * anel do Parque: eixos z 244 (sul), z 464 (norte), x 618 (oeste), x 938 (leste).
+- perfil.py no anel do Parque, sul, x 780 (rua 241…248 = 7 m, amarela em 244), de fora para dentro:
+    Piso_quarteiroes y 0,130 (z 210…234) | Calcada_externa y 0,150 (234…236,98) | fresta | Calcadas y 0,160 (237…240,5)
+    | asfalto 0,030 | Calcadas 0,160 (248…251,5) | Calcada_interna 0,150 | cerca do parque (Cerca_* em z 254).
+- Na calçada de fora há Palmeira_rua e Poste_rua alternados:
+  * postes a cada 30 m: sul x 653…923 z 236,4; norte z 471,6; oeste x 610,4; leste x 945,6;
+  * palmeiras entre eles, em z 236,0 / 472,0 / x 610 / x 946;
+  * todos a 4,5 m da guia, na beira de fora. Isso bate com b).
+  Do outro lado ficam a calçada de dentro e a cerca (c). Os cantos do anel são arredondados: andando pela calçada de fora
+  com a rua à direita, a pista curva para a direita (d).
+=> LOCAL: calçada EXTERNA do anel do Parque, os 4 lados (x 604…952, z 228…480, 7.169 m²).
+   É a única calçada larga do mapa ao lado de amarela dupla com palmeiras e postes na beira de fora.
+=> OBJETOS/MALHAS (dois pisos lado a lado + remendo):
+   - ReeloCityBairros/MalhaViaria/Calcadas → Environment/Shops/Shared/MalhasCortadas/Calcadas_t18.asset, submalha 0
+     (Rua_Calcada): faixa de 4,0 m junto à guia, y 0,157…0,160, ladrilho 2,0 m (UV = 0,5·x, 0,5·z).
+   - ReeloCityBairros/Bairro_Parque/Calcada_externa → Cenario/ReeloCity/Recortes/Bairro_Parque_Calcada_externa.asset
+     (Rua_Calcada + Meio_fio.001, posição 778,0,354): faixa de 2,5 m, y 0,150, ladrilho 2,4 m. Colisão:
+     Cenario/Colisao_T14/Calcada_externa_colisao.asset.
+   - ReeloCityBairros/MalhaViaria/Preenchimento_frestas → Preenchimento_frestas_t18.asset, submalha 2 (Rua_Calcada):
+     tiras e rampinhas de remendo embaixo da emenda (0,107…0,156).
+
+== 2. O que são as manchinhas e os pedaços (com os números) ==
+São malha sobreposta e emendada: duas calçadas de geradores diferentes, encostadas por uma emenda de 1.128 m, com remendo
+por baixo. Não é decalque.
+- FRESTA ABERTA na emenda: costura_parque.py, cortes a cada 0,5 m com amostra a cada 1 cm.
+  Há vão sem piso entre as duas malhas em 544 de 580 cortes no sul, 526/580 no norte, 343/368 no oeste e 340/368 no leste.
+  O vão típico é de 2 cm (z 236,98…237,00), e um entalhe chega a 13 cm (x 696).
+  Embaixo do vão está o gramado (Chao_grama_cidade) a −0,08, 24 cm abaixo. O fundo escuro e o céu aparecem pela fenda de
+  1–2 cm. De longe, essa fenda vira os pontinhos escuros em fileira, a ~2,5 m da beira de fora (38 % da largura de 6,5 m,
+  igual à foto).
+- DEGRAU de 1 cm entre as faixas (0,160 × 0,150). A parede da guia da Calcadas (Meio_fio.002), que desce até −0,08,
+  fica à mostra na emenda: 572 faces de parede no meio da calçada.
+- LADRILHO diferente: 2,0 m na Calcadas × 2,4 m na Calcada_externa (uv.py). O desenho da textura "pula" na emenda, por isso
+  a calçada parece feita de pedaços.
+- SOBREPOSIÇÃO de 27,8 m² entre Calcadas e Calcada_externa (mesmo_defeito.py).
+- REMENDO: Preenchimento_frestas sub 2 por baixo da emenda e nas saídas, com 2.979 triângulos de 0,107 a 0,156. As
+  rampinhas de 0,03–0,05 m² que atravessam a borda formam os "pedaços" inclinados, como o da foto perto da bike.
+
+== 3. Correção (gerar.py + aplicar.py) ==
+gerar.py refaz a calçada externa do anel como UMA peça contínua, pela conta, sem recorte sobre recorte:
+- contorno = união EXATA dos triângulos de cima das duas faixas (Calcada_externa inteira + triângulos da Calcadas a até
+  4,3 m dela ou que encostam nela). A fresta e o entalhe são fechados por um fecho de 8 cm. O fecho recua onde avançaria
+  sobre triângulo da Calcadas que fica, então não cria camada dupla. As rampinhas do remendo que atravessavam a borda
+  entram no contorno, e a peça cobre a área delas.
+- face de cima em células de 4 m, como o em_celulas do cidade_viaria.py: 1.894 triângulos, maior aresta 5,66 m, sem lasca.
+  Altura = a da própria Calcadas no lugar: média 1/d² dos 6 vértices mais perto, que devolve o valor exato no vértice dela.
+  Fica entre 0,150 e 0,160; a guia da rua continua com a MESMA altura e não há degrau.
+- textura: uma só, Rua_Calcada, com UV do mundo 0,5·x / 0,5·z, igual à Calcadas. O desenho segue sem emenda para o resto
+  da cidade.
+- meio-fio:
+  * a guia da rua que já existe na Calcadas FICA (mesma altura, mesmo Meio_fio.002);
+  * a peça só ganha parede onde não há guia mantida (beira de fora e saídas): 174 faces, de 0,150–0,160 até −0,08,
+    material Meio_fio.001 (o 2º material do objeto, já existente);
+  * saem da Calcadas as 572 paredes que ficavam DENTRO da peça.
+- remendo: saem do Preenchimento os 2.979 triângulos (sub 2) que ficam inteiros debaixo da peça (y ≤ topo).
+Arquivos que o aplicador grava (cena, prefab, .meta e material NÃO mudam; guid e fileID iguais):
+  Bairro_Parque_Calcada_externa.asset   c2818114… → 506adafe…  peça nova: 3.725 vértices, 1.894 + 174 triângulos
+  Calcada_externa_colisao.asset          5cdbca47… → 709489ce…  colisão = a mesma peça
+  Calcadas_t18.asset                     9f62be3f… → 379f256f…  só índice: −1.587 triângulos de cima (sub 0), −572 de parede (sub 4)
+  Preenchimento_frestas_t18.asset        03d3cf16… → 162296a0…  só índice: −2.979 triângulos (sub 2)
+  Nas cópias, as linhas YAML fora dos dados (índice, vértices, contagens, AABB) são IGUAIS às do original (177/204/177/501
+  linhas). Índice e vértices conferem: nenhum índice ≥ nº de vértices; m_DataSize = vértices × 48 ou 56.
+
+== 4. Conferência pela conta (conferir.py, conferir_fora.py → conferir_novos.txt; mesmos números na cópia → copia_log.txt) ==
+Células de 5 cm dentro da peça nova: 2.864.752 (7.161,9 m²).
+  buraco (sem piso)                                   0
+  camada dupla da própria peça                        0
+  outra malha coplanar (±5 mm, z-fighting)            0  (Calcadas, Preenchimento, Piso_quarteiroes, Calcada_interna,
+                                                          Calcada_saida_*, Rua_saida_*, asfalto, lotes, praças, canteiros)
+  outra malha ACIMA dela (ponto saliente)             0
+  furos no contorno                                   0
+  fresta entre faixas                                 0  (uma peça só: a emenda deixou de existir)
+  face de cima virada para baixo                      0 de 1.894
+  parede virada para dentro                           0 de 174
+  buraco aberto FORA da peça pela retirada do remendo 0  (36.490 células removidas, conferidas contra todos os pisos do bairro)
+aplicar.py --conferir: os 4 md5 de partida conferem (conferir_log.txt). --copia numa cópia dos 4 arquivos: gravou, e o
+conferir.py sobre a cópia deu os mesmos zeros (copia_log.txt).
+
+== 5. Comando ==
+  python tools/pedidos_2026-11-29/i07_calcada/aplicar.py --conferir
+  python tools/pedidos_2026-11-29/i07_calcada/aplicar.py --aplicar    (tools/.trava_unity/dono.txt contendo "I07" + Unity FECHADO)
+  python tools/pedidos_2026-11-29/i07_calcada/aplicar.py --desfazer   (volta de antes/ pelo md5)
+Se outra tarefa mexer num dos 4 arquivos antes, o aplicador RECUSA. Nesse caso, rodar de novo:
+  python gerar.py
+  python conferir.py
+  python conferir_fora.py
+  python aplicar.py --conferir
+
+== 6. Setores ==
+EXIGE REGERAR OS SETORES. Calcadas_t18, Preenchimento_frestas_t18 e a Calcada_externa (340 m) passam de 160 m.
+O CidadeSetoresCenas.RecortarPisos copia essas malhas em pedaços para Gerado/Cidade/PisosCelula, e sem regerar o jogo
+compilado continua com as cópias velhas. A ReeloCity.unity não muda.
+
+== 7. Mesmo defeito em outras calçadas do mapa (mesmo_defeito.py → mesmo_defeito.txt / mesmo_defeito_emendas.json; não corrigi) ==
+Emenda entre a MalhaViaria/Calcadas (ladrilho 2,0 m) e a calçada própria de bairro, com fresta aberta, degrau e ladrilho
+diferente (caixas em x z):
+  Bairro_Parque/Calcada_interna (anel do Parque, lado de dentro) x625…931 z251…457   emenda 1.020 m, fresta 20,4 m², degrau 1 cm, ladrilho 2,4 m
+  Bairro_Arena/Calcada_externa.001 (Calcada_externa_T1)  x200…542 z−105…168   emenda 999 m, fresta 27,6 m², degrau até 20 cm
+  Bairro_Arena/Calcada_interna.001                       x218…524 z−87…150    emenda 792 m, fresta 23,1 m², degrau até 20 cm, ladrilho 2,5 m
+  Bairro_Centro/Calcada_quadra_3,4,6…26 (19 quadras)      x218…524 z220…521    emendas de 94 a 381 m, frestas de 1,9 a 10,9 m², ladrilho 1,5 m
+  MalhaViaria/Calcada_encosto_T1                         x−62…613 z−88…478    emenda 223 m, fresta 2,8 m²
+  Bairro_Parque/Piso_quarteiroes                         x584…972 z210…498    975,9 m² SOBREPOSTOS à Calcadas, 2,4 cm abaixo
+  Bairro_Parque/Calcada_saida_S1,S2,E5,E6,N7,N8,N9,W3,W4 (saídas do parque)   emendas de 8 a 17 m, fresta ~0,4 m², degrau até 26 cm
+  R2_Meiofio_Vila/*_Rua_Calcada (Vila, x −86…0 z 55…75) e Calcada_Rua_local_4/5/6 (z 549)   frestas pequenas (0,03–0,14 m²)
+Preenchimento_frestas coplanar (±5 mm) ou acima da Calcadas, em quadrados de 20 m (m² coplanar / acima). Os maiores:
+  x 60…80 z 60…80 (Rua_Calcada) 0 / 2,0 | x 200…220 z 60…80 0,88 | x 240…260 z 100…120 0,81 | x 40…60 z 60…80 0,25 / 0,31
+  e a orla da Arena (Rua_Calcada_Arena, x 200…360 z 40…160 e x 380…540 z −100…−60), 0,06 a 0,62 m² cada.
+  A lista completa está em mesmo_defeito.txt.
+
+Achados no caminho (só cito):
+- 11 cópias Preenchimento_frestas_T1*.asset e Calcadas_T1r.asset em MalhaViaria/ que a ReeloCity.unity não cita (501 MB).
+- 6 objetos asfalto_obj3_ce25f7_* da Vila apontam para malhas vazias.
+- O plano verde-oliva à esquerda na foto deve ser o Piso_quarteiroes. É o mesmo material Rua_Calcada, mas com 2
+  triângulos de 24 m de lado, e por isso a textura é vista na média (cor lisa). Isto é provável, não medido; não mexi.

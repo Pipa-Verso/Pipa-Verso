@@ -1,0 +1,81 @@
+T08c — raios da bike e do skate × corpo físico do jogador (CorpoAtivo, camada 13). Lote 26/11/2026. Só código, sem Unity.
+
+[1] Base (md5 atuais do projeto, T08/T08b/T01 já aplicados):
+  Scripts/Bicicleta.cs e439cfb2529b1c56563d6f3b0aaf393a (234 l.)   Scripts/Pedalar.cs 4becf91a6f66dd1526a24256e8e5a7c4 (1096 l.)
+  Scripts/Skate.cs c13a5fa6888ba95ad397fdf352aeb0bf   Scripts/Skateboard.cs c999ef6f32a9c42f7ee30c6a772ad429
+  Scripts/RampaSuperficie.cs 12971214e0225af8f2c348e73e20bfa5   GTA4/Corpo/QuedaBicicleta.cs 4a9bbaff...  Bike/AjustesBike.cs f50d5238...
+  Fatos: Tri.cs:28 MascaraCenario tira só 8,9,10,11,12 (camada 13 ENTRA). ChaoMundo.cs:22 Mascara = MascaraCenario sem a 13.
+  CorpoAtivo.cs:410 IgnoreLayerCollision(13, 9): o CharacterController do jogador NÃO bate no corpo físico — só raios/sobreposições
+  o veem. Acordado (Acordar :817 detectCollisions=true) segue a pose por até dormirApos=3 s; Dormir (:823) congela no lugar com
+  detectCollisions=false (no PhysX isso tira a forma da SIMULAÇÃO; consulta de cena provavelmente continua — não medido).
+  Moradores também usam CorpoAtivo (camada 13): corpo caído/congelado de NPC é a mesma camada.
+
+[2] LISTA DE RAIOS/CASTS levantada (arquivo:linha — máscara — leva a queda?)
+  BIKE (jogador montado):
+  a) Bicicleta.cs:112 Chao() RaycastAll de q+0,9 para baixo 2,2 m — Tri.MascaraCenario (inclui 13), filtra só Bicicleta.
+     Usado por NoChao/ApoioRoda (altura/caimento da bike, syChao da gravidade), ChaoY: Pedalar.cs:226-227 (sola), :704 (Batida:
+     altura do degrau), :749 (Desencalhar), :829-877 (DegrauNaHora, pulo automático no meio-fio). LEVA A QUEDA: sim (via :704).
+  b) Pedalar.cs:183 Livre() CheckCapsule — Tri.MascaraCenario, sem filtro nenhum. Usado em :416/:445 (montar), :465-469 (soltar),
+     :708 (Batida: subir degrau), :751 (Desencalhar). LEVA A QUEDA: sim (via :708).
+  c) Pedalar.cs:635 SphereCastNonAlloc da roda da frente — Tri.MascaraCenario, filtra Bicicleta e Jogador (NÃO pega a raiz
+     "CorpoAtivo_<nome>"). LEVA A QUEDA: sim (marca bateu → Batida → UltimoImpactoReal).
+  d) Pedalar.cs:173 OnControllerColliderHit — contato do CC; 13×9 ignorado → nunca vê o corpo. Não muda.
+  e) RampaSuperficie.cs (38/53/114/132/191/211) usada pela bike em Pedalar.cs:830-999 — já ChaoMundo.Mascara (T01). Não muda.
+  f) Bike/DesencaixeCorpo.cs:66/73/126/175/187 — mascara = ParametrosBikeQueda.camadasSolidas (:29, já tira a 13); roda na queda,
+     não montado. Não muda.  Bike/BikeTombada.cs, AjustesBike.cs, ParametrosBikeQueda.cs, GuidaoBike, JogoRecuperarBike: sem casts.
+  g) QuedaBicicleta.cs:24-46: SEM raio — mede velocidade pela posição; só derruba com Pedalar.UltimoImpactoReal/Skate.UltimoImpactoReal
+     ≤ 0,2 s (T08). Não muda.
+  h) GatilhosCorpo.cs:123/166 (TirarDoCarro/Livre da bike LARGADA; :166 já pula camada 13). Não é montado. Não muda.
+  i) Carretel/pipa na mão: CarretelNaMao.cs e JogoEquipamento.cs não criam colisor; pipa = camada 10 (fora da máscara). Bike
+     montada: colisor desligado (Bicicleta.cs:212) e filtrado. Nada a mudar.
+  SKATE: Skate.cs 281/304/633/709/724/1266, Skateboard.cs 121/191/212/231, RampaSuperficie.cs todos = ChaoMundo.Mascara (T01 3º
+     agente). grep de Tri.MascaraCenario / Physics. sem ChaoMundo nos 3 arquivos: 0 restantes. Nada a mudar no skate.
+
+[3] CONTA — por que cada um derrubava (só caminhos que chegam a UltimoImpactoReal → QuedaBicicleta.CairAgora):
+  Única porta da queda na bike: Pedalar.Batida (:696-737) ramo :725 deFrente (cosI ≥ sen60 = 0,866) e |v|·cosI ≥ 7 m/s
+  (AjustesBike.velQuedaFrontal, T08) → UltimoImpactoReal → QuedaBicicleta (soRaspao falso) vê a velocidade cair (v *= 1−cosI ≤ 13 %)
+  → CairAgora. Antes desse ramo, :705-714 SOBE degrau de 2 a 26 cm (aj.degrauSubirMax 0,25 + 0,01) se Livre(acima) e
+  Livre(acima+passo). Se não sobe, o meio-fio vira "parede".
+  b) Livre (:183): com o corpo físico ACORDADO (até 3 s depois de cada queda/levantar, e seguindo a pose) as 16 partes ficam DENTRO
+     da cápsula do jogador (raio cc.radius−0,02, mesma posição dos ossos) → CheckCapsule = true → Livre = false SEMPRE.
+     ⇒ :708 nunca sobe o meio-fio → batida de frente num meio-fio de 15 cm a ≥ 7 m/s (Shift chega a 11) = QUEDA;
+     abaixo disso: a bike perde a componente de frente (:727, trava no meio-fio) e o Desencalhar (:751) não acha lugar livre.
+     Ciclo típico do "cai o tempo todo": caiu → levantou → montou de novo em < 3 s → primeiro meio-fio derruba de novo.
+  a) Bicicleta.Chao (:112) em Batida :704: raio de p0.y+0,9 m para baixo em bateuPonto − n·0,08 (logo à frente da cápsula, no rumo
+     da batida). Ali ficam joelho/canela/mão do corpo físico do ciclista (acordado) ou um corpo congelado/caído (dele ou de NPC):
+     acerta o mais alto (joelho ~0,6, coxa ~0,85 m) → altura > 0,26 → o meio-fio deixa de ser degrau → mesmo caminho: QUEDA a
+     ≥ 7 m/s de frente. Efeitos sem queda (mesma linha): NoChao/ApoioRoda amostram ±0,96·R = ±0,24 m em volta de cada eixo
+     (zTras ≈ −0,5 → até −0,26; zFrente ≈ 0,5 → até 0,26) e o pé no pedal vai até ±0,17 + biqueira → a roda "sobe" no próprio pé
+     (caimento falso → syChao → gravidadeRolar empurra/freia); DegrauNaHora vê "meio-fio" falso → pulo sozinho.
+  c) SphereCast da roda da frente (:635): esfera r = 0,8·0,254 = 0,203 m no eixo da frente, varrida no rumo. Acerto com distância 0
+     (já encostado) é descartado (:637) e o corpo acordado fica ATRÁS da roda (atraso de 1 passo de física) → no próprio corpo
+     andando para frente não bate. Bate em: corpo CONGELADO (dele, onde estava 3 s após levantar; de NPC, onde ele levantou) e
+     corpo caído de NPC na rua — o CharacterController já ATRAVESSA esses corpos (13×9 ignorado), só a roda "batia":
+     normal.y < 0,6, frenteBateu → Batida com cosI ~1 → a ≥ 7 m/s QUEDA "do nada"; abaixo: a bike para no invisível.
+  CORREÇÃO: as 3 linhas trocam Tri.MascaraCenario → ChaoMundo.Mascara (a mesma física única do P09, já usada pelo skate desde o T01,
+  por PesNoChaoNpc, RevideNpc e ParametrosBikeQueda). Cenário visto = o mesmo; sai só a camada 13. Nenhum valor de ajuste muda,
+  máscara global intacta. Os demais (d–i) não levam a queda ou já estão certos: ficam como estão.
+
+[4] Aplicador aplicar.py (blindado, padrão do lote, derivado do t01_skate_grama/aplicar.py): exige md5 de partida Bicicleta.cs
+  e439cfb2… e Pedalar.cs 4becf91a…, nº exato de ocorrências (1 e 2), troca Tri.MascaraCenario → ChaoMundo.Mascara e põe 1 comentário
+  "T08c 26/11/2026" antes da 1ª troca de cada arquivo (BOM e LF mantidos). Trava: tools/.trava_unity/dono.txt com "T08" + Unity
+  fechado (tasklist). Cópia de antes em antes/ + md5.json; --desfazer volta idêntico. --conferir no projeto: OK, nada gravado;
+  ficaria Bicicleta.cs 6f22316cc623c2a8eef7659042bfc67a, Pedalar.cs 65e7c6f8bd963c075c244e2f65374317.
+  Linhas trocadas (base atual): Bicicleta.cs:112; Pedalar.cs:183 e :635 (depois do patch: +1 linha de nota em cada arquivo →
+  Bicicleta.cs:113, Pedalar.cs:184 e :636). Nenhuma cena/prefab/ProjectSettings; não precisa regerar setores.
+
+[5] Compilação a seco (sem .PARAR_MEMORIA; trava tools/.trava_compilar pega e solta): compilar.py → compilacao.txt:
+  Assembly-CSharp 530 .cs com os 2 arquivos trocados: 0 erros. Testes do aplicador: sem modo/--help/digitação errada/dois modos → 2;
+  dono de outra tarefa → 3 (intactos); --conferir/--aplicar na cópia → 0; 2º --aplicar → 3; --desfazer volta os 2 md5 do projeto.
+  Projeto conferido depois: Bicicleta.cs e Pedalar.cs continuam com o md5 de partida (nada gravado em Assets).
+
+APLICAR (coordenador, Unity FECHADO, tools/.trava_unity/dono.txt com "T08"):
+  python tools/pedidos_2026-11-26/t08c_raios_bike_skate/aplicar.py --conferir
+  python tools/pedidos_2026-11-26/t08c_raios_bike_skate/aplicar.py --aplicar
+  python tools/pedidos_2026-11-26/t08c_raios_bike_skate/aplicar.py --desfazer   (volta pelo md5 em antes/)
+
+O QUE SÓ SE VÊ NO JOGO: cair da bike, levantar, montar logo de novo e subir meio-fio de frente no Shift: tem de subir (antes: caía de
+  novo); passar de bike por onde o jogador/NPC caiu e levantou sem bater no "nada"; a roda não sobe mais no próprio pé (caimento).
+RISCO: corpo caído de NPC (também camada 13) deixa de parar a roda da frente — o CharacterController já o atravessava (13×9 ignorado).
+FORA DO ESCOPO (só citado): Jogador.cs:1206/1254/1288 (PontoDeSaidaLivre/CriarCaminhoEscalada/CapsulaLivre, a pé) também usam
+  CheckCapsule com Tri.MascaraCenario e veem o corpo físico acordado. Não mexi.

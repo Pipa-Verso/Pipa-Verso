@@ -1,0 +1,75 @@
+i04 — ÍCONE DO JOGO (lote 29/11/2026)
+Pedido do Eduardo: "Esse vai ser o novo ícone do jogo para substituir o padrão do Unity quando compilarmos."
+Imagem: D:\Pipa Verse\pipaverso_icon.png = tools/pedidos_2026-11-29/imagens/item04_icone.png (md5 f6cdfefacb110fbe05046e5e29fa03b1)
+
+1. A IMAGEM (lida com PIL, fora do Unity)
+- PNG RGBA 1254x1254. O fundo JÁ É TRANSPARENTE DE VERDADE: 68,8% dos pixels com alfa 0 (os 4 cantos = 0,0,0,0); o "preto" que
+  aparece é só o RGB (≤15) guardado debaixo do alfa 0, que um visualizador sem transparência mostra como preto.
+- Borda branca, contorno azul e a pipa: alfa 252–254 (99%, a imagem veio assim do gerador); só 616 pixels com 255. Na barra de tarefas
+  isso é invisível (1% de mistura com o fundo). Não mexi: a textura vai IDÊNTICA à do Eduardo (mesmo md5).
+- Por isso NÃO foi preciso gerar versão sem fundo. (Se um dia vier com fundo preto opaco: alfa = 0 nos pixels conectados à borda da
+  imagem com RGB < ~20 por preenchimento a partir dos cantos — o contorno azul-marinho e a borda branca seguram o preenchimento, então
+  a borda branca fica inteira.)
+- Prova visual: a imagem composta sobre magenta mostra só a pipa, borda branca inteira e o resto magenta.
+- alphaIsTransparency: 1 no .meta: o Unity espalha a cor da borda para dentro da área transparente antes de reduzir para 16/32/48 px,
+  sem halo escuro nos tamanhos pequenos do .ico.
+
+2. ONDE O ÍCONE ENTRA NO .exe (lido no código)
+- O .exe do Windows (e a janela/barra de tarefas, que usam o ícone do próprio .exe) recebem o ícone do PlayerSettings:
+  ProjectSettings/ProjectSettings.asset, bloco "m_BuildTargetIcons". Hoje está "m_BuildTargetIcons: []" no original (linha 300) e na
+  cópia PipaVerse-Web (linha 301) -> ícone padrão do Unity. Nenhum .cs do projeto chama SetIcons (grep em Assets).
+- BuildWindows.cs (Assets/PipaVerse/Editor) e WebOtimizar.cs (cópia) mexem em PlayerSettings (APIs gráficas, splash, símbolos...)
+  mas não em ícone — não apagam o que for posto.
+
+3. O PROBLEMA DA CÓPIA DA BUILD (por que só mudar o original NÃO chegaria ao .exe)
+a) tools/web/sincronizar.py copia para D:\Pipa Verse\PipaVerse-Web só: dependencias.txt (dependências das CENAS), scripts, Resources,
+   Addressables, WebGLTemplates, ProjectSettings e Packages; e APAGA da cópia o que não está nessa lista (laço "apagado da cópia").
+   A textura do ícone só é citada pelo ProjectSettings -> não está na lista -> não iria (ou seria apagada) e o guid ficaria órfão.
+b) O ProjectSettings É copiado pelo sincronizar.py, MAS o script de build atual (tools/agentes_2026-11-12/build_o12/build18.sh, linhas
+   15–18) GUARDA as ProjectSettings da cópia antes, sincroniza e DEVOLVE as da cópia (só NavMeshAreas vem do original) — lei/memória
+   "Build: sincronizar lento". Então o ícone posto no original seria desfeito na cópia a cada build.
+c) Limites de imagem não estragam: o caminho tem "/UI/" -> sincronizar.py MAX_2048 e WebOtimizar.Max2048 (1254 < 2048, sem redução);
+   textureType GUI -> WebOtimizar.Texturas trata como interface: Uncompressed, sem streaming (lei UI sem streaming).
+
+4. A CORREÇÃO (aplicador em 3 passos)
+PASSO 1  python aplicar.py --aplicar      (Unity FECHADO; tools/.trava_unity/dono.txt contendo "I04")
+  - cria PipaVerse-Unity63/Assets/PipaVerse/UI.meta, UI/Icone.meta, UI/Icone/pipaverso_icon.png (= a do Eduardo) e .meta
+    (guid 083c5a1e6fcf41e7ad798ceb33cca296; textureType 2 GUI, sem mipmap, sem compressão em todas as plataformas, streamingMipmaps 0,
+    alphaIsTransparency 1, sRGB, máx. 2048, nPOT None)
+  - tools/web/sincronizar.py (md5 de partida 00aaa351f49827ab3f41df28ccbce975, CRLF; recusa se mudou): +5 linhas antes de
+    "# metas dos arquivos e de todas as pastas-mãe" que põem na lista tudo de Assets/PipaVerse/UI/Icone (os .meta e os das pastas-mãe
+    entram pelo laço de metas que vem logo depois). Assim a cópia recebe e mantém a textura em toda sincronização.
+PASSO 2  editor do ORIGINAL aberto:  bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-29/i04_icone/i04_aplicar.cs" 120
+  - PlayerSettings.SetIcons(NamedBuildTarget.Unknown, [tex]) = "Default Icon"
+  - PlayerSettings.SetIcons(NamedBuildTarget.Standalone, tex em TODAS as vagas de GetIconSizes(Standalone) = 1024..16)
+  - AssetDatabase.SaveAssets(); devolve quantas vezes o guid está no ProjectSettings.asset do disco (esperado 1 + nº de vagas).
+  Fechar o editor; git diff PipaVerse-Unity63/ProjectSettings deve mostrar só o bloco m_BuildTargetIcons (lei editor-salva-projectsettings).
+PASSO 3  python aplicar.py --web          (Unity FECHADO, trava)
+  - copia textura + 3 .meta para D:\Pipa Verse\PipaVerse-Web\Assets\PipaVerse\UI\...
+  - troca, no ProjectSettings.asset DA CÓPIA, só o bloco m_BuildTargetIcons pelo bloco que o editor gravou no original (passo 2)
+    — o resto das ProjectSettings próprias da cópia (D3D11, PV_OTIMIZADO, cena, tags...) fica igual. Como o build18.sh guarda/devolve
+    as ProjectSettings da cópia, o ícone passa a fazer parte delas e sobrevive às próximas builds.
+DESFAZER: rs.sh i04_desfazer.cs (vagas vazias = como antes) -> python aplicar.py --desfazer (devolve ProjectSettings da cópia e
+  sincronizar.py pelo md5 em antes/registro.json; apaga a textura e as pastas UI/Icone criadas; recusa se o original ainda citar o ícone).
+
+O QUE PRECISA IR PARA A CÓPIA (resposta direta): Assets/PipaVerse/UI.meta, Assets/PipaVerse/UI/Icone.meta,
+  Assets/PipaVerse/UI/Icone/pipaverso_icon.png e .meta (mesmo guid), e o bloco m_BuildTargetIcons dentro de
+  PipaVerse-Web/ProjectSettings/ProjectSettings.asset. O passo 3 faz isso agora; o remendo do sincronizar.py mantém a textura nas
+  próximas sincronizações.
+
+5. PROVAS
+- teste.txt (teste.py): aplicador inteiro numa cópia temporária com cópias dos 3 arquivos reais: uso (código 2), --conferir, --aplicar,
+  textura = md5 da do Eduardo, sincronizar.py remendado compila e o remendo põe a textura na lista, 2º --aplicar recusado, --web antes
+  do editor recusado, --web depois (bloco com guid 2x, só o bloco mudou), 2º --web recusado, --desfazer recusado enquanto o original cita
+  o ícone, --desfazer -> os 3 arquivos voltam ao md5 de partida e as pastas somem. RESULTADO: TUDO OK.
+  (O bloco do "editor" no teste é simulado; no real quem o escreve é o próprio Unity no passo 2, e o --web só o transplanta.)
+- No projeto real: --conferir = "PASSO 1 pode aplicar"; --aplicar sem trava = RECUSADO (código 3). Nada gravado.
+- compilacao.txt: i04_aplicar.cs e i04_desfazer.cs compilados a seco com o csc do editor 6000.3.25f1 e as referências do
+  Assembly-CSharp-Editor (Library/Bee): 0 erros cada (com a trava tools/.trava_compilar).
+- md5 de partida: sincronizar.py 00aaa351f49827ab3f41df28ccbce975; ProjectSettings original 74ce2aa4973c6010965a978091011541 (já
+  modificado por outra tarefa, não commitado — não é meu); ProjectSettings da cópia d2d077fe9372e891407ae58b4ab85faa.
+
+6. O QUE SÓ SE VÊ NA BUILD
+- O ícone no .exe, na janela e na barra de tarefas só aparece no .exe compilado (o editor não muda). Não exige regerar setores da
+  cidade (não é cenário). Cache de ícones do Windows pode mostrar o antigo num .exe recompilado no MESMO caminho até o Explorer
+  atualizar; a barra de tarefas com o jogo aberto já usa o novo.

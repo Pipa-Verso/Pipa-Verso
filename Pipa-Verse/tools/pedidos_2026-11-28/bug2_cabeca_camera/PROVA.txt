@@ -1,0 +1,104 @@
+BUG2 — pedaços da cabeça na câmera ao girar o carretel (b18; b17 sem o defeito) — 28/11/2026
+Só código (nada aberto no Unity, nada gravado em Assets). Arquivos lidos no estado do commit e4fb1c5c3 (b18).
+
+PASSO 1 — o que mudou entre b17 e b18 no esconder da cabeça
+  git show 0422ceda5 -- Scripts/Avatar/AvatarJogador.cs (T04, 26/11): EsconderCabeca passou de
+  shadowCastingMode = ShadowsOnly para forceRenderingOff = true (AvatarJogador.cs:482), o "mostrar" passou a pôr
+  forceRenderingOff = false (AvatarJogador.cs:461) e o filtro passou a pular quem já está com forceRenderingOff (:470).
+  JogoPrologo.cs / JogoPrologoCarretel.cs NÃO mudaram desde 94092f285 (antes da b17). Os commits do carretel/pipa
+  (7c242bf2b, 7776abd11, 5b27475a0, c8345f495) não tocam em Jogo.cs:484, AvatarJogador nem no Prólogo.
+
+PASSO 2 — CAUSA 1, PRÓLOGO (dois sistemas usando a MESMA chave forceRenderingOff, que antes eram independentes).
+  A CAUSA 2, na CIDADE (critério que não pega cabelo/chapéu WardrobeGear_*, agora em 1ª pessoa com a pipa), está no PASSO 5.
+  Girar o carretel = Prólogo, quarto, 1ª pessoa (JogoPrologo.cs:178 rig.primeiraPessoa = true).
+  Antes do carretel: corpoVisivel = false (Jogo.cs:479) -> AvatarJogador.EsconderCabeca(true) põe forceRenderingOff na
+  cabeça/cabelo/olhos/cílios/sobrancelhas (AvatarJogador.cs:482), lista própria cabecaOculta.
+  Começa o carretel (JogoPrologoCarretel.cs:86 girandoCarretel = true). A cada Update, nesta ordem:
+   a) Jogo.cs:474 CameraCena -> JogoCenasLoja.cs:1294 CameraNaFoto -> JogoPrologo.cs:256 CameraNoCarretel ->
+      JogoPrologoCarretel.cs:152 EsconderCabeca() do Prólogo: JogoPrologo.cs:240 PULA quem já tem forceRenderingOff
+      (= a cabeça inteira, escondida pelo AvatarJogador) e só pega o que não estava escondido: a mochila
+      (JogoPrologo.cs:243, nome "mochila": as malhas mochila_azul_laranja_corpo_0..2/left/right do .glb, presas em
+      Raiz por RoupasGenies.Vestir). Lista do Prólogo com Count > 0 -> JogoPrologo.cs:237 nunca mais refaz.
+   b) Jogo.cs:479 corpoVisivel = ... || CorpoNaFoto (JogoPrologo.cs:227: CorpoNoCarretel = true) -> Jogo.cs:484
+      avatarJogador.EsconderCabeca(false) -> AvatarJogador.cs:461 forceRenderingOff = false na cabeça inteira.
+  Resultado: o carretel inteiro com a câmera DENTRO da cabeça (olhos da cabeça + 7,5 cm/8,5 cm, near 0,08 m,
+  JogoPrologoCarretel.cs:131-137) e a cabeça desenhada = "pedaços da cabeça distorcidos" na câmera (malha vista por
+  dentro/cortada pelo near; e skinned que ficou sem desenho em 1ª pessoa volta com a pose velha nos 1ºs quadros).
+  O mesmo vale para "segurar a foto" do Prólogo (JogoPrologo.cs:298, mesmo CorpoNaFoto) — o "também" do relato.
+  Por que a b17 não tinha: o AvatarJogador escondia por ShadowsOnly, o filtro do Prólogo (forceRenderingOff) NÃO o
+  pulava, o Prólogo escondia a cabeça toda + mochila por forceRenderingOff e o "mostrar" do AvatarJogador só
+  devolvia o shadowCastingMode — a cabeça continuava fora da câmera. As duas chaves eram independentes; o T04 juntou.
+  Descartados: (1) skinned parado sem desenho NÃO é a causa (o Prólogo já escondia por forceRenderingOff desde 17/10 e a
+  b17 estava boa; o defeito dura o carretel inteiro, não 1 quadro). (3) SetorCidade/RabiolaFitas/LOD não tocam nos
+  renderers do avatar (só cenário/fitas). JogoVida.cs:166/173 (retrato) sai antes com CorpoNaFoto (JogoVida.cs:161).
+
+PASSO 3 — CORREÇÃO (pela causa; sem ShadowsOnly: continua sem sombra, custo zero a mais)
+  1) Jogo.cs:484  EsconderCabeca(!corpoVisivel)  ->  EsconderCabeca(!corpoVisivel || CorpoNaFoto)
+     Na foto/carretel do Prólogo a câmera está nos olhos: o corpo aparece (Visivel(true)) e a cabeça continua
+     escondida pelo AvatarJogador. O Prólogo segue pulando o que já está escondido e esconde só a mochila; no fim
+     (MostrarCabeca, JogoPrologoCarretel.cs:109 / JogoPrologo.cs:468) devolve só a mochila — a cabeça fica como a 1ª
+     pessoa manda. Sem briga pela mesma chave.
+  2) AvatarJogador.EsconderCabeca: peça da cabeça que já estava com forceRenderingOff de OUTRO sistema (caso a foto/carretel
+     comece em 3ª pessoa: o Prólogo esconde antes no mesmo quadro) vai para a lista cabecaAlheia; enquanto a cabeça
+     segue escondida, a peça que o outro sistema soltar (forceRenderingOff volta a false) passa a ser escondida por mim
+     (antes: CabecaEscondida = true com a lista vazia -> cabeça visível em 1ª pessoa depois do carretel). Laço só nas
+     poucas peças alheias (normalmente 0), sem GetComponentsInChildren por quadro.
+  3) AvatarJogador.cs:625 (AoRemontar, item (2) do coordenador, mesma regressão do T04): limpava a lista SEM devolver e o
+     re-esconder pulava as peças já escondidas -> ficavam escondidas para sempre (cabeça faltando ao voltar para a 3ª
+     pessoa depois de trocar peça em 1ª pessoa). Agora EsconderCabeca(false); EsconderCabeca(true).
+  4) Critério novo do EsconderCabeca para a CAUSA 2 (detalhe e prova no PASSO 5): além do critério antigo, esconde o
+     renderer cuja caixa CONTÉM o osso Head com 5 cm de folga (Bounds.Expand(0,10)), sem limite de extents.y, desde que
+     a caixa não desça abaixo do osso Hips; e WardrobeGear_* com o centro da caixa acima do osso Neck.
+  Listas novas também zeradas em AvatarJogador.cs:103 (Descartar) e :589 (avatar novo).
+  O aplicar.py de hoje faz exatamente os itens 1–4 (10 trocas: 9 em AvatarJogador.cs, 1 em Jogo.cs).
+
+PASSO 4 — pista 02983fd57 (MaosPipaPrimeiraPessoa.cs, JogoPipaJogabilidade.cs, LodPersonagens.cs, Personagem.cs)
+  MaosPipaPrimeiraPessoa.cs só gira OSSOS de braço/mão (chamado no LateUpdate do CarretelNaMao.cs:353) e lê a malha para as
+  folgas (PrepararMalha :219): não mexe em forceRenderingOff/enabled/shadowCastingMode/layer, nearClipPlane nem cabeça.
+  LodPersonagens.cs pula o jogador (DoJogadorM :111/:127/:150/:167); Personagem.cs só mudou ModoManual (NPC).
+  O que 02983fd57 muda de fato: JogoPipaJogabilidade.cs:33-34 põe a câmera nos olhos SOZINHA com a pipa na mão
+  (AjustesPipaJogador.primeiraPessoaAoSoltar = true, pedido do Eduardo — não desligar). Na b17 o jogador empinava em 3ª
+  pessoa; agora a cidade inteira de empinar/girar o carretel fica em 1ª pessoa -> vale o critério do EsconderCabeca.
+
+PASSO 5 — 2ª causa (confirmada no código, junto com a do coordenador): peças da cabeça que o critério NÃO pega
+  AvatarJogador.cs:472 naCabeca = centro < 25 cm do osso Head E extents.y < 0,25; ou blendshape EYES_CLOSED_L (:473); ou
+  nome em NOMES_CABECA (:446: hair/cabelo/hat/cap_/glasses...). As peças do catálogo próprio chamam-se WardrobeGear_<id>
+  (AvatarMontado.cs:49 IdCabeloBuzz = "WardrobeGear/recAYdVfFO04gdDyR"; FormaCorpo.cs:224 "WardrobeGear_recF7muybwIWn4VDg_11_menina")
+  -> nenhum nome de NOMES_CABECA casa; cabelo comprido/chapéu têm extents.y ≥ 0,25 -> ficam DESENHADOS com a câmera no
+  olho (near 0,08) = pedaços cortados pelo plano próximo, "distorcidos".
+  Correção (AvatarJogador.EsconderCabeca, mantém forceRenderingOff = sem sombra):
+   a) caixa CONTÉM o osso Head com 5 cm de folga (Bounds.Expand(0,10)), sem limite de extents.y, e b.min.y > osso Hips
+      (malha de corpo inteiro e roupa de tronco descem abaixo do quadril -> ficam de fora);
+   b) nome começa por "WardrobeGear" e centro da caixa acima do osso Neck (camiseta/calça/tênis têm o centro abaixo).
+  Sem Hips/Neck no Animator: quadril = cabeça − 0,5 m, pescoço = cabeça − 0,08 m.
+
+PASSO 6 — aplicador aplicar.py (md5 de partida b18; trava "BUG2"; Unity fechado): --conferir -> código 0
+  EDITA Assets/PipaVerse/Scripts/Avatar/AvatarJogador.cs  md5 d9cb443123c5e7565d4c575bccc6aba6 -> 77686104acae422e09bc00a441da1166
+  EDITA Assets/PipaVerse/Scripts/Jogo.cs                  md5 6a30dc85dc0847afb5939d718fbcb243 -> 7919f0914cb31d6ad1e9f5b83fde6110
+  2 arquivos, 10 trocas. Sem argumento -> código 2.
+
+PASSO 7 — compilação a seco (compilar.py, trava tools/.trava_compilar, sem .PARAR_MEMORIA) -> compilacao.txt: TUDO OK
+  cópia temporária: --aplicar 0, 2º --aplicar recusado (3); Assembly-CSharp (530 .cs, csc 6000.3.25f1) 0 erros;
+  Assembly-CSharp-Editor contra ele 0 erros; --desfazer 0 e md5 de volta aos de partida. Nada gravado em PipaVerse-Unity63.
+
+SÓ SE VÊ NO JOGO: cidade (pipa na mão, girando o carretel) e Prólogo (carretel, foto): na tela, nada de cabelo, chapéu,
+  olhos ou cílios; braços, mãos e carretel continuam aparecendo; na 3ª pessoa a cabeça volta inteira. O jogador continua
+  sem sombra (T04). Não precisa regerar os setores (só .cs).
+RISCO: roupa com gola/capuz que chegue a 5 cm do osso Head e não desça abaixo do quadril (ex.: top curto de gola alta)
+  sumiria em 1ª pessoa — só na 1ª pessoa, nunca na 3ª.
+OUTRO (só citado, não corrigido): JogoVida.cs:166-173 (retrato do HUD) mostra a cabeça só durante camRetrato.Render();
+  com forceRenderingOff o skinned da cabeça pode sair no retrato com a pose velha (na câmera do jogo, não).
+
+PASSO 8 — PROVA NO PLAY (28/11, 15:53–16:02; editor com trava "BUG2"; save copiado em save_antes/ e conferido md5 5e2f no fim; SemGravar)
+  Roteiro fase_prova.sh <rótulo>: Novo Jogo pelo menu (PercursoComecar) -> quarto do Prólogo -> GirarCarretel (o mesmo método do E no
+  carretel) -> 160 quadros em 1ª pessoa medindo, por quadro, os renderizadores do avatar VISÍVEIS com a caixa a < 0,35 m da câmera
+  (bug1c_digo_unity/cabeca2.cs) + fotos da câmera do jogo nos quadros 10/40/80/120 (ScreenCapture) em prova_play/.
+  ANTES (AvatarJogador.cs + Jogo.cs da b18, e4fb1c5c3): cabeça VISÍVEL nos 160 quadros — AvatarBase_*_0..5, _9, _10 (cabeça, olhos,
+    boca, dentes) e WardrobeGear_recnwFj2R1lC6rJhF_0 (cabelo); foto BUG2_antes_carretel_f080.png: boca/dentes e cabelo na frente da
+    câmera = o defeito relatado.
+  DEPOIS (código atual, md5 77686104 / 7919f091 = os mesmos da cópia da build b18b): cabecaEscondida=True nos 160 quadros, 10 peças
+    escondidas (8 da cabeça + cabelo + mochila); perto da câmera só corpo/pescoço (AvatarBase_6), gola do moletom e calça; fotos
+    BUG2_depois_carretel_f010..f120.png: só mãos, braços, pernas e tênis, nenhum pedaço da cabeça.
+  Código devolvido ao atual, editor recompilado (0 error CS), Unity fechado, ProjectSettings/QualitySettings devolvidos (o editor gravou
+  antiAliasing 0 ao fechar), trava solta.
+  Visto no caminho (não mexido): a dica do HUD do quarto ainda diz "Espaço ou Enter também passam a fala".

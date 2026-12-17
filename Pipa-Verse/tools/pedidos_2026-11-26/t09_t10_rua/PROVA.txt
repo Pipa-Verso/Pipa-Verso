@@ -1,0 +1,53 @@
+T09/T10 — 26/11/2026 — PROVA (só leitura de arquivos e conta; Unity não aberto, nada gravado em Assets)
+
+Cena fonte: PipaVerse-Unity63/Assets/PipaVerse/Cenas/ReeloCity.unity (lida em YAML por cena_indice.py + mundo.py;
+posição mundial de 46 040 Transforms). Rotatórias: centros de tools/malha/rede.json "rotatorias"
+(180,188) (562,188) (180,70) (180,559) (562,559) (562,-130) (-205,188) (999,188); raio da ilha (canteiro) medido na malha
+R1_MalhaViaria_Ilhas_rotatorias.asset: 15 m nas três primeiras, 11 m nas outras.
+
+=============================================================== T09 — objeto na borda do canteiro da rotatória
+Busca: anel.py varre os triângulos de TODAS as malhas ativas que cobrem as rotatórias (asfalto, calçadas, canteiros, ilhas,
+lotes, praças, frestas, grama, sinalização), na faixa de 0,3 a 8 m para fora da borda da ilha; candidatos.py olha objetos
+pequenos (AABB < 70 m) e prefabs até r+9 m. Resultado: fora asfalto (y 0,02) e grama (y −0,08), a ÚNICA geometria sobre o
+anel de asfalto é:
+  objeto: ReeloCityBairros/MalhaViaria/Preenchimento_frestas (MeshFilter na ReeloCity, posição 0,0,0)
+  malha:  Assets/PipaVerse/Environment/Shops/Shared/MalhasCortadas/Preenchimento_frestas_t18.asset (guid 5d6ff933…),
+          submalha 9 (material Asfalto.002 — asfalto antigo, mais marrom que o novo)
+  4 peças iguais (116 triângulos cada), rampas de 1,16 x 4,69 m que sobem de y=0,016 (asfalto) a y=0,146 (guia),
+  deitadas na tangente da ilha, a 10,95–12,48 m do centro (ilha r=11): centros (175,1 / 569,6) e (184,9 / 569,6) na
+  rotatória (180,559); (557,1 / 569,6) e (566,9 / 569,6) na rotatória (562,559) — lado norte das duas rotatórias que
+  fecham o Centro. É o "objeto escuro e comprido" da foto: sobra de preenchimento de fresta antigo encostado no canteiro.
+  As duas rotatórias têm o mesmo erro (mesma peça espelhada) → saem as 4. As outras 6 rotatórias: nada.
+  Critério no aplicador: ilha da submalha 9 com fecho > 1 m² e todos os vértices entre r−0,5 e r+2 m do centro de uma
+  rotatória. Pega exatamente essas 4 (as outras 24 ilhas da submalha 9 são lascas < 0,4 m² longe das rotatórias, ficam).
+
+=============================================================== T10 — faixinhas logo depois da faixa de pedestre
+São a "linha de dê a preferência" da entrada de rotatória (MBST): peças brancas 0,40 m (sentido da via) x 0,50 m (através),
+a cada 1,0 m, 0,5 m antes da borda da rotatória — logo depois da faixa de pedestre (que fica a 5 m da borda).
+  Gerador: tools/malha/cidade_viaria.py:594-596 (ldp.append em cada perna de rotatória) e :609-612 (laço que criava as
+  peças e as somava em `retencao` → Sinalizacao_branca).
+  No jogo: Assets/PipaVerse/Cenario/ReeloCity/MalhaViaria/LN_R1/R1_MalhaViaria_Sinalizacao_branca.asset
+  (guid bd73edaf…, objeto ReeloCityBairros/MalhaViaria/Sinalizacao_branca; única sinalização branca da cidade na ReeloCity
+  além de Recortes/Bairro_Praca_Sinalizacao_horizontal.asset, que só tem 4 faixas 0,4 x 3,0 — nada a tirar).
+  Censo (analisar.py / ldp.py): 6211 ilhas; 219 peças 0,40 x 0,50 m (456 triângulos) em 33 entradas de rotatória
+  (29 linhas de 7 peças + 4 de 4, cortadas). Critério exato: ilha retangular cheia de 0,40 x 0,50 m (±3 cm). Nenhuma outra
+  marcação tem esse tamanho: zebra 0,40 x 4,0; retenção 0,40 x 3,2 / 7,0; tracejada 0,12 x 2,0; contínuas 0,12 x vários m.
+  Depois (cópia): 5992 ilhas, 0 peças 0,40 x 0,50; as demais classes de ilha (zebras 0,40 x 4,0 = 3221 de 4 triângulos etc.) iguais.
+  Gerador corrigido (já gravado, tools/ fora de Assets): cidade_viaria.py — o laço das linhas 609-612 foi trocado por um
+  comentário; `ldp` e as placas R-2 continuam. Cópia de antes: antes/cidade_viaria.py (md5 896157fb…). OBS: o arquivo já
+  tinha alterações não commitadas de outra sessão antes de mim — por isso NÃO o commitei (regra: só a minha pasta).
+
+=============================================================== O que o aplicador muda
+aplicar.py (Python, sem .cs → sem compilação). Só regrava m_IndexBuffer e firstByte/indexCount das submalhas;
+vértices, materiais, guid e .meta intocados. diff da cópia contra o original (sem a linha do buffer) = só essas linhas.
+  1. R1_MalhaViaria_Sinalizacao_branca.asset  md5 69ecb4ba… → e1bcc733…  (submalha 0: 115941 → 114573 índices)
+  2. Preenchimento_frestas_t18.asset           md5 8e66791c… → 40c73f13…  (submalha 9: 2202 → 810 índices)
+Testado: --conferir (conferir.txt) e --copia numa cópia dos dois arquivos (copia.txt) — 0 peças restantes nas duas.
+Comandos: python tools/pedidos_2026-11-26/t09_t10_rua/aplicar.py --aplicar   (Unity FECHADO + dono.txt com "T09")
+          … --desfazer   (volta os 2 arquivos de antes/ se o md5 ainda for o gravado)
+
+Cena e setores: a ReeloCity.unity não muda (mesmo guid de malha). Os setores (Gerado/Cidade/Setores) têm cópias cortadas
+das malhas → É PRECISO REGERAR OS SETORES do editor depois de aplicar, senão o jogo compilado ainda mostra as peças.
+Só se vê no jogo: sumiço das faixinhas nas 33 entradas de rotatória e das 4 rampas no lado norte das rotatórias do Centro.
+Achado no caminho (não mexi, não confirmado): ~95 GameObjects "Arvore_*" parecem apontar m_Mesh fileID 4300000 com o guid
+de Malhas/Ruas_ligacao.asset, que não tem esse fileID (pode ser guid repetido entre dois .meta — conferir).

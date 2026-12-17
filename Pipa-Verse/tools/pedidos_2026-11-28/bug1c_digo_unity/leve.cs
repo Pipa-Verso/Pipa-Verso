@@ -1,0 +1,2 @@
+// BUG1C: só no Play de teste — texturas em 1/4 da resolução para o editor caber na memória (volta sozinho ao sair do Play; ProjectSettings conferido com git no fim)
+public static class Script { public static string Run() { if (!UnityEngine.Application.isPlaying) return "fora do Play"; int a = UnityEngine.QualitySettings.globalTextureMipmapLimit; UnityEngine.QualitySettings.globalTextureMipmapLimit = 2; UnityEngine.Resources.UnloadUnusedAssets(); return "mipLimit " + a + "->2"; } }

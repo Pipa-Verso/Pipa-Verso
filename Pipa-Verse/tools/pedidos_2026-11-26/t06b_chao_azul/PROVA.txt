@@ -1,0 +1,59 @@
+T06b — chão azul por cima do chão (lote 26/11) — PROVA (EM ANDAMENTO)
+
+Passo 1 (leitura): REGRAS_AGENTES.md, t06_t07_chao_duplo/PROVA.txt e copias.txt; fotos 1 e 2 abertas.
+Passo 2: material azul = Assets/PipaVerse/Cenario/ReeloCity/Materiais/Ruas/Rua_Calcada_Centro.mat (guid 77d321d7…).
+  cena_mats.py lista os 34 MeshRenderers da ReeloCity.unity que o usam -> azul_na_cena.txt:
+  27 Calcada_quadra_1..27 (Bairro_Centro) + MalhaViaria/Preenchimento_frestas (sub 8), MalhaViaria/Calcada_encosto_T1 (sub 1),
+  MalhaViaria/Lotes_predios_removidos (sub 0, único material), MalhaViaria/Calcadas (sub 2),
+  Rua_Centro_Parque_N / Rua_Centro_Parque / Rua_Centro_Praca (sub 1).
+Passo 3: sobreposição (pares.txt do cena_chao/sobrepostos do agente anterior, mesma cena md5 de 03:53) filtrada pelo azul:
+  - 15 calçadas (3,4,6,8,9,11,12,13,14,17,18,20,23,25,26): sub0 azul 1 mm acima da sub1 Meio_fio.002 (mesmos triângulos).
+  - 6 calçadas (7,10,15,16,21,22): só a sub0 azul (q22 tem na sub1 6 triângulos Meio_fio.002 de rampa, y 0,075).
+  - Calçadas 1,2,5,19,24,27: malha VAZIA (indexCount 0 nas duas submalhas) — não desenham nada.
+  - Os 6 renderers das calçadas só-azul têm m_Materials = [Rua_Calcada_Centro, Meio_fio.002] (igual às 15): o slot 1 JÁ é o
+    material neutro -> mover os triângulos da sub0 para a sub1 na MALHA troca o material sem mexer na cena.
+  - Rua_Centro_Praca / Rua_Centro_Parque / Rua_Centro_Parque_N: GameObject INATIVO (não desenha) — fora.
+  - Outros com o azul, ativos: MalhaViaria/Calcadas sub2, MalhaViaria/Calcada_encosto_T1 sub1,
+    MalhaViaria/Lotes_predios_removidos sub0 (único), MalhaViaria/Preenchimento_frestas sub8 (passo 5).
+Passo 4 — o que é cada coisa (contas em conferir_log.txt; texturas: Concrete014 = azul 104/109/110; u_concreto (Meio_fio.002)
+  = cinza 135/134/130; Concrete026 (Rua_Calcada) = a calçada de pedrisco das ruas da cidade, 147/146/127).
+  UV medido: azul nas calçadas = x/2,5; Meio_fio.002 nas calçadas = x/1,5 (sub1 da calçada 9, erro 1e-5); Rua_Calcada = x/2.
+
+Passo 5 — FOTO 2 (retângulo azul com riscos perto da placa PARE): NÃO é a Amarelinha (Objetos.cs; fica na Vila em (31,3,26), terra) e
+  não é calçada do Centro. As placas não estão na cena (placas_pare.txt vazio porque são criadas em Play por
+  Scripts/GTA4/Mundo/InstaladorPlacas.cs a partir de Resources/GTA4/placas_transito.json — 110 placas R-1 = PARE). Cruzando as
+  posições das R-1 com as ilhas azuis pequenas das malhas da MalhaViaria: ReeloCityBairros/MalhaViaria/Calcada_encosto_T1, sub1
+  (Rua_Calcada_Centro), 3 pedaços colados 0,5x1,0 + 1,0x2,0 + 0,9x1,5 m em x 225,8..230,2 z 308,6, y 0,150, no meio da calçada de
+  pedrisco da MESMA malha (sub0 Rua_Calcada), PARE a ~10 m. As emendas entre os 3 pedaços são os "riscos". Correção: os
+  280 triângulos azuis da sub1 vão para a sub0 (pedrisco) com o UV da sub0 (x/2, medido, erro 4e-6). Nenhum código muda.
+
+Passo 6 — DECISÃO (malha, não material): mexer só nas malhas, porque (a) nas 15 calçadas a camada azul é CÓPIA (tem de sair, trocar a
+  cor do .mat deixaria duas camadas iguais a 1 mm piscando); (b) a escala do azul (x/2,5) não é a do chão neutro (x/1,5) nem a do
+  pedrisco (x/2): pintar o Rua_Calcada_Centro.mat com outra textura deixaria a textura na escala errada; movendo os triângulos para
+  o slot do chão de verdade da própria malha, o UV fica igual ao das vizinhas; (c) o .mat continua existindo para quem não muda.
+  Regra única do aplicar.py: triângulo azul igual (±1 mm) a um do destino = apagado; senão vai para a submalha do chão de verdade.
+
+LISTA DO QUE O APLICADOR MUDA (todos os .asset partem dos md5 de agora, em esperado.json; --aplicar recusa se mudarem):
+  A1 — chão duplo, camada azul APAGADA (100% cópia 1 mm acima da sub1 Meio_fio.002):
+     Calcada_quadra 3 (580 tri), 4 (574), 6 (274), 8 (135), 9 (196), 11 (302), 12 (372), 13 (268), 14 (245), 17 (199), 18 (238),
+     20 (518), 23 (377), 25 (487), 26 (336)  — Assets/PipaVerse/Cenario/ReeloCity/Recortes/Bairro_Centro_Calcada_quadra_N.asset
+  A2 — só azul, viram o chão neutro das vizinhas (sub0 -> sub1 = slot Meio_fio.002 que o renderer já tem; UV x/1,5):
+     Calcada_quadra 7 (819 tri), 10 (1335), 15 (1096), 16 (1075), 21 (2076), 22 (1658; os 6 da rampa ficam)
+  B  — foto 2: Calcada_encosto_T1_t18.asset sub1 -> sub0 Rua_Calcada (280 tri, UV x/2)
+  C  — MalhaViaria/Calcadas (Calcadas_t18.asset) sub2 -> sub0 Rua_Calcada: 7.084 tri, a calçada azul das ruas em volta do Centro
+       (único chão ali; o UV azul desta malha já é x/2 = igual ao da sub0, mantido).
+       Preenchimento_frestas_t18.asset sub8 -> sub2 Rua_Calcada: 7.704 tri de frestas de ~0,2 m (UV por pedaço, mantido).
+       PARTE DO ARQUIVO ATUAL, já com o T09 (md5 40c73f13…); a sub9 do T09 fica idêntica (verificar_copia: "outras submalhas iguais").
+  D  — Lotes_predios_removidos (1 submalha, 162 tri, único chão do lote): t06b_aplicar.cs troca o material do renderer na cena
+       ReeloCity para Rua_Calcada (editor aberto). UV desta malha é ~x/0,8 por pedaço: o pedrisco fica um pouco mais miúdo ali.
+  Fora: calçadas 1,2,5,19,24,27 (malha vazia); Rua_Centro_Praca/Parque/Parque_N (GameObject inativo, não desenha).
+
+TESTE EM CÓPIA: as 24 malhas copiadas para scratchpad/copia_t06b_1, aplicar.py --copia e verificar_copia.py (leitor independente
+  cena_chao.ler_malha): 24/24 OK — submalha azul com 0 triângulos, superfície do destino = esperada (A1: igual à neutra de antes;
+  demais: azul + destino), outras submalhas e posições dos vértices idênticas (copia_log.txt).
+COMPILAÇÃO a seco (trava tools/.trava_compilar, csc do editor 6000.3.25f1): t06b_aplicar.cs 0 erros, t06b_desfazer.cs 0 erros
+  (compilacao.txt). O t06b_aplicar.cs NÃO foi rodado (precisa do editor; só o coordenador).
+SETORES: os setores gerados apontam para as MESMAS malhas .asset (ex. calçada 9 em Medio_3_3/Perto_7_6) -> A/B/C valem nos setores sem
+  regerar. A troca de material do D é na cena: REGERAR OS SETORES depois do t06b_aplicar.cs.
+SÓ NO JOGO: calçadas do Centro sem o azul (cinza do concreto), calçadas em volta com o pedrisco das ruas, retângulo da foto 2 some.
+Visto no caminho (não mexido): Rua_Centro_* inativos ainda têm a submalha azul (não aparecem).

@@ -1,0 +1,215 @@
+######################################################################## i05b — 30/11/2026: DECISÃO DO EDUARDO "Apagar os estacionados"
+Esta parte manda sobre o resto deste arquivo. O que está abaixo, de 29–30/11, fica como histórico da causa e das contas.
+O QUE MUDOU no aplicador:
+  - SAIU o patch do VagasEstacionados.cs (vaga só no asfalto). Sem carro estacionado, o Achar nunca é chamado.
+    O VagasEstacionados.cs não é tocado: md5 ab6386d245ca3c47f90c3be8b3add971 continua.
+  - ENTROU Scripts/Mundo/PovoarCidade.cs (2 âncoras; md5 66977e90c5b6aaede347bb2614e48ce2 -> 48343354082c36001d4f4ee8ca2d00a0):
+      Carros(): o bloco que criava o objeto "carro_<bairro>_<n>" (lugar CarroEstacionado ou prefab) foi APAGADO. Não se cria
+      nenhum carro estacionado: nem lugar, nem modelo, e nada escondido (lei "tirar = apagar").
+      O sorteio continua inteiro e na mesma ordem: mesmos Random.Range/Random.value e o mesmo contador do laço. Os moradores,
+      sorteados depois com a mesma semente (Random.InitState 9173), saem nos MESMOS lugares de antes.
+      Sem CarroEstacionado, o "if (raiz.GetComponentInChildren<CarroEstacionado>) AddComponent<EstacionadosPerto>" não põe o
+      EstacionadosPerto, e o TrafegoCidade/ReguladorTransito/GerenteCenarios acham 0 "carro_" (eles só percorrem a lista).
+      Log: "[Povoar] N moradores, 0 carros estacionados (i05b: apagados; M sorteios sem criar)".
+  - FICA o patch do TrafegoCidade.cs (DoMapa: poste é obstáculo; 468d20fc7577c8dfd51b8ecf68d85e6c -> b588c682c23c71d9a4b20b764b46f0c1).
+CARROS ESTACIONADOS SALVOS EM CENA OU PREFAB (procurados no disco, 30/11):
+  - .prefab com "m_Name: carro_": 0. Nos _Recovery há cópias antigas, que não entram no jogo.
+  - Cenas/ReeloCity.unity (fonte): 6, todos em ModelosCenario/: carro_voyage, carro_caminhao, carro_onibus, carro_suv,
+    carro_fusca, carro_chevette.
+  - Gerado/Cidade/Setores/Perto_-2_1, Perto_-1_1, Perto_0_1, Perto_1_1: as cópias desses 6, geradas a partir da fonte.
+    Medio_* e o núcleo Gerado/Cidade/ReeloCity.unity: 0.
+  -> i05_apagar_cena.cs (script de editor pelo tools/rs.sh):
+       conferir: lista. _aplicar: copia a cena e o .meta para antes_cena/ com md5, apaga com DestroyImmediate e salva.
+       i05_desfazer_cena.cs: devolve o arquivo pelo md5 (tudo ou nada).
+     Depois do aplicar é preciso REGERAR OS SETORES, para sumirem as 4 Perto_*.
+OS 8 POSTES DENTRO DA PISTA: passam para o i08 (ordem do coordenador). Os destinos calculados estão na seção 1.F.
+O que vem abaixo sobre vagas no asfalto e a "decisão a/b" fica superado: o Eduardo decidiu apagar.
+APLICAR (nesta ordem; Unity FECHADO no 1º passo, trava tools/.trava_unity/dono.txt com "i05"):
+  1. python tools/pedidos_2026-11-29/i05_carros_calcada/aplicar.py --conferir ; depois --aplicar
+     ("ok: as 3 âncoras batem 1 vez cada")
+  2. abrir o Unity e rodar
+     bash tools/rs.sh "D:/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-29/i05_carros_calcada/i05_apagar_cena.cs" 900
+     (só lista; tem de dar 6), depois i05_apagar_cena_aplicar.cs (tem de dar "APAGADOS 6", "sobrou na cena: 0")
+  3. regerar os setores
+  Para voltar: aplicar.py --desfazer e i05_desfazer_cena.cs, e regerar os setores.
+COMPILAÇÃO a seco (compilacao.txt, 30/11 09:28, trava tools/.trava_compilar, csc do editor 6000.3.25f1):
+  - Assembly-CSharp (532 .cs) com PovoarCidade.cs e TrafegoCidade.cs do i05b: 0 erros.
+  - Os 3 scripts de editor (i05_apagar_cena.cs, _aplicar, i05_desfazer_cena.cs) contra ele + UnityEditor: 0 erros cada.
+  - Recusas do aplicador e --desfazer de volta ao md5 de partida: OK.
+######################################################################## (histórico de 29–30/11 abaixo)
+
+i05 — CARROS NA CALÇADA / DENTRO DO POSTE (lote de 29/11/2026, terminado 30/11)
+Pedido do Eduardo: "Cara tem carros passando nas calçadas, olha isso aí, tem um entrando dentro do poste."
+Foto: tools/pedidos_2026-11-29/imagens/item05_carros_calcada_poste.png. Dois carros PARADOS em cima da calçada, alinhados com a
+guia, na frente das lojas, e um com o poste dentro da lataria.
+Tudo foi feito lendo código, cenas YAML (uma cena de setor por vez), JSON e logs que já existiam. Sem Unity e sem Play.
+Memória: a 1ª versão do conta_vagas.py (shapely sobre o malha.json) passou de 15 GB e foi morta pelo coordenador em 30/11.
+As versões entregues não leem malha.json. conta_vagas.py teve pico de ~15 MB, e postes_atuais.py lê ~0,5 MB por cena.
+As duas recusam rodar se existir tools/.PARAR_MEMORIA.
+
+======================================================================== 1. CAUSAS (com os dados)
+A) ESTACIONADOS NA CALÇADA. A regra foi escrita para isso:
+   Scripts/Mundo/VagasEstacionados.cs (md5 de partida ab6386d245ca3c47f90c3be8b3add971, commit 8c8f431d0 de 18/11)
+   - l.196, doc do Achar: "13/11/2026 (decisão do coordenador, opção 1): vaga na CALÇADA, no MEIO da quadra"
+   - l.314: o lado de dentro do carro fica 0,1–0,6 m DEPOIS da guia, ou seja, o carro sobe a guia
+   - l.344: nivelOk do carro de passeio pede chão 6–45 cm ACIMA do asfalto, então só aceita chão de calçada
+   O caminho vale para a cidade inteira. PovoarCidade.Carros (Mundo/PovoarCidade.cs:577) cria 66 lugares. Depois
+   TrafegoCidade.TirarEstacionadosDasFaixas/SoOndeCabe (Trafego/TrafegoCidade.cs:651/689) marca TODOS com PrecisaVaga.
+   Em seguida EstacionadosPerto.VagaAgora chama VagasEstacionados.Achar, e o carro vai para a calçada.
+B) ESTACIONADO DENTRO DO POSTE (é a rua da foto, Praça do Vento, rua das lojas, z ≈ 127)
+   O P05 (24/11, "H_religar_luz", tools/pedidos_2026-11-23/p05_postes_fios/aplicar3_aplicar.txt) passou os postes de luz
+   Poste_rua_002/003/004/005/007/010 para a calçada SUL dessa rua, em z = 127,60.
+   É a mesma faixa de calçada onde o VagasEstacionados põe os carros (centro em z = 127,3).
+   Conta de postes_atuais.py: posição de hoje de cada poste nas cenas Perto_* de 26/11 × caixa orientada do carro
+   (4,30 × 1,80 m + raio do poste 0,20):
+     carro_Praca_1 (chevette) e carro_Praca_5 (fusca) em (658,0; +0,2; 127,3) × Poste_rua_002 (656,7; 0,15; 127,6):
+       1,30 m ao longo e 0,30 m de lado. O poste fica DENTRO da lataria. É o que aparece na foto.
+     carro_Centro_10 (hatch95) em (342,2; +0,2; 396,5) × Poste_RE_0468 (341,1; 0,15; 397,4): 1,13 m ao longo e 0,86 m de lado.
+       O poste fica na beirada da caixa.
+     Total de 9 pares carro × poste (em 2 lugares). TODOS são vagas em cima da calçada, porque o poste está na calçada.
+   O colisor do poste de luz fica no núcleo (Gerado/Cidade/ReeloCity.unity: "Poste_rua_002_colisor", MeshCollider ligado).
+   Não medi no jogo por que o CheckBox da vaga deixou passar (lei de 26/11). O que importa é que, tirando o carro da
+   calçada, ele deixa de dividir o chão com os postes: todo poste está na calçada ou no meio da rua (ver C), nunca na vaga
+   do asfalto.
+C) CARRO DO TRÂNSITO ATRAVESSANDO POSTE
+   Trafego/TrafegoCidade.cs (md5 de partida 468d20fc7577c8dfd51b8ecf68d85e6c):
+     :1360 DoMapa(k) trata como "do mapa" todo colisor cuja raiz é ReeloCityBairros ou uma cena de setor
+     :1334 Ocupado ignora esses colisores quando o carro está na própria faixa (|off| < 0,3)
+     :1709 BateParado ignora esses colisores sempre
+   Na conta, POSTE também era "do mapa". Por isso o carro do trânsito passa por dentro de todo poste que fica no
+   corredor dele. O comentário de 10/10 explica que a exceção foi feita para guarda-corpo e rampa, nunca para poste.
+   Conta de postes_atuais.py: postes de hoje a < 1,15 m (meia-largura do carro 0,95 + raio 0,20) do eixo de uma faixa ou
+   conversão do rede_trafego.json. São 8:
+     Poste_Rua_Lateral_Oeste_007/009/011/013 (x = 172,6; z = 260/330/400/470), a 0,14–0,15 m do eixo, em cima da faixa
+     Poste_rua_006/008/009 (776,7/836,7/866,7; z = 134,6), a 0,99 m. São os 3 da rua da foto que o P05 deixou no lado norte
+     Poste_050 (264,4; 483,1), a 1,04 m de uma conversão
+D) TRÂNSITO SAINDO DO ASFALTO: conta da cidade inteira, leve (faixas_asfalto.py -> faixas_asfalto.txt; faixas_malha.py ->
+   faixas_malha.txt, pico de 186 MB com vigia de 1,5 GB)
+   Cada faixa e conversão do rede_trafego.json foi amostrada a cada 1 m: 89.872 pontos.
+   Passo 1, contra o traçado (trafego_rede.json): carro inteiro no asfalto se d <= larg/2 - 0,95 (Kia) e, em via com canteiro,
+   d >= canteiro/2 + 0,95.
+     74.182 ok; 15.357 dentro da boca de cruzamento ou do anel de rotatória; 333 suspeitos em 25 trechos.
+     Por bairro: Arena 6 | Centro 12 | Laje Nova 295 | Parque 0 | Praça 0 | Vila 3 | fora dos bairros 17.
+     Rua da foto (Praça, x 600-930, z 118-140): 1.103 pontos, 0 fora.
+   Passo 2, os 333 suspeitos contra o ASFALTO de verdade da malha (malha.json, só triângulos Asfalto* a 30 m, sem união):
+   eixo e as duas laterais (+-0,95 m) testados.
+     44 ok. São as 14 conversões das avenidas, que ficam dentro da esquina arredondada.
+     289 fora da malha de 19/10, em 11 trechos, todos na Laje Nova.
+   Passo 3, a Laje Nova foi refeita pelo R1 em 20/10 (ruas novas e faixas novas, tools/agentes_20-10/R1/py/trafego_r1.py), depois
+   da malha de 19/10. Os 289 pontos foram conferidos contra as ruas do R1 (eixo e pista de rede_r1.montar("A"), pista/2 - 0,95):
+     289 dentro da pista do R1 e 0 fora.
+   RESULTADO: 0 pontos de faixa ou conversão com o carro fora do asfalto, na cidade inteira e na rua da foto.
+   Nenhuma rota do trânsito passa pela calçada, então não há o que corrigir no rede_trafego.json. O que existe é poste NO
+   corredor das faixas (os 8 de C, que estão dentro da pista).
+E) O CONTORNO COM O POSTE COMO OBSTÁCULO (TrafegoCidade.cs, lido)
+   Varrer (l.1433):
+   - Bloqueio(ini, fim, c) testa o corredor em cada desvio c: 0, o atual, à esquerda até ESQ_MAX 4,5 m e à direita até
+     DIR_MAX 1,5 m, em passos de 0,5.
+   - Em cada amostra, Ocupado (caixa do carro + 0,3 m) e, fora da faixa (|c| > 0,3), Pista(d, c) (l.1363). Pista exige chão a
+     <= 9 cm da altura da faixa sob AS DUAS bordas do carro (c +- (meia-largura + 0,15)). A calçada (+13...20 cm) e o canteiro
+     reprovam. Ou seja: o desvio NUNCA sobe na calçada.
+   - Conflito (l.1492): só invade a outra faixa se ninguém vier no tempo de passar.
+   - Sem caminho livre, o carro para antes do obstáculo (bloqueioAbs).
+   - Parado >= 20 s (RECICLAR_TRAVADO), sai fora da vista e reaparece num trecho livre (TravadoDeVerdade l.1031 e Reciclar
+     l.220). A fila não fica travada para sempre.
+   Conta para os 8 postes (todos ficam do lado da guia, à direita da faixa):
+   - Rua Lateral Oeste: poste a 0,15 m do eixo, na Av. Oeste com 2 faixas por sentido. O carro precisa de c >= 0,15 + 0,2 +
+     0,95 + 0,3 = 1,6 m à esquerda. Isso fica dentro da faixa interna (a 3,5 m), no asfalto, e Pista dá ok.
+   - Poste_rua_006/008/009: poste a 0,99 m à direita da faixa. c >= 0,46 m à esquerda, ainda no asfalto da própria via.
+   - Poste_050 (1,04 m de uma conversão): c >= 0,41 m.
+   Nos 8 casos o desvio fica no asfalto. Se vier carro na outra faixa, o carro espera parado e depois passa.
+F) DESTINO DOS 8 POSTES ATRÁS DA GUIA (postes_destino.py -> postes_destino.txt). É pendência concreta para o dono do P05/i08
+   (postes, luz e fio). Destino a 0,5 m atrás da guia, mesmo lado, na perpendicular ao eixo da via (regra do rede_trafego.py
+   para poste na calçada):
+     Poste_Rua_Lateral_Oeste_007 Perto_3_5  (172,60; 0,15; 260,00) -> (170,50; 260,00)  2,10 m, fora de toda pista, trânsito a 2,25 m
+     Poste_Rua_Lateral_Oeste_009 Perto_3_6  (172,60; 0,15; 330,00) -> (170,50; 330,00)  2,10 m, idem, 2,25 m
+     Poste_Rua_Lateral_Oeste_011 Perto_3_8  (172,60; 0,15; 400,00) -> (170,50; 400,00)  2,10 m, idem, 2,25 m
+     Poste_Rua_Lateral_Oeste_013 Perto_3_9  (172,60; 0,15; 470,00) -> (170,50; 470,00)  2,10 m, idem, 2,24 m
+     Poste_rua_006 Perto_15_2 (776,70; 0,10; 134,64) -> (776,70; 135,90)  1,26 m, idem, 2,25 m
+     Poste_rua_008 Perto_16_2 (836,70; 0,10; 134,64) -> (836,70; 135,90)  1,26 m, idem, 2,25 m
+     Poste_rua_009 Perto_17_2 (866,70; 0,10; 134,64) -> (866,70; 135,90)  1,26 m, idem, 2,25 m
+     Poste_050     Perto_5_9  (264,36; 0,15; 483,12) -> (260,66; 483,12)  3,70 m, fora de toda pista, MAS a 1,18 m de outra faixa
+                   (esquina): precisa de ponto melhor na calçada, a >= 2 m de faixa.
+   A fonte é Cenas/ReeloCity.unity (os 8 estão lá) e depois é preciso regerar os setores. Não mexi porque é cena com luz/fio
+   de outro dono (P05/i08) e a regra do lote manda não tocar em trabalho de outra tarefa. Até lá, o patch do TrafegoCidade
+   impede o carro de atravessar esses postes.
+
+======================================================================== 2. CONTA ANTES × DEPOIS (lida dos dados)
+Arquivos de saída nesta pasta: conta_vagas.txt, postes_atuais.txt, faixas_asfalto.txt, faixas_malha.txt, vagas_depois.txt, postes_destino.txt.
+(1) Folga entre o eixo da faixa externa e a guia (tools/malha/unity/trafego_rede.json):
+      avenida 18 m: 1,75 m (7.066 m de via) | coletora 7 m: 1,75 (2.065) | coletora2 14 m: 1,75 (259)
+      local 7 m: 1,75 (8.810) | mão única 3,5 m: 1,75 (339)
+    Um carro parado no asfalto sem entrar na rota precisa de 1,70 (FOLGA_ESTACIONADO) + 1,90 + 0,35 = 3,95 m.
+    Vias onde cabe: 0 de 5 tipos.
+(2) Vagas que o VagasEstacionados escolheu (logs já existentes em tools/): 61 distintas.
+      ANTES: 60 na calçada (y +0,1/+0,2 m) e 1 na altura do asfalto. 9 pares com poste dentro da caixa do carro
+      (postes_atuais.txt; na rua da foto, Poste_rua_002 dentro do chevette/fusca de (658,0; 127,3)).
+      DEPOIS, calculado com a regra nova aplicada aos dados (vagas_depois.py -> vagas_depois.txt):
+        o carro mais estreito do jogo (compacto67, 1,47 m) precisa da guia a >= 1,70 + 1,47 + 0,35 = 3,52 m do eixo da faixa;
+        das 104 vias do traçado e das 12 ruas do R1, nenhuma tem essa folga (a maior é 2,50 m, na Rampa_S do R1);
+        39.340 pontos de faixa x 2 lados avaliados: 0 vagas no asfalto ao longo das faixas;
+        vagas na calçada: 0 (as 5 sondagens precisam ser colisor de asfalto a -8...+6 cm);
+        vagas com poste a < 1,2 m: 0.
+      Só sobra vaga onde o asfalto real for mais largo que o traçado (alargamentos fora de boca de cruzamento).
+(3) Carros do trânsito × postes no corredor:
+      ANTES: 8 postes no corredor do carro e 0 vistos como obstáculo (DoMapa). O carro passa por dentro.
+      DEPOIS: os 8 são obstáculo (Ocupado/BateParado). O carro desvia só pelo asfalto (Pista) ou para; parado 20 s, é
+      reciclado fora da vista. Conta do desvio de cada um na seção 1.E.
+(4) Faixas e conversões com o carro fora do asfalto: 0 de 89.872 pontos (seção 1.D). Não havia o que corrigir.
+
+======================================================================== 3. DECISÃO PARA O COORDENADOR / EDUARDO (explícita)
+Com a cidade de hoje, NENHUMA via tem faixa de estacionamento: em todas, a guia fica a 1,75 m do eixo da faixa.
+A regra nova (estacionado só no asfalto e fora da rota) deixa SEM VAGA quase todos os 66 estacionados do PovoarCidade.
+Nos logs, os 61 que acharam vaga acharam na calçada, então a estimativa é de ~60–65 dos 66 apagados ("sem vaga: apagado
+(como antes)", que já existia). Isto NÃO é desligar em vez de consertar. É a única regra que cumpre as três ordens dele
+ao mesmo tempo:
+   "carro na calçada não" (29/11) + "objetos sólidos" + "só onde a rua tem lugar, fora da rota do tráfego" (12/10).
+Para ter carros estacionados de novo, existem dois caminhos, e a escolha é DELE:
+   a) VAGA DE VERDADE: alargar as ruas com faixa de estacionamento ou recuos (baias) no asfalto. É uma mudança de mapa
+      (gerador de ruas, regra "ruas sem remendo"). Quando existir, o VagasEstacionados já usa essa vaga sem mudar nada.
+   b) Estacionar no asfalto encostado na guia, ocupando parte da faixa, e o trânsito contorna. Isso contraria o pedido
+      dele de 12/10. No código seria trocar a folga do Achar (FOLGA_ESTACIONADO 1,7) por ~0.
+Sem a escolha dele, o aplicador entrega o seguro: nada na calçada e nada dentro de poste.
+BLOQUEIO para o dono do P05/i08: os 8 postes que estão DENTRO DA PISTA (seção 1.C) precisam ir para trás da guia (lei "nada
+em cima da rua"), com os destinos calculados na seção 1.F. Poste_050 precisa de outro ponto, porque o calculado fica a 1,18 m
+de outra faixa. A fonte é Cenas/ReeloCity.unity, e depois é preciso regerar os setores.
+
+======================================================================== 4. CORREÇÃO (na origem, vale para a cidade inteira)
+Scripts/Mundo/VagasEstacionados.cs (8 âncoras):
+  1. doc do Achar com a regra nova
+  2. GUIA_MIN 0,35 m, GUIA_MAX 0,8 m e Asfalto(Collider). Asfalto usa a mesma regra de nome do PovoarCidade.PisoDoNome:
+     "rua*", "asfalt", "avenida", "estrada", e nunca "calc", "passeio", "alameda", "tracejado", "arvore"
+  3. perfil da guia medido para todo carro (antes, só para carro de passeio)
+  4. guia obrigatória e reta (≥ 10 m de esquina) para todo carro
+  5. lado do carro NO ASFALTO: x + meia-largura entre guia − 0,8 e guia − 0,35 (antes: guia + 0,1…+0,6, na calçada)
+  6. as 5 sondagens de chão (4 rodas + centro) precisam cair em colisor de asfalto
+  7. nivelOk entre −8 e +6 cm da altura do asfalto (antes, para carro de passeio: +6…+45 cm)
+  8. saem as regras 7 (passagem NA calçada) e 8 (ilha), que só existiam com o carro em cima da calçada
+  Continuam iguais: folga das faixas, ≥ 10 m de cruzamento, sólidos (+15 cm), moradores, portas/portões, ponto de ônibus,
+  outro carro, ônibus só em via larga, reteste Encosta e "sem vaga = apagado".
+Scripts/Trafego/TrafegoCidade.cs (1 âncora):
+  DoMapa(k) passa a devolver false para poste: Poste(k) = o colisor ou um dos 2 pais começa com "Poste" (Poste_RE_*,
+  PosteRE_*, Poste_rua_*, Poste_*_colisor). Guarda-corpo, asfalto e calçada continuam ignorados como antes.
+Não toquei em: PovoarCidade.cs, EstacionadosPerto.cs, cenas, prefabs, rede_trafego.json, ProjectSettings.
+NÃO precisa regerar os setores: é só código.
+
+======================================================================== 5. APLICADOR (Unity FECHADO; tools/.trava_unity/dono.txt com "i05")
+  python tools/pedidos_2026-11-29/i05_carros_calcada/aplicar.py --conferir   -> "ok: as 9 âncoras batem 1 vez cada"
+  python tools/pedidos_2026-11-29/i05_carros_calcada/aplicar.py --aplicar
+  python tools/pedidos_2026-11-29/i05_carros_calcada/aplicar.py --desfazer   (volta pelo md5 guardado em antes/)
+  --copia PASTA funciona em qualquer modo. O aplicador recusa e não grava nada se algum md5 de partida mudou (outra tarefa
+  mexeu), se o patch já está aplicado, se não há trava ou a trava é de outro dono, ou se o Unity.exe está aberto.
+  VagasEstacionados.cs  ab6386d245ca3c47f90c3be8b3add971 -> 795d6268caf7b946aded6b5a7d6a33b4
+  TrafegoCidade.cs      468d20fc7577c8dfd51b8ecf68d85e6c -> b588c682c23c71d9a4b20b764b46f0c1
+  Nenhuma outra tarefa do lote 29/11 tem aplicador nesses dois arquivos (grep em tools/pedidos_2026-11-29/*/).
+
+======================================================================== 6. COMPILAÇÃO (compilacao.txt, 30/11 08:58, refeita depois das contas novas; trava tools/.trava_compilar)
+  Feita com o csc do editor 6000.3.25f1 sobre o Assembly-CSharp (532 .cs), numa cópia com o i05: 0 erros (código 0).
+  Também passaram: sem modo/--help/--aplcar/dois modos -> 2; dono de outro -> recusado; 2º --aplicar -> recusado;
+  --desfazer -> os 2 arquivos voltam ao md5 de partida.
+
+======================================================================== 7. O QUE SÓ SE VÊ NO JOGO
+- Nenhum estacionado em cima da calçada nem com poste dentro, em bairro nenhum. Vão sobrar bem poucos (ver seção 3).
+  No Player.log: "[Estacionados] ... sem vaga (... longe da guia N ...): apagado (como antes)".
+- Carro do trânsito perto dos 8 postes do corredor (Rua Lateral Oeste x = 172,6; rua da Praça z = 134,6; Poste_050):
+  ele desvia ou para, e não atravessa.

@@ -1,0 +1,92 @@
+i06 — NENHUMA SOMBRA NO JOGO (lote 29/11/2026) — PROVA
+=====================================================================
+Pedido do Eduardo: "As sombras estão muito pesadas ainda, tu vai remover todas, até dos prédios e casas, não precisa mais de sombra
+nesse jogo." Antes (T04, 26/11, tools/pedidos_2026-11-26/t04_t13_t14_efeitos, JÁ APLICADO — aplicado_1630.log) só prédio/casa
+projetava sombra. Agora: nenhuma. Tudo achado LENDO arquivos (sem Unity, sem Play).
+
+CAUSA / ONDE A SOMBRA É LIGADA (e como fica)
+1) Asset URP — Assets/PipaVerse/Config/PipaVerse_URP.asset (guid 81397023376432f46b7d99a52ec8990d). É o ÚNICO pipeline do jogo:
+   ProjectSettings/GraphicsSettings.asset:40 m_CustomRenderPipeline e as 6 qualidades de QualitySettings.asset (customRenderPipeline,
+   linhas 51/104/157/210/263/316) apontam para ele; Standalone usa a qualidade 5 (Ultra); nenhum Build Profile de Windows (os de
+   Assets/Settings/Build Profiles são Android/macOS/Web). Hoje: m_MainLightShadowsSupported 1 (l.46), m_AdditionalLightShadowsSupported 1
+   (l.50), m_AnyShadowsSupported 1 (l.66), m_SoftShadowsSupported 1 (l.67).
+   -> FICA 0 nos quatro. É a chave mestra: sem eles o URP não cria o mapa de sombra do sol nem o atlas das luzes e não desenha
+      nenhum passe ShadowCaster — vale para tudo (prédios, casas, gente, carros), seja qual for o ShadowCastingMode do Renderer.
+      Nenhum código de jogo grava esses campos em runtime (procurado: supportsMainLightShadows, supportsAdditionalLightShadows,
+      m_MainLightShadowsSupported, m_AdditionalLightShadowsSupported em todo Assets/PipaVerse e tools/web: só o menu QualidadeVisual).
+      Obs.: no git o asset já estava "M" (m_AdditionalLightShadowsSupported 0->1 e atlas 2048->4096 na cópia de trabalho, mudança de
+      antes deste lote) — o aplicador parte do md5 atual 1aa84bc3... e põe 0.
+      m_PrefilteringModeMainLightShadows (3) não é mexido à mão: o URP o recalcula na build a partir dos "supports"; deixar como está
+      só guarda variantes a mais, nunca quebra.
+2) QualitySettings — ProjectSettings/QualitySettings.asset "shadows:" Medium 1 (l.118), High/Very High/Ultra 2 (l.171/224/277).
+   -> FICA 0 (Disable) nas 6 qualidades (Very Low/Low já eram 0). No URP quem manda é o asset, isto é para não sobrar nada ligado.
+3) Sol e lua (a mesma luz direcional) — a luz do sol da ReeloCity.unity está com m_Shadows m_Type 2 (Soft) (a única luz da cena com
+   sombra; as outras ~95 são 0). Scripts/Mundo/CicloDiaNoite.cs:218-220 (Start) pega RenderSettings.sun.
+   -> CicloDiaNoite.Start passa a pôr sol.shadows = LightShadows.None (sem mexer na cena; vale no núcleo e nos setores).
+   CicloDiaNoite.cs:325 (shadowStrength) e ClimaHorario.cs:240-243 (shadowStrength) ficam: só força, não ligam nada.
+4) Postes — CicloDiaNoite.cs:610 ligava LightShadows.Soft em até SombrasPostesMax (4) luzes spot perto de salas de dentro;
+   PerfilGrafico.cs:85/95 escreve 4 (ou 0 no perfil leve).
+   -> SombrasPostesMax vira { get => 0; set { } } (o PerfilGrafico continua escrevendo e é ignorado) e a linha 610-611 vira
+      "se tiver sombra, None". Com 0 entra a regra que JÁ existia para o perfil leve (CicloDiaNoite.cs:624): a lâmpada que alcança
+      uma sala de dentro não acende com a câmera dentro da sala (a luz não vaza pelo teto) — é o mesmo comportamento da Baixa hoje.
+5) PerfilGrafico.AplicarUrp — PerfilGrafico.cs:139 urp.shadowDistance = 35/50/70 m por nível.
+   -> 0 em todo nível (segunda trava em runtime: com distância 0 o URP não faz sombra mesmo que alguém religue o asset).
+   OrcamentoVideo.cs:84-86 (Mathf.Min(shadowDistance,25), resolução 512, 1 cascata) só reduz: fica (min com 0 = 0).
+   PerfilGrafico.cs:140-151 (cascatas, resolução, bias, SombrasLeves/atlas/soft) só ajusta qualidade de sombra: sem efeito agora, fica.
+6) LuzEstudio — Scripts/GTA4/Mundo/LuzEstudio.cs:61 luz principal Soft (sombraPrincipal).
+   -> sempre LightShadows.None.
+7) SombraConstrucao (T04) — Scripts/Mundo/SombraConstrucao.cs:94-101 sobe sozinho na partida e varre as cenas e, a cada 2 s, as
+   raízes que não são da cidade, para pôr Off. Sem sombra no jogo isso só gasta CPU.
+   -> novo campo VarreduraLigada = false; Subir() não cria mais o objeto. EhConstrucao(...) continua (JogoDemo/StreamingSetores usam).
+8) Menu do editor QualidadeVisual (Editor/QualidadeVisual.cs:95,100,120; chamado também por MontarTudo.cs:39) RELIGAVA o asset URP
+   (m_MainLightShadowsSupported/m_SoftShadowsSupported = true) e o sol (Soft) se alguém o rodasse.
+   -> passa a gravar false/None.
+
+O QUE LIGA "SOMBRA" E FICA COMO ESTÁ (sem efeito com o item 1, não mexido para não mexer além do pedido)
+- Renderers postos em ShadowCastingMode.On: JogoDemo.cs:376 (DevolverSombras) e StreamingSetores.cs:666 devolvem On a prédio/casa na
+  troca de qualidade; Mundo/AberturasInstanciadas.cs:99 (janelas/portas). Sem mapa de sombra, castShadows não desenha nada.
+- Câmeras com renderShadows = true: EspelhoPlanar.cs:53 (reflexo) e UI/FotoAerea.cs:71 (foto do mapa) — o URP só faz sombra na
+  câmera se o asset suporta; com o item 1, nada.
+- Editor (só quando alguém roda o menu à mão; luz com Soft não faz sombra com o asset em 0): ConfigurarAmbiente.cs:72,
+  ImportadorReeloCity.cs:320 (sol Soft).
+- ShadowsOnly: NÃO usado em lugar nenhum (código: só comentários em AvatarJogador.cs:442/509, que o T04 já trocou por
+  forceRenderingOff; prefabs/cenas: 0 "m_CastShadows: 3"). Este aplicador também não usa ShadowsOnly.
+- Sombra de contato/blob/decal de sombra: não existe (procurado blob, DecalProjector, ContactShadow, ScreenSpaceShadows em .cs;
+  renderers PipaVerse_Renderer.asset e PipaVerse_Renderer_SemAO.asset sem feature de sombra/decal). As "sombra" de UI
+  (Shadow de UI, BalaoCartoon, EstiloPipaverso...) são desenho de interface, não sombra 3D: ficam.
+- PARA O COORDENADOR DECIDIR (não mexido): PipaVerse_Renderer.asset tem a feature SSAO (oclusão de ambiente: escurece cantos/
+  contato). Não é sombra de luz; se o Eduardo considerar "sombra", o renderer PipaVerse_Renderer_SemAO já existe (índice 1).
+
+PIPELINE DE BUILD (não religa)
+- tools/web/WebOtimizar.cs: Configurar/ConfigurarAndroid/Windows/WindowsSoSetores/WindowsSoBuild/SoConteudo — nenhum toca sombra,
+  QualitySettings de sombra ou o asset URP. tools/web/WebSetores.cs:139, WebSetoresV6.cs:132/444, WebSetoresCenas.cs:268 só põem Off;
+  WebLod.cs:132 copia o modo do original; WebVariantes.cs só poda keywords (e só na WebGL).
+- Editor/BuildWindows.cs e Editor/OtimizacaoAntesDoBuild.cs: nada de sombra/QualitySettings.
+- Cópia D:/Pipa Verse/PipaVerse-Web: tools/web/sincronizar.py copia o asset URP (está em dependencias.txt:8896) e ProjectSettings
+  INTEIRA (linha 119) quando tamanho/data mudam -> a próxima sincronização leva os itens 1 e 2 e os .cs. Os .cs da cópia em
+  Assets/WebOtimizar/Editor só põem Off. Hoje a cópia ainda tem o asset com sombra (md5 8b2f14d0...): ela só fica sem sombra
+  depois do sincronizar.py (o passo de sempre antes da build).
+
+O QUE O APLICADOR MUDA (7 arquivos, 15 trocas; md5 de partida conferido — recusa se o arquivo mudou)
+  Assets/PipaVerse/Config/PipaVerse_URP.asset   1aa84bc347e8c6bc99f7d4e116b0a58b -> 540447ec760f29081422afb8b5f8183d
+  ProjectSettings/QualitySettings.asset         ebdf9e2e250ddfa05dd456bd04494d3b -> bdc3f241046a3ff3a2648e32eee5cef6
+  Assets/PipaVerse/Scripts/Mundo/CicloDiaNoite.cs     95403c2a8178e87f466a8c7d0e1e6ffd (3 trocas)
+  Assets/PipaVerse/Scripts/Mundo/PerfilGrafico.cs     c582b4b0db3cd26dfd2ba4716596b9dc (1)
+  Assets/PipaVerse/Scripts/Mundo/SombraConstrucao.cs  2fdc2dfe0410fb28f8cc39436874952e (1)
+  Assets/PipaVerse/Scripts/GTA4/Mundo/LuzEstudio.cs   6c3b2fb479e15c449ab716e1727cebaa (1)
+  Assets/PipaVerse/Editor/QualidadeVisual.cs          ed720b7d498b3f8a3a55952771cf075d (3)
+  Cena/prefab: NADA muda em .unity/.prefab -> NÃO precisa regerar os setores.
+
+COMPILAÇÃO (compilar.py, trava tools/.trava_compilar, sem .PARAR_MEMORIA; detalhe em compilacao.txt)
+  cópia temporária: --conferir 0, --aplicar 0, 2º --aplicar recusado (3), sem argumento só o uso (2);
+  Assembly-CSharp (530 .cs, csc do editor 6000.3.25f1) 0 erros; Assembly-CSharp-Editor (com o QualidadeVisual trocado) 0 erros;
+  --desfazer 0 e os 7 arquivos voltaram ao md5 de antes. No projeto: --conferir 0; --aplicar sem a trava recusado (3).
+
+O QUE SÓ SE VÊ NO JOGO: nenhuma sombra projetada (sol, lua, postes, prédios, casas, gente, carros). Luz/cor do dia e da noite iguais.
+  Com a câmera dentro de uma sala de dentro, o poste perto da sala não acende (como já era na qualidade Baixa).
+
+APLICAR (Unity FECHADO; tools/.trava_unity/dono.txt contendo "i06"):
+  cd tools/pedidos_2026-11-29/i06_sem_sombras && python aplicar.py --conferir && python aplicar.py --aplicar
+  desfazer: python aplicar.py --desfazer (cópia em antes/, md5 em antes/md5.json).
+  Depois: abrir o editor (reimporta o asset URP e compila); para a build, sincronizar.py leva tudo para a cópia PipaVerse-Web.
+  Atenção: o editor regrava ProjectSettings ao fechar/Play — conferir no git diff que QualitySettings continua com shadows: 0.

@@ -1,0 +1,91 @@
+T14 — CHUVA SAI DO JOGO (APAGADA) — PROVA (gravada a cada passo)
+=====================================================================
+Pedido do Eduardo: "Também pode tirar a chuva, não vamos mais ter chuva." Lei: o que sai é APAGADO, não desligado.
+Base do levantamento: tools/pedidos_2026-11-26/t04_t13_t14_efeitos/PROVA.txt, seção T14 (não refeito).
+Decisão já tomada: ClimaHorario FICA (céu/névoa/pós); sai dele só a parte de chuva. ZonaClima e VariacaoClima ficam.
+
+passo 1 — arquivos de chuva achados em PipaVerse-Unity63/Assets (fora de Gerado/):
+  Scripts: GTA4/Chuva/{AbrigosChuva,ChuvaAnimais,ChuvaNoNpc,ChuvaPedestres,ChuvaPopulacao,ChuvaTransito}.cs,
+           GTA4/Mundo/{ChuvaChao,ChuvaClima,ChuvaGotas,ChuvaPocas,ConfigChuva,RelampagoClima}.cs, GTA4/Mundo/Editor/ClimaMenu.cs,
+           JogoClima.cs, JogoPipaChuva.cs
+  Recursos: Resources/Clima/{ConfigChuva.asset,GotaChuva.mat,gota_chuva.png,marquises_chuva.json,PocaChuva.mat,RespingoChuva.mat,
+           respingo_chuva.png}, Resources/Chuva/{GuardaChuva.prefab,objeto_*_guarda_chuva.json}, Resources/Icones/clima_chuva.png,
+           Resources/pose_chuva_{andar_guarda_chuva,gola,parado_guarda_chuva}.json, Shaders/{GotaChuva,PocaChuva}.shader,
+           FonteGlb/Chuva/GuardaChuva.glb, Otimizado/GuardaChuva/GuardaChuva_002_{0,1,2}.asset
+  (cada um só sai se nenhum arquivo que FICA o usar — conferido por nome/guid no passo 2)
+
+passo 2 — guids dos .meta procurados em TODO Assets (*.unity, *.prefab, *.asset, *.mat, *.controller, *.anim, *.playable, *.lighting,
+  *.preset; inclui Gerado/ e setores; grep -F de 40 guids, 3 min 30 s):
+  - NENHUM script de chuva (.cs) está preso em cena/prefab/asset, exceto ConfigChuva.cs pelo próprio ConfigChuva.asset (sai junto).
+    => não precisa de script de editor (t14_aplicar.cs): nenhum "script faltando" possível.
+  - GotaChuva.mat (e044... e637beb7) é usada 7x na Cenas/ReeloCity.unity (e na Gerado/Cidade/ReeloCity.unity): é a água do
+    chafariz (Editor/PovoarArena.cs:172 "Chafariz_piso_molhado"/gotas). => GotaChuva.mat, Shaders/GotaChuva.shader e
+    Resources/Clima/gota_chuva.png FICAM (não são chuva no jogo, são o chafariz).
+  - Resources/Icones/clima_nublado.png FICA (ícone do nublado no relógio).
+  - Os outros recursos só são usados pelos scripts de chuva ou entre si (PocaChuva.mat->PocaChuva.shader, RespingoChuva.mat->
+    respingo_chuva.png+GotaChuva.shader, GuardaChuva.prefab->Otimizado/GuardaChuva/*) => saem.
+  - Sons de chuva/trovão (BancoSons.asset: chuvaFraca/chuvaForte/chuvaTelhadoMetal/trovoada/trovoes) são .wav de pacotes
+    grátis de terceiros (Nature - Essentials, Gregor Quendel, Free Pack), fora de Resources: os campos saem do BancoSons.cs;
+    os .wav dos pacotes NÃO apago (são da biblioteca do pacote; sem referência não entram na build). Citado só.
+  - Globais de shader da chuva (_ChuvaUmidade/_ChuvaAgora/_ChuvaCeuCor/_ChuvaLuz*/_ChuvaPerto) só são lidos por
+    GotaChuva.shader e PocaChuva.shader. Sem quem escreva, o chafariz recebe 0 (padrão) — igual a hoje sem chuva.
+
+passo 3 — aplicador escrito (aplicar.py = mesmo padrão blindado do T04, texto "T14"; + PASTAS: pasta que fica vazia sai com o
+  .meta, recusando se sobrar arquivo fora da lista). trocas.py bloco 1: APAGAR (37 arquivos + .meta) e 4 pastas; ClimaHorario.cs
+  (25 trocas): TipoClima { Ensolarado = 0, Nublado = 1, Neblina = 3 } (Neblina mantém o valor 3), sai PerfilClima.chuva,
+  ClimaHorario.Chuva, Clarao, modo contínuo (DefinirContinuo/AmostrarContinuo/alvoChuva), sorteioChuva (+AddComponent<ChuvaClima>),
+  perfis Chuva/Tempestade, pesoLoja (só servia ao clarão); sorteio antigo (desligado) passa a 3 pesos sem chuva.
+  ClimaHorario não está gravado em cena (MontagemJogadorMundo.cs:45 o adiciona por código, perfis = padrão) → sem dado órfão.
+  Conta do "igual a hoje sem chuva": antes o ChuvaClima mantinha o modo contínuo com nublado 0 / chuva 0 →
+  AmostrarContinuo = perfil Ensolarado puro; agora Definir(Ensolarado) → para.Amostrar(h) = a mesma chave. Nublado = 0 igual.
+  --conferir: 25 trocas casaram 1x cada, 74 arquivos a apagar, 0 erro.
+
+passo 4 — trocas.py carrega blocos bloco_NN_*.py (um por grupo de arquivos, gravados em disco a cada um).
+  bloco 2 (no trocas.py): JogoClima.cs (sai BloqueiaChuva/VentoAqui; fica DentroDeSalaFechada, usado por ClimaHorario e
+    JogoPrologo:85), Jogo.cs (sai PM_PipaChuva + AtualizarPipaChuva, linhas 369 e 453-455), JogoEquipamento.cs:276
+    (PodeSoltarNaChuva → true), Vento.cs (multChuva/rajadasChuva; conta: 1 e 0 sem chuva → mesma fórmula), Pipa.cs
+    (sustentacao=1 e massaAgua=0 sem chuva → MassaTotal = mass, lift sem ×1; sai Molhar/vela molhada).
+  bloco 3 (bloco_03_sons_ciclo.py): SonsCidade.cs (laços de chuva/telhado/trovoada, filtros, Chuva(), Trovao(); passarinho e
+    crianças sem o fator ×(1−Chuva·2) — com Chuva=0 era ×1), BancoSons.cs + Editor/BancoSonsGerar.cs + BancoSons.asset
+    (campos chuvaFraca/chuvaForte/chuvaTelhadoMetal/trovoada/trovoes), CicloDiaNoite.cs (relógio só limpo/nublado;
+    sai LuzDePosteNaChuva e FATOR_CHUVA).
+  --conferir: 11 arquivos editados, 74 apagados, 51 trocas, 0 erro.
+
+passo 5 — bloco 4 (bloco_04_missao_recolher.py): Missao.cs ChuvaEmpinadores → RecolherEmpinadores (era a máquina da chuva
+  reaproveitada pela noite, t15). Sem chuva: recolher = noite, seco = !noite. No caso 1 só se passa do "if (seco)" com noite =
+  true → o ramo do abrigo (AbrigosChuva.Reservar, Missao.cs:936-944) nunca rodaria: sai; fica só "vai até a porta de casa".
+  No caso 2 o else-if "(!chuvaAbrigo || noite)" com seco=false ⇒ noite=true ⇒ vira só "escondido". AbrigosChuva.Liberar sai.
+  Campos chuva/chuvaEspera/chuvaAbrigo → etapaCasa/esperaCasa/indoPraCasa (aplicar.py ganhou RENOMEAR: regex com contagem
+  exata 12/7/4, senão recusa). RecolherNoite.cs: ChuvaPopulacao.Sorteio (hash fixo) vem para RecolherNoite.Sorteio, mesma
+  conta → mesmos sorteios. --conferir: 13 editados, 74 apagados, 66 trocas, 0 erro.
+
+passo 6 — bloco 5 (bloco_05_npcs_veiculos.py): NpcsGenies.cs:650,704 (sem ChuvaNoNpc no "Desmontavel"), DiretorPopulacao.cs:90
+  (sem ×ChuvaPopulacao.FatorRua — seco = 1), AmbienteNpc.cs (sai Chovendo e o ramo do abrigo 959; celular sem "!Chovendo"),
+  RitmoAmbiente.cs (sai Chovendo), PegadasMaterial.cs (pé molhado só pela água: sai chuvaMolha), SuperficiesVeiculo.cs
+  (sai ClimaVeiculos, o WET_GRIP — campo aderenciaChuva e a 4ª coluna das 19 linhas da tabela por RENOMEAR com contagem 19 —
+  e o parâmetro de Grip; conta: umidade só vinha da chuva → grip = TYRE_GRIP, igual a hoje), CarroDirigivel.cs:167,190.
+  bloco 6 (bloco_06_transito_setores.py): TrafegoCidade.cs (FatorVelocidadeClima/FatorDistanciaClima, ambos 1 no seco → mesma
+  conta), StreamingSetores.cs:584,590 (só as 2 linhas do ChuvaChao.Registrar — trechos de sombra do T04 não tocados),
+  ColisorSetor.cs (sai chaoDeRua, só as poças liam), e comentários em DadosSetoresCidade, CargaCidade, EmpinarComoJogador,
+  Editor/Cidade/CidadeSetoresCenas (listas de nomes NÃO mudam → não precisa regerar setores).
+  Busca dos nomes que saem em todo .cs de Assets/ e Packages/ fora de Assets/PipaVerse: nenhum.
+  --conferir (sobre os originais): 27 editados, 74 apagados, 106 trocas, 0 erro.
+
+passo 7 — compilação a seco (compilar.py, trava tools/.trava_compilar, sem .PARAR_MEMORIA), POR CIMA do T04/T13 (commit c0024a09b):
+  cópia temporária com os arquivos dos dois aplicadores → T04 --aplicar --copia → T14 --conferir/--aplicar --copia →
+  csc do editor 6000.3.25f1: Assembly-CSharp (521 .cs, sem os 14 apagados) 0 erros; Assembly-CSharp-Editor (82 .cs, sem
+  ClimaMenu) contra ele 0 erros → T14 --desfazer e T04 --desfazer: 123 arquivos com o md5 de antes. 2º --aplicar recusado (3);
+  sem argumento = uso (2). 1ª rodada achou 1 erro (CS0165 'porta' em Missao.cs, out em && curto) — corrigido (porta = default).
+  Detalhe em compilacao.txt.
+
+O QUE O APLICADOR MUDA: 27 arquivos editados (ClimaHorario, JogoClima, Jogo, JogoEquipamento, Vento, Pipa, SonsCidade, BancoSons,
+  BancoSons.asset, Editor/BancoSonsGerar, CicloDiaNoite, Missao, RecolherNoite, NpcsGenies, DiretorPopulacao, AmbienteNpc,
+  RitmoAmbiente, PegadasMaterial, SuperficiesVeiculo, CarroDirigivel, TrafegoCidade, StreamingSetores, ColisorSetor,
+  DadosSetoresCidade, CargaCidade, EmpinarComoJogador, Editor/Cidade/CidadeSetoresCenas), 37 arquivos + .meta apagados e 4 pastas
+  (Scripts/GTA4/Chuva, Resources/Chuva, FonteGlb/Chuva, Otimizado/GuardaChuva) = 74 apagamentos.
+  Cenas/prefabs: NENHUMA mudança (nenhum componente de chuva gravado) → sem t14_aplicar.cs; não precisa regerar setores.
+O QUE SÓ SE VÊ NO JOGO: nunca mais céu fechando/chuva/relâmpago/poças/chão molhado/guarda-chuva/spray nas rodas; relógio só
+  mostra nuvem no nublado; sons de chuva/trovão não tocam; carros, pipa e vento iguais ao dia seco de hoje.
+CITADO (não mexi): PontoCenario.Tipo.Abrigo / Achar(…, soAbrigo) ficam sem quem peça abrigo (sistema de cenários do GTA4, pode
+  estar em cena); VariacaoClima tem Clima.Chuva/EtiquetaPeca.Chuva (decisão: fica); .wav de chuva/trovão dos pacotes grátis
+  (Nature - Essentials, Gregor Quendel, Free Pack) ficam sem referência; GotaChuva.mat/.shader/gota_chuva.png ficam (chafariz).

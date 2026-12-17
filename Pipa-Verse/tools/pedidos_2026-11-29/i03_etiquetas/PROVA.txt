@@ -1,0 +1,63 @@
+i03 (29/11/2026) — etiquetas de distância das pipas ("28 m"): por cima de tudo e com pílula branca
+=====================================================================================================
+
+PEDIDO (Eduardo, item03_etiquetas_distancia.png): a etiqueta "28 m" de uma pipa longe cobre a pipa do jogador (7 m, na frente);
+a etiqueta nunca pode ficar por cima de uma pipa; tirar o fundo branco e deixar só o número em destaque. Vale também para a
+etiqueta laranja da pipa do jogador.
+
+ONDE ESTÁ / CAUSA (só leitura de código)
+- Quem desenha: PipaVerse-Unity63/Assets/PipaVerse/Scripts/UI/MetrosPipa.cs (T25 de 22/11, commit 403eb2fcb), criado em
+  Jogo.cs:213-214 e atualizado em Jogo.cs:919 (metrosPipa.Atualizar(rig.camera, pipa, marcadores)).
+  (RotulosMundo.cs é outro sistema — "Sua pipa"/rota fixos no alto — e NÃO foi mexido.)
+- MetrosPipa.cs:41-46: os rótulos vivem num Canvas aninhado dentro do Canvas do HUD, e o HUD é ScreenSpaceOverlay
+  (HudUI.cs:55). Overlay é desenhado DEPOIS de todo o mundo 3D, sem teste de profundidade: qualquer pipa que caia embaixo de um
+  rótulo some atrás dele, não importa a distância. MetrosPipa.cs:121-122 só testava se o ponto estava na tela; nada conferia se o
+  retângulo do rótulo cobria outra pipa. Na foto: rótulo "28 m" posto 0,9 m + 6 px acima da pipa a 28 m cai exatamente sobre a
+  pipa do jogador (7 m) que está na mesma direção na tela.
+- Fundo branco: MetrosPipa.cs:58 Pv.Arredondado(... Pv.Papel 0,94 ...) = pílula de papel; a do jogador recolorida para laranja
+  (linha 128).
+- Outros lotes: nenhum arquivo em tools/pedidos_2026-11-2* mexe no MetrosPipa.cs; git log só tem o 403eb2fcb.
+  md5 de partida: b1a7c5bef14d06ea9bc3737a0de4931f (o aplicador recusa se mudar).
+
+ESCOLHA DA CORREÇÃO (e por que não world-space)
+- World-space com teste de profundidade faria a pipa "cortar" o rótulo, mas também os prédios, fios e árvores esconderiam os
+  números, o tamanho do texto passaria a mudar com a distância, e texto UI transparente em world-space briga na ordenação com as
+  pipas (também transparentes). Mais caro e muda o comportamento além do pedido.
+- Escolhido: continua overlay (leve, mesmo Canvas aninhado), mas o rótulo só é posto num lugar que NÃO encosta em nenhuma pipa:
+  1. Cada pipa ativa (Voando/Caida/Recolhendo, perto OU longe, inclusive a do jogador e as que não ganham rótulo) vira um círculo
+     na tela: centro = WorldToScreenPoint(p.position); raio_px = R · foco / profundidade, foco = 0,5·pixelHeight / tan(fov/2),
+     mínimo 3 px (pontinho distante).
+     R pela conta do modelo (Pipa.ConstruirMalha escala 1,3; PipaRealista: ponta de baixo em −0,45 no Corpo):
+       quadrada: −0,45×1,3 = −0,59 m até 0,66×1,3 = +0,86 m (ponta da vareta) → R = 0,95 m
+       pipa-modelo (PipasModelos.MAIOR_CORPO 1,6 a partir de −0,45): (1,6−0,45)×1,3 = 1,50 m → R = 1,55 m (p.EhModeloRef)
+  2. Para cada pipa que tem rótulo (as mesmas: até rotuloMax mais perto, até rotuloDistMax), 3 lugares, todos fora do círculo da
+     PRÓPRIA pipa (afastados raio + 4 un. do Canvas): em cima; senão à direita; senão à esquerda. Fica o 1º que cabe na tela e
+     cujo retângulo não encosta (distância círculo–retângulo < raio + folga) em nenhum outro círculo.
+  3. Nenhum lugar livre → o rótulo não aparece neste quadro. Assim a pipa mais perto (e qualquer pipa) sempre fica à vista, e a
+     etiqueta de uma pipa longe nunca cobre a do jogador. O número volta sozinho assim que a pipa sair da frente.
+- Visual: sem Image de fundo (o GameObject do rótulo é só RectTransform + Text). Texto Lilita One 17 (era 15), branco; o da pipa
+  do jogador LARANJA (Pv.Laranja); Outline Tinta 95 % (1,5 px) + Shadow Tinta 45 % (0, −2,5) para ler no céu claro e escuro.
+  Esmaecer pela distância e todo o resto (rotuloMetros, rotuloMax, rotuloDistMax, rotuloEsmaecer, conversa esconde) iguais.
+
+CUSTO POR QUADRO (conta)
+- N = pipas em Pipa.Todas (jogador + rivais + empinadores; dezenas): 1 WorldToScreenPoint por pipa ativa (antes: 1 por rótulo) +
+  até rotuloMax(16) × 3 lugares × N testes círculo–retângulo (8 comparações + 2 mult. cada). Com N = 100: 4.800 testes,
+  ordem de dezenas de µs no Mono. Zero alocação por quadro (vetores fixos, crescem por dobra só se surgir mais pipa).
+- UI: Outline (4 cópias) + Shadow (1) = 6× os vértices do texto: 16 rótulos × ~4 letras × 4 vért. × 6 ≈ 1,5 mil vértices, só
+  regerados quando o metro muda (posição só move o Canvas aninhado, como antes). A pílula (2 malhas arredondadas por rótulo) saiu.
+
+O QUE O APLICADOR MUDA
+- Um arquivo só: PipaVerse-Unity63/Assets/PipaVerse/Scripts/UI/MetrosPipa.cs ← novo/MetrosPipa.cs
+  md5 b1a7c5bef14d06ea9bc3737a0de4931f → 7f7343f47db942f34e7f625417e5312c. Nenhuma cena/prefab/asset; não precisa regerar setores.
+- Mesma classe, mesma API pública (Configurar, Atualizar, Visiveis, TextoDe); um MonoBehaviour no arquivo.
+- aplicar.py --conferir | --aplicar | --desfazer [--copia PASTA]; --aplicar exige tools/.trava_unity/dono.txt contendo "i03" e o
+  Unity FECHADO (tasklist); guarda a cópia em antes/ e desfaz pelo md5.
+
+COMPILAÇÃO (compilacao.txt, 29/11 19:51, com a trava tools/.trava_compilar)
+- aplicar.py sem modo/--help/erro/dois modos → código 2; dono de outra tarefa → recusado; --conferir/--aplicar/2º recusado/
+  --desfazer na cópia OK; Assembly-CSharp inteiro com o MetrosPipa.cs novo (csc do editor 6000.3.25f1, lista do Library/Bee):
+  0 erros, 0 avisos no MetrosPipa.cs. Projeto intacto. --conferir no projeto (30/11): md5 de partida confere.
+
+O QUE SÓ SE VÊ NO JOGO
+- O número sem pílula sobre o céu (contorno legível), e o rótulo mudando de lado/sumindo quando outra pipa passa por trás dele.
+  Possível e esperado: com muitas pipas juntas, algumas etiquetas somem enquanto estiverem sobre outra pipa (é a regra pedida).

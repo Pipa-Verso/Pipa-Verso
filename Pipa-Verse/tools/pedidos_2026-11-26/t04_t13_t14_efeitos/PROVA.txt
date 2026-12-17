@@ -1,0 +1,111 @@
+T04 / T13 / T14 — PROVA (em andamento; gravado cedo a pedido do coordenador)
+=====================================================================
+
+DESCOBERTAS (lendo arquivos, sem Unity)
+
+T04 — SOMBRAS
+- Regra de qualidade que já mexe em sombra: PipaVerse-Unity63/Assets/PipaVerse/Scripts/JogoDemo.cs:320 (Qualidade -> SombrasPequenas)
+  e 324-435 (SombrasPequenas/VarrerSombras: só desliga < 1,5 m e LOD>=1 na Média/Baixa e DEVOLVE On ao subir de nível; pula gente/bicho/veículo
+  por Animator/Rigidbody — JogoDemo.cs:380).
+- Mesma regra nas cenas de setor: Scripts/Mundo/StreamingSetores.cs:63, 583, 613-625.
+- Carros: GerenteFarois.Sombra em Scripts/GTA4/Veiculos/LuzesVeiculo.cs:256 e 288-293 (liga sombra do carro a < 80 m da câmera).
+- Código que LIGA sombra (ShadowCastingMode.On) em coisa que não é prédio/casa:
+  Avatar/AderecosNpc.cs:538, Avatar/AvatarJogador.cs:600,620 (+ 461-482 cabeça oculta = ShadowsOnly), CarretelNaMao.cs:59,126,
+  Demo/Cachorro.cs:72, Demo/CapaBarbeiroGravada.cs:197, Demo/RoupasGenies.cs:76, Demo/Vestuario.cs:500, FlorestaReelo.cs:299,
+  GTA4/Chuva/ChuvaNoNpc.cs:239, GTA4/Mundo/InstaladorPlacas.cs:59, Jogo.cs:241, JogoDemo.cs:932, JogoTrabalhoPipa.cs:149,494,
+  Mundo/GestosNpc.cs:187, Mundo/LodPersonagens.cs:301-303, Mundo/MultidaoCidade.cs:505, Mundo/PlantasInstanciadas.cs:320,
+  Mundo/VegetacaoChao.cs:207, Objetos.cs:88, Personagem.cs:592, ReuPipa.cs:91, VarredorPraca.cs:161.
+  (Mundo/AberturasInstanciadas.cs:99 = janelas/portas das casas: são da casa, ficam.)
+- Cenário: ReeloCity.unity (44 387 GameObjects; raízes ReeloCityBairros, ModelosCenario, Interiores...). Os setores Perto_/Medio_/Longe_
+  são gerados a partir dela (CidadeSetoresCenas.cs:105-144 escolhe subárvores e as MOVE para a cena do setor, perdendo o caminho dos pais;
+  o anel médio já é sem sombra, CidadeSetoresCenas.cs:270).
+
+T13 — CARROS
+- Clarão no chão: spot real "Farol_GTA4" do GerenteFarois, Scripts/GTA4/Veiculos/LuzesVeiculo.cs:218-286 (pool de até 6 Light Spot, 20 m,
+  nos carros a <= 30 m com farol aceso). Na chuva o farol é forçado aceso de dia por ChuvaTransito.cs:8,27,65 (foto 1 é 15:00).
+- Fumaça/spray branco atrás das rodas: ParticleSystem "SprayRodas_Chuva" de Scripts/GTA4/Chuva/ChuvaTransito.cs:76-150 (só existe com chuva).
+  A peça do farol (emissivo de LuzesVeiculo) fica. A fumaça do capô do carro batido (DanoVeiculo.cs) não é das rodas: não mexo.
+
+T14 — CHUVA
+- Origem: Scripts/GTA4/Mundo/ChuvaClima.cs (sorteio, Start adiciona ChuvaGotas, RelampagoClima, ChuvaChao, ChuvaPocas, linhas 70-78),
+  ConfigChuva.cs + Resources/Clima/ConfigChuva.asset, ClimaHorario.cs (DefinirContinuo/Chuva), JogoClima.cs, JogoPipaChuva.cs,
+  GTA4/Chuva/* (AbrigosChuva, ChuvaAnimais, ChuvaNoNpc, ChuvaPedestres, ChuvaPopulacao, ChuvaTransito), GTA4/Mundo/Editor/ClimaMenu.cs,
+  Resources/Chuva/GuardaChuva.prefab.
+- Quem referencia (precisa ajuste para compilar): CidadeSetoresCenas.cs, SonsCidade.cs, ClimaHorario.cs, CicloDiaNoite.cs,
+  DadosSetoresCidade.cs, ColisorSetor.cs, StreamingSetores.cs:584,590, Jogo.cs, Pipa.cs, Vento.cs, Missao.cs, DiretorPopulacao.cs,
+  RecolherNoite.cs, CargaCidade.cs, NpcsGenies.cs, EmpinarComoJogador.cs, TrafegoCidade.cs.
+
+(continua: correção, aplicador, compilação)
+
+=====================================================================
+CONTINUAÇÃO (2º agente, 26/11) — passo 1: método
+- aplicar.py guarda a lista de trocas texto→texto (cada uma tem de casar EXATAMENTE 1 vez, senão recusa sem gravar nada)
+  e a lista de arquivos apagados (com .meta). --aplicar copia cada arquivo para antes/ (md5 em antes/md5.json) antes de gravar/apagar;
+  --desfazer devolve. --copia PASTA faz o mesmo numa cópia (compilação a seco).
+- T14: ClimaHorario FICA (é quem pinta céu/névoa/pós por cima do CicloDiaNoite; usado por VisaoPorAltura, Horizonte,
+  MontagemJogadorMundo, PegadasMaterial, CicloDiaNoite, SonsCidade). Sai dele só a parte de chuva (ChuvaClima, modo contínuo,
+  Chuva, Clarão do relâmpago, perfis Chuva/Tempestade). ZonaClima (zonas MUN-02 de névoa/luz) e VariacaoClima (pesos de roupa) não
+  são chuva: ficam.
+
+passo 2 (feito): aplicar.py + trocas.py escritos. Bloco T13+T04 do GerenteFarois (LuzesVeiculo.cs:218-293): sai o pool de Light
+  spot "Farol_GTA4" (NovoSpot/Seguir/MaxSpots/Alcance/Cones/DistanciaSpot) e a sombra do carro vira Off sempre (era On a < 80 m).
+  --conferir: 1 arquivo, 2 trocas, código 0. Nenhuma outra referência a GerenteFarois.* / "Farol_GTA4" em .cs/.unity/.prefab.
+passo 3 (em curso): critério prédio/casa — lendo a hierarquia da ReeloCity.unity (Python, censo_nomes.py).
+
+passo 3 (feito, 26/11): ESCOPO MUDOU (coordinador): fico só com T13 (feito) e T04. T14 (chuva) vai para outro agente, que aplica por
+  cima deste patch: não toco GTA4/Chuva/*, ChuvaClima, ConfigChuva, JogoPipaChuva, ClimaMenu nem a parte de chuva do ClimaHorario;
+  ChuvaNoNpc.cs:239 (sombra) pulo — o arquivo será apagado. O spray "SprayRodas_Chuva" (T13) está em ChuvaTransito.cs e sai com o T14.
+  O texto que troco no StreamingSetores NÃO inclui as linhas 584/590 (ChuvaChao) — o T14 casa as dele por cima.
+
+CRITÉRIO PRÉDIO/CASA (T04) — PipaVerse.Mundo.SombraConstrucao.EhConstrucao(Transform), espelho em sombra_regra.py
+  Lido nas cenas: a divisão (CidadeSetoresCenas.cs:117-144 Planejar + 394-419 Candidatas) move a subárvore a partir do dono do LODGroup
+  (o modelo do prédio/casa) mais até 3 pais; o que sobra acima (Bairro_*, PrediosNovos, Vila_Casas...) se perde. O nome do PRÓPRIO
+  modelo (Casa_G39_*, CasaNova_T07_0570_Vila_Casa1_c3, CasaFavela_LN_129_B, LP_Predio_Q3_032, Predio_B4, Torre_T3_*, SM_Torre_T6,
+  PF_Shop_ReeloPipas) sobrevive — conferido nas 863 cenas Perto_* geradas (26/11 13:28). Por isso a regra olha o próprio nome e os
+  pais da hierarquia ATUAL (vale igual no núcleo e no setor), sem depender de pasta.
+  Regra: (1) próprio nome casa NAO -> sem sombra; (2) sobe próprio->pais; pai "Interior*" para a subida (sem sombra); (3) um nome casa
+  SIM -> prédio/casa (mantém a sombra que tem hoje, inclusive a regra antiga de pequenos/LOD da Média/Baixa).
+   SIM = casa|predio|prédio|pr_dio|torre|edificio|edifício|sobrado|mans[aã]o|build|apartament|residenc|tower|fachada|pf_shop|^lp_|
+         frentepedra_g|guarnicao_g|galp[aã]o|pavilh[aã]o|^hall_(corpo|ala|porta)|^terraco_            (sem diferença de maiúscula)
+   NAO = ramal|(^|_)fios?($|_|.|dígito)|poste|cabo_|lâmpada|luzled|^luz_|árvore|palmeira|planta|vaso|borboleta|banco|lixeira|varal|
+         rabiola|fita|camiseta|eletroduto
+  Por quê dos casos não óbvios: "pr_dio"/"build" = nomes dos .glb do Sketchfab que perderam o acento/cortaram (LP_86_pr_dio_para_sketchfab,
+  LP_##_genipabu_build); "^lp_" = LP_T31_B156 (prédios novos do Centro: só existem sob PrediosNovos/PrediosReais na fonte; no setor a
+  pasta some); FrentePedra_G#/Guarnicao_G#_janela|porta = frente de pedra e guarnições das casas Casa_G# (são da fachada da casa);
+  Terraco_# = corpo/porta/escada do terraço no topo dos prédios do Centro; Hall_corpo/ala/porta = o prédio do Hall da Fama (a exposição
+  dentro não); Pavilhao_* e *_Galpao = construções. Ramal_Casa_G# (fio da casa) e LOD0_CF_Fio (fio da CasaFavela) = NAO.
+  Censo (censo_nomes.py -> censo_nomes.txt): ReeloCity fonte: prédio/casa 31 626 renderers + 650 modelos (prefab); sem sombra 6 508 + 57.
+   Setores Perto_*: prédio/casa 43 918; sem sombra 25 532 (Poste_RE 6956, Fios_RE 2206, Ramal 1162, FitaDagua 650, árvores/palmeiras,
+   chão/calçada/asfalto/sinalização, cercas, muro mural, barracas, varal, rabiolas, arquibancada/plataformas da Arena).
+  Dúvida para o Eduardo (ficaram SEM sombra por não serem prédio nem casa): arquibancadas/plataformas/muros da Arena, barracas, muros
+  murais, cercas, escadas de mão soltas (EscadasMao), interiores das lojas/casa (salas fechadas).
+
+passo 4 (feito): CORREÇÃO T04 — o que o aplicador muda (trocas.py + trocas_t04.py; 33 trocas, 25 .cs editados, 1 novo)
+  NOVO Scripts/Mundo/SombraConstrucao.cs (+ .meta guid 210c85aad5f748548314ab2aae5e6d0c, MonoBehaviour sozinho no arquivo):
+    critério acima (EhConstrucao) + componente criado sozinho na partida (RuntimeInitializeOnLoadMethod, DontDestroyOnLoad,
+    escondido): toda cena que carrega (ReeloCity e cada Perto_/Medio_/Longe_) é varrida UMA vez em fatias de 2 ms -> todo Renderer
+    que não é prédio/casa vira Off; a cada 2 s varre, em fatias, as raízes que não são da cidade (gente, bichos, carros, pipas,
+    objetos na mão, efeitos — o que nasce depois da carga com o padrão On do Unity). Nunca liga nada.
+  Regra de cenário: JogoDemo.DevolverSombras (JogoDemo.cs:375) e StreamingSetores.SombrasPequenas (StreamingSetores.cs:618) só
+    devolvem On a prédio/casa (EhConstrucao). A regra antiga de pequenos/LOD da Média/Baixa continua igual para prédio/casa.
+  Pontos que ligavam sombra -> Off: AderecosNpc.cs:538; AvatarJogador.cs:600,620 (+ cabeça da 1ª pessoa: era ShadowsOnly
+    = sem desenho mas com sombra; agora forceRenderingOff true/false, linhas 461/470/482); CarretelNaMao.cs:59,126; Cachorro.cs:72;
+    CapaBarbeiroGravada.cs:197; RoupasGenies.cs:76; Vestuario.cs:500; FlorestaReelo.cs:299; InstaladorPlacas.cs:59; Jogo.cs:241;
+    JogoDemo.cs:932; JogoTrabalhoPipa.cs:149,494; GestosNpc.cs:187; LodPersonagens.cs:301 (nível 0 era On); MultidaoCidade.cs:505;
+    PlantasInstanciadas.cs:320; VegetacaoChao.cs:207; Objetos.cs:88; Personagem.cs:592; ReuPipa.cs:91; VarredorPraca.cs:161;
+    RevisaoVisual.cs:864,1061; GerenteFarois (LuzesVeiculo.cs, passo 2). FICAM: AberturasInstanciadas.cs:99 (janelas/portas das
+    casas), FraturaProcedural/ObjetoDeRua (copiam o modo do original, que já está Off). PULADO: ChuvaNoNpc.cs:239 (sai com o T14).
+  Cena/prefab: NADA muda em .unity/.prefab (a regra é na partida) -> NÃO precisa regerar os setores; vale para os setores de hoje.
+
+passo 5 (feito): --conferir no projeto: 26 arquivos (25 editados + SombraConstrucao.cs/.meta criados), código 0.
+  compilar.py (trava tools/.trava_compilar, sem .PARAR_MEMORIA), cópia em pasta temporária: --conferir 0, --aplicar 0, 2º --aplicar
+  recusado (3), sem argumento só o uso (2); Assembly-CSharp (534 .cs, csc do editor 6000.3.25f1) 0 erros; Assembly-CSharp-Editor
+  contra ele 0 erros; --desfazer 0 e os 24 arquivos voltaram ao md5 de antes, o novo removido. Detalhe em compilacao.txt.
+
+O QUE SÓ SE VÊ NO JOGO: carros sem clarão no chão à noite (o emissivo do farol fica); ninguém/nada além de prédios e casas com
+  sombra (jogador, NPCs, carros, árvores, postes, fios, placas). Nos primeiros quadros após uma cena de setor entrar, o que não é
+  prédio/casa pode projetar sombra até a varredura passar (fatias de 2 ms, menos de 1 s).
+Achado no caminho (não corrigido): LuzesVeiculo.cs tem 3 MonoBehaviours no mesmo arquivo (LuzesVeiculo, GerenteFarois, LuzesSemaforo).
+
+APLICAR: tools/.trava_unity/dono.txt com "T04", Unity FECHADO:  python aplicar.py --conferir ; python aplicar.py --aplicar
+  desfazer: python aplicar.py --desfazer (cópia em antes/, md5 em antes/md5.json). O T14 (outro agente) aplica depois, por cima.

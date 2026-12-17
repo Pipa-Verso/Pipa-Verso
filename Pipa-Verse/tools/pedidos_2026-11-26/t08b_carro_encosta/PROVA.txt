@@ -1,0 +1,49 @@
+1. leu REGRAS_AGENTES.md e PROVA do T01/T08; procurando vAtropelar/V_ATROPELA
+2. causa: AtropelamentoTrafego.cs:49/306/317 (vAtropelar=2 sobre velocidade do carro) e TrafegoCidade.cs:979/1831/1893/1895 (V_ATROPELA=2, Motorista.Andar/TocaGente)
+3. lido: trânsito 30/40/60 km/h (TrafegoCidade.cs:15), contornando 25 km/h (:1061), perto de gente 15-25 km/h (:1604); brace já ignora montado (CorpoAtivo.Quedas.cs:739). Plano: classe estática EncostoMontado (arquivo novo) + 2 portas (AtropelamentoTrafego.cs:317, TrafegoCidade.cs:1831)
+4. velocidade do jogador: bike = Tri.Frente(j.facing)*Pedalar.Velocidade (Pedalar.cs:427/629, facing=yaw); skate = CharacterController.velocity (Skate.cs:631 Move principal; o corpo fica de lado, Skate.cs:806-808, e o fakie é privado, por isso não dá pra usar o facing)
+5. classe nova EncostoMontado.cs (estática, não é MonoBehaviour) + aplicar.py + compilar.py escritos; --conferir ok no projeto
+6. compilação a seco (trava tools/.trava_compilar): base T01/T08 + T08b, Assembly-CSharp 534 .cs, 0 erros; recusas e --desfazer ok (compilacao.txt)
+
+======================================================================== RESUMO
+CAUSA (só lendo o código)
+  O jogador de bike/skate era tratado como pedestre: qualquer carro a >= 2 m/s (7 km/h) que encostasse nele derrubava,
+  e a conta olhava só a velocidade do CARRO, nunca a relativa.
+  - GTA4/Veiculos/AtropelamentoTrafego.cs:49 vAtropelar = 2; :317 contato varrido -> Atingir -> GatilhosCorpo.Atropelar (tira da bike e derruba)
+  - Trafego/TrafegoCidade.cs:979 V_ATROPELA = 2; :1831 Motorista.Andar: passo do carro toca a pessoa -> Atropelar
+  (o brace NMBrace já ignorava quem está montado: CorpoAtivo.Quedas.cs:739)
+
+CONTA
+  fechamento = |V carro| - (V jogador . direção do carro), no plano. É a velocidade com que o para-choque chega no jogador
+  (os dois detectores varrem a pessoa ao longo do movimento do carro). Derruba só se fechamento >= 6 m/s (21,6 km/h).
+  Velocidades do trânsito no código: rua local 30 km/h (8,3 m/s), coletora 40 (11,1), avenida 60 (16,7) (TrafegoCidade.cs:15);
+  contornando algo 25 km/h (6,9) (:1061); passando perto de gente 15 a 25 km/h (4,2 a 6,9) (:1604).
+  Bike no W 4,5 m/s, bike no Shift até 11, skate remando até 8 (PROVA do T08).
+    carro manobrando ou passando perto de gente (<= 4,2 m/s): nunca derruba
+    carro a 30 km/h atrás da bike no W (8,3 - 4,5 = 3,8): só encosta, o carro para encostado
+    carro a 40 km/h atrás da bike no W (11,1 - 4,5 = 6,6): atropela
+    carro a 30 km/h contra a bike parada, ou vindo de frente: 8,3 ou mais, atropela
+  Velocidade do jogador: na bike Tri.Frente(j.facing)*Pedalar.Velocidade (Pedalar.cs:427/629); no skate CharacterController.velocity
+  (o corpo vai de lado no shape, Skate.cs:806-808, e o fakie é privado, por isso o facing não serve).
+  Quando só encosta, o Motorista cai no ramo que já existia ("devagar: para encostado", TrafegoCidade.cs:1832-1833): v = 0 e
+  não entra no jogador. O empurrão do raspão de braço (AtropelamentoTrafego.cs:306) continua igual, e ele não derruba.
+  Jogador a pé e moradores: SoEncostou devolve false, nada muda.
+
+O QUE O APLICADOR MUDA (só código; nada em cena, prefab ou ProjectSettings; NÃO precisa regerar os setores)
+  + Scripts/GTA4/Veiculos/EncostoMontado.cs (+ .meta, guid df89acb5753f4380b048dd3e6c8fb278): VelAtropela = 6 (ajustável), contador Encostos
+  * Scripts/GTA4/Veiculos/AtropelamentoTrafego.cs:317  + "&& !EncostoMontado.SoEncostou(c.pessoa, V)"
+  * Scripts/Trafego/TrafegoCidade.cs:1831              + "&& !PipaVerse.GTA4.EncostoMontado.SoEncostou(pessoaG, frenteV * v)"
+  md5 de antes: AtropelamentoTrafego.cs a8936e90e6916e9302f84cfc5813a7ee, TrafegoCidade.cs da126250bcd15ef4ab62cfa021634fe9
+  Não toca em Skate.cs, QuedaBicicleta.cs nem AjustesBike.cs (T01/T08). Os dois aplicadores são independentes e podem ser aplicados em qualquer ordem.
+
+APLICAR (Unity FECHADO; tools/.trava_unity/dono.txt com "T08")
+  python tools/pedidos_2026-11-26/t08b_carro_encosta/aplicar.py --conferir | --aplicar | --desfazer
+
+SÓ SE VÊ NO JOGO
+  Carro do trânsito encostando devagar na bike ou no skate: para encostado e não derruba. Carro rápido continua atropelando.
+
+RISCOS / FORA DO ESCOPO (só citado)
+  - Carro com Rigidbody dinâmico (DanoVeiculo.OnCollisionEnter -> evento Atropelamento, DanoVeiculo.cs:48/129) não passa por esta conta. Não mexi.
+  - Acima de 2 m/s o Motorista não conta a esfera do braço (TrafegoCidade.cs:1893). No encosto devagar o carro para pelo
+    tronco ou pela perna, então a mão no guidão pode ficar alguns cm dentro da lataria até o empurrão do raspão.
+  - No skate, se no mesmo quadro o destravar fizer um 2º cc.Move (Skate.cs:641, só quando está preso), a velocidade lida é a desse empurrão.

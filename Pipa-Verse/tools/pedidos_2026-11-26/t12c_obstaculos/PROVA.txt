@@ -1,0 +1,44 @@
+T12c — obstáculos da pipa sem os fios apagados hoje (26/11/2026). Sem Unity: só leitura de arquivos e conta.
+
+CAUSA
+- PipaVerse-Unity63/Assets/PipaVerse/Resources/obstaculos_pipa.bytes (md5 c2afa380…, 26/11 03:55, saída do P05) ainda tem as linhas
+  de fio de 315 cabos APAGADOS hoje da ReeloCity.unity: T12 (t02_t12_fios/t12_aplicar.txt: 240 Fios_RE + 58 Ramal_RE) e T12b
+  (t12b_fios_mapa/t12b_aplicar.txt: 8 Fios_LN, 5 Fios_RE, 4 Ramal_LN). ObstaculosPipa.cs:42-67 lê cada linha como trechos de
+  colisão (x,y,z do Unity) -> pipa enrosca em fio que não existe.
+
+CONTA (tira_fios.py -> tira_fios.txt)
+- Pontas de cada cabo: t12b_fios_mapa/pontas.pkl, guardadas como (Unity X, Unity Z, Unity Y) (pontas.py:3) -> trocadas para (x,y,z).
+- Regra 1 (a pedida): linha sai se as 2 extremidades ficam a <= 0,5 m das 2 pontas do cabo, em qualquer ordem.
+  Resultado: 237 linhas, 1 por cabo. Motivo: cada vão Fios_* tem 3 fios na cruzeta a 0,85 m um do outro (+ 1 neutro 1,85 m abaixo em
+  parte dos vãos), e pontas.pkl guarda a ponta do fio da EXTREMIDADE do eixo, não a de cada fio. Só com a regra 1 os outros 2-3 fios
+  de cada vão apagado ficavam no arquivo (ex. Fios_RE_0001_0002: linhas a 0,00 / 0,85 / 1,70 m).
+- Regra 2 (DESVIO do pedido, para cumprir o objetivo): linha irmã = cada extremidade a <= 2,5 m da ponta do cabo do seu lado
+  (cruzeta 1,70 m + troca de fio na ponta 0,85 m, cabo em diagonal). Proteção: linha que casaria pela regra 1 ou 2 com qualquer um
+  dos 1.477 cabos de pontas.pkl que FICAM não sai -> 0 ambíguas.
+- Linhas por cabo apagado: {1: 74 (ramais e vãos de 1 fio), 2: 4, 3: 148, 4: 78 (3 fases + neutro), 6: 6}. 4 linhas casam com 2 ramais
+  apagados vizinhos (Ramal_RE_0167/0168, 0201/0202), contadas uma vez.
+- Postes: 1360 -> 1360, bytes iguais (relidos e comparados).
+
+NÚMEROS
+- Linhas de fio: antes 5148 | tiradas 870 (regra 1: 237; regra 2: +633) | depois 4278.
+- Cabos apagados: 315; com linha casada 310.
+- Sem linha casada (à parte, 5):
+    Fios_RE_0000_0001, Fios_RE_0357_0358, Fios_RE_0359_0360, Fios_RE_0361_0362 — sem pontas em pontas.pkl; no log do T12 tinham
+      "0 renderizadores" (sem malha), então não geravam linha.
+    Ramal_RE_0135 — ramal de 4,2 m; a linha mais próxima fica a 8,1 m: não está no arquivo.
+- Saída: obstaculos_pipa_T12.bytes, md5 b5c6a9dad136c69d50b2d16bc1cb516e, 905.817 bytes.
+
+APLICADOR (aplicar.py) — muda SÓ Assets/PipaVerse/Resources/obstaculos_pipa.bytes (o .meta/GUID fica igual)
+- --conferir (rodado, ver conferir.txt): "MUDARIA: 5148 -> 4278 linhas". NÃO apliquei; Resources segue c2afa380….
+- --aplicar: exige tools/.trava_unity/dono.txt com "T12", Unity fechado (tasklist), alvo no md5 da base, saída no md5 conferido;
+  cópia de antes em antes/obstaculos_pipa_<md5>.bytes, troca atômica (os.replace).
+- --desfazer: volta a cópia de antes, conferindo o md5.
+- --copia PASTA testado (conferir.txt): sem trava RECUSADO (3); aplicar OK; conferir "JÁ APLICADO"; aplicar de novo RECUSADO;
+  desfazer volta ao md5 c2afa380…; sem modo = uso (2).
+
+COMPILAÇÃO: não se aplica (nenhum .cs muda; o formato PVOB1 e o leitor ObstaculosPipa.cs ficam iguais).
+SETORES: este arquivo não exige regerar setores (é Resources, lido em tempo de jogo). Os setores já precisam ser regerados pelo
+  T12/T12b por causa das cenas.
+SÓ NO JOGO: a pipa/linha passando onde estavam os vãos apagados sem enroscar; onde os fios ficaram, segue batendo.
+RISCO: não rodar de novo o obstaculos_disco.py do P05 depois disto — ele refaz o arquivo a partir do setores_rede.pkl antigo
+  (antes do T12) e devolve os fios apagados.

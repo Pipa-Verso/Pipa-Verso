@@ -1,0 +1,88 @@
+bug1d (28/11) — chão da build b18 na calçada da G131 (Vila). Sem abrir o Unity; tudo lido do disco.
+Passo 1: chao_colisores.py (leitor YAML de MeshCollider/BoxCollider + malhas .asset, região x -45..-20, z 45..70,
+  grade 0,5 m, face com ny>0,5 e y em [-0,5;0,6]). Rodando na CÓPIA: núcleo ReeloCity.unity + Perto_-2..0_0..2.
+  Código da divisão lido: WebSetoresCenas.Separar() cria "<nome>_colisor" sob raiz.parent com localScale = lossyScale
+  (só correto se o pai tem escala 1); pisos >160 m: CortePorTamanho. tools/web == cópia/Assets/WebOtimizar/Editor,
+  exceto WebCirurgia.cs e WebOtimizar.cs (DIFERENTES).
+Passo 2 (ERRO registrado): leitor no projeto caiu com ValueError (malha .asset com 0 vértices -> max() de vetor vazio).
+  Corrigido em chao_colisores.py: malha vazia vira entrada 'MALHA_VAZIA' e segue. Projeto rodado de novo (bvbcj0u22).
+  A leitura da cópia (btvqerzcq) começou com o código antigo; se cair no mesmo erro, roda de novo em primeiro plano.
+  DynamicsManager.asset (matriz de camadas, backfaces) IDÊNTICO entre projeto e cópia — camadas da física não mudaram.
+Passo 3 (ERRO registrado): leitura da cópia (código antigo) caiu no mesmo ValueError; rodada de novo em primeiro plano com o leitor corrigido.
+Passo 4 — GRADE (grade.txt; 2601 pontos de 0,5 m em x -45..-20, z 45..70):
+  PROJETO: chão em 2601/2601. CÓPIA: chão em 1463, BURACO em 1138 pontos = a faixa inteira x -45,0..-20,0 × z 45,0..58,5
+  (o jogador em (-34,51; 57,25) está DENTRO do buraco; a borda norte z≈58,5–59 é onde começa outro triângulo que sobrou).
+  Dos 1138, 556 só têm face AVESSO (ny<0) — são as faces de baixo do próprio chão de face dupla e o fundo de guia/sarjeta
+  (Guia R2_SUL_05: 344 faces para baixo no projeto E na cópia, iguais) — não é colisor virado.
+  Os 1138 pontos no projeto vêm de: ReeloCityBairros/Chao_grama_cidade (1138) e ReeloCityBairros/MalhaViaria/Calcadas (96).
+Passo 5 — CAUSA (quem.py, YAML da cópia linha 134436):
+  Chao_grama_cidade na cópia é o OBJETO ORIGINAL no núcleo (não é "_colisor"): pai ReeloCityBairros, pos 0, rot identidade,
+  escala 1, det +1, camada 0, m_IsTrigger 0, m_Enabled 1, ColisorSetor. Transform correta. O que mudou é a MALHA:
+    projeto: PipaVerse/Otimizado/ColisaoO12A/4f331792…_5215323628744088916.asset — 196.820 triângulos (só colisão, face dupla T14)
+    cópia : WebGerado/ColisorSo/d38aa143…_4300000_col.asset — 49.202 triângulos (= 25,0 %), feita de
+            WebGerado/Cirurgia/6ada081e…_4f331792…_196820.asset (6ada081e = guid do arquivo ColisaoO12A/4f331792….asset).
+    Calcadas: projeto ColisaoO12J/3e7fff5e….asset 176.590 tri -> cópia Cirurgia a6cf25cb…_176590 -> ColisorSo a22f75bb… 44.148 tri (25 %).
+  => WebCirurgia.Planejar() decimou malhas SÓ DE COLISÃO como "vilão genérico" (>15 mil tri -> 25 %): a lista Chao[] protege
+     "Colisao_T14", mas a otimização O12 (13/11) moveu essas malhas para Otimizado/ColisaoO12A e ColisaoO12J — o caminho não
+     casa com nada de Chao[] (case-sensitive: "Colisao_T14" ≠ "ColisaoO12A"). Trocar() põe a malha decimada no MeshCollider
+     (!EhChao). O decimador (PreserveBorderEdges) colapsa a grama recortada em triângulos-lasca enormes (x -223..68, z -113..176)
+     e abre buracos sob calçadas/frentes; o jogador cai por eles. No editor o chão é a malha exata -> anda normal.
+  Na cópia: 9 malhas de colisão passaram pela cirurgia (5 de ColisaoO12A, 4 de ColisaoO12J) — o mesmo buraco pode haver em outros bairros.
+Passo 6 — hipótese do coordenador (Separar, localScale = lossyScale) TESTADA E DESCARTADA (colisor_escala.py):
+  915 "_colisor" no núcleo da cópia; 0 com pai de escala ≠ 1 ou espelhado -> a conta localScale = lossyScale dá a escala
+  certa em todos; e Chao_grama_cidade nem é "_colisor". Mesmo assim o Separar fica frágil (corrigir é barato, ver passo 7).
+Passo 7 — CORREÇÃO DO PIPELINE aplicada (a): WebCirurgia.cs em tools/web E na cópia (os dois diferem; só as 3 linhas abaixo mudaram
+  em cada, o resto preservado — antes em antes/tools_web e antes/copia_editor):
+  - Planejar(usos.Keys)/Planejar(u.Keys) -> Planejar(SoDesenho(...)): só entra malha que tem MeshFilter ou pele; malha usada só por
+    MeshCollider NUNCA é reduzida (proteção pelo USO);
+  - Chao[]: "Colisao_T14" -> "Colisao" (pega Otimizado/ColisaoO12A, O12J, Colisao_T14 e futuras Colisao*).
+  Separar() (WebSetoresCenas.cs): mudança preventiva DESFEITA por ordem do coordenador (arquivo idêntico ao de antes nos dois lugares).
+  Compilação a seco (compilar.py; Assembly-CSharp-Editor da cópia, lista Library/Bee/1900b0aE.dag de 27/11): OK, 0 erros, 0 avisos
+  nos arquivos tocados (compilacao.txt). ERROS no caminho, registrados: .PARAR_MEMORIA às 14:13 (esperei sair); a lista 2000b0aE
+  (28/10) estava velha (CS2001/CS0006/CS0103) -> trocada pela de 27/11.
+  Também escrito WebReporColisorChao.cs (tools/web + cópia, compila) — alternativa em Unity; NÃO usado: o conserto (b) foi direto no disco.
+Passo 8 — REPOSIÇÃO NA CÓPIA (b), repor.py (sem Unity; Unity da cópia FECHADO, só o do projeto aberto): 9 malhas de colisão em
+  11 arquivos ColisorSo (uma em 3 partes). Conteúdo trocado pelo original do PROJETO (idêntico ao da cópia), .meta/guid e
+  fileID 4300000 mantidos (conferido: original e ColisorSo têm o único objeto --- !u!43 &4300000). Usadas só em ReeloCity.unity
+  e Perto_8_-1.unity (grep pelos guids); nenhuma cena usa a malha da Cirurgia direto. Antigas em antes_copia/ (python repor.py desfazer).
+087193eef894f8040808466f326c4ebe_4300000_p0_col.asset   61646 ->   70428 tri  (ColisaoO12J parte 1/3)
+087193eef894f8040808466f326c4ebe_4300000_p1_col.asset   57433 ->   70428 tri  (ColisaoO12J parte 2/3)
+087193eef894f8040808466f326c4ebe_4300000_p2_col.asset    2597 ->   70428 tri  (ColisaoO12J parte 3/3)
+   soma das partes = 211284 (original 211284)
+182219ef55b5542419dfeb1b5ec2f852_4300000_col.asset   53109 ->   80187 tri  (ColisaoO12A)
+7169cd2edda88774ab7cf0274350fd83_4300000_col.asset   27920 ->   27928 tri  (ColisaoO12A)
+7f573304c6592d64184df35252f46d5f_4300000_col.asset   15000 ->   35404 tri  (ColisaoO12A)
+a22f75bb69010e84aa7924aef44a6b64_4300000_col.asset   44148 ->  176590 tri  (ColisaoO12J)
+a6082734daef6194e9cf4046f5b0e040_4300000_col.asset   24792 ->   99170 tri  (ColisaoO12J)
+aec022b107c08eb4ca3e42889306f6a5_4300000_col.asset   18551 ->   18551 tri  (ColisaoO12J)
+b43346116eaf4f848ade57777932b127_4300000_col.asset   20830 ->   83322 tri  (ColisaoO12A)
+d38aa143966adbe43bb8a5e962062ce8_4300000_col.asset   49202 ->  196820 tri  (ColisaoO12A)
+Passo 9 — VERIFICAÇÃO (c):
+  G131: chao_colisores.py + grade.py de novo na cópia (grade_depois.txt): CÓPIA 2601/2601 pontos com chão, 0 buracos, 0 só-avesso;
+  ponto do jogador (-34,5; 57,25) com chão de Chao_grama_cidade + Calcadas, igual ao projeto.
+  Outras malhas (buracos_outras.txt, grade de 1 m sobre cada malha inteira, no mundo): buraco que a b18 tinha -> depois 0
+    Chao_grama_cidade 103.183 m² (ex. (96; -0,08; -5)) | Calcadas 59.534 m² (ex. (420; 0,15; 274)) | Pedras_lago 308 m²
+    (ex. (-129; -0,66; -317)) | Estatua_Digo 7 m² (Perto_8_-1, ex. (402; 9,21; -28)) | Asfalto, Canteiros_centrais, Chao_lago,
+    Chao_lago_margem, Preenchimento_frestas: 0 m² na grade de 1 m. TOTAL 163.032 m² de buraco na b18.
+  conferir_repor.txt: as 9 malhas repostas têm vértices e índices IGUAIS aos do projeto (as 3 partes somadas = a original).
+  Falta só a build (coordenador): WebOtimizar.WindowsSoBuild na cópia — a cópia reimporta os 11 .asset ao abrir.
+Passo 10: commit f1b5d5045 (pasta + tools/web/WebCirurgia.cs + WebReporColisorChao.cs), sem push.
+Passo 11 — O CAMINHO DA LEI (WebOtimizar.Windows completo) MANTÉM O CONSERTO? (lido na cópia, Assets/WebOtimizar/Editor):
+  WebOtimizar.cs:522  WebSetoresCenas.RestaurarCena() — WebSetoresCenas.cs:38/91 copia a ReeloCity.unity do PROJETO por cima da
+    da cópia: os colisores voltam a apontar para as malhas exatas de Otimizado/ColisaoO12A/J (não para ColisorSo nem Cirurgia).
+  WebOtimizar.cs:523  WebCirurgia.Aplicar() — com a correção, WebCirurgia.cs:190/202 Planejar(SoDesenho(...)) não põe malha só de
+    colisão no plano; o reaproveitamento de .asset já decimado (WebCirurgia.cs:123, LoadAssetAtPath(Destino(m))) só vale para
+    malhas do plano -> as 9 decimadas NÃO são reaproveitadas. Além disso "Colisao" em Chao[] impede o Trocar no colisor.
+  WebSetoresCenas.cs:1056 ColisorSoGlobal / :873 ColisorSoPosicao — CopiaColisao(m) da malha EXATA, gravada de novo em ColisorSo com
+    nome <guid do arquivo ColisaoO12>_<lid>_col.asset (WebSetoresCenas.cs:774 apaga o anterior antes de criar): ColisorSo novo e
+    inteiro. Os 11 ColisorSo repostos pelo repor.py (nome pelo guid da Cirurgia) ficam órfãos — não atrapalham.
+  => O conserto que vale para a build é a correção da WebCirurgia; o repor.py só conserta os setores atuais (não é para buildar com eles).
+  Guarda extra aplicada: as 9 malhas decimadas de colisão saíram de WebGerado/Cirurgia (com .meta) para antes_copia/cirurgia/
+  (grep: nenhuma .unity/.prefab da cópia as usa) — nem por engano dá para reaproveitá-las.
+Passo 12 — BUILD (pela LEI feedback-build-cidade-atual, LEIS.md:1369–1370; WindowsSoBuild/WindowsSoSetores PROIBIDOS):
+  1) editor do projeto aberto, rodar tools/ue/rs/web_medir.cs -> "arquivos dependentes: N>0" (senão parar);
+  2) conferir arquivos novos na cópia (sincronizar);
+  3) Unity.exe -batchmode -projectPath "D:/Pipa Verse/PipaVerse-Web" -executeMethod PipaVerse.Web.WebOtimizar.Windows  (com vigia na build);
+  4) conferir a data de hoje nas cenas de WebGerado/Setores/Cenas e, no relatorio_cirurgia.txt, que nenhuma Colisao* foi simplificada;
+  5) refazer a grade (chao_colisores.py + grade.py) na cópia nova: 2601/2601 na G131.
+  A recomendação anterior de WindowsSoBuild (no 1º resumo) está RETIRADA.

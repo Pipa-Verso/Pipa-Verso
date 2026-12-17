@@ -1,0 +1,62 @@
+T06/T07 — chão sobreposto (lote 26/11) — PROVA (EM ANDAMENTO)
+
+Método (só leitura, sem Unity): cena_chao.py lê ReeloCity.unity (Transforms -> matriz do mundo) e as malhas .asset de cada
+renderer (31.585 pedaços de chão = faces com normal para cima); sobrepostos.py rasteriza em grade de 0,5 m e lista pares de
+pedaços diferentes na mesma célula (PISCA = |dy| < 2 cm; CAPA = 2..25 cm); mapa_topo.py desenha a vista de cima.
+(Malhas dentro de .glb — 23.566 renderers, casas/postes/árvores — não entram; nenhum chão de rua/praça usa .glb.)
+
+=== T07 (ACHADO) — faixa que pisca na praça de piso intertravado, ao lado do Campão
+Par coplanar: 1.862 m², 2 cm de diferença, o anel inteiro em volta do gramado do Campão (vermelho no mapa da praça).
+  BAIXO: ReeloCityBairros/Bairro_Praca/Praca_piso  (Recortes/Bairro_Praca_Praca_piso.asset, submalha 1 Piso_intertravado,
+         y = 0,10; o piso da praça inteira, 288 x 168 m, x 626,7..915,3 z -43,1..125,1)
+  CIMA:  ReeloCityBairros/Bairro_Praca/Passeio_do_campao (GameObject &625838620, malha Malhas/Campao.asset
+         fileID -3089907879901097175, material Passeio_concreto + borda concreto_escuro; anel de 1.864 m² a y = 0,12,
+         x 670,1..880,3 z -22,5..94,1, ~2,5 m de largura, a ~5 m da borda do gramado)
+Conta: 1.862 de 1.864 m² do anel estão sobre o Praca_piso -> o anel não tem chão próprio, só cobre o piso a 2 cm. A 2 cm,
+com o plano distante da câmera do jogo, a profundidade das duas faces fica na mesma faixa de precisão = piscar (z-fighting),
+exatamente na faixa circulada (paralela ao gramado, a alguns metros dele). A borda (submalha 1) é só a parede de 4 cm do anel.
+Original: o Praca_piso (piso intertravado aprovado no P02b, contínuo na praça toda). Cópia/sobra: o Passeio_do_campao
+(passeio de concreto antigo do Campão que ficou por cima quando a praça ganhou o piso inteiro).
+
+Outros pares de 2 cm na mesma praça (não circulados; só registro): Quadra_basquete/Quadra_piso_tabelas e
+Hall_da_Fama/Hall_corpo sobre o Praca_piso (são o chão próprio desses objetos).
+
+=== T07 — CORREÇÃO (entregue)
+t06_aplicar.cs (rs.sh, editor ABERTO fora do Play, dono.txt com "T06"): copia ReeloCity.unity para antes/ReeloCity_antes_t06.unity
+e grava o md5 em t06_aplicar_log.txt; confere que o Praca_piso está ativo com MeshRenderer+MeshCollider (o chão de baixo continua
+andável); APAGA (DestroyImmediate) ReeloCityBairros/Bairro_Praca/Passeio_do_campao (GameObject + Transform + MeshFilter +
+MeshRenderer + MeshCollider) e salva a cena. Nada mais muda. Nenhum script do jogo cita esse nome (busca em Assets/*.cs).
+t06_desfazer.cs: recria o objeto com os mesmos dados do YAML (pai Bairro_Praca, transform zero, layer 0, StaticEditorFlags 87,
+malha Campao.asset "Passeio_do_campao", materiais Passeio_concreto + concreto_escuro, MeshCollider não convexo).
+Compilação a seco (csc do editor 6000.3.25f1, refs do Assembly-CSharp-Editor): 0 erros nos dois (compilacao.txt).
+SETORES: o Passeio_do_campao está copiado em Gerado/Cidade/Setores Medio_6_-1, 6_0, 7_-1, 7_0, 8_-1, 8_0 e Perto_13_-1 ->
+É PRECISO REGERAR OS SETORES do editor depois de aplicar. Só no jogo: a faixa ao lado do Campão para de piscar e fica intertravado.
+Risco: o anel de concreto claro some (no jogo ele quase não aparecia; o que se via era o intertravado piscando com ele).
+TESTE: t06_aplicar.cs/t06_desfazer.cs só foram COMPILADOS A SECO (0 erros); NÃO foram exercitados numa cópia do projeto (rodam
+pelo rs.sh no editor, que esta tarefa não pode abrir). Quem aplicar: conferir o t06_aplicar_log.txt (md5 da cópia, "APLICADO").
+
+GERADOR CORRIGIDO: o anel nasce em tools/praca_vento/gerar_praca.py, etapa_campao (linhas 388-394 de antes). O bloco que criava a
+malha "Passeio_do_campao" saiu, com comentário do T07 explicando por quê; ficou só `Co = offset_poly(Cp, 3.5)` (a medida). A linha
+462 tem o seu próprio Co e não depende dele. Sintaxe conferida (ast.parse OK). Cópia datada de antes: antes/gerar_praca_2026-11-26.py
+(md5 b6a39685…); diff em gerar_praca_t07.patch. O gerar_praca.py está em tools/praca_vento (fora da minha pasta) e NÃO foi
+commitado por mim (regra 10); o coordenador commita ou aplica o patch.
+P02b: tools/pedidos_2026-11-23/p02b_intertravado/gerar_mascara.py lê a malha nº 1 do Campao.asset (= "Passeio_do_campao", 1084
+vértices, 640 triângulos — conferido hoje). O t06_aplicar.cs só apaga o OBJETO da cena; o Campao.asset fica igual, então a máscara
+continua igual. Só se alguém rodar o gerar_praca.py de novo E reexportar o Campao.asset a malha some do asset; aí o gerar_mascara.py
+precisa ler o contorno pelo offset_poly(campao_poly(), 3.5) em vez da malha.
+
+=== T06 — chão azul: O QUE JÁ SEI / O QUE FALTA (para o próximo agente)
+1. Descartados: Amarelinha (Objetos.cs:611; morador "Criança na amarelinha 1" em (31,3,26) na Vila, chão de terra y=3, longe de rua
+   com faixa/PARE — não é o retângulo da foto 2); poças da chuva (ChuvaPocas, só com chão molhado); Concreto_skate (azul de propósito,
+   só nas pistas); Preenchimento_frestas (cobre pouco, com o material do vizinho).
+2. Candidato forte (NÃO aplicado): 15 calçadas do Centro (Recortes/Bairro_Centro_Calcada_quadra_{3,4,6,8,9,11,12,13,14,17,18,20,23,25,26})
+   têm DUAS submalhas com os MESMOS triângulos: sub0 Rua_Calcada_Centro (Concrete014, média 104/109/111 = cinza-azulado) 1 mm ACIMA da
+   sub1 Meio_fio.002 (u_concreto 135/134/130). Mesma triangulação a 1 mm = piscar em quadrados inteiros (retângulo azul com riscos da
+   foto 2); de longe o azul domina (foto 1, torre do Centro ao fundo). Calçadas 7,10,15,16,21,22 só têm a azul (sub1 vazia).
+3. Decidido pelo Eduardo: sai a cinza-azulada (sub0) e fica o chão neutro (sub1), menos onde só existe a azul (7,10,15,16,21,22).
+   Falta: aplicar.py que zera o índice da sub0 nessas 15 malhas (padrão t09_t10_rua/aplicar.py + malha_unity.regravar_indices,
+   editor FECHADO), testar em --copia, regerar setores.
+4. copias_submalha.py JÁ RODOU na cidade toda (resultado em copias.txt): 22 pares; cópia INTEIRA só nessas 15 calçadas do Centro
+   (dy 1 mm, 100% dos triângulos). Os outros 7 são poucos triângulos em LN_R1 (4 tri), Interior_LojaPipas e Quadra_basquete — não
+   são chão azul.
+Ferramentas: cena_chao.py (faces de chão no mundo), sobrepostos.py (pares PISCA/CAPA), mapa_topo.py, copias_submalha.py.

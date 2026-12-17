@@ -1,0 +1,104 @@
+T12b — fios das redes antigas do mapa inteiro + trecho do viaduto da foto (26/11/2026) — PROVA (gravada a cada passo)
+
+== passo 0: li REGRAS_AGENTES.md e o trabalho do anterior (t02_t12_fios: PROVA, t12_regra.py, t12_aplicar.cs/desfazer, plano_unity) ==
+ t12_vila_ln.py do anterior ficou como rascunho (regex com quebra de linha literal: não roda). Faço o meu nesta pasta.
+
+== passo 1: censo de TODAS as redes de cabo da cena fonte (fonte_cabos.py, lê ReeloCity.unity do disco; md5 abaixo) ==
+ Procurei todo MeshRenderer com material Cabo_*/LT_Cabo/SE_Cabo (ReeloCity/Materiais, MapaBlender/Materiais, RE_*/Comprimido) e as
+ instâncias de prefab de modelos de rede. Redes de cabo poste-a-poste que existem:
+  RE (nova)  : instância RE_Fiacao.glb (Fios_RE_a_b, Fios_RE_ligacao_Vila, Fios_RE_ligacao_LajeNova) + RE_Ramais.glb (Ramal_RE_i)
+  Vila       : ReeloCityBairros/Bairro_Vila/Vila_Fiacao/Fios_NN_MM (57 + 3 ".N") ; ramais Vila_Casas/Ramal_Casa_GN_N (105 + 1 G131 + 1 ANTIGA_)
+  Laje Nova  : ReeloCityBairros/Bairro_LajeNova/Fios_LN_N_N (35) ; ramais Ramal_LN_BN (6) + Ramal_LN_Venda_Refrescos/Loja_Materiais/Quiosque_Praca
+  Outras     : RE_Linha_Transmissao.glb (138 kV em torres) e RE_Subestacao — não são rede de poste; RE_Tenis/RE_Rabiolas não são vão.
+ Fora disso nenhum objeto da cena usa material de cabo (fios de fachada das casas usam CF_Fio/OF_fio e são da casa).
+9e99cb5465000f26371aaba9713b376c */d/Pipa Verse/Pipa-Verse/PipaVerse-Unity63/Assets/PipaVerse/Cenas/ReeloCity.unity
+
+== passo 2 (parcial): onde fica o viaduto/rampa da foto (lido de tools/malha/malha.json + rampas_paredao.py) ==
+ Rampas da cidade com muro de arrimo dos dois lados (Rampa_muros, malha.json y 438..550) = as ruas que sobem o paredão da Laje Nova:
+  Rua_local_4 (x=-101,75), Rua_local_5 (x=-12,5), Rua_local_6 (x=76,75): de y=559 (z 0,02) a y=429 (z 12,28), ~11 %;
+  onde passam por cima da Rua_local_3 (y=479,4) viram viaduto (rampas_paredao.py:5-6). Outras rampas: LN_Rampa_S, Rampa_Direita.
+ Falta: quais vãos/ramais cruzam essas rampas (próximo passo, pelas malhas dos cabos nos setores gerados de 26/11 03:54).
+
+== passo 2: o trecho da FOTO (pontas dos cabos lidas das malhas: pontas.py -> pontas.pkl, 1.788 cabos RE/Vila/LN) ==
+ Foto = viaduto da Rua_local_4 sobre a Rua_local_3 (rampa do paredão da Laje Nova, x≈-101,75, y 559→429, z 0→12,3; viaduto em y≈479).
+ Postes à ESQUERDA de quem sobe (x=-96,9, lado leste; Unity: olhando -Z, +X fica à esquerda) = linha RE 0805-0806-0807-0808-0809-0810;
+ os fios que cruzam a rampa em diagonal e DESCEM para a rua de baixo são da REDE NOVA (RE), instância RE_Fiacao.glb:
+   Fios_RE_0793_0808  (-108,5;485,0; z 9,4) -> (-96,7;469,5; z 16,4)  diagonal + desce 7 m para a Rua_local_3 sob o viaduto
+   Fios_RE_0794_0808  (-94,1;483,5; z 9,4)  -> (-97,1;469,4; z 16,4)  idem
+   Fios_RE_0809_0794  (-96,9;462,9; z 16,5) -> (-93,5;482,8; z 6,8)   idem
+ No plano do anterior (t12_plano_unity.txt) os três JÁ SAEM: 0793_0808 "diagonal 14,1 m", 0794_0808 e 0809_0794 "esquina atravessando".
+ O MESMO defeito nas rampas irmãs (também RE) que o anterior NÃO tira (fica no plano dele):
+   Rua_local_5: Fios_RE_0815_0816 (-20,8;475,3; z 6,8 -> -17,4;441,2; z 18,9): poste lá embaixo, sob o viaduto, ligado ao alto da rampa (Δz 12 m)
+   Fios_RE_0797_0798 (Rua_local_3, z 6,7, passa por baixo/dentro do tabuleiro da Rua_local_5) e Fios_RE_0800_0801 (idem, Rua_local_6)
+   -> conferidos pela folga real do cabo sobre o tabuleiro no passo 3.
+
+== passo 3 (parcial): rede da Vila sem rua no malha.json ==
+ tools/malha/malha.json não tem asfalto na Vila (0 dos 166 cabos da Vila toca o ASF do t12_regra). As ruas da Vila são
+ ReeloCityBairros/Bairro_Vila/Vila_Mapa_ChaoIrregular/asfalto_obj3_ce25f7_{0,200,...,1000}_0. Os .asset que a cena usa
+ (Cenario/ReeloCity/Recortes/Bairro_Vila_Vila_Mapa_ChaoIrregular_asfalto_*.asset) têm m_VertexCount 0 (malha vazia — só cito,
+ não corrijo); a forma da rua sai da biblioteca Cenario/ReeloCity/Malhas/Vila_Mapa_ChaoIrregular.asset (asfalto_obj3_*.001).
+ Eixos das ruas da Vila: esqueleto do polígono de asfalto (raster 0,25 m), já que não há _eixos dela.
+ Resultado: o asfalto da Vila (faixa y 58..72, x -90..60, 2.092 m²) JÁ está no ASF do malha.json (2.040 m² em comum); nenhum dos
+ 166 cabos da Vila toca nele: a rede da Vila corre pelas vielas/patamares (sem asfalto), então R1/R2 não pegam nada nela; R3/R4 valem.
+
+== passo 3: a MESMA regra nas redes antigas + rampas irmãs da RE (t12b_plano.py -> t12b_plano.json / t12b_plano_unity.txt) ==
+ t12_regra.py do anterior importado SEM mudança (motivo_ramal, classe_travessia, eixos_cruzados, nivel_ok, ASF/EIXOS, ALT_MIN 4,5).
+ Dado de entrada (o que muda em relação ao anterior, que tinha plano da RE):
+  - pontas = fixações lidas da MALHA de cada cabo nas cenas Perto geradas 26/11 03:54 (pontas.py; ReeloCity md5 9e99cb54…);
+    cada ponta vai para a BASE do poste mais perto a ≤ 2 m (a ponta fica na cruzeta, até ~1 m sobre a rua — sem isso 4 vãos LN
+    "passavam por dentro" por 0,3–0,6 m de cruzeta);
+  - chão = maior entre piso de rua/calçada do malha.json (com rampas e tabuleiros) e o terreno (altura_grade.npz, menor dos 4 nós);
+  - R4 medido no CABO REAL (menor z da malha em 16 faixas − chão ali): pega o cabo que atravessa o tabuleiro do viaduto;
+  - outro lado da própria rua (eixo mais perto de uma ponta): só fica se for ponte do grafo da rede (única ligação = passo 'ilha');
+    atravessar outra rua em ângulo reto só seguindo a própria rua (≤ 30° do eixo dela), senão "esquina atravessando".
+ TABELA POR REDE (hoje / saem / ficam):
+  Vila (Fios_NN_MM)          vãos  60 / 0  / 60    (nenhum toca asfalto; nível e altura ok)
+  Vila (Ramal_Casa_GN_*)     ramais 106 / 0 / 106
+  Laje Nova (Fios_LN_*)      vãos  35 / 8  / 27    por dentro da rua 4 (013_014, 015_016, 020_021, 023_024), diagonal 2 (009_010,
+                                                   019_020), esquina atravessando 1 (008_019), nível diferente 1 (016_017 Δz 4,3 m/26 m)
+  Laje Nova (Ramal_LN_*)     ramais  9 / 4  / 5    nível 3 (B1, B5, B6: Δz 13,3 m, poste no alto do paredão e casa embaixo),
+                                                   atravessa a rua 1 (Venda_Refrescos)
+  RE ligação (Fios_RE_ligacao_Vila/_LajeNova)  2 / 0 / 2
+  RE (rampas/viadutos, fora do plano do anterior) +5 saem no t12b:
+     Fios_RE_0797_0798  cabo 1,88 m DENTRO do tabuleiro da Rua_local_5 (Rua_local_3 passando sob o viaduto, cabo a z 6,7)
+     Fios_RE_0800_0801  cabo 1,89 m DENTRO do tabuleiro da Rua_local_6 (idem)
+     Fios_RE_0815_0816  poste da Rua_local_3 sob o viaduto ligado ao alto da rampa da Rua_local_5 (Δz 12,2 m em 34,3 m)
+     Fios_RE_0423_0395  LN_Rampa_S: Δz 13,3 m em 16,8 m (poste de baixo ligado ao de cima)
+     Fios_RE_0427_0428  Rua_do_Patio/Rampa_Direita: cabo a 3,54 m do piso
+  RE no resto da cidade: 236 vãos + 58 ramais já saem pelo t12_aplicar.cs do anterior (não repito).
+ Total do t12b_aplicar.cs: 17 objetos (8 Fios_LN + 4 Ramal_LN + 5 Fios_RE). Vila: nada a apagar.
+ Só relato (não aplico — fora da foto/rampas, divergência de DADO com o plano do anterior): pela malha real, 123 cabos RE que o
+ plano dele deixa ficar também reprovariam (79 ramais que atravessam a rua em ângulo reto — ele aceitou travessia_ok —, 28 "por
+ dentro", 8 outro lado, 7 diagonal, 1 ramal por dentro). Lista: t12b_re_fora_rampa.txt.
+
+== passo 4: aplicador de cena (editor ABERTO, fora do Play, tools/rs.sh) ==
+ t12b_aplicar.cs — modo pelo arquivo t12b_modo.txt ("medir" padrão = só casa a lista e grava t12b_medir.txt; "aplicar" = apaga e grava).
+  Exige trava tools/.trava_unity/dono.txt com "T12" (o do anterior exige "T02": para os dois na mesma vez, ponha "T02 T12").
+  Casa por nome: Fios_LN_*/Ramal_LN_* = filhos diretos de ReeloCityBairros/Bairro_LajeNova (conferido no YAML da fonte: 12/12 existem,
+  1 objeto cada); Fios_RE_a_b (+ ".NNN") = descendentes de ReeloCityBairros/RedeEletrica (filhos da instância RE_Fiacao.glb).
+  Antes de apagar: antes/ReeloCity_antes_T12b_<md5>.unity (confere md5); Undo.DestroyObjectImmediate; SaveScene.
+ t12b_desfazer.cs — devolve a cópia (md5 conferido). Atenção à ordem: a cópia é a cena de antes do t12b.
+ ORDEM: 1) t02_t12_fios/t12_aplicar.cs (aplicar)  2) t12b_aplicar.cs (aplicar). Listas disjuntas (os 5 Fios_RE do t12b não estão em
+  t12_plano_unity.txt — conferido no t12b_plano.py), então não colidem; a ordem inversa também funciona.
+ DEPOIS: regerar os setores do editor (Gerado/Cidade/Setores sai da ReeloCity — o12f_gerar_cidade.cs / a build regera) e
+  Resources/obstaculos_pipa.bytes com tools/ue/rs/pipa_obstaculos_gerar.cs (rs.sh, ReeloCity aberta, fora do Play; lê RE_Fiacao,
+  RE_Ramais, Vila_Fiacao e os fios da LN da cena), senão a pipa enrosca em fio que não existe mais.
+ Compilação a seco (compilacao_t12b.txt, trava .trava_compilar): t12b_aplicar.cs 0 error CS; t12b_desfazer.cs 0 error CS.
+ Não rodei nada no Unity (lei). Só se vê no jogo: rampas da Rua_local_4/5/6 sem cabo descendo para a rua de baixo nem atravessando
+  o tabuleiro; Laje Nova sem fio correndo por cima da rua. Pontas de linha passam a terminar no último poste do lado.
+ Achados fora do pedido (só cito): (a) os .asset Recortes/Bairro_Vila_Vila_Mapa_ChaoIrregular_asfalto_*.asset usados na cena têm
+  0 vértices; (b) 123 cabos RE fora das rampas reprovariam pela malha real (t12b_re_fora_rampa.txt); (c) conferência das
+  Ruas_ligacao (Rua_Vila_Norte/Laje) contra o malha.json não terminou a tempo — não mudou nada no plano.
+
+== passo 5 (CQ): conferência das ruas de ligação (correção do item "não terminou") ==
+ O job de fundo (união de polígonos pesada) foi parado (taskkill do PID 21836, o meu "python -" de 16:23); nunca deu saída.
+ Refeito leve: ruas_ligacao.py -> ruas_ligacao.txt. Lê só as submalhas que a cena usa da biblioteca Malhas/Ruas_ligacao.asset
+ (Rua_Vila_Norte fileID -8038164720248383529, Rua_Vila_Laje 6396188817756392402), raster 0,25 m, célula fora do R.ASF.
+  Rua_Vila_Norte: 902 triângulos, área 4.102 m², FORA do ASF 3.570,1 m²; cabos com > 0,30 m sobre a parte fora: só RE
+    (Fios_RE_0846_0847, 0836_0837, 0848_0849, 0298_0299, 0278_0279, 0279_0280; Ramal_RE_0181, 0248, 0375).
+  Rua_Vila_Laje : 148 triângulos, área 942 m², FORA do ASF 812,7 m²; cabos: só RE (Fios_RE_0202_0203, 0239_0240).
+  Vila / Laje Nova / ligações RE sobre essa parte: NENHUM.
+ Mas os dois objetos estão DESLIGADOS na cena fonte (ReeloCityBairros/Rua_Vila_Norte e /Rua_Vila_Laje: m_IsActive 0); nas cenas
+ Perto geradas só a Rua_Vila_Laje aparece (Perto_-2_3.unity, GameObject &711937362), também com m_IsActive 0 (as outras ocorrências
+ de grep são Arvore_/Poste_Rua_Vila_Norte_*): não são rua no jogo. Por isso NÃO somei essa área ao ASF: a lista do
+ t12b_plano_unity.txt, a tabela por rede e a compilação ficam como estão (17 objetos; Vila 60/0/60 vãos e 106/0/106 ramais).

@@ -1,0 +1,115 @@
+i01_i02 (29–30/11/2026) — item 1: 1ª pessoa com a pipa mais afastada | item 2: pipa some da câmera pela distância
+=================================================================================================================
+Só leitura de código/cena/prefab + conta. Unity não foi aberto. Nada gravado em Assets/ProjectSettings (o aplicador grava, com a trava).
+
+MD5 DE PARTIDA (git limpo nesses 7 arquivos; o aplicador recusa TUDO se qualquer um mudar)
+  CameraRig.cs d0c0266573b5ca143f98eee45f55d665 | MaosPipaPrimeiraPessoa.cs 4ad67c000beed99a2944afcdb2d9e148
+  AjustesPipaJogador.cs 2541a328971a3ded384a4c20b1ccf588 | JogoPipaJogabilidade.cs bfa9d93999a939b10b89905cd4104efe
+  Pipa.cs 7c95acf7a040c1fc154157f6b5822d11 | Demo/Missao.cs ae02648c9cfbffe236d2881a373699ae
+  Mundo/StreamingSetores.cs f8e170ce2e95bb6eb26a83b1a19806b2
+  (UI/MetrosPipa.cs é do i03 e já mudou para 7f7343f4…: NÃO foi mexido aqui.)
+
+---------------------------------------------------------------------------------------------------------------
+ITEM 1 — "na visão de primeira pessoa... tinha que deixar a câmera mais afastada um pouco porque não dá pra ver a mão direito"
+---------------------------------------------------------------------------------------------------------------
+CAUSA (conta sobre a foto item01)
+- CameraRig.cs:142-149 (1ª pessoa): câmera = olho − recuo 0,07 m (horizontal), mira para a pipa com a pipa a 0,6 do meio-campo acima
+  do centro (AjustesPipaJogador.alturaPipaNaTela = 0,6; CameraRig.cs:212). FOV vertical da câmera da ReeloCity = 65° (meio = 32,5°).
+- MaosPipaPrimeiraPessoa.cs:87-92: as mãos são compostas num referencial de mira de NO MÁXIMO 30° para cima (pitchMaosMax), a partir
+  da POSIÇÃO DA CÂMERA (ct.position): pinça em (0,13; −0,12; 0,27), punho do carretel em (−0,16; −0,22; 0,26) (x dir., y cima, z frente).
+- Foto: HUD linha 15,5 m, altura 13,6 m → elevação da pipa ≈ asen(13,6/15,5) = 61°. Mira = 61° − 0,6·32,5° = 41,6°; a borda de
+  baixo da tela fica a 41,6 − 32,5 = 9° acima do horizonte. A pinça, composta a 30°, fica a 30° − atan(0,12/0,27) = 6° → ABAIXO da
+  borda (fora da tela); no referencial da câmera ela está a atan(0,172/0,240) = 35,6° abaixo do centro (> 32,5°). O carretel está a
+  ~52° abaixo do centro. Por isso não se vê mão nem carretel. Com a pipa alta (> ~50° de elevação) isso sempre acontece.
+- Recuar a câmera na horizontal (como o recuoOlho) NÃO resolve: um ponto à altura do olho visto de mais longe na horizontal fica com
+  elevação MENOR e a borda de baixo continua em 9°. Para a mão entrar, a câmera tem de recuar AO LONGO DA PRÓPRIA MIRA (para trás e
+  para baixo): o ponto ganha profundidade z e o ângulo abaixo do centro, atan(|y|/z), diminui.
+
+CORREÇÃO (só a câmera muda; a mão não)
+1. CameraRig: âncora = olho − recuo (exatamente o lugar da câmera de antes). Câmera = âncora − f·b (f = frente da câmera).
+   CameraRig.AncoraMaosFP (estático) publica a âncora; MaosPipaPrimeiraPessoa compõe as mãos NELA (antes: ct.position). Assim as mãos,
+   o carretel e todos os limites de biomecânica (cotovelo, punho, torção, folga do peito, carretel) ficam idênticos aos de antes.
+2. b é CALCULADO a cada quadro (CameraRig.AfastamentoFP):
+   para cada esfera q (centro relativo à âncora, raio ρ): z = q·f, y = q·u, x = q·r; ela cabe inteira no campo de meio-ângulo α
+   (α = 0,92 × meio-FOV, vertical e horizontal pelo aspecto) quando a distância do centro ao plano da borda ≥ ρ:
+        z·sen α − |y|·cos α ≥ ρ   ⇒   b ≥ ρ/sen α + |y|/tan α − q·f        (idem com |x| e α_h;  e b ≥ perto + ρ − q·f)
+   Esferas (do quadro anterior, postas pelo MaosPipaPrimeiraPessoa): pinça e punho direito com ρ = RaioBracoD (raio do braço medido
+   da malha do avatar), carretel com ρ = √(raio² + meia largura²) do objeto do carretel medido (CarretelNaMao.MedirCarretel).
+3. LIMITE DO CORPO (MaosPipaPrimeiraPessoa.AfastamentoLivre): recuando, a câmera não pode mostrar o próprio corpo por trás (a cabeça
+   fica escondida na 1ª pessoa; pescoço, ombros e mochila não). Vértices do tronco para cima (descendentes do osso Spine, FORA os
+   braços), das malhas visíveis (peças escondidas da cabeça não contam), pela pele rígida do osso dominante (até 6000 por quadro) +
+   cantos das malhas rígidas presas no tronco (mochila). Cada vértice entra na imagem a partir de
+        b_v = max(perto − z, |y|/tan(fov/2) − z, |x|/tan(fovH/2) − z)
+   (vértice já visível com b = 0 não limita — é o que já se via). Livre = min b_v − 1 cm. b final = min(preciso, livre, 0,35 m).
+   Corpo entrando → b cai na hora; crescer é suave (0,6 m/s).
+4. Teto 0,35 m e margem 0,92 ficam no inspector (AjustesPipaJogador.afastamentoMax / margemTelaMaos); 0 = como era.
+
+QUANTO AFASTOU (m) E POR QUÊ
+- Não é um número fixo: é a conta acima a cada quadro. Estimativa com as posições de tela do AjustesPipaJogador (punho direito estimado
+  8 cm atrás da pinça, ρ mão 5 cm, carretel ρ 0,136 m — o jogo usa as medidas reais):
+       mira da câmera:          0–30°    41,6° (foto)   50°     60°
+       preciso p/ mão inteira:  0,18 m   0,28 m         0,35 m  0,42 m
+       preciso c/ carretel:     0,36 m   0,51 m         0,60 m  0,72 m
+- O que limita na prática é o PESCOÇO: pela anatomia estimada do Genies (topo do pescoço ~0,10 m abaixo e ~0,05 m atrás do olho),
+  ele entraria na imagem a partir de b ≈ 0,17 m na mira da foto. Logo, na situação da foto a câmera recua ≈ 0,15–0,2 m ao longo da
+  mira (≈ 0,12–0,15 m para trás e ≈ 0,1 m para baixo): a mão com a linha aparece inteira; o carretel aparece da metade para cima.
+  Com a pipa mais baixa (mira ≤ 30°) a mão aparece com folga e o carretel quase todo.
+- LIMITE FÍSICO (para o Eduardo decidir, NÃO feito): carretel inteiro com a pipa alta exigiria recuar 0,5–0,7 m, o que põe a câmera
+  atrás do pescoço (ver a nuca/ombros por trás = deixa de ser 1ª pessoa). Para o carretel inteiro com a pipa alta seria preciso mudar a
+  composição (carretel/mão esquerda mais alto na tela, ou a pipa mais perto do topo da tela) — está fora do "só a câmera muda".
+
+---------------------------------------------------------------------------------------------------------------
+ITEM 2 — "quando tá em terceira pessoa a pipa dependendo da distância some da câmera"
+---------------------------------------------------------------------------------------------------------------
+O QUE A FOTO MOSTRA (item02)
+- A etiqueta "13 m" é BRANCA. Em UI/MetrosPipa.cs a etiqueta da pipa do jogador é LARANJA (r.fundo = Pv.Laranja quando p == doJogador)
+  e o número é a LINHA solta (p.lineLength). O HUD da foto diz linha 23,2 m / altura 20,6 m: a pipa do jogador está acima da borda de
+  cima da tela (a linha azul e a rabiola sobem até o topo; a etiqueta laranja some fora da tela). A pipa que sumiu é a de um
+  EMPINADOR (NPC) com 13 m de linha, atrás dos prédios — a etiqueta aparece e a pipa não. Procurei sumiço da pipa do jogador: LOD da
+  pipa (PipaRealista.cs:310 e os 47 prefabs de Resources/PipasModelos: corte em 0,2% da tela ≈ 1 km), layerCullDistances
+  (DistanciaDeCorte.cs: camada da pipa 10 não tem corte), farClip 1200 m (ReeloCity.unity) e a pipa do jogador nunca é descarregada
+  (Pipa.cs Descarregar: "A pipa do jogador nunca é descarregada") — nenhum caminho faz a do jogador sumir.
+
+CAUSA REAL (duas regras de distância diferentes da etiqueta, que vai até 160 m)
+1. Demo/Missao.cs:892 (t03_pipas_setor, 26/11): a pipa do empinador só fica no mundo enquanto a célula do posto do dono está com o
+   anel PERTO carregado (StreamingSetores.SetorPertoCarregado) — anel perto = campo de visão até 50/60/75 m (Baixa/Média/Alta,
+   StreamingSetores.VISAO) + em volta do jogador. Fora disso: Pipa.Descarregar(true) → raiz inativa (vela, linha e rabiola somem).
+   A etiqueta (MetrosPipa, até AjustesCorteLinha.rotuloDistMax = 160 m) continua: o teste NoCeu olha p.state e p.Linha.enabled, e
+   descarregar só desativa a raiz (o LineRenderer continua "enabled"). Resultado: pipa a mais de 50–75 m some, rótulo fica no céu.
+   CONDIÇÃO EM QUE SUMIA: a célula de 50 m do posto do empinador fora do anel perto — na prática a pipa a mais de ~50–75 m da câmera.
+2. Pipa.cs:1539-1546 (corpo sob demanda, 07/11): mesmo no mundo, o corpo (vela) da pipa-modelo de NPC só monta a menos de
+   StreamingSetores.Medio = 110/150/170 m da câmera e sai além de +30 m; antes da regra por setor isso era o único corte.
+
+CORREÇÃO
+- StreamingSetores.SetorVistoCarregado (novo): a célula do posto conta como carregada pelo anel PERTO **ou pelo MÉDIO** (o anel
+  realmente mostrado da célula, SetorCidade.Mostrado 0 ou 1; sem cena: a regra do anel médio de Cenas — campo de visão até Medio na
+  altura da câmera com 35° de folga, ou 80 m em volta — com a mesma segurada de 4 s). A pipa continua sendo DO SETOR DELA (lei de
+  26/11 "as pipas só carregam nos seus setores": pipa do outro lado da cidade continua fora); só que o setor à vista pelo anel médio
+  (110–170 m) conta, e não só os 50–75 m do perto.
+- Missao.CuidarDescarga usa SetorVistoCarregado no lugar de SetorPertoCarregado (PipasEnroscadas — penduradas nos fios — NÃO mudou:
+  o fio é do anel perto).
+- Pipa.ConferirMalha: com a descarga por setor ligada (Missao.DescarregarLonge, o normal), a pipa que está no mundo tem corpo em
+  qualquer distância (a presença já é decidida pelo setor); sem a descarga por setor fica a regra de distância de antes.
+- Custo: só as pipas cujo posto está no anel médio à vista ficam a mais (dezenas no máximo, o corpo já existia até 110–170 m).
+
+---------------------------------------------------------------------------------------------------------------
+O QUE O APLICADOR MUDA (aplicar.py: --conferir | --aplicar | --desfazer [--copia PASTA]; --aplicar exige
+tools/.trava_unity/dono.txt contendo "i01" e o Unity FECHADO; guarda os 7 originais em antes/ e desfaz pelo md5)
+- Só .cs em PipaVerse-Unity63/Assets/PipaVerse/Scripts (versões em novo/, gravadas com o CRLF/BOM do arquivo de hoje):
+  CameraRig.cs, MaosPipaPrimeiraPessoa.cs, AjustesPipaJogador.cs, JogoPipaJogabilidade.cs (item 1);
+  Pipa.cs, Demo/Missao.cs, Mundo/StreamingSetores.cs (item 2).
+- Nenhuma cena/prefab/asset; NÃO precisa regerar setores. AjustesPipaJogador não está salvo em cena (o Jogo adiciona em tempo de
+  execução), então os valores novos do código valem direto. Nenhum MonoBehaviour novo.
+
+COMPILAÇÃO (compilacao.txt, 30/11 08:36, com tools/.trava_compilar, sem .PARAR_MEMORIA)
+- aplicar.py sem modo/--help/erro/dois modos → código 2; dono de outra tarefa → recusado; --conferir/--aplicar/2º recusado/--desfazer
+  na cópia OK; Assembly-CSharp inteiro com os 7 .cs novos (csc do editor 6000.3.25f1, lista do Library/Bee): 0 erros. Único aviso nos
+  7 arquivos é antigo (Pipa.cs Rabiola.chaoY, CS0414). Projeto intacto.
+
+O QUE SÓ SE VÊ NO JOGO
+- Item 1: o recuo exato (depende da malha real do avatar e da roupa/mochila); conferir que a mão com a linha aparece inteira com a
+  pipa alta e que nenhum pedaço do pescoço/ombro aparece por trás.
+- Item 2: pipas de empinadores continuando no céu até ~110–170 m à frente da câmera.
+- Uma linha (outro item, não corrigido aqui): MetrosPipa (i03) ainda põe etiqueta em pipa descarregada (NoCeu não olha
+  Pipa.Descarregada); com esta correção isso só sobra além do anel médio (ex.: 110–160 m na Baixa). Um "&& !p.Descarregada" no NoCeu
+  fecha — é do arquivo do i03.

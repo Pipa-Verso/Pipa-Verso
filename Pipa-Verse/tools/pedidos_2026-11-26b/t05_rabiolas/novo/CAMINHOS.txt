@@ -1,0 +1,25 @@
+T05 rabiolas de FITAS (26/11/2026) - caminho de cada arquivo dentro de Assets/
+Aplicar JUNTO com t04_jogabilidade/novo (RabiolaFitas.cs usa AjustesPipaJogador.cs do t04). O RabiolaFitas.cs do t04 deve ser DESCARTADO (o daqui e o definitivo).
+Compilado a seco com TODOS os novo/ (t01_t02, t03, t04, t06, t07_t08, t09 + este, este por ultimo; pasta seco_todos2): 0 erros.
+
+NOVOS
+PipaVerse/Scripts/RabiolaFitas.cs                 (MonoBehaviour; substitui o do t04)
+PipaVerse/Scripts/RabiolasNosFios.cs              (classe estatica, troca as 26 rabiolas dos fios ao carregar cena)
+PipaVerse/Resources/Pipa/rabiolas_fios.json       (caminhos/cores das 26 rabiolas do RE_Rabiolas.glb; gerado por ferramentas/extrair_rabiolas_fios.py)
+
+ALTERADOS - VERSAO FINAL COMBINADA (ja contem as mudancas do outro agente + as minhas)
+PipaVerse/Scripts/Pipa.cs                         (base t04_jogabilidade/novo/Pipa.cs; minhas: classe Rabiola)
+PipaVerse/Scripts/JogoInteriores.cs               (base t07_t08_lojas/novo; minhas: PendurarRabiola)
+(JogoCenasLoja.cs e Demo/VitrinePrevia.cs: a versao final e a de t06_rolinhos/novo/, que ja tem as minhas mudancas
+ RabiolaDoItem e RabiolaExposta; tirei as minhas copias daqui - estao em t05_rabiolas/entregue_ao_t06/ so como registro)
+
+ALTERADOS - SO MEUS (base = Assets, md5 em antes/md5.txt)
+PipaVerse/Scripts/PipaRealista.cs
+PipaVerse/Scripts/PipaDecorativa.cs
+PipaVerse/Scripts/CaudaFisica.cs
+PipaVerse/Scripts/PipasModelos.cs
+PipaVerse/Scripts/Demo/Interativos.cs
+PipaVerse/Scripts/JogoTrabalhoPipa.cs
+
+MODELOS (coordenador): Resources/Pipa/Rabiola_Fitas.fbx e Rabiola_Fitas_Inteira.fbx com isReadable: 1 no .meta.
+Sem eles (ou nao legiveis) tudo volta sozinho ao desenho antigo (um aviso no console, nenhum erro).

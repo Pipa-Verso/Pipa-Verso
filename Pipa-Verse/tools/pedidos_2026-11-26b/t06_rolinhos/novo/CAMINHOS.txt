@@ -1,0 +1,27 @@
+T06 rolinhos (26/11/2026) - caminho de cada arquivo dentro de Assets/
+Aplicar POR ULTIMO (depois do lote_final). Compilado a seco: lote_final/cs + JogoCenasLoja.cs, Inventario.cs e RolinhosLinha.cs daqui = 531 arquivos, 0 erros.
+
+ALTERADOS - VERSAO FINAL COMBINADA
+JogoCenasLoja.cs  -> PipaVerse/Scripts/JogoCenasLoja.cs      (base t05; carretel novo e rolinho com as poses APROVADAS segurar_carretel_novo e segurar_rolinho)
+VitrinePrevia.cs  -> PipaVerse/Scripts/Demo/VitrinePrevia.cs (= t05_rabiolas/novo/VitrinePrevia.cs, que ja tem as minhas)
+
+ALTERADOS - SO MEUS (md5 do original em antes/md5.txt)
+Inventario.cs     -> PipaVerse/Scripts/Demo/Inventario.cs    (rolinho sem pose aprovada aparece na previa da loja)
+PegadaNaMao.cs    -> PipaVerse/Scripts/Demo/PegadaNaMao.cs   (Afastar; nao e mais chamado, inofensivo)
+
+NOVOS
+RolinhosLinha.cs                    -> PipaVerse/Scripts/Demo/RolinhosLinha.cs   (classe estatica; agora com NoEixoX)
+pose_segurar_carretel_novo.json     -> PipaVerse/Resources/pose_segurar_carretel_novo.json      (pose APROVADA 26/11, 60 quadros, 58 ossos)
+segurar_carretel_novo_na_mao.json   -> PipaVerse/Resources/segurar_carretel_novo_na_mao.json    (quadro do Carretel_Novo por quadro)
+pose_segurar_rolinho.json           -> PipaVerse/Resources/pose_segurar_rolinho.json            (pose APROVADA 26/11, 60 quadros, 58 ossos)
+segurar_rolinho_na_mao.json         -> PipaVerse/Resources/segurar_rolinho_na_mao.json          (quadro do rolinho por quadro)
+
+MODELOS (coordenador): PipaVerse/Resources/Pipa/Rolinho_Linha_Nivel1..4.fbx e Carretel_Novo.fbx (de tools/pedidos_2026-11-26b/modelos/novo/Resources/Pipa/)
+BLENDER (aprovacao): ../blender/APROVAR_segurar_carretel_rolinho_2026-11-26.blend
+
+27/11/2026 - POSES DE SEGURAR AS 45 PIPAS (aprovadas pelo Eduardo)
+JogoCenasLoja.cs (atualizado; base = lote_final/cs/JogoCenasLoja.cs) -> PipaVerse/Scripts/JogoCenasLoja.cs
+  pipa/skin na mao da loja usa pose_segurar_pipa_<modelo> (pipa padrao e pecas = "quadrada"); sem os dados, a pose de sempre.
+  Compilado a seco: lote_final/cs + este JogoCenasLoja.cs = 531 arquivos, 0 erros.
+90 jsons em ../pipas/unity/ -> PipaVerse/Resources/ (raiz de Resources, mesmo lugar dos pose_segurar_*.json de hoje):
+  pose_segurar_pipa_<id>.json e segurar_pipa_<id>_na_mao.json, <id> = quadrada + os 44 modelos do catalogo (nome exato do PipasModelos)

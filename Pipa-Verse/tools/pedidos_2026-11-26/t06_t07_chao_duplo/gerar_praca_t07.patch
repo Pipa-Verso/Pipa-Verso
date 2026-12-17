@@ -1,0 +1,20 @@
+--- "/d/Pipa Verse/Pipa-Verse/tools/pedidos_2026-11-26/t06_t07_chao_duplo/antes/gerar_praca_2026-11-26.py"	2026-10-05 11:27:49.900103500 -0300
++++ gerar_praca.py	2026-11-26 16:23:47.060775300 -0300
+@@ -385,13 +385,10 @@
+         j = (i + 1) % k
+         m.add([(Cp[i].x, Cp[i].y, Z_CALC - 0.03), (Cp[j].x, Cp[j].y, Z_CALC - 0.03), (Ci[j].x, Ci[j].y, Z_CAMPO), (Ci[i].x, Ci[i].y, Z_CAMPO)], [(0, 1, 2, 3)], M("campao"))
+     m.objeto("Campao_grama_terra", col)
+-    # passeio de concreto em volta (3,5 m), 2 cm acima do intertravado
+-    Co = offset_poly(Cp, 3.5); m = Malha()
+-    for i in range(k):
+-        j = (i + 1) % k
+-        m.add([(Cp[i].x, Cp[i].y, Z_CALC + 0.02), (Co[i].x, Co[i].y, Z_CALC + 0.02), (Co[j].x, Co[j].y, Z_CALC + 0.02), (Cp[j].x, Cp[j].y, Z_CALC + 0.02)], [(0, 1, 2, 3)], M("passeio"))
+-        m.add([(Co[i].x, Co[i].y, Z_CALC - 0.02), (Co[j].x, Co[j].y, Z_CALC - 0.02), (Co[j].x, Co[j].y, Z_CALC + 0.02), (Co[i].x, Co[i].y, Z_CALC + 0.02)], [(0, 1, 2, 3)], M("concreto_escuro"))
+-    m.objeto("Passeio_do_campao", col)
++    # 26/11/2026 (T07): o "Passeio_do_campao" (anel de concreto de 3,5 m, 2 cm acima do intertravado) NÃO é mais gerado. Ficava
++    # por cima do piso da praça (Praca_piso) em 1.862 de 1.864 m² e, a 2 cm, as duas faces disputavam o pixel: a faixa que pisca
++    # (pedido do Eduardo). O chão de verdade é o intertravado da praça. Prova: tools/pedidos_2026-11-26/t06_t07_chao_duplo/PROVA.txt.
++    Co = offset_poly(Cp, 3.5)   # contorno do antigo passeio (mantido só para quem ainda usa a medida)
+     # escadarias: acesso principal (sul, eixo da rua sul) e norte (frente do Hall); 2 degraus de 0,1875 / 0,27
+     pos_esc = []
+     for nome, (x, ysentido) in {"Escadaria_Sul": (-9.0, -1), "Escadaria_Norte": (-1.0, 1)}.items():

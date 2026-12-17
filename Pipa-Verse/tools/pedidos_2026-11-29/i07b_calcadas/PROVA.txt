@@ -1,0 +1,206 @@
+I07b — TODAS as calçadas e pisos remendados da lista do i07 refeitos como peças contínuas — 30/11/2026 — PROVA
+Pedido do Eduardo: "não quero NADA remendado nesse jogo". Lista: i07_calcada/mesmo_defeito.txt.
+Partida = o estado de hoje, já com o i07 aplicado (commit ecae6f3bb).
+Tudo foi feito por leitura de arquivo e por conta. O Unity NÃO foi aberto e nada foi gravado em Assets.
+Não há .cs, então não há o que compilar. Cena, prefab, .meta e material NÃO mudam: guid e fileID ficam iguais.
+Memória: o gerar_b.py ficou em ~740 MB de pico. tools/.PARAR_MEMORIA foi conferido antes de cada conta e não existia.
+
+== I07c (01/12/2026) — o RESTO do remendo virou piso de verdade e saiu do Preenchimento (gerar_c.py → novos_c/, aplicar_c.py) ==
+Partida = estado DEPOIS do i07b. O i07b está aplicado em Assets: os 5 arquivos do i07c conferem com o md5 de partida.
+O que o gerar_c.py faz:
+- Pega TODO triângulo de chão do Preenchimento_frestas: face de cima nas duas orientações (o remendo tem cópia virada), até
+  0,5 m de altura, material de chão; parede, metal, esquadria e laje de prédio ficam fora. Entra nos dois casos abaixo:
+  a) o que conflita com um piso: coplanar ±5 mm ou até 12 cm acima, medido pela GEOMETRIA da parte sobreposta;
+  b) o que é o único chão ali (só encosta nos pisos pela borda).
+  São 57.718 triângulos, 1.762 m².
+- A parte dele que nenhum piso cobre (diferença EXATA, sem folga) vira piso DA MALHA DONA, em células de 4 m:
+  * MalhaViaria/Calcadas (Calcadas_t18): Rua_Calcada (sub 0) 1.448,30 m² e Rua_Calcada_Arena (sub 1) 0,01 m²;
+  * MalhaViaria/Asfalto (R1_MalhaViaria_Asfalto, sub 0): 5,65 m².
+  * ALTURA = PLANO do próprio triângulo de remendo que se via ali. Cada pedaço fica no plano do seu triângulo (face de chão,
+    ny > 0,9), então o piso novo nunca inclina e não cria degrau novo: 0,03–0,49 m na calçada.
+    Onde duas camadas de remendo se sobrepunham, a de cima (a que se via) ganha e a de baixo só preenche o resto.
+  * UV do mundo igual ao da dona (Calcadas 0,5/m, Asfalto 1/6 m): textura sem emenda.
+  * A colisão da dona recebe os mesmos triângulos: ColisaoO12J/3e7fff5e… (Calcadas) e ColisaoO12A/b213516e… (Asfalto).
+  * Arredondamento float32: a malha grava em float32 (passo de 0,03–0,06 mm a 500–960 m), e o vértice de interseção, exato
+    em float64, saía 0,01–0,1 mm do lugar. Isso abria fresta em linha ou lasca sobreposta. O gerador põe esse vértice no
+    float32 vizinho (até 4 passos) que fica fora do piso existente, sobre ou fora da borda do remendo e o mais rente à borda
+    do piso. Depois uma passada final, já em float32, zera a área de todo triângulo novo que ainda sobrepunha piso:
+    122 triângulos acertados. Sobram 2 em (-58,67; 55,38) e (-57,78; 55,40), com 0,0075 mm² e 0,021 mm² (área de um
+    grão de poeira), abaixo da régua de 1 mm² da conferência e invisíveis.
+- O triângulo de remendo SAI do Preenchimento (só índice). Nenhum vértice muda de altura: nada fica "escondido".
+- Rodada 2 sobre o resultado: 0 remendo em conflito ou de chão.
+Conferência pela conta, estado b+c, TODAS com a régua original (sem critério afrouxado), rodada de 01/12 ~10h:
+- conferir_c.py → conferir_c.json:
+  * inclinados (triângulo de piso novo com ny ≤ 0,9): 0 de 56.804;
+  * piso novo × todos os outros pisos (sobreposição > 1 mm²): coplanar 0, saliente 0, camada dupla 0;
+  * buraco 0: os 57.718 triângulos tirados, 15 pontos internos cada (865.770 pontos), todos com face de CHÃO (ny > 0,9)
+    no ponto exato, sem folga em mm. Regra de aresta (ponto exatamente na aresta conta pelo triângulo vizinho que o contém
+    com a borda, shapely covers, distância 0) usada em 0 pontos.
+  * Correção da entrega anterior: lá o buraco 0 dependia de régua afrouxada (ny > 0,1 e folga de 1 mm). Na régua
+    original eram 11 buracos reais, de fresta de 0,02–0,07 mm e face inclinada. Os 11 foram corrigidos no gerador, não na régua.
+- conferir_remendo.py → conferir_remendo_c.json, mapa inteiro, remendo sobre piso visível:
+  ANTES (depois do i07b) 5,50 m² coplanar / 0,19 m² saliente → DEPOIS 0 / 0. Remendo parcial 0.
+- conferir_b.py → conferir_b_c.json (as 25 peças do i07b, grade de 10 cm, sobre o estado b+c): 25 peças, 137.992 m²,
+  buraco 0, buraco fora 0, camada dupla 0, coplanar 0, saliente 0.
+  Na rodada anterior a esta, o conferir_b achou 4 células sem chão (Arena_fora, 357,1; -104,9 e 379,9; 167,9): eram frestas
+  de 0,016 mm na diagonal dos quadrados de remendo. Corrigido no gerador (regra da borda do remendo acima).
+- aplicar_c.py --conferir: antes da aplicação, 5/5 conferiam com o md5 de partida (pós-i07b). O coordenador aplicou às
+  ~10h (commit 1b71d694f). Rodado de novo depois: 5/5 "JÁ APLICADO", então Assets tem exatamente o md5 do conjunto conferido.
+Arquivos gravados pelo aplicar_c.py (md5 novo):
+  Environment/Shops/Shared/MalhasCortadas/Calcadas_t18.asset            5bf41421…
+  Environment/Shops/Shared/MalhasCortadas/Preenchimento_frestas_t18.asset 930354ec…
+  Cenario/ReeloCity/MalhaViaria/LN_R1/R1_MalhaViaria_Asfalto.asset       465d71f5…
+  Otimizado/ColisaoO12J/3e7fff5e48bd43d4d8df215aca29ca7f_8588303597469763606.asset 1ef2ddb2…
+  Otimizado/ColisaoO12A/b213516e868170942bb5c5698a45367a_4300000.asset   dfcbd010…
+Reproduzir: I07C_RODADA=1 python gerar_c.py; I07C_RODADA=2 python gerar_c.py (até "remendo em conflito: 0");
+python juntar_c.py; python conferir_c.py; I07_REL=relatorio_bc.json I07_SAIDA_R=conferir_remendo_c.json python conferir_remendo.py;
+I07_REL=relatorio_bc.json I07_SAIDA_B=conferir_b_c.json python conferir_b.py (um de cada vez: usam o mesmo _tmp.asset).
+Aplicar: python aplicar_c.py --aplicar (tools/.trava_unity/dono.txt contendo "I07" + Unity FECHADO; recusa se o i07b não
+estiver aplicado). Desfazer: --desfazer. EXIGE REGERAR OS SETORES (Calcadas, Asfalto e Preenchimento passam de 160 m).
+Diagnósticos usados: diag_c.py, diag_buraco_c.py, diag_fora_c.py, diag_fresta_c.py, diag_sobrepoe_c.py, teste_pisos_c.py.
+
+== 0. ENTREGA 30/11 ~15h (pedido de pressa do coordenador) — o que vale para aplicar ==
+O que vai aplicado é o conjunto novos/ de 14:48 (relatorio.json).
+- Conferência dele: conferir_b.json 14:51 e conferir_remendo.json 14:51.
+- aplicar_b.py --conferir: 57/57 md5 de partida conferem.
+- O gerar_b.py da pasta tem um passo a mais que NÃO entrou neste conjunto: descer por inteiro o remendo parcial. Parei a
+  rodada dele para entregar a tempo.
+Números deste conjunto (substituem os da seção 3 abaixo):
+- 25 peças, 137.992 m². Buraco 0, camada dupla 0, coplanar 0, saliente 0, buraco fora 0.
+- Remendo (Preenchimento) sobre piso visível, mapa inteiro: ANTES 25,44 m² coplanar / 469,81 m² saliente →
+  DEPOIS 0,69 / 6,56 m².
+  * TIRADO de verdade: 21.306 triângulos (620 m²) que um piso cobria inteiro, mais os 40 mil debaixo das peças.
+  * ESCONDIDO, não tirado: 11.891 vértices de remendo que ficam com parte FORA de piso (tapando chão de verdade) desceram
+    2 cm para baixo do piso. É paliativo. Onde ficam: relatorio.json → "preench_baixados_por_20m". Os maiores quadrados de
+    20 m são x340 z160, x380 z160, x40 z60, x400 z−120, x760 z120, x320 z−120 (~150–260 vértices cada).
+  * Células da lista que AINDA NÃO estão zeradas:
+    - x580 z−100: 0,12 m² coplanar (antes 0,19). São 2 células em (582,5 ; −87,25) e (582,25 ; −87,0): remendo a 0,098
+      embaixo do Quarteirao_01 (Bairro_Praca) a 0,100, ou seja 2 mm abaixo dele. É uma rampinha de remendo inclinada que
+      atravessa a borda do quarteirão.
+    - x200 z60: 0,06 m² saliente (antes 0,06) — remendo 8 mm acima do asfalto da Arena em (209,75 ; 66,5).
+    - Vizinhas, fora da lista: x600 z−100 0,12 (antes 0,31); x620 z−100 0,12 (antes 0,12; em (612,0–612,25 ; −88,25),
+      mesmo caso do Quarteirao_01); x740 e x760 z−100 0,12; x900–920 z−60…−100 até 5 m² saliente (faixa do Bairro_Praca
+      acima do asfalto).
+- SM_Calcada_ReeloPipas (Bairro_Vila/Lojas_Reelo/PF_Shop_ReeloPipas): NÃO é piso, é o expositor da loja Reelo Pipas em
+  cima da calçada (medido).
+  * Base de 5 cm: topo 0,210, fundo 0,160 com a face para BAIXO, apoiada na calçada a 0,160.
+  * Tampo do balcão a 1,01–1,06 (0,18 m² sobre a calçada) e placa a 2,08–2,16.
+  * Os "0,43 m² sobrepostos" e o "degrau de 86 cm" da lista eram a medida automática pegando o balcão e a base como se
+    fossem piso.
+  * Não tem face de cima coplanar com a calçada (só o fundo da base, virado para baixo e encostado nela).
+  * Fica como está: é móvel da loja, não remendo.
+
+== 1. Método (o mesmo do i07, generalizado: gerar_b.py) ==
+Cada LUGAR tem um dono (o objeto de calçada/piso do bairro) e, às vezes, membros.
+Modo "peças" (Parque, Arena, Centro):
+- Pegada da peça = as faces de cima do dono e dos membros + as células de 4 m da MalhaViaria/Calcadas encostadas nele
+  (até 6 m; cada célula vai para o lugar mais perto). É a mesma grade de 4 m do cidade_viaria.py, então a borda com a
+  Calcadas que fica cai em aresta dela.
+- Fecho de 8 cm: tapa as frestas.
+- Recorte: a peça não cobre a Calcadas que fica. Também não cobre nenhum outro piso que esteja na mesma altura (±6 mm)
+  ou acima dela: praças da Arena, lotes, pisos de loja, Encosto. São 338 mil faces de outros pisos conferidas.
+- 584 lascas que sobravam entre peças/pisos (1,12 m²) entram na peça vizinha.
+- 9.305 triângulos de remendo do Preenchimento que atravessavam a borda na altura de calçada (156 m²) também entram.
+  A peça cobre a área deles, rente, sem vala.
+- Altura = a do piso que se via em cada ponto (a face de cima mais alta).
+  * Os pisos de malha "virada" contam pela face de cima: o Parque tinha o topo com normal para baixo (escuro), e a Arena
+    tinha o topo 0,15 para baixo e o fundo −0,05 para cima. O fundo é ignorado.
+  * Degrau de 1–3 cm entre pisos vira rampa dentro de uma célula de 4 m.
+  * A guia da rua fica com a MESMA altura.
+- Face de cima em células de 4 m, com normal para cima.
+- Um material só (o do dono), com UV do mundo. Rua_Calcada usa 0,5/m, igual à Calcadas, então o ladrilho segue sem emenda.
+- Meio-fio:
+  * a guia da Calcadas que fica na borda FICA;
+  * a peça ganha parede nova (até −0,08) só no resto da borda;
+  * as paredes da Calcadas que ficavam DENTRO da peça saem.
+- O dono recebe a peça, tanto no visual quanto na colisão dele (quando a colisão é outra malha usada só por ele).
+- Os membros ficam com 0 triângulo no visual. A colisão deles fica.
+- Da Calcadas_t18 saem os triângulos absorvidos. Do Preenchimento saem os triângulos inteiros debaixo de uma peça.
+Modo "fresta" (Encosto, ruas R2 da Vila, Rua_local): estes têm relevo próprio (rampa/escada).
+- Os triângulos do dono ficam como estão, e a fresta entre ele e a Calcadas ganha triângulos com os vértices exatos dos
+  dois lados.
+- Os irmãos de LOD (L0/L1/L2) fecham a MESMA fresta.
+- No Encosto saem 126 faces planas que ficaram debaixo de peça.
+Remendo no resto do mapa: o vértice de remendo que fica coplanar (±5 mm) ou saliente (até 12 cm) sobre um piso visível
+desce para 2 cm abaixo do piso. Desceram 28.026 vértices. Nada sai, e nenhuma fresta reabre.
+
+== 2. ANTES x DEPOIS por lugar ==
+Conferência pela conta: conferir_b.py, grade de 10 cm sobre cada peça. As colunas são:
+  buraco / camada dupla / coplanar ±5 mm / saliente 0,5–30 cm / buraco aberto FORA da peça (antes havia piso e depois não).
+(tabela_prova.txt traz o mesmo, completo)
+  Parque_anel_dentro (Bairro_Parque/Calcada_interna) — antes: emenda 1.020 m, fresta 20,4 m², degrau 1 cm, ladrilho 2,4 m
+      depois: 1 peça de 6.568 m², Rua_Calcada, ladrilho 2,0 m, y 0,15–0,16 · conferência 0/0/0/0/0
+  Parque_fora_quarteiroes (dono Piso_quarteiroes; membros Calcada_externa (a peça do i07) + as 9 saídas S1 S2 E5 E6 N7 N8 N9 W3 W4)
+      antes: Piso 976 m² POR BAIXO da Calcadas, 2,4 cm abaixo e com normal para baixo (o plano escuro "verde-oliva" da foto
+      do i07); emenda 201 m; saídas com fresta ~0,4 m² cada e degrau até 26 cm (fundo virado)
+      depois: 1 peça de 43.796 m², Rua_Calcada, ladrilho 2,0 m, y 0,13–0,16 · 0/0/0/0/0
+  Arena_fora (Calcada_externa.001 / Calcada_externa_T1) — antes: emenda 999 m, fresta 27,6 m², "degrau" de 20 cm
+      (fundo −0,05 virado para cima)
+      depois: 10.922 m², Rua_Calcada, 2,0 m, y 0,136–0,15 · 0/0/0/0/0
+  Arena_dentro (Calcada_interna.001) — antes: emenda 792 m, fresta 23,1 m², degrau 20 cm, ladrilho 2,5 m; toda a faixa
+      Rua_Calcada_Arena da Calcadas (5.403 triângulos) emendada a ela
+      depois: 6.024 m², Rua_Calcada_Arena, 2,5 m, y 0,14–0,15 · 0/0/0/0/0
+  Centro_quadra_3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,20,21,22,23,25,26 (21 quadras)
+      antes: emendas de 94 a 381 m, frestas de 1,9 a 10,9 m², ladrilho 1,5 m colado na Calcadas de 2,0 m
+      depois: cada quadra é 1 peça (de 855 a 9.150 m²) que leva junto a faixa da Calcadas da volta dela.
+      O material é o da própria quadra (Meio_fio.002, a 1,5 m; a quadra 15 é Rua_Calcada_Centro), y 0,15.
+      Conferência 0/0/0/0/0 em TODAS.
+  Encosto (MalhaViaria/Calcada_encosto_T1) — fresta de 0,136 m² fechada (49 triângulos) e 126 faces planas sob peça
+      tiradas; colisão R1_MalhaViaria_Calcada_encosto_T1 junto.
+  Vila R2 SUL_04 e SUL_05 (L0, L1 e L2) — frestas de 0,019 e 0,028 m² fechadas; R2 SUL_07 e NORTE_00: 0 de fresta.
+  Rua_local_4/5/6 — fresta de 0,10 m² cada, fechada.
+Soma das 25 peças: 138.038 m² conferidos. Buraco 0, camada dupla 0, coplanar 0, saliente 0, buraco fora 0.
+
+== 3. Remendos coplanares/salientes (conferir_remendo.py, células de 0,25 m, mapa inteiro, ANTES x DEPOIS) ==
+  (m² coplanar ±5 mm / m² saliente 0,5–12 cm do Preenchimento sobre piso visível)
+  x60–80 z60–80 (Rua da Vila, guia norte)     antes 0,00 / 2,00   →  depois 0 / 0
+  x200–220 z60–80                             antes 0,88 / 0,06   →  depois 0 / 0,06 (1 célula, ver abaixo)
+  x240–260 z100–120                           antes 0,81 / 0      →  depois 0 / 0
+  borda da Arena (x180–560 z−120…180)         antes 16,82 / 0,06  →  depois 0 / 0,06 (a mesma célula)
+  Parque                                      antes 0,36 / 291,15 →  depois 0 / 0
+  Centro                                      antes 2,25 / 0,37   →  depois 0 / 0
+  mapa inteiro                                antes 25,44 / 469,81 → depois 0,75 / 82,62
+  Restos:
+  - A única célula dos lugares listados é em (209,75 ; 66,5): uma tira de remendo 8 mm acima do ASFALTO da Arena, na borda
+    da rua (não é calçada).
+  - Os 82 m² fora da lista ficam quase todos no Bairro_Praca, z ≈ −43…−60, x 640…940. Lá há uma faixa de piso
+    intertravado (Preenchimento sub 12, y 0,09) 9 cm acima do asfalto da rua, entre a calçada e a praça.
+  - Os dois não estavam na lista e não mexi: viram outro item, se ele quiser.
+
+== 4. Arquivos (57 malhas; lista completa com md5 de partida e novo em novos/relatorio.json → "arquivos") ==
+  Donos (visual): 2 do Parque (Piso_quarteiroes, Calcada_interna), 2 da Arena (Calcada_externa_T1,
+     Bairro_Arena_Calcada_interna_001), 21 quadras do Centro, Encosto, R2 (6 LODs), Rua_local_4/5/6.
+  Membros esvaziados (0 triângulo): Bairro_Parque_Calcada_externa (a peça do i07, agora dentro da do Piso) e as 9
+     Calcada_saida_*.
+  Colisão regravada junto:
+    colisao_face_dupla_12 (Piso e Calcada_interna do Parque);
+    ColisaoO12J/24a6db22… (Arena fora) e 85ad98f6… (Arena dentro);
+    colisao_face_dupla_local_24, local_fachada 1, local_fachada 2, Bairro_Centro_Calcada_quadra_15 (quadras do Centro);
+    R1_MalhaViaria_Calcada_encosto_T1;
+    ColisaoO12A/c0e7286a…, 6b5a0b08… (R2).
+    Nenhuma colisão compartilhada foi tocada.
+  Calcadas_t18: só índice. Saem 16.021 (sub 0) + 5.403 (sub 1) triângulos de cima e 13.591 paredes de dentro (sub 4).
+  Preenchimento_frestas_t18: índice + y de vértices. Saem 40.678 triângulos debaixo de peça e 28.026 vértices descem 2 cm.
+
+== 5. Aplicador ÚNICO blindado (aplicar_b.py) ==
+  --conferir: os 57 md5 de partida conferem (conferir_log.txt).
+  --copia: cópia dos 57 arquivos; os 57 ficaram com o md5 novo, idêntico ao que o conferir_b/conferir_remendo mediram
+    (copia_log.txt).
+  --aplicar: exige tools/.trava_unity/dono.txt contendo "I07" e Unity FECHADO; guarda antes/ e recusa se qualquer md5 de
+    partida mudou.
+  --desfazer: volta de antes/ pelo md5.
+  Comando: python tools/pedidos_2026-11-29/i07b_calcadas/aplicar_b.py --aplicar
+
+== 6. Setores ==
+EXIGE REGERAR OS SETORES. Calcadas_t18, Preenchimento, Piso_quarteiroes, as peças da Arena e as quadras grandes passam de
+160 m. O CidadeSetoresCenas.RecortarPisos copia esses pisos em pedaços para Gerado/Cidade/PisosCelula.
+
+== 7. O que muda de cara (para o Eduardo saber) ==
+- O plano escuro dos quarteirões do Parque (Piso_quarteiroes) e a faixa de dentro do anel ficam iluminados como calçada.
+  Eram escuros por causa da normal virada para baixo; agora são a mesma Rua_Calcada do resto, sem emenda.
+- No Centro, a faixa da calçada da rua em volta de cada quadra passa a ter o mesmo piso da quadra. Antes eram dois pisos
+  diferentes encostados com fresta.
+- As guias da rua ficam com a mesma altura. Onde o remendo de borda virou peça, a beirada da calçada fica rente e ganha
+  meio-fio novo da própria peça.
+
+Scripts (todos nesta pasta): gerar_b.py, conferir_b.py, conferir_remendo.py, tabela_prova.py, diag2.py (pontos), aplicar_b.py.

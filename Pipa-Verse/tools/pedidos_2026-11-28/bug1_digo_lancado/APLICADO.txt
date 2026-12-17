@@ -1,0 +1,5 @@
+BUG1 (28/11) — "falar com o Digo joga o personagem para fora do mapa planando" (b18).
+Aplicado pelo coordenador (sem prova no jogo; causa mais provável pela leitura do código, não medida):
+1) Planador.TentarComecar (Planador.cs:59-65): "duplo" = intent.jump && fora do chão (h > 0,5 m) -> impulso 6,5 m/s + vel. horizontal. A tecla que abre/avança/fecha a fala (Dialogo.cs:398 aceita interact OU jump; Jogo.cs:424 enfileira o pulo) podia virar esse salto duplo. Correção: o planador não começa durante a fala e 0,6 s depois (Dialogo.UltimaFala).
+2) DigoPerto (JogoCapitulo1.cs): o Digo era posto pelo NavMesh (reassado em 26/11) no ponto mais próximo de "2 m à frente", que podia cair dentro da cápsula do jogador e expulsá-lo para cima (fora do chão). Correção: PontoDigoLivre() — a >= 1,3 m do jogador, tenta 8 direções.
+Cópias de antes em antes/ (md5 no nome). Compilado no Unity com 0 error CS.

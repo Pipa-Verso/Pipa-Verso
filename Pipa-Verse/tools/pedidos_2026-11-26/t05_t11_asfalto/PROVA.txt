@@ -1,0 +1,89 @@
+T05 / T11 - ASFALTO REMENDADO (lote 26/11) - PROVA (parcial, gravada durante o trabalho)
+
+CAUSA 1 (confirmada, lendo a cena ReeloCity.unity e os .mat):
+O asfalto do jogo usa QUATRO materiais diferentes, um por bairro, cada um com OUTRA textura
+(feito em 19/10 por tools/ue/rs/ruas_texturas_aplicar.cs, "texturas ambientCG por bairro"):
+  Materiais/Ruas/Rua_Asfalto.mat          -> Road014B   (media RGB 59,58,56; listras de pneu direcionais)
+  Materiais/Ruas/Rua_Asfalto_Centro.mat   -> Asphalt026B (media 66,66,61; neutro)
+  Materiais/Ruas/Rua_Asfalto_LajeNova.mat -> Asphalt011  (media 63,64,68; azulado com rachaduras vermelhas)
+  Materiais/Ruas/Rua_Asfalto_Vila.mat     -> Asphalt016  (media 77,76,76; manchas claras = "remendos")
+Todos URP/Lit com UV0 da malha e _BaseMap tiling 2x2. Onde dois pedacos de bairros/geradores
+diferentes se encostam (cruzamentos, ruas de ligacao) muda textura e tom = colcha de retalhos.
+Renderers na cena (indice_cena.py): Centro 58, Vila 40, Laje Nova (LN_R1, LOD0..2) 64, Rua_Asfalto 22,
+e MalhaViaria/Asfalto com 5 submalhas (uma por bairro) + Preenchimento_frestas (Rua_Asfalto + Asfalto.002).
+Exemplos: ReeloCityBairros/Bairro_Centro/Rua_*, ReeloCityBairros/Bairro_Vila/Vila_Mapa_ChaoIrregular/asfalto_obj3_*,
+ReeloCityBairros/MalhaViaria/R2_Meiofio_Vila/*/R2_*_Rua_Asfalto_Vila, ReeloCityBairros/MalhaViaria/LN_R1_Ruas/*,
+ReeloCityBairros/Rua_Vila_Norte|Rua_Arena_Praca|... (Ruas_ligacao.asset), ReeloCityBairros/MalhaViaria/Asfalto.
+
+CAUSA 2 (UV por peca, medida em analise_asfalto.py com malha_unity.py lendo os .asset):
+  MalhaViaria/Asfalto, LN_R1, Centro, Arena, Parque: UV0 = mundo/6 (6 m por unidade) x tiling 2 = repete a cada 3 m;
+  Bairro_Praca/Asfalto_ruas: mundo/4 -> 2 m; R2 Vila (R2_*_Rua_Asfalto_Vila): 3 m/uv girado -0,4 graus -> 1,5 m;
+  MalhaViaria/Asfalto submalha 4: 1 m/uv. Escala, fase e rotacao diferentes por peca = a textura "pula" na emenda.
+
+CAUSA 3 (pedacos sobrepostos coplanares, grade XZ de 1 m deslocada, |dy|<=5 cm, so objetos ativos):
+  29 918 m2  Bairro_Centro/Asfalto_base (Malhas/Chao.001.asset: 1 quadrado de 2 triangulos, 330x323 m, y=0)
+             X MalhaViaria/Asfalto submalha Centro (y=0,02)  -> 2 cm de distancia = pisca/troca de UV ao longe (foto do T11, Centro)
+   8 770 m2  Bairro_Praca/Asfalto_ruas (Recortes/Bairro_Praca_Asfalto_ruas.asset, 90 310 m2, y=0,02-0,02=0)
+             X MalhaViaria/Asfalto (y=0,007..0,02)
+     424 m2  Bairro_Centro/Asfalto_base X MalhaViaria/Asfalto submalha Rua_Asfalto
+      86 m2  Bairro_Centro/Asfalto_base X Bairro_Centro/Rua_NO_v1 ;  4 m2 X Rua_NE_h1b_1 ; 1 m2 frestas X MalhaViaria
+  Nenhuma malha tem triangulo repetido dentro dela (dup_tri.py: 0 copias em R1_MalhaViaria_Asfalto).
+  As 10 ruas de ligacao (ReeloCityBairros/Rua_Vila_Norte ... Rua_Parque_Praca, todas com a MESMA malha
+  Malhas/Ruas_ligacao.asset no mesmo lugar) estao INATIVAS na cena -> nao desenham, nao entram na conta.
+  Preenchimento_frestas (MalhasCortadas/Preenchimento_frestas_t18.asset): lascas de asfalto com Asfalto.002
+  (outra textura) 17,9 m2 e Rua_Asfalto 11,1 m2 espalhadas na cidade = pequenos remendos de outro tom.
+
+CORRECAO (aplicar.py — padrao = itens 1 e 3; item 2 so com --com-cena — testado em copia: --conferir, --aplicar, 2o --aplicar = "ja aplicado", --desfazer volta md5/bytes iguais)
+1) MATERIAIS - um visual so, coordenada de mundo (novos/*.mat; nomes e guids mantidos, entao nenhuma cena/prefab/setor
+   precisa trocar referencia; chuva ChuvaChao.cs, pegadas e veiculos continuam achando pelo nome "asfalt"/"rua"):
+     Materiais/Ruas/Rua_Asfalto.mat, Rua_Asfalto_Centro.mat, Rua_Asfalto_LajeNova.mat, Rua_Asfalto_Vila.mat, Materiais/Asfalto.002.mat
+   -> shader PipaVerse/Triplanar (Assets/PipaVerse/Shaders/Triplanar.shader, guid 5de2d2ae..., ja usado em 26 materiais):
+      a UV sai da posicao de MUNDO do pixel (p.xz / _Metros), nao da UV0 da malha -> mesma escala, mesma fase, mesma
+      rotacao em todas as pecas e bairros: duas pecas que se encostam continuam a mesma textura sem costura.
+      _MapaCor = Asphalt026B_Cor (guid f605cf76...), _MapaNormal = Asphalt026B_Normal (09abf1bc..., ja NormalMap),
+      _Metros 3 (= repeticao que o Centro ja tinha: UV mundo/6 x tiling 2), _Rugosidade 0,57 / _SuavidadeMax 0,43
+      (= media do alfa do Asphalt026B_MetalSuave, 110,5/255 = 0,433, igual ao brilho medio de hoje), _Desgaste 0
+      (as manchas do _Desgaste usam projecao de parede; no chao esticariam), _Cor branco.
+   Por que Asphalt026B: e a unica das 4 neutra e sem direcao (Road014B tem listras de pneu que em projecao de mundo
+   ficariam atravessadas nas ruas N-S; Asphalt016 tem manchas claras = parece remendo; Asphalt011 rachaduras vermelhas
+   que repetem). Escolha de textura e do diretor de arte/Eduardo: troca-se so _MapaCor/_MapaNormal nos 5 .mat.
+   Coplanar com o mesmo material de mundo = mesmos pixels (mesma UV, mesma normal) -> o que restar sobreposto nao pisca.
+2) SOBREPOSICOES (coplanares, so 2 pares grandes):
+     ReeloCityBairros/Bairro_Centro/Asfalto_base (Malhas/Chao.001.asset, 1 quadrado de 2 tri, 106 590 m2, y=0)
+       x MalhaViaria/Asfalto submalha Centro (y=0,02): 30 432 m2
+     ReeloCityBairros/Bairro_Praca/Asfalto_ruas (Recortes/Bairro_Praca_Asfalto_ruas.asset, 90 062 m2, y=0)
+       x MalhaViaria/Asfalto (y=0,007..0,02): 8 770 m2
+   O que fica = ReeloCityBairros/MalhaViaria/Asfalto (R1_MalhaViaria_Asfalto.asset): a malha viaria coerente, com faixas
+   e sinalizacao casadas e meio-fio. As 2 de cima sao tampas antigas 1-2 cm abaixo dela.
+   CONFERENCIA DE BURACO (cobertura.py, grade 1 m, todas as malhas .asset ativas da cena; .glb de prefab nao lidos):
+     Asfalto_base: 30 432 m2 sob a viaria + 76 017 m2 sob calcadas/quadras/lotes = escondida; MAS 141 m2 em que ELA e o
+       que se ve (logo abaixo so Chao_grama_cidade): blocos ~(350,340..360) e faixa z~270 x 240..480.
+     Asfalto_ruas: 8 770 sob a viaria + 79 450 sob Praca_piso/Campao/quadras; MAS 1 842 m2 visivel (x 642..688, z 73..116,
+       por baixo so grama) + 73 m2 sem NADA embaixo = buraco de verdade.
+   => Desligar as tampas inteiras ABRE buraco/grama em 141 m2 (Centro) e 1 915 m2 (Praca); tirar so a parte sobreposta e
+      recortar malha (lei: nunca recorte sobre recorte; e muda geometria). Por isso o padrao do aplicador NAO mexe na cena.
+      O pisca some pelo item 1: as duas superficies agora tem o MESMO material em coordenada de mundo e normal para cima,
+      entao qualquer uma que vença o z mostra o mesmo pixel (mesma UV, mesma cor, mesma luz) - nao ha o que piscar.
+   Opcional (--com-cena, testado em copia, desfazer pontual): desliga SO o MeshRenderer das 2 tampas (MeshRenderer
+      &188303766 e &112419561; MeshCollider fica). So usar se o coordenador aceitar os 141 m2 + 1 915 m2 acima
+      (ou depois que alguem cobrir essas areas com a viaria); exige regerar os setores.
+3) GERADOR: tools/ue/rs/ruas_texturas_aplicar.cs (o que fez os 4 asfaltos por bairro em 19/10) corrigido
+   (novos/ruas_texturas_aplicar.cs): ASF = Asphalt026B nos 4 bairros e AsfaltoMundo() poe os 4 + Asfalto.002 no
+   Triplanar com os mesmos numeros -> rodar de novo nao recria a colcha de retalhos.
+   Compilacao a seco (compilar.py, csc do editor 6000.3.25f1, referencias do Assembly-CSharp-Editor, trava
+   tools/.trava_compilar): original 0 erros, corrigido 0 erros (compilacao.txt). Nenhum .cs em Assets.
+
+NAO MUDA: nenhuma malha (Preenchimento_frestas_t18.asset e do T09 - so o material Asfalto.002 dele muda de visual),
+faixas, calcadas, meio-fio, geometria, colisores. Ruas de ligacao (Ruas_ligacao.asset) inativas: ficam como estao.
+
+APLICAR: Unity FECHADO; tools/.trava_unity/dono.txt com "T05";  python tools/pedidos_2026-11-26/t05_t11_asfalto/aplicar.py --aplicar
+DESFAZER: python .../aplicar.py --desfazer  (materiais/gerador pelo md5 em antes/; se --com-cena foi usado, so as 2 linhas
+          m_Enabled voltam a 1, sem tocar no que outras tarefas gravaram na cena). Teste em copia: cena 0 bytes diferentes
+          sem --com-cena; com --com-cena 2 bytes; apos --desfazer 0 bytes e .mat iguais ao projeto.
+SETORES: no padrao (sem --com-cena) a cena NAO muda e os setores NAO precisam ser regerados: eles referenciam os mesmos
+         5 .mat (guids iguais: Rua_Asfalto 413 arquivos de setor, _Centro 385, _Vila 386, _LajeNova 406, Asfalto.002 274).
+         Com --com-cena: regerar os setores.
+SO SE VE NO JOGO: o tom unico do asfalto e a ausencia de emenda; a cor do Centro fica igual, Vila/Laje/resto ficam
+um pouco mais claros/neutros (eram Asphalt016/011/Road014B). Sem AO na textura (o Triplanar nao usa mapa de AO).
+Outro defeito visto no caminho (nao corrigido): 10 GameObjects de rua de ligacao inativos com a MESMA malha no mesmo
+lugar (ReeloCityBairros/Rua_Vila_Norte ... Rua_Parque_Praca) - lixo na cena.
