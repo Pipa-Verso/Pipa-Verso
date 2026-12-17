@@ -1,0 +1,32 @@
+--- antes/gerador/gerar_b.py	2026-12-06 21:58:23.288552700 -0300
++++ gerador/gerar_b.py	2026-12-06 21:58:23.352123400 -0300
+@@ -371,6 +371,18 @@
+             uvm = 0.5 if mat_topo == "Rua_Calcada" else uv_por_metro(dono["m"], dono["P"], dono["topo"])
+             # malha
+             V, N, TG, UV, T0, T1 = [], [], [], [], [], []
++            # 06/12/2026 item 5 (espinhos da Arena): anel interno < 5 m² que nenhum piso com topo >= 0,10 m cobre (> 50 %) é sobra de
++            # recorte (grade de 0,25 m do Preenchimento), não vão de projeto: a peça o TAMPA. O contorno externo não muda.
++            def _tampar(pg):
++                fica_h = []
++                for h in pg.interiors:
++                    hp = Polygon(h)
++                    if hp.area < 5.0:
++                        cob = sum(outros[j].intersection(hp).area for j in outros_arv.query(hp) if outros_T[j][:, 1].max() >= 0.10)
++                        if cob <= 0.5 * hp.area: continue
++                    fica_h.append(h)
++                return Polygon(pg.exterior, fica_h)
++            F = unary_union([_tampar(g) for g in geoms(F) if g.geom_type == "Polygon"])
+             for p in geoms(F):
+                 p = orient(p, sign=1.0); x0, z0, x1, z1 = p.bounds
+                 xs = np.arange(np.floor(x0 / CEL) * CEL, x1 + CEL, CEL); zs = np.arange(np.floor(z0 / CEL) * CEL, z1 + CEL, CEL)
+@@ -387,7 +399,9 @@
+                             cr = (b_[0] - a_[0]) * (c_[1] - a_[1]) - (b_[1] - a_[1]) * (c_[0] - a_[0])
+                             if abs(cr) < 1e-6: continue
+                             T0.append((b0 + t[0], b0 + t[2], b0 + t[1]) if cr > 0 else (b0 + t[0], b0 + t[1], b0 + t[2]))
+-                for anel in [np.array(p.exterior.coords[:-1])] + [np.array(h.coords[:-1]) for h in p.interiors]:
++                # 06/12/2026 item 5: parede (saia até Y_BASE) SÓ no anel externo; anel interno (vão que ficou, coberto por outro piso)
++                # nunca ganha parede virada para dentro da calçada
++                for anel in [np.array(p.exterior.coords[:-1])]:
+                     for i in range(len(anel)):
+                         p0, p1 = anel[i], anel[(i + 1) % len(anel)]
+                         mid = Point((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)

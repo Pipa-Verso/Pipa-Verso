@@ -1,0 +1,4 @@
+using UnityEngine; using PipaVerse;
+public static class Script { public static string Run() { var j = Object.FindFirstObjectByType<Jogo>(); var jog = Object.FindFirstObjectByType<Jogador>(); var p = (Pipa)typeof(Jogo).GetField("pipa", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(j);
+  var a = Jogo.AlvoPilotoTeste;
+  return $"t={Time.time:0} {p.state} alt={p.position.y - jog.transform.position.y:0.0} linha={p.lineLength:0.0} solta={p.linhaSolta:0.0} taut={p.taut:0.00} nivel={p.nivelLinha} desgaste={p.lineWear:0.00} | alvo {(a != null ? a.owner + " " + a.state + " alt=" + (a.position.y - jog.transform.position.y).ToString("0") + " linha=" + a.lineLength.ToString("0") + " nivel=" + a.nivelLinha + " ritmo=" + a.frequenciaPuxoes.ToString("0.0") + " desgaste=" + a.lineWear.ToString("0.00") : "-")}"; } }
